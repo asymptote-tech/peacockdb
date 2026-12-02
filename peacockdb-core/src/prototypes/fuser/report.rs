@@ -1,7 +1,7 @@
 //! The fused batches' tables on bench-rows' report page: one per fused file, a row per batch,
 //! read through the fused format's own reader. Beside each batch stand its queries run alone:
 //! the sf40 baseline's load and execute summed, and its loads per table, which each fused read
-//! count is out of.
+//! count is out of. And DuckDB's warm times for the same queries, summed.
 
 #[cfg(test)]
 mod tests;
@@ -9,8 +9,8 @@ mod tests;
 use std::path::Path;
 
 use crate::test_support::{
-    FAILED, ReportCell, ReportTable, SKIPPED, ordered_sections, parse_benchmark_section,
-    report_gib, report_ms, section_href,
+    DuckdbResults, DuckdbStatus, FAILED, ReportCell, ReportTable, SKIPPED, ordered_sections,
+    parse_benchmark_section, parse_duckdb_results, report_gib, report_ms, section_href,
 };
 
 use super::parse_fused_section;
@@ -21,10 +21,13 @@ const FUSED_FILE: &str = "tp1_single.fused.txt";
 /// The baseline's file in each `<device>/<ds>.sf<sf>/`: the batch's queries run alone.
 const BASELINE_FILE: &str = "tp1_single.benchmark.txt";
 
+/// DuckDB's tree whose warm times stand beside each batch: the 128-core VM's.
+const DUCKDB_TREE: &str = "duckdb-cpu128";
+
 /// Queries per line of the queries cell, so the row fits the page without scrolling sideways.
 const QUERIES_PER_LINE: usize = 10;
 
-const COLUMNS: [&str; 10] = [
+const COLUMNS: [&str; 11] = [
     "batch",
     "queries",
     "outcome",
@@ -32,6 +35,7 @@ const COLUMNS: [&str; 10] = [
     "fused load (ms)",
     "nonfused total execute (ms)",
     "fused execute (ms)",
+    "duckdb-cpu128 Σ warm (ms)",
     "accountant's peak ≥ (GiB)",
     "cap",
     "reads (fused/nonfused)",
@@ -49,6 +53,10 @@ pub(crate) fn fused_report_tables(root: &Path) -> Vec<ReportTable> {
             let baseline = std::fs::read_to_string(root.join(&base_rel))
                 .map(|text| ordered_sections(&text))
                 .map_err(|e| format!("{base_rel}: {e}"));
+            let duckdb_rel = format!("{DUCKDB_TREE}/{dataset}.sf{sf}/duckdb.tsv");
+            let duckdb = std::fs::read_to_string(root.join(&duckdb_rel))
+                .ok()
+                .map(|text| parse_duckdb_results(&text));
             // `ordered_sections` opens a section at every `== ` line, so the two zip.
             let headers = text
                 .lines()
@@ -56,7 +64,7 @@ pub(crate) fn fused_report_tables(root: &Path) -> Vec<ReportTable> {
                 .filter(|(_, line)| line.starts_with("== "));
             let rows = headers
                 .zip(ordered_sections(&text))
-                .map(|((at, _), (batch, body))| row(batch, &body, href(at + 1), &baseline))
+                .map(|((at, _), (batch, body))| row(batch, &body, href(at + 1), &baseline, duckdb.as_ref()))
                 .collect();
             ReportTable {
                 id: format!("fused-{device}-{dataset}-sf{sf}"),
@@ -167,6 +175,24 @@ fn alone(baseline: &Result<Vec<(String, String)>, String>, queries: &[&str]) -> 
     sum
 }
 
+/// The batch's queries' DuckDB warm times (`ms_2nd_min`) summed, one decimal; `—` where there is
+/// no DuckDB file, or a query has no row or no time, since a partial sum would read as the whole.
+fn duckdb_cell(duckdb: Option<&DuckdbResults>, queries: &[&str]) -> String {
+    let sum = duckdb.and_then(|results| {
+        queries.iter().try_fold(0.0, |sum, query| {
+            let row = results
+                .rows
+                .iter()
+                .find(|row| row.query.replace('_', "-") == *query)?;
+            match (row.status, row.ms_2nd_min) {
+                (DuckdbStatus::Ok, Some(ms)) => Some(sum + ms),
+                _ => None,
+            }
+        })
+    });
+    sum.map_or_else(|| "—".to_string(), |ms| format!("{ms:.1}"))
+}
+
 /// A fused section's `[a,b,c]` list, its items.
 fn items(list: &str) -> Vec<&str> {
     let inner = list
@@ -210,6 +236,7 @@ fn row(
     body: &str,
     href: String,
     baseline: &Result<Vec<(String, String)>, String>,
+    duckdb: Option<&DuckdbResults>,
 ) -> Vec<ReportCell> {
     let none = || cell("—");
     let link = ReportCell {
@@ -265,6 +292,7 @@ fn row(
         load,
         cell(report_ms(alone.execute_us)),
         execute,
+        cell(duckdb_cell(duckdb, &queries)),
         peak,
         cell(cap),
         cell(reads_cell(field("reads"), &alone)),

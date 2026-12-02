@@ -1,5 +1,6 @@
 //! The page's fused-batches tables over temp trees: a measured batch, one out of memory, a
-//! marker, a failed batch, and no fused file at all. Each tree's baseline holds q1..q12.
+//! marker, a failed batch, no fused file at all, and DuckDB's warm times summed beside a batch.
+//! Each tree's baseline holds q1..q12.
 
 use std::path::{Path, PathBuf};
 
@@ -143,6 +144,7 @@ fn a_measured_batch_is_a_row() {
             "fused load (ms)",
             "nonfused total execute (ms)",
             "fused execute (ms)",
+            "duckdb-cpu128 Σ warm (ms)",
             "accountant's peak ≥ (GiB)",
             "cap",
             "reads (fused/nonfused)"
@@ -159,6 +161,7 @@ fn a_measured_batch_is_a_row() {
             "1.0",
             "1.5",
             "0.5",
+            "—",
             "1.50",
             "2",
             "lineitem:1/3\norders:1/1"
@@ -189,6 +192,7 @@ fn an_out_of_memory_batch_shows_its_cap() {
             "2.0",
             "—",
             "—",
+            "—",
             "1",
             "lineitem:1/4"
         ]
@@ -200,6 +204,33 @@ fn an_out_of_memory_batch_shows_its_cap() {
         row[0].href.as_deref(),
         Some(section_href(rel, line).as_str())
     );
+}
+
+/// A `duckdb.tsv` at `duckdb-cpu128/<set>/`: q1 at 12.25 ms, q2 at 30 ms, q3 failed.
+fn write_duckdb(root: &Root, set: &str) {
+    let dir = root.path().join("duckdb-cpu128").join(set);
+    std::fs::create_dir_all(&dir).expect("the duckdb dir");
+    let text = "# duckdb=1.5.4 threads=128\n\
+                query\tms_2nd_min\truns_ms\tworkset_bytes\tdisk_read_bytes\twarm\tstatus\n\
+                q1\t12.25\t12.25,13\t1\t0\tyes\tok\n\
+                q2\t30\t30,31\t1\t0\tpartial\tok\n\
+                q3\t-\t-\t1\t-\t-\tfailed\n";
+    std::fs::write(dir.join("duckdb.tsv"), text).expect("the duckdb file");
+}
+
+#[test]
+fn duckdb_warm_times_are_summed_over_the_batch() {
+    let root = Root::new("duckdb");
+    root.write(
+        "h100-80gb-hbm3",
+        "tpch.sf40",
+        &[("first3", MEASURED), ("all", OUT_OF_MEMORY)],
+    );
+    write_duckdb(&root, "tpch.sf40");
+    let tables = fused_report_tables(root.path());
+    let rows = &only(&tables).rows;
+    assert_eq!(rows[0][7].text, "42.2", "q1 + q2, one decimal");
+    assert_eq!(rows[1][7].text, "—", "q3 failed: no partial sum");
 }
 
 #[test]

@@ -3601,11 +3601,14 @@ is unpinned gives its load heading the unpinned title, not the pinned one. The t
 `*_MEANS` constants beside the generator; Sirius's two are in its `sirius.rs`. Last, one
 fused-batches table per `<device>/fused/<ds>.sf<sf>/tp1_single.fused.txt` (*Fused batches*,
 below), read through the fused format's own reader: per batch its queries (ten to a line),
-outcome, nonfused total load, fused load, nonfused total execute and fused execute (ms), the
+outcome, nonfused total load, fused load, nonfused total execute and fused execute (ms),
+`duckdb-cpu128 Σ warm (ms)`, the
 accountant's peak (GiB, a lower bound), cap and reads per table, one to a line as `table:n/m`, the
 batch linked to its section. The nonfused figures are the batch's queries run alone, off the same
 device's `<ds>.sf<sf>/tp1_single.benchmark.txt`: `load_us` and `execute_us` summed, and `m` the
-table's `GpuLoadParquet` nodes across them. A cell's `\n` renders as `<br>`. An out-of-memory batch shows `out of memory (cap k)`, a marker `same set as
+table's `GpuLoadParquet` nodes across them. The DuckDB sum is the batch's queries' `ms_2nd_min`
+in `duckdb-cpu128/<ds>.sf<sf>/duckdb.tsv`, one decimal; `—` where that file is missing or a query
+has no `ok` row in it. A cell's `\n` renders as `<br>`. An out-of-memory batch shows `out of memory (cap k)`, a marker `same set as
 all`. No fused file, no table. `render_benchmark_report` in `test_support` writes it through `parse_benchmark_section`
 and `parse_duckdb_results`, with no time and no absolute path, in `testdata/report.html`'s look.
 **`testdata/benchmarks.csv`** holds every result the page holds but the fused batches, one row
