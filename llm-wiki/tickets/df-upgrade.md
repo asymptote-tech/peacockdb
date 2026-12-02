@@ -14,6 +14,8 @@ than comet; `datafusion-spark`, released with DataFusion, is the one to check.
 - [#228 (DF 55 grouping id) DataFusion 55's grouping-set id packs a duplicate ordinal the device does not make](#t228)
 - [#247 (DF 45 subquery shapes) DataFusion 45 refuses or mis-answers seven subquery shapes](#t247)
 - [#257 (IN subquery IS NULL) DataFusion 45 answers `(x IN (subquery)) IS NULL` as nothing at all](#t257)
+- [#322 (sort below a join) DataFusion 45 pushes a sort below a join, so a top-N loses rows and a device answer its order](#t322)
+- [#323 (missing NULL count) parquet 54.2.1 reads a missing NULL count as zero](#t323)
 
 <a id="t241"></a>
 ### #241 (RightMark on DF 49) DataFusion 49 plans `RightMark`, which the planner and the wire cannot express
@@ -196,3 +198,55 @@ DataFusion 45 refuses the `InSubquery` at physical planning ([#247](#t247)'s sec
 join and no fold. Re-check the projection after an upgrade that decorrelates there.
 
 **Corpus queries:** none. pbench's `in-is-null` now meets #250 at all five modes.
+
+<a id="t322"></a>
+### #322 (sort below a join) DataFusion 45 pushes a sort below a join, so a top-N loses rows and a device answer its order
+
+`EnforceSorting` pushes a sort requirement below a join whose probe order DataFusion keeps: a
+`HashJoinExec` (`handle_hash_join`, `physical-optimizer/src/enforce_sorting/sort_pushdown.rs:627`) or
+a `NestedLoopJoinExec` (`handle_custom_pushdown`, line 314), for `Inner`, `Right`, `RightSemi` and
+`RightAnti`. It carries the sort's `fetch` down with it (line 127), so the probe is cut to its first
+rows before it is matched. Without a `fetch` the answer is right on the CPU, but a device join keeps
+no order, so the device answers out of order. At four partitions the pushdown fires once
+`parallelize_sorts` removes the coalesce between the sort and the join; through a union, `is_union`
+(line 244) pushes into each child.
+
+Over tpch sf1:
+
+| query | right | DataFusion, 1 partition | engine, tp1 | engine, tp4 |
+|---|---|---|---|---|
+| `select * from customer join orders on c_custkey = o_custkey where c_nationkey = 1 order by o_orderkey limit 10` | 10 rows | 0 | 0 | refused |
+| `select o_orderkey, o_custkey from orders where o_custkey in (select c_custkey from customer where c_nationkey = 1) order by o_orderkey limit 10` | 10 | 0 | 0 | refused |
+
+Why it is ours: a plain query of this shape answers wrong through the CLI today, and DataFusion at
+one partition, the cpu oracle, is wrong alike, so the cpu corpus would agree with it. No committed
+plan golden holds a sort below a join, so no committed answer is wrong. A join reorder made inside
+DataFusion's rules meets it: tpcds q1, q4, q11, q30, q74 and q81 answer wrong at tp1 once such a
+reorder leaves a `HashJoinExec` directly under the `SortExec`.
+
+The fix (`df-guards`): our session puts an identity projection above every such join before
+`EnforceSorting`, and `ProjectionPushdown` removes it after. An upstream check tells, on each
+upgrade, whether DataFusion still pushes the `fetch` down.
+
+**Corpus queries:** none today; `df-guards` adds six pbench lines of the shape.
+
+<a id="t323"></a>
+### #323 (missing NULL count) parquet 54.2.1 reads a missing NULL count as zero
+
+parquet 54.2.1 turns a column chunk's missing thrift `null_count` into `Some(0)`
+(`parquet-54.2.1/src/file/statistics.rs:128-142`), and two readers trust it.
+`planner/parquet_nulls.rs::nulls_possible` decides the `NOT IN` rewrite
+([#80](../archive/archived-tickets.md#t80)) and an `IN` refusal ([#250](joins.md#t250)): over such
+a file a `NOT IN` whose subquery column holds a NULL would be rewritten to an anti join and answer
+rows where SQL answers none. `translator/scan_mapping/rowgroup_prune.rs` prunes `c IS NULL` by the
+same count and would drop the row groups that hold the NULLs; DataFusion's `ParquetExec`, the cpu
+oracle, prunes alike.
+
+Read, not reproduced on corpus data: every file the corpus reads records its NULL counts. DataFusion
+56's upgrade guide notes the same parquet change.
+
+The fix (`df-guards`): the footer's thrift `null_count` is read directly, and a chunk without one
+counts as possibly NULL. An upstream check tells, on each upgrade, whether parquet still reports
+`Some(0)`.
+
+**Corpus queries:** none; a crafted file in the planner tests.
