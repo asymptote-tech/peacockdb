@@ -85,3 +85,125 @@ A cross join with a side of at most one row joins the inner-join cluster beside 
 relation gets an edge of selectivity 1 to every other, DPhyp places it, and disassembly rebuilds a
 `GpuCrossJoin`. tpcds q23 crosses `max_store_sales` onto `customer` instead of `store_sales ⋈
 customer`. CPU only; the corpus made again at all five modes.
+
+## Chain Q (base: master)
+
+The prototype's optimizer ported into the GPU engine, under `optimizer-port-design.md`: nothing
+breaks or gets worse, and at most the prototype's ratios are repeated. A rule is two tasks, the
+rule merged dark and its enabling task that turns it on in the opt cells. Specs come in two
+batches; a task without a spec stays blocked until its spec is frozen.
+
+### 0. [`optimizer-port-design.md`](optimizer-port-design.md) — port-specs — closes no ticket — state: completeness approved
+
+No code: the design, the first batch of specs, tickets #322 and #323, and this chain on the board.
+
+### 1. [`df-guards.md`](df-guards.md) — closes [#322](../tickets/df-upgrade.md#t322), [#323](../tickets/df-upgrade.md#t323) — state: blocked(new)
+
+The sort barrier that keeps DataFusion from pushing a sort below a join (#322) and the direct
+reading of a chunk's NULL count (#323), with their corpus lines and upstream checks.
+
+### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: blocked(new)
+
+The prototype prices the written plan in the engine's widths, lanes, rounding and scan names; the
+reference's mechanics; the written stage.
+
+### 2b. [`prototype-stages.md`](prototype-stages.md) — closes no ticket — state: blocked(new)
+
+The prototype's driver runs filters in flight, rule R, the guard and the default mark; q20's
+condition 1 or 3; stages F, O and OF.
+
+### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: blocked(new)
+
+Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
+and stop.
+
+### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../tickets/testinfra.md#t306) — state: blocked(new)
+
+`OptimizerKnobs`, the empty optimizer component, variant identity, the decision log's type, the
+answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
+
+### 4. [`build-gate.md`](build-gate.md) — closes no ticket — state: blocked(new)
+
+First the swap of an unstarted scan on a device; then the build gate, `BuildDone`, the observer,
+the override and the executed mapping, mock-tested. Nothing is turned on.
+
+### 5. [`key-stats.md`](key-stats.md) — closes no ticket — state: blocked(new)
+
+First the device call measured against the export; then `KeySummary` on both backends.
+
+### 6. [`filters.md`](filters.md) — outline — closes no ticket — state: blocked(new)
+
+The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b, 5 and 8.
+
+### 7. [`filters-on.md`](filters-on.md) — outline — closes [#16](../tickets/optimizer.md#t16) — state: blocked(new)
+
+`filters` on in the opt cells, held to stage F.
+
+### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: blocked(new)
+
+`analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
+pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.
+
+### 9. [`estimator.md`](estimator.md) — outline — closes no ticket — state: blocked(new)
+
+Cardinality and cost in Rust, equal to the reference's per-node estimates; the per-statistic
+lookup; the non-refusing sizing; q20's condition 1 if chosen. Nothing reads them. Needs 2b and 8.
+
+### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: blocked(new)
+
+The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
+`plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.
+
+### 11. [`clusters.md`](clusters.md) — outline — closes no ticket — state: blocked(new)
+
+Clusters, walls, conflicts and rule R, `unwire` and the re-wire check of every hash join, with the
+cluster text equal to the reference's. Needs 9 and 10.
+
+### 12. [`join-order.md`](join-order.md) — outline — closes no ticket — state: blocked(new)
+
+`peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's
+condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark.
+
+### 13. [`order-on.md`](order-on.md) — outline — closes [#20](../tickets/optimizer.md#t20) — state: blocked(new)
+
+`order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. Needs 7 and 12.
+
+### 14. [`multi-plan-runs.md`](multi-plan-runs.md) — closes no ticket — state: blocked(new)
+
+Sections of several plans, the plan ordinal in records, sums over plans, the benchmark's opt arm
+with `plans=[…]` and the paired statistic.
+
+### 15. [`gpu-session.md`](gpu-session.md) — closes no ticket — state: blocked(new)
+
+The production device session and its CPU twin, `plan_and_run` with no pre-run yet, the CLI on it
+with its switches. Needs 4, 8 and 14.
+
+### 16. [`probe-first.md`](probe-first.md) — outline — closes no ticket — state: blocked(new)
+
+The lost test, the pre-runs with their pruning, bound and failure rule, inside `plan_and_run`; the
+opt cells and the opt arm moved to it; dark. Needs 2c, 13 and 15.
+
+### 17. [`probe-first-on.md`](probe-first-on.md) — outline — closes no ticket — state: blocked(new)
+
+`probe_first` on in the opt cells, held to stage OPF; q20's condition 2 if chosen.
+
+### 18. [`kept-builds.md`](kept-builds.md) — conditional, outline — closes no ticket — state: blocked(new)
+
+Device state that survives a plan change, `GpuMemorySource`. Written only if the design's trigger
+opens.
+
+### 19. [`stop-resume.md`](stop-resume.md) — conditional, outline — closes no ticket — state: blocked(new)
+
+A driver that stops, keeps finished builds and hands them on. Written only if the trigger opens.
+
+### 20. [`replan-on.md`](replan-on.md) — conditional, outline — closes no ticket — state: blocked(new)
+
+The adaptive loop, `replan` on. Written only if the trigger opens.
+
+### 21. [`time-session.md`](time-session.md) — outline — closes no ticket — state: blocked(new)
+
+The H100 session of design section 5.4, measurement only. Needs 17 (20 if it runs).
+
+### 22. [`port-close.md`](port-close.md) — outline — closes [#301](../tickets/optimizer.md#t301) — state: blocked(new)
+
+Cures of what the session found, the end default, pages, the reference's fate, the tickets' ends.
