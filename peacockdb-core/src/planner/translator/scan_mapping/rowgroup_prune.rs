@@ -23,23 +23,27 @@
 
 use std::sync::Arc;
 
-use datafusion::arrow::array::ArrayRef;
+use datafusion::arrow::array::{ArrayRef, UInt64Array};
 use datafusion::arrow::datatypes::Schema;
 use datafusion::common::Column;
 use datafusion::datasource::physical_plan::ParquetExec;
 use datafusion::parquet::arrow::arrow_reader::statistics::StatisticsConverter;
 use datafusion::parquet::file::metadata::RowGroupMetaData;
-use datafusion::parquet::file::reader::{FileReader, SerializedFileReader};
 use datafusion::parquet::schema::types::SchemaDescriptor;
 use datafusion::physical_optimizer::pruning::{PruningPredicate, PruningStatistics};
 
+use crate::planner::parquet_nulls::{Footer, read_footer};
+
 /// Faithful port of datafusion-44 `row_group_filter::RowGroupPruningStatistics`:
 /// adapts parquet row-group column-chunk statistics to the `PruningStatistics`
-/// the `PruningPredicate` consumes. Kept identical so GPU pruning == CPU pruning.
+/// the `PruningPredicate` consumes, but for its NULL counts, which are the footer's own: a
+/// chunk recording none is unknown here and zero to parquet 54.2.1 (#323), so `c IS NULL`
+/// keeps a group DataFusion's `ParquetExec` prunes.
 struct RowGroupPruningStatistics<'a> {
     parquet_schema: &'a SchemaDescriptor,
     row_group_metadatas: Vec<&'a RowGroupMetaData>,
     arrow_schema: &'a Schema,
+    footer: &'a Footer,
 }
 
 impl<'a> RowGroupPruningStatistics<'a> {
@@ -67,10 +71,17 @@ impl PruningStatistics for RowGroupPruningStatistics<'_> {
         self.row_group_metadatas.len()
     }
     fn null_counts(&self, column: &Column) -> Option<ArrayRef> {
-        self.converter(column)?
-            .row_group_null_counts(self.metadata_iter())
-            .ok()
-            .map(|c| Arc::new(c) as ArrayRef)
+        let converter = self.converter(column)?;
+        let Some(chunk) = converter.parquet_column_index() else {
+            return converter
+                .row_group_null_counts(self.metadata_iter())
+                .ok()
+                .map(|c| Arc::new(c) as ArrayRef);
+        };
+        let counts: UInt64Array = (0..self.row_group_metadatas.len())
+            .map(|group| self.footer.null_count(group, chunk))
+            .collect();
+        Some(Arc::new(counts))
     }
     fn row_counts(&self, column: &Column) -> Option<ArrayRef> {
         self.converter(column)?
@@ -103,9 +114,8 @@ pub(crate) fn surviving_row_groups(parquet: &ParquetExec) -> Option<Vec<u32>> {
     let path = single_source_path(config)?;
 
     // Read row-group metadata (sync; the parquet is local at serialize time).
-    let file = std::fs::File::open(&path).ok()?;
-    let reader = SerializedFileReader::new(file).ok()?;
-    let meta = reader.metadata();
+    let footer = read_footer(&path).ok()?;
+    let meta = &footer.metadata;
     let groups: Vec<&RowGroupMetaData> = meta.row_groups().iter().collect();
     if groups.is_empty() {
         return None;
@@ -117,6 +127,7 @@ pub(crate) fn surviving_row_groups(parquet: &ParquetExec) -> Option<Vec<u32>> {
         parquet_schema,
         row_group_metadatas: groups,
         arrow_schema: config.file_schema.as_ref(),
+        footer: &footer,
     };
     // `keep[i] == false` => row group i cannot match the predicate (prune it).
     let keep = pruning.prune(&stats).ok()?;

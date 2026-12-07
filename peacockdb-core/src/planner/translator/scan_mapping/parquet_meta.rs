@@ -10,13 +10,12 @@ use crate::plan::ScanMetadata;
 use std::collections::BTreeSet;
 
 use datafusion::datasource::physical_plan::ParquetExec;
-use datafusion::parquet::file::reader::{FileReader, SerializedFileReader};
 use datafusion::physical_plan::ExecutionPlan;
 
 use super::rowgroup_prune::surviving_row_groups;
 use crate::plan::PlanError;
 use crate::plan::RowGroupMeta;
-use crate::planner::parquet_nulls::nulls_possible;
+use crate::planner::parquet_nulls::{Footer, read_footer};
 
 /// The table a scan reads, named after the parquet file rather than declared anywhere:
 /// DataFusion's `ParquetExec` carries paths, and the plan text and every node above it
@@ -57,10 +56,7 @@ pub(crate) fn survivor_metadata(parquet: &ParquetExec) -> Result<ScanMetadata, P
         .next()
         .ok_or_else(|| PlanError::Invalid("a scan with no files".to_string()))?;
 
-    let file =
-        std::fs::File::open(&path).map_err(|e| PlanError::Invalid(format!("{path}: {e}")))?;
-    let reader =
-        SerializedFileReader::new(file).map_err(|e| PlanError::Invalid(format!("{path}: {e}")))?;
+    let footer = read_footer(&path)?;
 
     // The projection indexes the file schema, and a column chunk sits at the same
     // position: every table this engine reads is flat.
@@ -71,8 +67,8 @@ pub(crate) fn survivor_metadata(parquet: &ParquetExec) -> Result<ScanMetadata, P
     // The device reads a scan's columns by the declared names (the writer sends the output
     // schema and no projection) and the cpu by the projection's file ordinals; the two read the
     // same column only while each declared name is the file's at that ordinal.
-    let file_fields = reader
-        .metadata()
+    let file_fields = footer
+        .metadata
         .file_metadata()
         .schema_descr()
         .root_schema()
@@ -103,7 +99,7 @@ pub(crate) fn survivor_metadata(parquet: &ParquetExec) -> Result<ScanMetadata, P
         }
     }
     let survivors = surviving_row_groups(parquet);
-    groups_of(&reader, path, &projected, survivors.as_deref())
+    groups_of(&footer, path, &projected, survivors.as_deref())
 }
 
 /// The row groups of the file at `path` that `keep` names (every one where it is `None`), with
@@ -115,22 +111,19 @@ pub(crate) fn row_group_metadata(
     projected: &[usize],
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
-    let file = std::fs::File::open(path).map_err(|e| PlanError::Invalid(format!("{path}: {e}")))?;
-    let reader =
-        SerializedFileReader::new(file).map_err(|e| PlanError::Invalid(format!("{path}: {e}")))?;
-    groups_of(&reader, path.to_string(), projected, keep)
+    groups_of(&read_footer(path)?, path.to_string(), projected, keep)
 }
 
 fn groups_of(
-    reader: &SerializedFileReader<std::fs::File>,
+    footer: &Footer,
     path: String,
     projected: &[usize],
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
     let mut metadata = Vec::new();
     let mut can_be_null = vec![false; projected.len()];
-    for (index, group) in reader.metadata().row_groups().iter().enumerate() {
-        let index = index as u32;
+    for (at, group) in footer.metadata.row_groups().iter().enumerate() {
+        let index = at as u32;
         if keep.is_some_and(|kept| !kept.contains(&index)) {
             continue;
         }
@@ -148,7 +141,7 @@ fn groups_of(
             compressed_bytes += chunk.compressed_size();
         }
         for (position, column) in projected.iter().enumerate() {
-            can_be_null[position] |= nulls_possible(group.columns()[*column].statistics());
+            can_be_null[position] |= footer.nulls_possible(at, *column);
         }
         metadata.push(RowGroupMeta {
             index,

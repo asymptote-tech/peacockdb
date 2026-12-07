@@ -39,6 +39,7 @@ use datafusion::error::Result;
 use datafusion::execution::SessionStateBuilder;
 use datafusion::execution::context::SessionContext;
 use datafusion::optimizer::Optimizer;
+use datafusion::physical_optimizer::optimizer::PhysicalOptimizer;
 
 pub fn build_session_state(target_partitions: usize) -> SessionContext {
     let base = SessionContext::new();
@@ -63,9 +64,18 @@ pub fn build_session_state(target_partitions: usize) -> SessionContext {
         .position(|rule| rule.name() == "decorrelate_predicate_subquery")
         .expect("DataFusion 45 has decorrelate_predicate_subquery");
     rules.insert(at, Arc::new(planner::NullAwareNotIn));
+    // A sort pushed below a join cuts the probe at its fetch before the join matches it, and a
+    // device join keeps no order (#322); the barrier has to stand before the pushdown runs.
+    let mut physical = PhysicalOptimizer::new().rules;
+    let at = physical
+        .iter()
+        .position(|rule| rule.name() == "EnforceSorting")
+        .expect("DataFusion 45 has EnforceSorting");
+    physical.insert(at, Arc::new(planner::JoinSortBarrier));
     let state = SessionStateBuilder::new_from_existing(base.state())
         .with_config(config)
         .with_optimizer_rules(rules)
+        .with_physical_optimizer_rules(physical)
         .build();
 
     SessionContext::new_with_state(state)
@@ -96,11 +106,11 @@ async fn read_table(
     // a view type into a plan, and cuDF has no view layout (#183, archive/archived-tasks.md, utf8-everywhere).
     // This format's own options are what infer_schema reads; the session config is not,
     // and register_parquet reads the session config alone, so build_session_state sets it too.
-    let format = Arc::new(
+    let format = Arc::new(planner::NullCountParquet(
         ParquetFormat::default()
             .with_enable_pruning(true)
             .with_force_view_types(false),
-    );
+    ));
     let listing_options = ListingOptions::new(format).with_file_extension(".parquet");
 
     let resolved_schema = listing_options

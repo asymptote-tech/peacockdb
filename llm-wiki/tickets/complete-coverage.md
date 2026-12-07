@@ -229,4 +229,5 @@ The small-table rule hides it: a source under 5 MB plans one lane, so a larger o
 **Corpus queries:** `pbench/not-in-uncorrelated` at the three tp4 modes, where the `NOT IN`
 rewrite's `count(lit(1i32))` over `sub` is the Single aggregate. pbench turns the small-table rule off, so
 `sub` gets four lanes. Its tp1 cells answer on both engines. Found when join-backend lifted #160,
-which refused first.
+which refused first. Met again by `count(k)` over `missing_null_count.rs`'s crafted file at
+tp4_single, pinned by `bug_an_unfolded_count_over_a_scan_split_into_lanes_is_refused_at_tp4`.

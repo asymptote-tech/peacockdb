@@ -359,6 +359,9 @@ corpus_query!(pbench, 1, right_join_null_keys, all_modes, all_modes, duckdb_fing
 corpus_query!(pbench, 1, right_join_residual, all_modes, all_modes, duckdb_fingerprint, data_fusion(sort, exact), live_cpu, schema_validation_enabled);
 corpus_query!(pbench, 1, rollup_small_keys, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, scalar_subquery_cross, all_modes, all_modes, duckdb(sort, approx), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+// A sort DataFusion 45 would push below a join, with its `fetch` where it has one, which the
+// session's barrier keeps above it (#322); the five `topk_*` lines below are the others.
+corpus_query!(pbench, 1, sort_below_join, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, sort_desc_default, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, sort_desc_limit, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, sort_desc_nulls_first, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
@@ -374,6 +377,12 @@ corpus_query!(pbench, 1, timestamp_ms_key_group, all_modes, all_modes, duckdb(so
 corpus_query!(pbench, 1, timestamp_ns_key_group, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, timestamp_s_key_group, all_modes, none, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled); // device: #264, a cast group key
 corpus_query!(pbench, 1, timestamp_us_key_group, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+// The `topk_*` lines: as `sort_below_join` above, each sort with its `fetch` (#322).
+corpus_query!(pbench, 1, topk_below_anti_join, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(pbench, 1, topk_below_join, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(pbench, 1, topk_below_nl_join, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(pbench, 1, topk_below_semi_join, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(pbench, 1, topk_over_joined_union, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
 corpus_query!(pbench, 1, ts_key_join, all_modes, all_modes, duckdb_fingerprint, data_fusion(sort, exact), live_cpu, schema_validation_enabled);
 corpus_query!(pbench, 1, uint_key_group, all_modes, all_modes, duckdb_fingerprint, data_fusion(sort, exact), live_cpu, schema_validation_enabled);
 corpus_query!(pbench, 1, uint_key_join, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);

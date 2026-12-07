@@ -874,6 +874,24 @@ GpuUnload: output_rows=1, output_bytes=26
               in_rows=[[2000]] batch_rows=[[2000]] batch_bytes=[[8250]]
               GpuLoadParquet: table=dim, projections=[d_w@16], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=8250
                 in_rows=[] batch_rows=[[2000]] batch_bytes=[[8250]]
+== sort-below-join
+early_exit=none
+GpuUnload: output_rows=3854, output_bytes=99354
+  in_rows=[[3854]] batch_rows=[[3854]] batch_bytes=[[99354]]
+  GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=3854, output_bytes=99354
+    in_rows=[[3854]] batch_rows=[[3854]] batch_bytes=[[99354]]
+    GpuSort: by=[f_id@2 asc nulls_last], lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], output_rows=3854, output_bytes=99398
+      in_rows=[[3854]] batch_rows=[[376,423,391,399,365,388,407,403,398,304]] batch_bytes=[[9690,10931,10058,10309,9401,10013,10528,10378,10256,7834]]
+      GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=3854, output_bytes=99398
+        in_rows=[[50],[20000]] batch_rows=[[376,423,391,399,365,388,407,403,398,304]] batch_bytes=[[9690,10931,10058,10309,9401,10013,10528,10378,10256,7834]]
+        GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=50, output_bytes=789
+          in_rows=[[50]] batch_rows=[[50]] batch_bytes=[[789]]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, output_rows=50, output_bytes=789
+            in_rows=[[2000]] batch_rows=[[50]] batch_bytes=[[789]]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=47644
+              in_rows=[] batch_rows=[[2000]] batch_bytes=[[47644]]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=245000
+          in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,25088,25088,25088,25088,19208]]
 == sort-desc-default
 early_exit=none
 GpuUnload: output_rows=1000, output_bytes=12250
@@ -1058,6 +1076,118 @@ GpuUnload: output_rows=400, output_bytes=6500
         in_rows=[[20000]] batch_rows=[[400,400,400,400,400,400,400,400,400,400]] batch_bytes=[[6500,6500,6500,6500,6500,6500,6500,6500,6500,6500]]
         GpuLoadParquet: table=fact, projections=[f_ts_us@10], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=162500
           in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[16640,16640,16640,16640,16640,16640,16640,16640,16640,12740]]
+== topk-below-anti-join
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=124
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[124]]
+  GpuAccumulateBatchesAndSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@0 asc nulls_last], output_rows=10, output_bytes=124
+    in_rows=[[100]] batch_rows=[[10]] batch_bytes=[[124]]
+    GpuSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@0 asc nulls_last], output_rows=100, output_bytes=1240
+      in_rows=[[4892]] batch_rows=[[10,10,10,10,10,10,10,10,10,10]] batch_bytes=[[124,124,124,124,124,124,124,124,124,124]]
+      GpuHashJoin: join_type=RightAnti, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=4892, output_bytes=59934
+        in_rows=[[1950],[20000]] batch_rows=[[494,526,496,495,480,489,520,498,509,385]] batch_bytes=[[6052,6444,6076,6064,5880,5992,6370,6102,6236,4718]]
+        GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1950, output_bytes=8044
+          in_rows=[[1950]] batch_rows=[[1950]] batch_bytes=[[8044]]
+          GpuFilter: predicate=(d_id@0 % 40) != 1, projection=[d_k@1], lanes=1, batches=multiple, output_rows=1950, output_bytes=8044
+            in_rows=[[2000]] batch_rows=[[1950]] batch_bytes=[[8044]]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=24500
+              in_rows=[] batch_rows=[[2000]] batch_bytes=[[24500]]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=245000
+          in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,25088,25088,25088,25088,19208]]
+== topk-below-join
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=267
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[267]]
+  GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=10, output_bytes=267
+    in_rows=[[100]] batch_rows=[[10]] batch_bytes=[[267]]
+    GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], output_rows=100, output_bytes=2657
+      in_rows=[[3854]] batch_rows=[[10,10,10,10,10,10,10,10,10,10]] batch_bytes=[[267,267,265,265,264,267,268,267,262,265]]
+      GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=3854, output_bytes=99398
+        in_rows=[[50],[20000]] batch_rows=[[376,423,391,399,365,388,407,403,398,304]] batch_bytes=[[9690,10931,10058,10309,9401,10013,10528,10378,10256,7834]]
+        GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=50, output_bytes=789
+          in_rows=[[50]] batch_rows=[[50]] batch_bytes=[[789]]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, output_rows=50, output_bytes=789
+            in_rows=[[2000]] batch_rows=[[50]] batch_bytes=[[789]]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=47644
+              in_rows=[] batch_rows=[[2000]] batch_bytes=[[47644]]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=245000
+          in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,25088,25088,25088,25088,19208]]
+== topk-below-nl-join
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=166
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[166]]
+  GpuAccumulateBatchesAndSort: by=[f_id@1 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@1 asc nulls_last], output_rows=10, output_bytes=166
+    in_rows=[[100]] batch_rows=[[10]] batch_bytes=[[166]]
+    GpuSort: by=[f_id@1 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@1 asc nulls_last], output_rows=100, output_bytes=1660
+      in_rows=[[5600]] batch_rows=[[10,10,10,10,10,10,10,10,10,10]] batch_bytes=[[166,166,166,166,166,166,166,166,166,166]]
+      GpuNestedLoopJoin: join_type=Inner, filter=f_qty@probe:1 > t_v@build:0, lanes=1, batches=multiple, output_rows=5600, output_bytes=91712
+        in_rows=[[1],[20000]] batch_rows=[[572,572,572,572,572,572,572,574,574,448]] batch_bytes=[[9368,9368,9368,9368,9368,9368,9368,9400,9400,7336]]
+        GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1, output_bytes=5
+          in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[5]]
+          GpuFilter: predicate=t_id@0 = 7, projection=[t_v@1], lanes=1, batches=multiple, output_rows=1, output_bytes=5
+            in_rows=[[8]] batch_rows=[[1]] batch_bytes=[[5]]
+            GpuLoadParquet: table=tiny, projections=[t_id@0, t_v@2], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=8, output_bytes=66
+              in_rows=[] batch_rows=[[8]] batch_bytes=[[66]]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_qty@16], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=245000
+          in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,25088,25088,25088,25088,19208]]
+== topk-below-semi-join
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=124
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[124]]
+  GpuAccumulateBatchesAndSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@0 asc nulls_last], output_rows=10, output_bytes=124
+    in_rows=[[100]] batch_rows=[[10]] batch_bytes=[[124]]
+    GpuSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@0 asc nulls_last], output_rows=100, output_bytes=1240
+      in_rows=[[3854]] batch_rows=[[10,10,10,10,10,10,10,10,10,10]] batch_bytes=[[124,124,124,124,124,124,124,124,124,124]]
+      GpuHashJoin: join_type=RightSemi, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=3854, output_bytes=47216
+        in_rows=[[50],[20000]] batch_rows=[[376,423,391,399,365,388,407,403,398,304]] batch_bytes=[[4606,5182,4790,4888,4472,4754,4986,4938,4876,3724]]
+        GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=50, output_bytes=207
+          in_rows=[[50]] batch_rows=[[50]] batch_bytes=[[207]]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1], lanes=1, batches=multiple, output_rows=50, output_bytes=207
+            in_rows=[[2000]] batch_rows=[[50]] batch_bytes=[[207]]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=24500
+              in_rows=[] batch_rows=[[2000]] batch_bytes=[[24500]]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=20000, output_bytes=245000
+          in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,25088,25088,25088,25088,19208]]
+== topk-over-joined-union
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=267
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[267]]
+  GpuMergeSortedPartitions: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=10, output_bytes=267
+    in_rows=[[10,10]] batch_rows=[[10]] batch_bytes=[[267]]
+    GpuUnion: lanes=2, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=20, output_bytes=531
+      in_rows=[[10],[10]] batch_rows=[[10],[10]] batch_bytes=[[267],[264]]
+      GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=10, output_bytes=267
+        in_rows=[[50]] batch_rows=[[10]] batch_bytes=[[267]]
+        GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], output_rows=50, output_bytes=1328
+          in_rows=[[1911]] batch_rows=[[10,10,10,10,10]] batch_bytes=[[267,267,265,265,264]]
+          GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=1911, output_bytes=49280
+            in_rows=[[50],[10000]] batch_rows=[[376,423,391,399,322]] batch_bytes=[[9690,10931,10058,10309,8292]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=50, output_bytes=789
+              in_rows=[[50]] batch_rows=[[50]] batch_bytes=[[789]]
+              GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, output_rows=50, output_bytes=789
+                in_rows=[[2000]] batch_rows=[[50]] batch_bytes=[[789]]
+                GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=47644
+                  in_rows=[] batch_rows=[[2000]] batch_bytes=[[47644]]
+            GpuFilter: predicate=f_id@0 < 10000, lanes=1, batches=multiple, output_rows=10000, output_bytes=122500
+              in_rows=[[10240]] batch_rows=[[2048,2048,2048,2048,1808]] batch_bytes=[[25088,25088,25088,25088,22148]]
+              GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0],[1],[2],[3],[4]]], lanes=1, batches=multiple, output_rows=10240, output_bytes=125440
+                in_rows=[] batch_rows=[[2048,2048,2048,2048,2048]] batch_bytes=[[25088,25088,25088,25088,25088]]
+      GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], output_rows=10, output_bytes=264
+        in_rows=[[60]] batch_rows=[[10]] batch_bytes=[[264]]
+        GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], output_rows=60, output_bytes=1593
+          in_rows=[[1943]] batch_rows=[[10,10,10,10,10,10]] batch_bytes=[[264,267,268,267,262,265]]
+          GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, output_rows=1943, output_bytes=50126
+            in_rows=[[50],[10000]] batch_rows=[[43,388,407,403,398,304]] batch_bytes=[[1117,10013,10528,10378,10256,7834]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=50, output_bytes=789
+              in_rows=[[50]] batch_rows=[[50]] batch_bytes=[[789]]
+              GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, output_rows=50, output_bytes=789
+                in_rows=[[2000]] batch_rows=[[50]] batch_bytes=[[789]]
+                GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, output_rows=2000, output_bytes=47644
+                  in_rows=[] batch_rows=[[2000]] batch_bytes=[[47644]]
+            GpuFilter: predicate=f_id@0 >= 10000, lanes=1, batches=multiple, output_rows=10000, output_bytes=122500
+              in_rows=[[11808]] batch_rows=[[240,2048,2048,2048,2048,1568]] batch_bytes=[[2940,25088,25088,25088,25088,19208]]
+              GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[4],[5],[6],[7],[8],[9]]], lanes=1, batches=multiple, output_rows=11808, output_bytes=144648
+                in_rows=[] batch_rows=[[2048,2048,2048,2048,2048,1568]] batch_bytes=[[25088,25088,25088,25088,25088,19208]]
 == ts-key-join
 early_exit=none
 GpuUnload: output_rows=100000, output_bytes=1625000

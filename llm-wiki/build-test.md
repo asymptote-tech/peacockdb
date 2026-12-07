@@ -25,11 +25,11 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 3781 cases: `--lib` 1257, `test_cpu_corpus` 2455, `test_corpus_goldens` 66, `test_cost_model` 3
+#### cpu — `--features rust-only`: no FFI, no device. 3867 cases: `--lib` 1271, `test_cpu_corpus` 2527, `test_corpus_goldens` 66, `test_cost_model` 3
 
 *crate integration, external*
 
-| Corpus, cpu | [test_cpu_corpus](../peacockdb-core/tests/test_cpu_corpus.rs), [sirius](../peacockdb-core/tests/test_cpu_corpus/sirius.rs) | 2455 |
+| Corpus, cpu | [test_cpu_corpus](../peacockdb-core/tests/test_cpu_corpus.rs), [sirius](../peacockdb-core/tests/test_cpu_corpus/sirius.rs) | 2526 |
 |---|---|--:|
 
 one `corpus_query!` line per query declaring its cpu and gpu modes, its THREE oracles —
@@ -39,11 +39,11 @@ checked against plain DataFusion at `target_partitions = 1` — except under
 `data_fusion_disabled`, for a query DataFusion 45 answers wrong or refuses. Such a line checks no
 answer against DataFusion, so it must compare its whole answer with DuckDB. `tpch/distinct-functions`
 is the one: DataFusion refuses `stddev(DISTINCT)` and answers a grouped decimal `avg(DISTINCT)`
-as the plain average, and `end_to_end.rs` holds it against a hand-lowered oracle as well. 205
-lines, 204 of them running at the modes each is correct at — one of pbench's runs at the two tp1
+as the plain average, and `end_to_end.rs` holds it against a hand-lowered oracle as well. 211
+lines, 210 of them running at the modes each is correct at — one of pbench's runs at the two tp1
 modes only: `not-in-uncorrelated`, which tp4 refuses at plan time on
 [#267](tickets/complete-coverage.md#t267). **1 line is out entirely**, the one `duckdb_none` line:
-pbench's `in-is-null`, refused at plan time on [#250](tickets/joins.md#t250). 1017 cells,
+pbench's `in-is-null`, refused at plan time on [#250](tickets/joins.md#t250). 1047 cells,
 plus twelve checks
 that every declaration's oracles suit each other and every device cell has a cpu cell,
 that the registry's `duckdb_oracle`, `cpu_oracle`, `gpu_oracle` and `schema_validation` columns
@@ -58,11 +58,11 @@ among them, and a `live_cpu` gpu oracle are exempt, and a `duckdb_none` line is 
 golden half alone, unless our side has no plan; three cases pin the exemptions and the golden
 half on its own
 
-Then the DuckDB tier, 1215 of the count and the only independent oracle over the answers
+Then the DuckDB tier, 1251 of the count and the only independent oracle over the answers
 ([#235](archive/archived-tickets.md#t235)): one `duckdb_<ds>_<q>` case per line comparing
 `mini.result.txt` with `duckdb-result.txt` by column position under the line's
 `duckdb_oracle`, and one `duckdb_gpu_<ds>_<q>_<mode>` per enabled device cell doing the same
-for `gpu-result.txt`. Today 76 lines are `duckdb(sort, exact)`, 78 `duckdb(no_sort, exact)` (two
+for `gpu-result.txt`. Today 76 lines are `duckdb(sort, exact)`, 84 `duckdb(no_sort, exact)` (two
 of them with `date(…)`, pbench's `interval-mixed-units` and `interval-month-clamp`, and one with
 `gpu: fingerprint`, tpcds q2), 11
 `duckdb(sort, approx)`, 11 `duckdb(no_sort, approx)`, 3 `duckdb(no_sort, rel(1e-5, …))` (tpcds
@@ -87,7 +87,7 @@ same rules: `ok` meets DuckDB, `wrong` differs, and `unverified` has no DuckDB s
 Sirius answer fails either way. Three cases pin a `wrong` mark on an answer that meets, a `wrong`
 row's note kept by the rewrite, and a query DuckDB has no sf40 answer for
 
-Then the order tier, 202 of the count: one `device_order_<ds>_<q>` case per line with a device
+Then the order tier, 208 of the count: one `device_order_<ds>_<q>` case per line with a device
 cell. It refuses the line if its answer depends on an order a device join does not keep. A hash
 or nested-loop join on the device emits its rows in a different order each run. So a limit with
 no sort between it and such a join, or a sorted cut between two tied rows that differ, would make
@@ -278,6 +278,32 @@ that must not become `count(*)`, the tpch keys that hold no NULL and so plan unt
 refusals this chain leaves — #250's off-spine `IN`, #247's seven DataFusion limits, and #267's
 count over pbench's four-lane `sub` at tp4. Every expected row is DuckDB 1.5.4's over the same
 tables
+
+| A sort stays above a join | [without_the_barrier_each_line_shows_its_fault](../peacockdb-core/src/planner/tests/join_sort_barrier.rs) | 5 |
+|---|---|--:|
+
+the six pbench lines of [#322](archive/archived-tickets.md#t322) on DataFusion's optimized plan at
+one and four partitions: without the session's barrier, the rows and the sort below a join that
+DataFusion 45 gives; with it, no `SortExec` below a hash or nested-loop join, no identity projection
+left, and the right row count. A `Right` hash join, which no line has, the same at both without
+its rows going wrong. A subquery's own `ORDER BY … LIMIT` keeps its `fetch` below its
+join. The upstream check, `datafusion_45_pushes_a_fetch_below_a_join_without_the_barrier`, goes red
+once DataFusion stops pushing the `fetch`; the barrier goes only once the sort itself stays above
+the join too, `sort-below-join` included
+
+| A missing NULL count is unknown | [a_not_in_over_a_null_its_count_does_not_record_answers_no_rows](../peacockdb-core/src/planner/tests/missing_null_count.rs) | 8 |
+|---|---|--:|
+
+a parquet file written at test time (`test_support/missing_null_count.rs`), its footer rewritten
+so each chunk has statistics and no NULL count; a test holds the footer to that. On the engine at
+one and four lanes, a correlated `NOT IN` over a `k` holding NULLs answers no rows, and `k IS
+NULL` answers every NULL row ([#323](archive/archived-tickets.md#t323)). `count(k)` skips the
+NULLs, in DataFusion's answer at both and the engine's at one: the file statistics no longer fold
+it into the row count, and a `bug_` test pins four lanes refusing the unfolded aggregate on
+[#267](tickets/complete-coverage.md#t267). Three upstream checks over the file with the guards
+off, one per reader: parquet's own statistics, plain `ParquetFormat::infer_stats` and the
+`StatisticsConverter` DataFusion's pruning builds each read the missing count as zero. Each red
+names the reader to re-examine, and the crafted-file answer tests decide
 
 | #137's NULL-key filters | [an_inner_join_drops_null_keys_below_both_shuffles_where_the_data_holds_them](../peacockdb-core/src/planner/tests/null_key_filters.rs) | 7 |
 |---|---|--:|
@@ -967,12 +993,13 @@ own provenance, an out-of-memory one by its five keys; the second-smallest run; 
 baseline its queries' sections in batch order, a missing one panicking naming it, and every
 batched query of both lists holding a baseline section and `loads.tsv` rows
 
-| Fused batches on the report page | [prototypes::fuser::report::tests](../peacockdb-core/src/prototypes/fuser/report/tests.rs) | 7 |
+| Fused batches on the report page | [prototypes::fuser::report::tests](../peacockdb-core/src/prototypes/fuser/report/tests.rs) | 8 |
 |---|---|--:|
 
 a table per fused file, by device, dataset and sf; a measured batch's load, execute and peak in
 the page's units, its batch linked to its section's line; an out-of-memory batch showing its cap;
-a marker `same set as all`, a failed batch its reason; no fused file, no table
+a marker `same set as all`, a failed batch its reason; DuckDB's warm times summed over the batch,
+none where a query failed; no fused file, no table
 
 | Fused batch baseline | [prototypes::fuser::baseline::tests](../peacockdb-core/src/prototypes/fuser/baseline/tests.rs) | 5 |
 |---|---|--:|
@@ -1061,11 +1088,11 @@ release is null-guarded on the executor
 the Rust side of the same no-device answer: `NoDevice`, `off no-device`, a session's option
 reaching the C side as `Session` and pinning nothing, a prefill `Err(Off)`
 
-#### gpu — `--features gpu`: shad-gpu only, but for one by-hand target. 2425 cases: `--lib -- gpu_tests::` 748, `test_gpu_corpus` 1009, `peacock_gpu_benchmarks` 659, `test_node_timing` 1, `prototype_fused_benchmarks` 8
+#### gpu — `--features gpu`: shad-gpu only, but for one by-hand target. 2455 cases: `--lib -- gpu_tests::` 748, `test_gpu_corpus` 1039, `peacock_gpu_benchmarks` 659, `test_node_timing` 1, `prototype_fused_benchmarks` 8
 
 *crate integration, external*
 
-| Corpus, device | [test_gpu_corpus](../peacockdb-core/tests/test_gpu_corpus.rs) | 1008 |
+| Corpus, device | [test_gpu_corpus](../peacockdb-core/tests/test_gpu_corpus.rs) | 1038 |
 |---|---|--:|
 
 the same `corpus_query!` lines read from the other side: each enabled (query, mode) runs on a
@@ -1074,18 +1101,21 @@ device with every batch held to its node's declared schema through the driver's 
 and asserts,
 read-only, against the section the cpu authored — plan shape, `in_rows`, the per-batch lists
 and the bytes — plus the result where `gpu_oracle` names a golden.
-1007 cells today. From tpch, 240: every line at every mode. From tpcds, 410: every line wherever it runs on the cpu.
+1037 cells today. From tpch, 240: every line at every mode. From tpcds, 410: every line wherever it runs on the cpu.
 `q78` compares within 1e-11 relative, since a
 float `round(x, 2)` on the device is one ulp from DataFusion's in some cells
 ([#60](archive/archived-tickets.md#t60), won't fix). `q2` does too, and those cells push its
 recording over the cap, so its DuckDB check on the device's side is `gpu: fingerprint`. tpcds is where #137's NULL-key filters run on
-a device, at every tp4 cell. From pbench, 357: every line wherever it runs on the cpu, but for
+a device, at every tp4 cell. From pbench, 387: every line wherever it runs on the cpu, but for
 two. `like-column-pattern` is off on [#246](tickets/joins.md#t246), a `LIKE` whose pattern is a
 column, and `timestamp-s-key-group` on [#264](tickets/complete-coverage.md#t264), a cast group key.
 pbench is where the device meets NULL
 join keys on both sides, an empty build lane under Right, Full and RightAnti, every join type
-with a residual, every nested-loop type, and `NOT IN` after the rewrite. Its six `sort-*` queries
-sort a nullable key descending, nulls at either end, through the merge at tp4. The 1008th case is that a
+with a residual, every nested-loop type, and `NOT IN` after the rewrite. Its five `sort-desc-*`
+queries and `sort-mixed-keys` sort a nullable key descending, nulls at either end, through the
+merge at tp4. `sort-below-join` and the five `topk-*` lines sort over a join's output, a sort
+DataFusion 45 would push below the
+join ([#322](archive/archived-tickets.md#t322)). The 1038th case is that a
 device run under a regeneration writes no golden
 
 | Registry ↔ CSV, device | [the_registry_matches_the_gpu_corpus_in_both_directions](../peacockdb-core/tests/test_gpu_corpus.rs) | 1 |

@@ -1429,6 +1429,34 @@ GpuUnload: estimated_max_resident_size=440000
           GpuProject: estimated_max_resident_size=4811
             GpuFilter: estimated_max_resident_size=12028
               GpuLoadParquet: estimated_max_resident_size=12028, source_bytes=12028, target_batch_bytes=12028, amplification=1.8
+== sort-below-join
+GpuUnload
+  GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+    GpuSort: by=[f_id@2 asc nulls_last], lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+      GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+        GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32, d_name:Utf8]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32, d_name:Utf8]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0,1,2,3,4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch); at done: execute_node(#8 CudfSortPreservingMerge, lane batches)
+    GpuSort: calling_lanes=1, per batch: execute_node(#6 CudfSort, batch)
+      GpuHashJoin: calling_lanes=1, join_build(#4 CudfJoin); per probe batch: join_probe
+        GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+          GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+            GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+        GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=648000, certain=0
+GpuUnload: estimated_max_resident_size=560000
+  GpuAccumulateBatchesAndSort: estimated_max_resident_size=560000
+    GpuSort: estimated_max_resident_size=60000
+      GpuHashJoin: estimated_max_resident_size=299101
+        GpuCoalesceAllBatches: estimated_max_resident_size=28000
+          GpuFilter: estimated_max_resident_size=19574
+            GpuLoadParquet: estimated_max_resident_size=32158, source_bytes=32158, target_batch_bytes=32158, amplification=1.0
+        GpuLoadParquet: estimated_max_resident_size=239101, source_bytes=239101, target_batch_bytes=239101, amplification=1.0
 == sort-desc-default
 GpuUnload
   GpuAccumulateBatchesAndSort: by=[f_k@1 desc nulls_first, f_id@0 asc nulls_last], lanes=1, batches=single, sorted_on=[f_k@1 desc nulls_first, f_id@0 asc nulls_last], schema=[f_id:Int64, f_k:Int32]
@@ -1720,6 +1748,179 @@ GpuUnload: estimated_max_resident_size=360000
     GpuAggregateBatches: estimated_max_resident_size=360000
       GpuAggregate: estimated_max_resident_size=320560
         GpuLoadParquet: estimated_max_resident_size=160280, source_bytes=160280, target_batch_bytes=160280, amplification=2.0
+== topk-below-anti-join
+GpuUnload
+  GpuAccumulateBatchesAndSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@0 asc nulls_last], schema=[f_id:Int64, f_k:Int32]
+    GpuSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@0 asc nulls_last], schema=[f_id:Int64, f_k:Int32]
+      GpuHashJoin: join_type=RightAnti, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+        GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32]
+          GpuFilter: predicate=(d_id@0 % 40) != 1, projection=[d_k@1], lanes=1, batches=multiple, schema=[d_k:Int32]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0,1,2,3,4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch); at done: execute_node(#8 CudfSortPreservingMerge, lane batches)
+    GpuSort: calling_lanes=1, per batch: execute_node(#6 CudfSort, batch)
+      GpuHashJoin: calling_lanes=1, join_build(#4 CudfJoin); per probe batch: join_probe
+        GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+          GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+            GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+        GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=60140, certain=0
+GpuUnload: estimated_max_resident_size=140
+  GpuAccumulateBatchesAndSort: estimated_max_resident_size=140
+    GpuSort: estimated_max_resident_size=50000
+      GpuHashJoin: estimated_max_resident_size=289101
+        GpuCoalesceAllBatches: estimated_max_resident_size=10000
+          GpuFilter: estimated_max_resident_size=8618
+            GpuLoadParquet: estimated_max_resident_size=24131, source_bytes=24131, target_batch_bytes=24131, amplification=1.0
+        GpuLoadParquet: estimated_max_resident_size=239101, source_bytes=239101, target_batch_bytes=239101, amplification=1.0
+== topk-below-join
+GpuUnload
+  GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+    GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+      GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+        GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32, d_name:Utf8]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32, d_name:Utf8]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0,1,2,3,4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch); at done: execute_node(#8 CudfSortPreservingMerge, lane batches)
+    GpuSort: calling_lanes=1, per batch: execute_node(#6 CudfSort, batch)
+      GpuHashJoin: calling_lanes=1, join_build(#4 CudfJoin); per probe batch: join_probe
+        GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+          GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+            GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+        GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=88280, certain=0
+GpuUnload: estimated_max_resident_size=280
+  GpuAccumulateBatchesAndSort: estimated_max_resident_size=280
+    GpuSort: estimated_max_resident_size=60000
+      GpuHashJoin: estimated_max_resident_size=299101
+        GpuCoalesceAllBatches: estimated_max_resident_size=28000
+          GpuFilter: estimated_max_resident_size=19574
+            GpuLoadParquet: estimated_max_resident_size=32158, source_bytes=32158, target_batch_bytes=32158, amplification=1.0
+        GpuLoadParquet: estimated_max_resident_size=239101, source_bytes=239101, target_batch_bytes=239101, amplification=1.0
+== topk-below-nl-join
+GpuUnload
+  GpuAccumulateBatchesAndSort: by=[f_id@1 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@1 asc nulls_last], schema=[t_v:Int32, f_id:Int64, f_qty:Int32]
+    GpuSort: by=[f_id@1 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@1 asc nulls_last], schema=[t_v:Int32, f_id:Int64, f_qty:Int32]
+      GpuNestedLoopJoin: join_type=Inner, filter=f_qty@probe:1 > t_v@build:0, lanes=1, batches=multiple, schema=[t_v:Int32, f_id:Int64, f_qty:Int32]
+        GpuCoalesceAllBatches: lanes=1, batches=single, schema=[t_v:Int32]
+          GpuFilter: predicate=t_id@0 = 7, projection=[t_v@1], lanes=1, batches=multiple, schema=[t_v:Int32]
+            GpuLoadParquet: table=tiny, projections=[t_id@0, t_v@2], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[t_id:Int32, t_v:Int32]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_qty@16], partition_groups=[[[0,1,2,3,4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_qty:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch); at done: execute_node(#8 CudfSortPreservingMerge, lane batches)
+    GpuSort: calling_lanes=1, per batch: execute_node(#6 CudfSort, batch)
+      GpuNestedLoopJoin: calling_lanes=1, join_build(#4 CudfJoin); per probe batch: join_probe
+        GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+          GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+            GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+        GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=270, certain=0
+GpuUnload: estimated_max_resident_size=190
+  GpuAccumulateBatchesAndSort: estimated_max_resident_size=190
+    GpuSort: estimated_max_resident_size=40
+      GpuNestedLoopJoin: estimated_max_resident_size=280609
+        GpuCoalesceAllBatches: estimated_max_resident_size=40
+          GpuFilter: estimated_max_resident_size=55
+            GpuLoadParquet: estimated_max_resident_size=110, source_bytes=110, target_batch_bytes=110, amplification=1.0
+        GpuLoadParquet: estimated_max_resident_size=280569, source_bytes=280569, target_batch_bytes=280569, amplification=1.0
+== topk-below-semi-join
+GpuUnload
+  GpuAccumulateBatchesAndSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@0 asc nulls_last], schema=[f_id:Int64, f_k:Int32]
+    GpuSort: by=[f_id@0 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@0 asc nulls_last], schema=[f_id:Int64, f_k:Int32]
+      GpuHashJoin: join_type=RightSemi, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+        GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32]
+          GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1], lanes=1, batches=multiple, schema=[d_k:Int32]
+            GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32]
+        GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0,1,2,3,4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch); at done: execute_node(#8 CudfSortPreservingMerge, lane batches)
+    GpuSort: calling_lanes=1, per batch: execute_node(#6 CudfSort, batch)
+      GpuHashJoin: calling_lanes=1, join_build(#4 CudfJoin); per probe batch: join_probe
+        GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+          GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+            GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+        GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=60140, certain=0
+GpuUnload: estimated_max_resident_size=140
+  GpuAccumulateBatchesAndSort: estimated_max_resident_size=140
+    GpuSort: estimated_max_resident_size=50000
+      GpuHashJoin: estimated_max_resident_size=289101
+        GpuCoalesceAllBatches: estimated_max_resident_size=10000
+          GpuFilter: estimated_max_resident_size=8618
+            GpuLoadParquet: estimated_max_resident_size=24131, source_bytes=24131, target_batch_bytes=24131, amplification=1.0
+        GpuLoadParquet: estimated_max_resident_size=239101, source_bytes=239101, target_batch_bytes=239101, amplification=1.0
+== topk-over-joined-union
+GpuUnload
+  GpuMergeSortedPartitions: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+    GpuUnion: lanes=2, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+      GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+        GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+          GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+            GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32, d_name:Utf8]
+              GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8]
+                GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32, d_name:Utf8]
+            GpuFilter: predicate=f_id@0 < 10000, lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+              GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[0,1,2,3,4]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+      GpuAccumulateBatchesAndSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+        GpuSort: by=[f_id@2 asc nulls_last], fetch=10, lanes=1, batches=multiple, sorted_on=[f_id@2 asc nulls_last], schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+          GpuHashJoin: join_type=Inner, on=[(d_k@0, f_k@1)], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8, f_id:Int64, f_k:Int32]
+            GpuCoalesceAllBatches: lanes=1, batches=single, schema=[d_k:Int32, d_name:Utf8]
+              GpuFilter: predicate=(d_id@0 % 40) = 1, projection=[d_k@1, d_name@2], lanes=1, batches=multiple, schema=[d_k:Int32, d_name:Utf8]
+                GpuLoadParquet: table=dim, projections=[d_id@0, d_k@1, d_name@17], partition_groups=[[[0]]], lanes=1, batches=multiple, schema=[d_id:Int64, d_k:Int32, d_name:Utf8]
+            GpuFilter: predicate=f_id@0 >= 10000, lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+              GpuLoadParquet: table=fact, projections=[f_id@0, f_k@1], partition_groups=[[[4,5,6,7,8,9]]], lanes=1, batches=multiple, schema=[f_id:Int64, f_k:Int32]
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuMergeSortedPartitions: calling_lanes=1, at done: execute_node(#21 CudfSortPreservingMerge, all lanes)
+    GpuUnion: none
+      GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#8 CudfSort, batch); at done: execute_node(#9 CudfSortPreservingMerge, lane batches)
+        GpuSort: calling_lanes=1, per batch: execute_node(#7 CudfSort, batch)
+          GpuHashJoin: calling_lanes=1, join_build(#5 CudfJoin); per probe batch: join_probe
+            GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#2 CudfCoalescePartitions, lane batches)
+              GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+                GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+            GpuFilter: calling_lanes=1, per batch: execute_node(#4 CudfFilter, batch)
+              GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#3 CudfScan, row groups)
+      GpuAccumulateBatchesAndSort: calling_lanes=1, per batch: execute_node(#18 CudfSort, batch); at done: execute_node(#19 CudfSortPreservingMerge, lane batches)
+        GpuSort: calling_lanes=1, per batch: execute_node(#17 CudfSort, batch)
+          GpuHashJoin: calling_lanes=1, join_build(#15 CudfJoin); per probe batch: join_probe
+            GpuCoalesceAllBatches: calling_lanes=1, at done: execute_node(#12 CudfCoalescePartitions, lane batches)
+              GpuFilter: calling_lanes=1, per batch: execute_node(#11 CudfFilter, batch)
+                GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#10 CudfScan, row groups)
+            GpuFilter: calling_lanes=1, per batch: execute_node(#14 CudfFilter, batch)
+              GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#13 CudfScan, row groups)
+--- memory ---
+budget=2147483648, accumulators=793904, certain=0
+GpuUnload: estimated_max_resident_size=617344
+  GpuMergeSortedPartitions: estimated_max_resident_size=617344
+    GpuUnion: estimated_max_resident_size=1204
+      GpuAccumulateBatchesAndSort: estimated_max_resident_size=280
+        GpuSort: estimated_max_resident_size=60000
+          GpuHashJoin: estimated_max_resident_size=182400
+            GpuCoalesceAllBatches: estimated_max_resident_size=28000
+              GpuFilter: estimated_max_resident_size=19574
+                GpuLoadParquet: estimated_max_resident_size=32158, source_bytes=32158, target_batch_bytes=32158, amplification=1.0
+            GpuFilter: estimated_max_resident_size=122400
+              GpuLoadParquet: estimated_max_resident_size=122400, source_bytes=122400, target_batch_bytes=122400, amplification=1.0
+      GpuAccumulateBatchesAndSort: estimated_max_resident_size=280
+        GpuSort: estimated_max_resident_size=60000
+          GpuHashJoin: estimated_max_resident_size=201152
+            GpuCoalesceAllBatches: estimated_max_resident_size=28000
+              GpuFilter: estimated_max_resident_size=19574
+                GpuLoadParquet: estimated_max_resident_size=32158, source_bytes=32158, target_batch_bytes=32158, amplification=1.0
+            GpuFilter: estimated_max_resident_size=141152
+              GpuLoadParquet: estimated_max_resident_size=141152, source_bytes=141152, target_batch_bytes=141152, amplification=1.0
 == ts-key-join
 GpuUnload
   GpuProject: exprs=[f_id@1, d_id@0], lanes=1, batches=multiple, schema=[f_id:Int64, d_id:Int64]

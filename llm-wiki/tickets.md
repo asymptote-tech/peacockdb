@@ -19,7 +19,7 @@ are never reused, so an old reference still resolves there.
 
 ## Contents
 
-102 open tickets, in file order.
+100 open tickets, in file order.
 
 | File | Milestone | Open | Tickets |
 |---|---|--:|---|
@@ -27,7 +27,7 @@ are never reused, so an old reference still resolves there.
 | [`complete-coverage.md`](tickets/complete-coverage.md) | MVP SQL functionality: shapes the corpus does not reach | 10 | #239 #195 #161 #144 #261 #249 #283 #284 #264 #267 |
 | [`scalars.md`](tickets/scalars.md) | Scalar functions and expressions, for MVP SQL | 15 | #224 #211 #203 #223 #218 #222 #221 #219 #200 #162 #230 #288 #255 #292 #293 |
 | [`joins.md`](tickets/joins.md) | Join execution | 4 | #243 #245 #246 #250 |
-| [`df-upgrade.md`](tickets/df-upgrade.md) | The DataFusion upgrade | 8 | #241 #23 #166 #228 #247 #257 #322 #323 |
+| [`df-upgrade.md`](tickets/df-upgrade.md) | The DataFusion upgrade | 6 | #241 #23 #166 #228 #247 #257 |
 | [`memory.md`](tickets/memory.md) | Memory accounting and budgets | 7 | #182 #179 #177 #167 #229 #265 #296 |
 | [`optimizer.md`](tickets/optimizer.md) | The optimizer project | 26 | #73 #101 #140 #170 #141 #139 #147 #20 #71 #19 #16 #75 #146 #158 #142 #138 #298 #299 #300 #301 #304 #291 #294 #295 #297 #321 |
 | [`performance.md`](tickets/performance.md) | The pre-production performance path | 9 | #150 #148 #231 #242 #248 #286 #290 #305 #319 |

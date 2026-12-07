@@ -1,6 +1,7 @@
 use super::*;
 use datafusion::arrow::datatypes::Schema as ArrowSchema;
 use datafusion::execution::context::SessionContext;
+use datafusion::parquet::file::reader::{FileReader, SerializedFileReader};
 use datafusion::physical_plan::ExecutionPlan;
 use datafusion::prelude::ParquetReadOptions;
 use std::path::PathBuf;

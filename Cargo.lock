@@ -2144,16 +2144,19 @@ name = "peacockdb-core"
 version = "0.1.0"
 dependencies = [
  "arrow",
+ "async-trait",
  "datafusion",
  "datafusion-comet-spark-expr",
  "flatbuffers 25.12.19",
  "flatc-fork",
  "futures",
  "inventory",
+ "object_store",
  "paste",
  "peacockdb-core",
  "peacockdb-ffi",
  "sha2",
+ "thrift",
  "tokio",
  "url",
 ]

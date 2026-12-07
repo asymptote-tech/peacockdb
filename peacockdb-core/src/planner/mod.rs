@@ -6,8 +6,10 @@
 //!
 //! `translator` and `memory_estimation` are subcomponents, so only this file may reach them;
 //! the entry points below are what a test, or a prototype, drives instead.
+mod join_sort_barrier;
 mod memory_estimation;
 mod not_in;
+mod null_count_format;
 mod nullability;
 mod parquet_nulls;
 mod pipeline;
@@ -18,6 +20,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::physical_plan::ExecutionPlan;
 
 use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
@@ -147,6 +150,22 @@ pub(crate) fn partition(
 /// `decorrelate_predicate_subquery`.
 #[derive(Debug)]
 pub(crate) struct NullAwareNotIn;
+
+/// DataFusion 45's `EnforceSorting` pushes a sort, with its `fetch`, below a join that keeps
+/// its probe order: a top-N then cuts the probe before it is matched, and a device join keeps
+/// no order (#322). This rule puts an identity projection above each such join, which the
+/// pushdown does not cross and `ProjectionPushdown` removes; `join_sort_barrier.rs` implements
+/// `PhysicalOptimizerRule` for it and `build_session_state` registers it ahead of
+/// `EnforceSorting`.
+#[derive(Debug)]
+pub(crate) struct JoinSortBarrier;
+
+/// Parquet's `FileFormat`, but for the file statistics' NULL counts: parquet 54.2.1 reads a
+/// count the footer does not record as zero (#323), which lets `AggregateStatistics` answer
+/// `count(c)` as the row count. `null_count_format.rs` implements `FileFormat` for it, and
+/// `read_table` lists every table through it.
+#[derive(Debug)]
+pub(crate) struct NullCountParquet(pub(crate) ParquetFormat);
 
 /// A DataFusion physical plan as a node tree, without the pipeline around it: no
 /// validation and no memory model.

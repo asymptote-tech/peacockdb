@@ -462,6 +462,10 @@ const PBENCH_SHAPES: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "sort-below-join",
+        &["an_inner_join_over_one_probe_batch_agrees"],
+    ),
+    (
         "sparse-build-anti",
         &["right_anti_with_no_build_batch_returns_every_probe_row"],
     ),
@@ -480,6 +484,26 @@ const PBENCH_SHAPES: &[(&str, &[&str])] = &[
     (
         "sparse-probe-semi",
         &["right_semi_finishing_with_no_probe_batch_answers_nothing"],
+    ),
+    (
+        "topk-below-anti-join",
+        &["a_right_anti_join_over_two_probe_batches_agrees"],
+    ),
+    (
+        "topk-below-join",
+        &["an_inner_join_over_one_probe_batch_agrees"],
+    ),
+    (
+        "topk-below-nl-join",
+        &["an_inner_nested_loop_join_over_two_probe_batches_agrees"],
+    ),
+    (
+        "topk-below-semi-join",
+        &["a_right_semi_join_over_two_probe_batches_agrees"],
+    ),
+    (
+        "topk-over-joined-union",
+        &["an_inner_join_over_one_probe_batch_agrees"],
     ),
     (
         "ts-key-join",

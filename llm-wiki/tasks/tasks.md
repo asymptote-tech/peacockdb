@@ -97,7 +97,7 @@ batches; a task without a spec stays blocked until its spec is frozen.
 
 No code: the design, the first batch of specs, tickets #322 and #323, and this chain on the board.
 
-### 1. [`df-guards.md`](df-guards.md) — closes [#322](../tickets/df-upgrade.md#t322), [#323](../tickets/df-upgrade.md#t323) — state: blocked(new)
+### 1. [`df-guards.md`](df-guards.md) — closes [#322](../archive/archived-tickets.md#t322), [#323](../archive/archived-tickets.md#t323) — state: completeness approved
 
 The sort barrier that keeps DataFusion from pushing a sort below a join (#322) and the direct
 reading of a chunk's NULL count (#323), with their corpus lines and upstream checks.
