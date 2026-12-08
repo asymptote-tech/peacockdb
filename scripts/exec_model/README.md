@@ -57,8 +57,8 @@ matches nothing fails.
 
 | tier | files | needs | where it runs |
 |---|---|---|---|
-| cheap | every `tests/**/test_*.py` but the ten below | pandas, pyarrow, `PEACOCK_DPHYP_LIB`; committed files only | `pipeline.yml`, cost-report job |
-| dataset | `optimizer/test_stats_sidecar.py`, `optimizer/test_cardinality_corpus.py`, `optimizer/test_ordered_corpus.py`, `test_run_corpus.py` | + the sf1 tables and DuckDB; `PEACOCK_DPHYP_LIB` for the last two | `pipeline.yml`, dataset-matrix (cuDF 25.02 leg) |
+| cheap | every `tests/**/test_*.py` but the eleven below | pandas, pyarrow, `PEACOCK_DPHYP_LIB`; committed files only | `pipeline.yml`, cost-report job |
+| dataset | `optimizer/test_stats_sidecar.py`, `optimizer/test_cardinality_corpus.py`, `optimizer/test_ordered_corpus.py`, `test_run_corpus.py`, `test_reference_corpus.py` | + the sf1 tables and DuckDB; `PEACOCK_DPHYP_LIB` for the last three | `pipeline.yml`, dataset-matrix (cuDF 25.02 leg) |
 | corpus | `plans/test_engine_answers.py`, `optimizer/test_engine_dynamic_filters.py`, `optimizer/test_engine_reassembled.py`, `optimizer/test_engine_optimized.py` | + the sf1 tables, DuckDB, `PEACOCK_DPHYP_LIB` | `exec-model-corpus.yml`, manual dispatch; whole files on shad-gpu |
 | manual | `optimizer/test_stats_embeddings.py`; `optimizer/test_call_cost_measured.py` | the embeddings cache and DuckDB; the fetched sf40 record | by hand; the record check also in `exec-model-corpus.yml`'s call-cost job |
 
@@ -67,7 +67,7 @@ matches nothing fails.
 ```
 py scripts/exec_model/tests/engine/test_determinism.py
 shopt -s globstar 2>/dev/null  # bash; zsh globs ** without it
-heavy='test_engine_answers|test_engine_dynamic_filters|test_engine_reassembled|test_engine_optimized|test_stats_sidecar|test_cardinality_corpus|test_ordered_corpus|test_run_corpus|test_stats_embeddings|test_call_cost_measured'
+heavy='test_engine_answers|test_engine_dynamic_filters|test_engine_reassembled|test_engine_optimized|test_stats_sidecar|test_cardinality_corpus|test_ordered_corpus|test_run_corpus|test_reference_corpus|test_stats_embeddings|test_call_cost_measured'
 for f in scripts/exec_model/tests/**/test_*.py; do
   [[ $(basename "$f" .py) =~ ^($heavy)$ ]] || py "$f" || break
 done
@@ -87,7 +87,9 @@ compares every join's estimate with the golden `testdata/goldens/<bench>/tp1-sin
 here, and `UPDATE_CANONICAL=1` rewrites it; `test_ordered_corpus` orders every tpch and tpcds golden
 plan at every mode without running it (pbench has no sidecar), the plan built and no final
 aggregate's groups split across lanes; `test_run_corpus` runs `run.py` over three queries into a
-temp directory.
+temp directory; `test_reference_corpus` makes one query per bench of the reference's written stage
+again at every mode and compares it with the committed files byte for byte, resumes a stage
+stopped short, and holds a default run to the committed goldens.
 
 ```
 py scripts/exec_model/tests/optimizer/test_stats_sidecar.py
@@ -95,6 +97,7 @@ py scripts/exec_model/tests/optimizer/test_cardinality_corpus.py
 UPDATE_CANONICAL=1 py scripts/exec_model/tests/optimizer/test_cardinality_corpus.py
 py scripts/exec_model/tests/optimizer/test_ordered_corpus.py
 py scripts/exec_model/tests/test_run_corpus.py
+py scripts/exec_model/tests/test_reference_corpus.py
 ```
 
 **Corpus.** Each file runs the planned queries it applies to, from one mode's plan golden,
@@ -230,6 +233,38 @@ cores, 600 runs took 15:59. The tail is one task, tpch q9 at `tp4-rowgroup`, who
 takes about 17 minutes alone (20 on the 12-core host); the optimized one takes 27 seconds.
 A worker peaks at about 8 GB (7.7 GiB in the committed run); size `--jobs` to free memory over that.
 
+### `--reference`: the stages the optimizer's port is measured against
+
+```
+py scripts/exec_model/run.py --reference --stage written --bench tpch --jobs 2
+py scripts/exec_model/run.py --reference --bench tpch --query q3 q9      # their sections again
+```
+
+`--reference` writes `testdata/reference/<bench>/<stage>/` here (or under `--out`) and nothing
+else: no golden, no `cost_report.html`. Its runs are under `Fidelity.ENGINE` (`fidelity.py`): a
+batch priced in the engine's widths (`plans/widths.py`), rows laned by the engine's hash
+(`operators/murmur3.py`), and the empty cases as the engine's driver has them. The optimizer's
+rounding and numbering (`optimizer/join_order.py`) sit behind the same switch, reached from an
+`ordered(…, fidelity=)` call; the written stage orders nothing. `--stage` names one stage and
+runs only it; `written`, the default and the only one today, is the plan as written run to its
+answer. Per mode, `<mode>.cpu.txt` is the run in
+the engine's format and widths; `<mode>.costs.txt` has the goldens' five lines (the written stage
+runs no probe and stops nothing) and `pandas`, the same run in pandas' bytes. Each answer is held
+to DuckDB's committed one (`plans/answers.py`, `held_to_duckdb`); one that differs is a `failed:`
+section unless `differences.txt` names it.
+
+`inputs.txt` records, per section, the digests of what it was made over — its plan golden's
+section, the statistics sidecar's counts (not its footers' hash or how a count was made),
+`cost_model.conf`'s categories and, for a stage made over another, that stage's section — and the
+code's beside them, which is not an input. A run resumes: each section is written as its run ends,
+and one whose recorded inputs equal the present ones is kept, so a stopped run started again does
+only what is left; `--query` makes its sections again whatever they record. `differences.txt`, kept
+by hand, names what a stage does apart from the engine, a line each:
+`<query> <mode|*> <Kind@post-order|answer> <cause>`. `test_reference.py` is red on a stale section,
+`test_reference_cost.py` holds the written stage to the engine's `-mini.cpu.txt` node by node less
+each side's batch overhead and lane by lane, and `test_reference_corpus.py` makes a sample again
+byte for byte.
+
 ## What is here
 
 One folder per component: `engine/` the runtime, `operators/` the pandas-backed operators,
@@ -262,6 +297,7 @@ driver tests' mock executors.
 | `operators/exec_ops.py` | filter, project, sort, an engine plan's aggregate, unload |
 | `operators/accumulators.py` | coalesce-all, limit, re-batch, an engine plan's aggregate-batches, accumulate-and-sort, merge-sorted |
 | `operators/partition_ops.py` | the hash scatter |
+| `operators/murmur3.py` | the engine's lane hash, comet's murmur3 at seed 42 with its three departures, vectorised, each key encoded by the type the plan declares; what an engine plan's scatter lanes rows by behind `Fidelity.ENGINE` |
 | `operators/join_types.py` | `JoinType` in the fbs vocabulary, and the two facts the executors read: every probe streams, five types finish |
 | `operators/joins.py` | the pandas join backend — the hash join and the nested loop at all nine types, and the cross join, each answering a call as the device's join session does; their positional forms for engine plans, and what each type emits before its projection |
 | `operators/nodes.py` | `GpuNode` implementations wiring the operators into plans; the builders an engine plan's nodes need — its scan, positional joins, plan-level aggregates — and the layouts they declare |
@@ -275,7 +311,8 @@ driver tests' mock executors.
 | `plans/tables.py` | the generated parquet tables as an engine plan's scans read them, decimals as float64 and dates as datetime64; a scan's columns read once per `ParquetTables`, since a replan builds every scan again |
 | `plans/goldens.py` | where the engine's goldens and this prototype's live, the five modes they are named by, the engine's plan goldens of every sf1 dataset, pbench's included, the `== <query>` sections every golden is cut into, and the anchor GitHub gives a page's heading |
 | `plans/cost_model.py` | the engine's cost function (`test_support/cost_model.rs`) over a run in the `cpu.txt` format, by `testdata/cost_model.conf`, read, summed and rounded as the Rust is; `GpuMemorySource` free, outside the conf |
-| `plans/answers.py` | two answers to one query compared as strictly as SQL allows — a multiset, the ORDER BY columns by position, money within a tolerance — and the queries whose LIMIT leaves which rows open |
+| `plans/answers.py` | two answers to one query compared as strictly as SQL allows — a multiset, the ORDER BY columns by position, money within a tolerance — and the queries whose LIMIT leaves which rows open; `held_to_duckdb`, a run's answer against DuckDB's committed `duckdb-result.txt`, a table read at the plan's declared types, a fingerprint compared as `fingerprint.rs` compares one |
+| `plans/widths.py` | a batch's bytes in the engine's widths (`type_structural_size`) and the overhead a batch boundary adds, which the cost test takes out of each side |
 | `optimizer.md` | every rule the optimizer applies and when — dynamic filters, clusters and TES, the cost DPhyp is given and the selectivities in it, orientation, disassembly, replanning — each with the function that applies it, and its constants |
 | `optimizer/dynamic_filters.py` | dynamic filters: which joins can prune a fact scan's row groups (on the engine's plan a build with a filter and no join, on DPhyp's order one with a filter, a join or both; the key lifted through hash joins of any type and every branch of a union to an ordered scan column; a join that equates NULLs pruning nothing by a build key holding one), the probe plan — the build side itself, whose lanes the main plan then reads as a memory source, so the side is read once — nested builds probed innermost first, the host reducer, and the replan that re-maps each pruned scan as the engine's partitioner would |
 | `optimizer/stats.py` | table statistics for the estimator — NDV and strings' mean length from the committed sidecar (`testdata/gen_stats.py`), rows, min/max and nulls from the footer over the row groups a scan reads; a sidecar that is missing or no longer matches its file is refused |
@@ -297,5 +334,7 @@ driver tests' mock executors.
 | `optimizer/report_text.py` | that report as a `.optimizer.txt` section |
 | `optimizer/report_md.py` | that report as a `.optimizer.md` section, the page's preamble, and the headings other pages link to |
 | `run.py` | the corpus through the optimizer, [above](#runpy-the-corpus-through-the-optimizer) |
+| `fidelity.py` | `Fidelity`: whether a run is the prototype's own (`PANDAS`, every default) or the engine's — its widths, lane hash, empty cases, rounding and relation numbering (`ENGINE`, the reference's) |
+| `reference.py` | the reference's stages under `testdata/reference/<bench>/<stage>/`, what `run.py --reference` writes: each section's run in the engine's widths, its costs and pandas' beside them, the inputs it was made over and the resume they decide, `differences.txt` read, and a run's nodes less their batches' overhead |
 | `cost_report.py` | each (query, mode)'s costs as a section of `<mode>.costs.txt` and back; each `.optimizer.txt` section's changed multi-joins, filters applied per pass, replans and the lines of their blocks, and whether the plan changed; and `cost_report.html` rendered from those files, linking to them |
 | `tests/corpus.py` | the tests' default budget, the generated datasets found or the generator named, DuckDB's answer to a query's text, and an engine `cpu.txt` golden's rows per node |

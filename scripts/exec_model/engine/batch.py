@@ -34,6 +34,11 @@ class Batch(ABC):
         """
         raise NotImplementedError(f"{type(self).__name__} cannot be sliced")
 
+    def content_bytes(self) -> tuple[int, ...]:
+        """Each column's string content, 0 for any other: what the engine reads a batch's arrays
+        for, every other byte being a function of its schema (`plans/widths.py`)."""
+        raise NotImplementedError(f"{type(self).__name__} holds no columns")
+
 
 @dataclass
 class CallStats:

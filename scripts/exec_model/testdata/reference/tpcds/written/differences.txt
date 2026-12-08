@@ -1,0 +1,2 @@
+# What the written stage does apart from the engine, kept by hand (reference.py):
+# <query> <mode|*> <Kind@post-order|answer> <cause>. tpcds: nothing.

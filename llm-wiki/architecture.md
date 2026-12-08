@@ -928,13 +928,21 @@ changed. A naive rescan survives as a test-only oracle compared pick by pick, si
 incremental schedule that disagrees with it is wrong by definition. A Python model of the
 single-tree rules (no shared source, reader queue, region, hold buffer, cap or retirement) — the scheduler, both drivers, the accountant, operators over pandas — is
 `scripts/exec_model/`, which is where a rule is cheapest to argue with; build-test.md says what
-it runs. Two things differ at the empty case. Its driver answers nothing where the sink received
-nothing (`partitioned_driver.py`, `results`); the engine's answers one zero-row batch under the
-sink's input columns (`Driver::answers`, one answer per root). Its accumulators emit one empty batch even over no
-arrival (`operators/accumulators.py`); the engine's lane that received nothing answers nothing,
-but for a keyless init, which answers its identity row. Two rules differ. The model runs the init
-as an `Exec`, per batch, a zero-row one included. And it still judges a mid-plan limit by its
-input (`partitioned_driver.py`), where the driver now reads what the limit emitted (#234).
+it runs. By default two things differ at the empty case. Its driver answers nothing where the
+sink received nothing (`partitioned_driver.py`, `results`); the engine's answers one zero-row batch
+under the sink's input columns (`Driver::answers`, one answer per root). Its accumulators emit one
+empty batch even over no arrival (`operators/accumulators.py`); the engine's lane that received
+nothing answers nothing, but for a keyless init, which answers its identity row. Behind
+`Fidelity.ENGINE` (`scripts/exec_model/fidelity.py`), which the reference's stages run under, both
+halves are the engine's. The driver answers the sink's zero-row batch, recorded as no node's
+emission. An accumulator over no arrival emits nothing; a lane whose arrivals were zero-row
+batches emits one zero-row batch. The init (`AggregateInit`) drops zero-row batches uncalled, and
+runs once over an empty input at done where nothing went out. A join whose build lane got nothing
+calls `set_build(None)`; where its type owes nothing over an empty build, it drains its probe
+uncalled. The scatter lanes rows by the engine's hash. By default the model runs the init as an
+`Exec` instead, per batch, a zero-row one included. One rule differs either way: the model still
+judges a mid-plan limit by its input (`partitioned_driver.py`), where the driver now reads what the
+limit emitted (#234).
 
 The unit that becomes ready is not always an output lane: a `PartitionAccumulator` has one
 output lane and becomes ready one *input* lane at a time, and an emitter reads a single input

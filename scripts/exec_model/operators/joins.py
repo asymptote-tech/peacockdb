@@ -42,7 +42,7 @@ import pandas as pd
 from ..engine.batch import CallStats
 from ..engine.executors import JoinExecutor
 from . import join_types as J
-from .frame import PandasBatch, concatenate, no_scratch, scratch_of, normalize
+from .frame import PandasBatch, concatenate, empty_frame, no_scratch, scratch_of, normalize
 from .join_types import JoinType, joined_names, joined_projection
 
 #: suffix the probe side wears inside a merge, so a shared column name cannot collapse two
@@ -122,11 +122,20 @@ class _PandasJoin(JoinExecutor):
         return output_scratch(self._build_bytes(), build_rows, self.fanout, n_rows, n_bytes,
                               self._per_call_key_width())
 
-    def set_build(self, batch: PandasBatch) -> CallStats:
+    def set_build(self, batch: PandasBatch | None) -> CallStats:
+        """`None` where the build lane received no batch, which only `Fidelity.ENGINE`'s
+        accumulators leave: an empty build side, typed by `_empty_build`."""
         if self.build is not None:
             raise AssertionError(f"{self.name}: set_build called twice")
-        self.build = self._take_build(batch.consume())
+        self.build = self._take_build(self._empty_build() if batch is None else batch.consume())
         return no_scratch()   # the build frame becomes residency, not scratch
+
+    def _empty_build(self) -> pd.DataFrame:
+        raise AssertionError(f"{self.name}: no batch to build from, and no build schema to type an empty one")
+
+    def owes_nothing(self) -> bool:
+        """The build side holds no row and the type answers nothing over one."""
+        return len(self.build) == 0 and self.join_type in J.EMPTY_BUILD_OWES_NOTHING
 
     def _take_build(self, frame: pd.DataFrame) -> pd.DataFrame:
         return frame.copy()
@@ -352,6 +361,8 @@ class CrossJoin(_PandasJoin):
     """`GpuCrossJoin` — build × probe batch, one output per call, nothing at finish. Inner
     only: a predicate-free join of any other type is a nested loop over the literal true."""
 
+    join_type = JoinType.INNER
+
     def __init__(self, name: str = "cross_join", fanout: float = TRIVIAL_FANOUT):
         super().__init__(name, fanout)
 
@@ -472,6 +483,8 @@ class Positional:
     build_width: int
     projection: tuple[int, ...] | None
     output: tuple[str, ...]
+    #: the build columns' dtypes, which type an empty build side where its lane got no batch
+    build_dtypes: tuple[str, ...] | None = None
 
 
 class _PositionalMixin:
@@ -483,6 +496,12 @@ class _PositionalMixin:
     def _take_build(self, frame: pd.DataFrame) -> pd.DataFrame:
         names = self.columns.joined[: self.columns.build_width]
         return super()._take_build(frame.set_axis(list(names), axis=1))
+
+    def _empty_build(self) -> pd.DataFrame:
+        if self.columns.build_dtypes is None:
+            return super()._empty_build()
+        names = self.columns.joined[: self.columns.build_width]
+        return empty_frame(dict(zip(names, self.columns.build_dtypes)))
 
     def _take_probe(self, frame: pd.DataFrame) -> pd.DataFrame:
         return frame.set_axis(list(self.columns.joined[self.columns.build_width :]), axis=1)

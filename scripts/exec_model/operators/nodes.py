@@ -36,6 +36,8 @@ from ..engine.layout import (
 )
 from ..engine.limit import RowInterval
 from ..engine.node import ExecutorBackends, ExecutorCategory, GpuNode, NodeExecutors
+from ..fidelity import Fidelity
+from .frame import PandasBatch, empty_frame
 from . import (
     accumulators,
     exec_ops,
@@ -58,8 +60,10 @@ class PandasNode(GpuNode):
         forwarder: BatchForwarder | None = None,
         row_interval: RowInterval | None = None,
         validator: Callable[["PandasNode"], None] | None = None,
+        answer_schema: dict | None = None,
     ):
         self._row_interval = row_interval
+        self._answer_schema = answer_schema
         self._validator = validator
         self._name = name
         self._kind = kind
@@ -82,6 +86,11 @@ class PandasNode(GpuNode):
 
     def row_interval(self) -> RowInterval | None:
         return self._row_interval
+
+    def empty_answer(self):
+        if self._answer_schema is None:
+            return None
+        return PandasBatch(empty_frame(self._answer_schema), f"{self._name}.empty")
 
     def output_partitions(self):
         return self._layout
@@ -346,12 +355,14 @@ def limit(name, child, skip=0, fetch=None) -> PandasNode:
 
 
 @_records_its_recipe
-def unload(name, child, skip=0, fetch=None) -> PandasNode:
+def unload(name, child, skip=0, fetch=None, answer_schema=None) -> PandasNode:
     """The boundary crossing, and where a root-adjacent limit's interval lives.
 
     `skip`/`fetch` are the limit: what the translation layer emits instead of a `GpuLimit`
     node when the limit feeds only the unload. Written here rather than as a rewrite of a
-    limit node above, because that is what T4 will do — the node never exists.
+    limit node above, because that is what T4 will do — the node never exists. `answer_schema`,
+    `{column: dtype}` of its input, types the empty answer a run under `Fidelity.ENGINE` gives
+    where nothing reached it.
     """
     return PandasNode(
         name,
@@ -362,6 +373,7 @@ def unload(name, child, skip=0, fetch=None) -> PandasNode:
         factory=lambda lane: exec_ops.UnloadExec(name),
         row_interval=RowInterval(skip, fetch) if (skip or fetch is not None) else None,
         validator=validation.prefix_is_meaningful if fetch is not None else None,
+        answer_schema=answer_schema,
     )
 
 
@@ -369,7 +381,7 @@ def unload(name, child, skip=0, fetch=None) -> PandasNode:
 
 
 @_records_its_recipe
-def coalesce_all(name, child, schema=None) -> PandasNode:
+def coalesce_all(name, child, schema=None, fidelity=Fidelity.PANDAS) -> PandasNode:
     return PandasNode(
         name,
         NodeKind.INTERMEDIATE,
@@ -377,7 +389,7 @@ def coalesce_all(name, child, schema=None) -> PandasNode:
                 distribution=_inherit(child)),
         ExecutorCategory.BATCH_ACCUMULATOR,
         [child],
-        factory=lambda lane: accumulators.CoalesceAllBatches(name, schema),
+        factory=lambda lane: accumulators.CoalesceAllBatches(name, schema, fidelity),
     )
 
 
@@ -396,7 +408,7 @@ def rebatch(name, child, target_rows) -> PandasNode:
 
 @_records_its_recipe
 def accumulate_and_sort(name, child, by, ascending=None, nulls_first=False, fetch=None, schema=None,
-                        order=None):
+                        order=None, fidelity=Fidelity.PANDAS):
     return PandasNode(
         name,
         NodeKind.INTERMEDIATE,
@@ -405,7 +417,7 @@ def accumulate_and_sort(name, child, by, ascending=None, nulls_first=False, fetc
         ExecutorCategory.BATCH_ACCUMULATOR,
         [child],
         factory=lambda lane: accumulators.AccumulateBatchesAndSort(
-            by, ascending, nulls_first, fetch, name, schema
+            by, ascending, nulls_first, fetch, name, schema, fidelity
         ),
         validator=validation.sorted_input,
     )
@@ -413,7 +425,7 @@ def accumulate_and_sort(name, child, by, ascending=None, nulls_first=False, fetc
 
 @_records_its_recipe
 def merge_sorted_partitions(name, child, by, ascending=None, nulls_first=False, fetch=None, schema=None,
-                            order=None):
+                            order=None, fidelity=Fidelity.PANDAS):
     n_in = _lanes(child)
     return PandasNode(
         name,
@@ -422,7 +434,7 @@ def merge_sorted_partitions(name, child, by, ascending=None, nulls_first=False, 
         ExecutorCategory.PARTITION_ACCUMULATOR,
         [child],
         factory=lambda lane: accumulators.MergeSortedPartitions(
-            n_in, by, ascending, nulls_first, fetch, name, schema
+            n_in, by, ascending, nulls_first, fetch, name, schema, fidelity
         ),
         validator=validation.sorted_input,
     )
@@ -648,26 +660,30 @@ def _kept_hash(child, sources) -> KeyDistribution:
 
 
 @_records_its_recipe
-def plan_aggregate(name, child, body, key_sources=()) -> PandasNode:
+def plan_aggregate(name, child, body, key_sources=(), fidelity=Fidelity.PANDAS, input_schema=None) -> PandasNode:
     """An engine `GpuAggregate`, one batch to one batch (`aggregates.PlanAggregate`).
     `key_sources` are the child ordinals its keys read: rows grouped on the columns the child
-    was hashed on stay in their lanes, unless grouping sets null those keys out."""
+    was hashed on stay in their lanes, unless grouping sets null those keys out. Under
+    `Fidelity.ENGINE` it runs as the engine's init (`accumulators.AggregateInit`), over an empty
+    batch of `input_schema`, `{column: dtype}`, where nothing went out."""
     layout = child.output_partitions()
     distribution = (KeyDistribution.not_specified() if body.masks is not None
                     else _kept_hash(child, list(key_sources)))
+    engine = fidelity is Fidelity.ENGINE
     return PandasNode(
         name,
         NodeKind.INTERMEDIATE,
         _layout(_lanes(child), batch_layout=layout.batch_layout, distribution=distribution),
-        ExecutorCategory.EXEC,
+        ExecutorCategory.BATCH_ACCUMULATOR if engine else ExecutorCategory.EXEC,
         [child],
-        factory=lambda lane: exec_ops.PlanAggregateExec(body, name),
+        factory=(lambda lane: accumulators.AggregateInit(body, name, input_schema)) if engine
+        else (lambda lane: exec_ops.PlanAggregateExec(body, name)),
     )
 
 
 @_records_its_recipe
 def plan_aggregate_batches(name, child, body, schema=None,
-                           compact_bytes=accumulators.DEFAULT_COMPACT_BYTES) -> PandasNode:
+                           compact_bytes=accumulators.DEFAULT_COMPACT_BYTES, fidelity=Fidelity.PANDAS) -> PandasNode:
     """An engine `GpuAggregateBatches`: its state is its input's layout, keys first, so the
     child's hash survives wherever it is on keys alone."""
     n_keys = len(body.state) - sum(len(call.outputs) for call in body.calls)
@@ -678,5 +694,5 @@ def plan_aggregate_batches(name, child, body, schema=None,
                 distribution=_kept_hash(child, list(range(n_keys)))),
         ExecutorCategory.BATCH_ACCUMULATOR,
         [child],
-        factory=lambda lane: accumulators.PlanAggregateBatches(body, name, schema, compact_bytes),
+        factory=lambda lane: accumulators.PlanAggregateBatches(body, name, schema, compact_bytes, fidelity),
     )
