@@ -5,9 +5,19 @@ use std::sync::Arc;
 use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
-use super::{CpuOracle, cpu_oracle_mode, line_row_order, result_matches, result_section_body};
+use super::{
+    CpuOracle, bytes_within, cpu_oracle_mode, dark_switches, line_row_order, physical_plan,
+    result_matches, result_section_body, rules_name_the_switches, run_logged, run_planned,
+    session_for, variant_answer_matches,
+};
+use crate::optimizer::{DecisionLog, Fact};
+use crate::plan_text::render_run;
+use crate::planner::{self, OptimizerKnobs};
 use crate::test_support::device_answer::{GpuResultMode, gpu_result_mode};
-use crate::test_support::{MODES, RowOrder, registry};
+use crate::test_support::{
+    AnswerOrder, CostModel, MODES, Regeneration, RowOrder, corpus_golden, fingerprint, mode_named,
+    registry,
+};
 
 fn answer() -> Vec<RecordBatch> {
     let schema = Arc::new(Schema::new(vec![
@@ -161,5 +171,190 @@ fn a_duckdb_none_line_with_a_no_sort_golden_writes_its_section_in_engine_order()
     assert_eq!(
         line_row_order("duckdb(sort, exact)", "golden(sort, exact)"),
         RowOrder::Sort
+    );
+}
+
+// --- the opt cells -------------------------------------------------------------
+
+/// `PCK_OPT_KNOBS` names switches; an unknown or empty one is refused, and so is the variable
+/// beside a regeneration, since a dark run writes no golden.
+#[test]
+fn a_dark_run_takes_named_switches_and_refuses_the_rest() {
+    let order = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    assert_eq!(dark_switches(None, Regeneration::No), Ok(None));
+    assert_eq!(
+        dark_switches(Some("order"), Regeneration::No),
+        Ok(Some(order))
+    );
+    for refused in ["", "orders", "order,", "filters,,order"] {
+        assert!(
+            dark_switches(Some(refused), Regeneration::No).is_err(),
+            "{refused:?} was taken"
+        );
+    }
+    for regeneration in [Regeneration::Whole, Regeneration::Sections] {
+        let said = dark_switches(Some("order"), regeneration).expect_err("beside a regeneration");
+        assert!(said.contains("UPDATE_CANONICAL"), "{said}");
+    }
+}
+
+/// A dark run's log names the switches it was given, so knobs that never reached the planner
+/// are red rather than a run of the written plan passing for one with the rules on.
+#[test]
+fn a_log_that_does_not_name_the_given_switches_is_red() {
+    let order = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    let log = DecisionLog::new(order).text();
+    assert_eq!(rules_name_the_switches(&log, order), Ok(()));
+    let off = DecisionLog::new(OptimizerKnobs::default()).text();
+    let said = rules_name_the_switches(&off, order).expect_err("the switches never arrived");
+    assert!(said.contains("rules=none"), "{said}");
+}
+
+fn cost(total: u64) -> String {
+    format!("storage_read_bytes={total} # GpuLoadParquet, GpuEmpty\npeacockdb_cost={total}\n")
+}
+
+/// Bytes, opt over written: at most 1.10 of the written section's `peacockdb_cost`.
+#[test]
+fn the_bytes_rule_takes_1_10_and_refuses_1_11() {
+    assert_eq!(bytes_within(&cost(110), &cost(100)), Ok(()));
+    assert_eq!(bytes_within(&cost(90), &cost(100)), Ok(()));
+    let said = bytes_within(&cost(111), &cost(100)).expect_err("1.11 of the written");
+    assert!(said.contains("111") && said.contains("100"), "{said}");
+}
+
+/// The opt answer against the written section: a `no_sort` line by its keys, ties in either
+/// order; a fingerprinted section by fingerprint.
+#[test]
+fn an_opt_answer_meets_the_written_section_by_the_answer_rule() {
+    let engine_order = section(&["| 2 | 1.25 |", "| 1 | 0.5  |"]);
+    let on_nothing = AnswerOrder::Keyed {
+        keys: vec![],
+        skip: 0,
+        fetch: None,
+    };
+    let oracle = "golden(no_sort, exact)";
+    assert_eq!(
+        variant_answer_matches(&engine_order, oracle, &on_nothing, &answer()),
+        Ok(())
+    );
+    let on_k = AnswerOrder::Keyed {
+        keys: vec![0],
+        skip: 0,
+        fetch: None,
+    };
+    assert!(variant_answer_matches(&engine_order, oracle, &on_k, &answer()).is_err());
+
+    let over_cap = format!("{}mode=tp4-sized\n", fingerprint::fingerprint_of(&answer()));
+    assert_eq!(
+        variant_answer_matches(&over_cap, "live_cpu", &AnswerOrder::Unordered, &answer()),
+        Ok(())
+    );
+    let other = format!(
+        "{}mode=tp4-sized\n",
+        fingerprint::fingerprint_of(&[answer()[0].slice(0, 1)])
+    );
+    assert!(
+        variant_answer_matches(&other, "live_cpu", &AnswerOrder::Unordered, &answer()).is_err()
+    );
+}
+
+/// An unordered `LIMIT` on a `golden(sort, …)` line: a plan may take other rows, so a device or
+/// cpu opt answer is held by its count, where the written cell's sorted text would refuse it.
+#[test]
+fn an_unordered_limit_on_a_sorted_line_meets_with_other_rows_of_its_count() {
+    let written = section(&["| 7 | 3.5  |", "| 9 | 4.0  |"]);
+    let oracle = "golden(sort, exact)";
+    let limit = AnswerOrder::UnorderedLimit { skip: 0, fetch: 2 };
+    assert_eq!(
+        variant_answer_matches(&written, oracle, &limit, &answer()),
+        Ok(())
+    );
+    assert!(variant_answer_matches(&written, oracle, &AnswerOrder::Unordered, &answer()).is_err());
+    let short = [answer()[0].slice(0, 1)];
+    assert!(variant_answer_matches(&written, oracle, &limit, &short).is_err());
+}
+
+/// The planted bad rule of design section 5.1: an optimizer that returns a dearer tree — tpch
+/// left-join-fixed planned at four lanes, 2.4 times the bytes of its one-lane plan — is red
+/// under a dark run's bytes rule against the committed written cost, and the written tree is
+/// not.
+#[tokio::test]
+async fn a_planted_dearer_tree_is_red_under_the_bytes_rule() {
+    let (single, four) = (mode_named("tp1_single"), mode_named("tp4_single"));
+    let (dataset, sf, query) = ("tpch", "1", "left-join-fixed");
+    let what = format!("{dataset}/{query} under a planted rule");
+    let committed =
+        corpus_golden::section_of(&corpus_golden::cost_golden(dataset, sf, single.name), query);
+    let wide = session_for(dataset, sf, four.target_partitions).await;
+    let (dearer, _) = planner::plan(
+        &physical_plan(&wide, dataset, query, &what).await,
+        four.knobs_for(dataset),
+    )
+    .expect("the four-lane plan");
+    let ctx = session_for(dataset, sf, single.target_partitions).await;
+    let root = physical_plan(&ctx, dataset, query, &what).await;
+    let priced = |tree: Box<dyn crate::plan::GpuNode>| {
+        let run = run_planned(&ctx, tree, &what);
+        CostModel::load().cost_text_from_cpu(&render_run(run.tree.as_ref(), &run.report), &what)
+    };
+    let (planted, _, log) = planner::plan_with(
+        &root,
+        single.knobs_for(dataset),
+        OptimizerKnobs::default(),
+        move |_, _, _| Ok(Some(dearer)),
+    )
+    .expect("the planted tree is a plan");
+    assert_eq!(log.text(), "rules=none\n");
+    let said = bytes_within(&priced(planted), &committed).expect_err("a dearer tree");
+    assert!(said.contains("1.10"), "{said}");
+    let (written, _) = planner::plan(&root, single.knobs_for(dataset)).expect("the written plan");
+    assert_eq!(bytes_within(&priced(written), &committed), Ok(()));
+}
+
+/// The log passes from planning into the run: an opt cell's run takes the log `plan_optimized`
+/// returned, and a fact its observer records lands in the text the case writes at its place in
+/// the line order, ahead of a planning fact of a later kind. Node 1 is the one under the unload,
+/// whose batches go to the answer and are not offered to a hook.
+#[tokio::test]
+async fn a_run_time_fact_lands_in_the_log_at_its_place() {
+    let mode = mode_named("tp1_single");
+    let (dataset, sf, query) = ("tpch", "1", "q6");
+    let what = format!("{dataset}/{query} under a planted observer");
+    let ctx = session_for(dataset, sf, mode.target_partitions).await;
+    let root = physical_plan(&ctx, dataset, query, &what).await;
+    let (tree, _, mut log) = planner::plan_with(
+        &root,
+        mode.knobs_for(dataset),
+        OptimizerKnobs::default(),
+        |_, _, log| {
+            log.record(Fact::new("order").with("scan", "2"));
+            Ok(None)
+        },
+    )
+    .expect("the written plan");
+    let mut seen = false;
+    let observe = |node: usize, _lane: usize, rows: usize| match (node, rows, seen) {
+        (1, 1.., false) => {
+            seen = true;
+            vec![
+                Fact::new("emitted")
+                    .with("node", "1")
+                    .with("rows", &rows.to_string()),
+            ]
+        }
+        _ => Vec::new(),
+    };
+    let run = run_logged(&ctx, tree, &what, &mut log, observe);
+    assert_eq!(run.batches.iter().map(|b| b.num_rows()).sum::<usize>(), 1);
+    assert_eq!(
+        log.text(),
+        "rules=none\nemitted node=1 rows=1\norder scan=2\n"
     );
 }

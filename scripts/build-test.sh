@@ -29,8 +29,8 @@
 # These reach the container by name when set, never by value: RUSTFLAGS CMAKE_GENERATOR LDFLAGS
 # LD_LIBRARY_PATH PCK_TEST_FILTER PCK_SHARD UPDATE_CANONICAL PEACOCK_NO_FETCH RUST_TEST_THREADS
 # CARGO_BUILD_JOBS, the regeneration knobs PCK_UPDATE_SECTIONS PEACOCK_REWRITE_RECIPE_BYTES
-# COST_FILTER PCK_GPU_RESULT_VERSION, and each --pass-env NAME. RUNNER_TEMP is mounted at its own
-# path when set.
+# COST_FILTER PCK_GPU_RESULT_VERSION, the dark run's PCK_OPT_KNOBS, and each --pass-env NAME.
+# RUNNER_TEMP is mounted at its own path when set.
 # The container, peacock-build-<tree>-<v>-<pid>, runs with --init, and -it when stdin and stdout
 # are terminals and this is no background job of its terminal. HUP, INT or TERM kills it, one that
 # comes before docker has created it too. One left by a build-test.sh that is gone is refused.
@@ -46,7 +46,8 @@ removed() { die "$1 is gone: $2"; }
 
 FORWARDED=(RUSTFLAGS CMAKE_GENERATOR LDFLAGS LD_LIBRARY_PATH PCK_TEST_FILTER PCK_SHARD UPDATE_CANONICAL
            PEACOCK_NO_FETCH RUST_TEST_THREADS CARGO_BUILD_JOBS
-           PCK_UPDATE_SECTIONS PEACOCK_REWRITE_RECIPE_BYTES COST_FILTER PCK_GPU_RESULT_VERSION)
+           PCK_UPDATE_SECTIONS PEACOCK_REWRITE_RECIPE_BYTES COST_FILTER PCK_GPU_RESULT_VERSION
+           PCK_OPT_KNOBS)
 DEVICE_RUN="scripts/env/run-gpu.sh --instance-id computeinstance-e00tnrse7ayntnzcyt"
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)

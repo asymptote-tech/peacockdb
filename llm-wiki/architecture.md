@@ -27,7 +27,9 @@ state stays resident, so the query fits a budget the table does not.
 ## Planning
 
 `planner::plan()` takes DataFusion's physical plan, built at the target lane count by the
-caller, and **translates** it into the engine's node vocabulary (`planner/translator/`).
+caller, and **translates** it into the engine's node vocabulary (`planner/translator/`). It is
+`planner::plan_optimized` with every optimizer switch off (*The optimizer*, below), so it plans
+the tree as written.
 Translation, not annotation: a 1:1 wrapper carries
 DataFusion's execution semantics along with it, and this model's semantics are different at
 every node.
@@ -71,9 +73,29 @@ aggregate split, the mapping, the small-table drop — each from the smallest pl
 it. A golden over a whole TPC-DS query goes red when anything upstream moves and names a file
 rather than a rule.
 
+### The optimizer
+
+`optimizer` is a component of its own (`optimizer/mod.rs`; the design is
+`tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches,
+`OptimizerKnobs` — `filters`, `order`, `probe_first`, `replan`, all off by default — and returns
+a decision log beside the tree and its memory model. The pipeline hands it the tree that runs, at
+the entry of the pricing step, in both arms; the budgeted arm's first tree, which only sizes,
+never reaches it. It returns a new tree, none to keep the written one, or a `PlanError`, and never
+panics. An error, or a `PlanError` from pricing its tree, is logged as `fallback error=<variant>`
+and the written tree, which it never consumed, is priced instead. `probe_first` without `order`
+and `filters` is refused before the pipeline runs, to the caller. No rule is written yet, so
+every switch keeps the written tree.
+
+**The decision log** is one text per optimized run, the same on every backend: a `rules=` header
+naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
+kind, then by the scan's loader ordinal, then by text, never by when it was made. Its reader
+parses a text back, and a round-trip test holds the two to each other. The corpus commits one per
+`opt` cell (build-test.md, *Opt cells*).
+
 ### Modes and knobs
 
-Two knobs, and five modes over them. **Lane count** is `target_partitions`. **Batching** is an
+Two knobs, and five modes over them; the optimizer's switches are another set, beside these
+(*The optimizer*). **Lane count** is `target_partitions`. **Batching** is an
 enum rather than a magic target value, and it is two enums because a mode asks for a shape
 before there is a number: `BatchSizing` is what a mode names, `Batching` what the partitioner
 gets — `Off` one batch per chunk, `PerRowGroup` one per row group, `Sized { target_batch_bytes }`
@@ -1073,7 +1095,12 @@ pinned.
 legitimately return different rows where the SQL does not determine them, which is what an
 unordered `LIMIT` is. Results are compared row-sorted, so emission order is not part of the
 contract — except where a line says `no_sort` (build-test.md's Notes say which compares that
-reaches). What must hold is that one plan run twice gives the same rows in the same batches.
+reaches). There the **answer rule** holds it, the one an `opt` answer meets the written one by:
+the sequence of `ORDER BY` key tuples row by row, the rows tied on them as a multiset, and the
+run at a sort's `fetch` cut by its keys and count only, since the cut may take other tied rows. A
+key outside the output compares the rows in sequence; an unordered `LIMIT` is held by its count.
+The keys come from DataFusion's plan of the query at one partition
+(`test_support/order_hazard.rs`), since neither engine's sort keeps tied rows in place. What must hold is that one plan run twice gives the same rows in the same batches.
 Not in the same order: a device hash or nested-loop join writes its pairs through an atomic
 cursor, so its row order varies run to run. A float reduction above one, or any on the device,
 can then move in its low bits, which is what `golden(…, approx_std)` and `duckdb(…, approx)`
@@ -1661,7 +1688,9 @@ node's `output_bytes` is binned into a category and multiplied by that category'
 `testdata/cost_model.conf`. So **a cost total is lane-split dependent**: `output_bytes` carries each
 batch's validity and offset padding, and any change to the lane rule moves it even where no row,
 node or lane count changes. Any growth shows as a regression, and the gate fails past 10 %
-(`REGRESSION_FAIL_PCT`); changing how a key hashes is expected to show some. Every real category is
+(`REGRESSION_FAIL_PCT`); changing how a key hashes is expected to show some. The gate reads the
+written plan's costs alone: a variant's `.cost.txt`, which a task enabling a rule moves whole, is
+held instead to at most 1.10 of the written section beside it, with no exception list. Every real category is
 1.0 but one. The forwarders (`GpuMergePartitions`, `GpuUnion`, `GpuInterleave`) relabel lanes and
 hand batches on without a copy, so they sit at 0.0, as does `GpuHoldBuffer`, which only keeps them. The scatter (`GpuEmitPartitions`) is charged its
 bytes. The weights exist so a phase can be priced without moving the goldens that record it. Three

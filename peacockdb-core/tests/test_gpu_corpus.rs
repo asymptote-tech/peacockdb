@@ -6,13 +6,14 @@
 #![cfg(not(feature = "rust-only"))]
 
 use peacockdb_core::test_support::{
-    GpuRecording, RegistryEntry, assert_registry_matches_csv, cost_golden, cpu_golden, gpu_case,
-    gpu_recording, gpu_result_golden, result_golden,
+    GpuRecording, RegistryEntry, WRITTEN, assert_registry_matches_csv, cost_golden, cpu_golden,
+    gpu_case, gpu_recording, gpu_result_golden, result_golden, variant_gpu_result_golden,
 };
 
-/// One test and one registration per enabled gpu mode of a declaration, given its oracles and
-/// schema validation already rendered. A helper because the mask does not repeat per mode: used
-/// inside the repetition over `$gpu`, a mask metavariable would have to repeat with it.
+/// Per enabled gpu mode of a declaration, the written test and its `opt` twin, each with its
+/// registration, given its oracles and schema validation already rendered. A helper because the
+/// mask does not repeat per mode: used inside the repetition over `$gpu`, a mask metavariable
+/// would have to repeat with it.
 macro_rules! gpu_cases {
     ($dataset:ident, $sf:expr, $query:ident, $($gpu:ident)|+, $gpu_oracle:expr, $duck:expr, $validation:expr) => {
         $(
@@ -20,6 +21,21 @@ macro_rules! gpu_cases {
                 #[tokio::test]
                 async fn [<gpu_ $dataset _ $query _ $gpu>]() {
                     gpu_case(
+                        WRITTEN,
+                        stringify!($dataset),
+                        stringify!($sf),
+                        &stringify!($query).replace('_', "-"),
+                        stringify!($gpu),
+                        $gpu_oracle,
+                        $duck,
+                        $validation,
+                    )
+                    .await;
+                }
+                #[tokio::test]
+                async fn [<gpu_opt_ $dataset _ $query _ $gpu>]() {
+                    gpu_case(
+                        "opt",
                         stringify!($dataset),
                         stringify!($sf),
                         &stringify!($query).replace('_', "-"),
@@ -34,6 +50,18 @@ macro_rules! gpu_cases {
             inventory::submit! {
                 RegistryEntry {
                     kind: "gpu",
+                    variant: WRITTEN,
+                    dataset: stringify!($dataset),
+                    sf: stringify!($sf),
+                    query: stringify!($query),
+                    device: stringify!($gpu),
+                    state: "enabled",
+                }
+            }
+            inventory::submit! {
+                RegistryEntry {
+                    kind: "gpu",
+                    variant: "opt",
                     dataset: stringify!($dataset),
                     sf: stringify!($sf),
                     query: stringify!($query),
@@ -122,6 +150,7 @@ fn a_device_run_under_a_regeneration_writes_no_golden() {
         tokio::runtime::Runtime::new()
             .expect("a runtime")
             .block_on(gpu_case(
+                WRITTEN,
                 dataset,
                 sf,
                 query,
@@ -143,6 +172,63 @@ fn a_device_run_under_a_regeneration_writes_no_golden() {
             path.display()
         );
     }
+    assert!(ran.is_ok(), "the case itself failed, so it proved nothing");
+}
+
+/// A variant's device cell records no answer: under `PCK_WRITE_GPU_RESULT` the written cell
+/// writes `gpu-result.txt`, and the `opt` one leaves it as it was and makes no file of its own.
+/// The inode is the witness: the opt answer is the written one, so a write would leave the bytes
+/// as they were, but every write publishes by a rename.
+#[test]
+fn a_device_variant_under_a_recording_writes_no_answer_file() {
+    use std::os::unix::fs::MetadataExt;
+
+    let (dataset, sf, query, mode) = ("tpch", "1", "q6", "tp1_single");
+    let committed = gpu_result_golden(dataset, sf, None);
+    let opt = variant_gpu_result_golden(dataset, sf, "opt");
+    let inode = |path: &std::path::Path| {
+        std::fs::metadata(path)
+            .expect("the committed device answers")
+            .ino()
+    };
+    let before = std::fs::read(&committed).expect("the committed device answers");
+    let inode_before = inode(&committed);
+    let asked = std::env::var_os("PCK_WRITE_GPU_RESULT");
+    // SAFETY: `--test-threads=1` on this binary, as above.
+    unsafe { std::env::set_var("PCK_WRITE_GPU_RESULT", "1") };
+    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        tokio::runtime::Runtime::new()
+            .expect("a runtime")
+            .block_on(gpu_case(
+                "opt",
+                dataset,
+                sf,
+                query,
+                mode,
+                "golden(sort, exact)",
+                "duckdb(sort, exact)",
+                "schema_validation_enabled",
+            ));
+    }));
+    unsafe {
+        match asked {
+            Some(value) => std::env::set_var("PCK_WRITE_GPU_RESULT", value),
+            None => std::env::remove_var("PCK_WRITE_GPU_RESULT"),
+        }
+    }
+    assert_eq!(
+        std::fs::read(&committed).expect("the committed device answers"),
+        before,
+        "a variant cell rewrote {}",
+        committed.display()
+    );
+    assert_eq!(
+        inode(&committed),
+        inode_before,
+        "a variant cell published {} again",
+        committed.display()
+    );
+    assert!(!opt.exists(), "a variant cell wrote {}", opt.display());
     assert!(ran.is_ok(), "the case itself failed, so it proved nothing");
 }
 

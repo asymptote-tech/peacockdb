@@ -24,6 +24,8 @@
 //!               [--generated-at TS] [--published]
 //!               [--cost-diff --base REF|DIR --md-diff FILE]
 
+mod variants;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -1452,6 +1454,12 @@ fn collect_cost_goldens(testdata: &Path) -> Vec<CostEntry> {
         for entry in rd.flatten() {
             let path = entry.path();
             if !path.to_str().map(|s| s.ends_with(".cost.txt")).unwrap_or(false) {
+                continue;
+            }
+            // A variant's costs are held to the written plan's, not to its own base: an
+            // enabling task moves every one of them.
+            let file = path.file_name().and_then(|s| s.to_str()).unwrap_or_default();
+            if variants::golden_name(file).is_some_and(|name| name.variant != variants::WRITTEN) {
                 continue;
             }
             let rel = Path::new(sub).join(path.file_name().unwrap());

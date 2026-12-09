@@ -1,10 +1,46 @@
 use std::sync::{Arc, Barrier};
 
 use super::{
-    declared_sf, gpu_result_cudf_matches_path, merge_mode_section, merge_section, merged_cells,
-    recording_cudf_suits_the_path, recording_knob,
+    cpu_golden, declared_sf, gpu_result_cudf_matches_path, gpu_result_golden, merge_mode_section,
+    merge_section, merged_cells, recording_cudf_suits_the_path, recording_knob, variant_golden,
+    variant_gpu_result_golden,
 };
-use crate::test_support::Regeneration;
+use crate::test_support::{Regeneration, WRITTEN};
+
+/// A variant's files sit beside the written ones with its name before the kind, and a written
+/// file keeps its name. The opt device answers are `gpu-result.opt.txt`, never the versioned
+/// `gpu-result-<v>.txt` shape git ignores.
+#[test]
+fn a_variants_files_carry_its_name_and_the_written_files_keep_theirs() {
+    let name = |path: std::path::PathBuf| path.file_name().unwrap().to_str().unwrap().to_string();
+    assert_eq!(
+        name(variant_golden("tpch", "1", "tp1-single", WRITTEN, "cpu")),
+        name(cpu_golden("tpch", "1", "tp1-single"))
+    );
+    assert_eq!(
+        name(cpu_golden("tpch", "1", "tp1-single")),
+        "tp1-single-mini.cpu.txt"
+    );
+    for (kind, file) in [
+        ("cpu", "tp4-sized-mini.opt.cpu.txt"),
+        ("cost", "tp4-sized-mini.opt.cost.txt"),
+        ("decisions", "tp4-sized-mini.opt.decisions.txt"),
+    ] {
+        assert_eq!(
+            name(variant_golden("tpch", "1", "tp4-sized", "opt", kind)),
+            file
+        );
+    }
+    assert_eq!(name(gpu_result_golden("tpch", "1", None)), "gpu-result.txt");
+    assert_eq!(
+        name(variant_gpu_result_golden("tpch", "1", None, "opt")),
+        "gpu-result.opt.txt"
+    );
+    assert_eq!(
+        name(variant_gpu_result_golden("tpch", "1", Some("26.02"), "opt")),
+        "gpu-result-26.02.opt.txt"
+    );
+}
 
 /// Many writers merging one file at once each keep their section. The lock must serialize
 /// writers across the rename that publishes, not only writers that opened the same inode

@@ -7,8 +7,8 @@ mod tests;
 use std::collections::BTreeSet;
 
 use super::{
-    AnswerVerdict, CellKind, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, RowOrder, Values, corpus,
-    corpus_golden, fingerprint, registry, result_text,
+    AnswerOrder, AnswerVerdict, CellKind, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, RowOrder, Values,
+    answer_rule, corpus, corpus_golden, fingerprint, registry, result_text,
 };
 
 /// A spelling with its whitespace removed outside double quotes, so `stringify!`'s spacing
@@ -173,19 +173,21 @@ impl Rule {
 ///
 /// `ours` is a `mini.result.txt` or `gpu-result.txt` body with its `mode=` line taken off,
 /// `duckdb` the `duckdb-result.txt` body, `kinds[i]` column `i`'s class from our declared
-/// output schema. `rel` and `date` find their columns by name in OUR header. An `Err` rather
-/// than a panic, so the negative cases can show each comparison failing.
+/// output schema. `rel` and `date` find their columns by name in OUR header. `order` is the
+/// query's, which a `no_sort` line pairs its rows by (#306). An `Err` rather than a panic, so
+/// the negative cases can show each comparison failing.
 pub(crate) fn compare_sections(
     oracle: &DuckdbOracle,
     ours: &str,
     duckdb: &str,
     kinds: &[CellKind],
+    order: &AnswerOrder,
 ) -> Result<(), String> {
     let (ours_fp, duck_fp) = (
         fingerprint::is_fingerprint(ours),
         fingerprint::is_fingerprint(duckdb),
     );
-    let (order, values, dates) = match oracle {
+    let (row_order, values, dates) = match oracle {
         DuckdbOracle::Fingerprint => {
             if !ours_fp && !duck_fp {
                 return Err(
@@ -250,9 +252,16 @@ pub(crate) fn compare_sections(
             }
         }
     }
-    match order {
+    match row_order {
         RowOrder::Sort => same_multiset(&ours, &duck, &rules),
-        RowOrder::NoSort => same_sequence(&ours, &duck, &rules),
+        RowOrder::NoSort => answer_rule::same_rows(
+            order,
+            &ours.rows,
+            &duck.rows,
+            ["ours", "DuckDB"],
+            &|column, a, b| rules[column].holds(a, b),
+            &|column| rules[column].is_numeric(),
+        ),
     }
 }
 
@@ -264,6 +273,7 @@ pub(crate) fn compare_device_section(
     ours: &str,
     duckdb: &str,
     kinds: &[CellKind],
+    order: &AnswerOrder,
 ) -> Result<(), String> {
     let declared = matches!(
         oracle,
@@ -283,7 +293,7 @@ pub(crate) fn compare_device_section(
             "the device's section is fingerprinted (over the cap) — declare `gpu: fingerprint`"
                 .to_string(),
         ),
-        _ => compare_sections(oracle, ours, duckdb, kinds),
+        _ => compare_sections(oracle, ours, duckdb, kinds, order),
     }
 }
 
@@ -295,23 +305,13 @@ pub(crate) fn compare_scaled_section(
     ours: &str,
     duckdb: &str,
     kinds: &[CellKind],
+    order: &AnswerOrder,
 ) -> Result<(), String> {
     let either = fingerprint::is_fingerprint(ours) || fingerprint::is_fingerprint(duckdb);
     match either && matches!(oracle, DuckdbOracle::Compare { .. }) {
         true => fingerprint::compare_over_cap(ours, duckdb, DUCKDB_FLOAT_TOLERANCE),
-        false => compare_sections(oracle, ours, duckdb, kinds),
+        false => compare_sections(oracle, ours, duckdb, kinds, order),
     }
-}
-
-/// The two row lists paired by position, each column compared under its [`Rule`].
-///
-/// Row for row with no tie rule: on 2026-10-20 no corpus answer compared this way had rows
-/// tying on its sort keys (tpch q11 does, and is a fingerprint).
-fn same_sequence(ours: &Table, duck: &Table, rules: &[Rule]) -> Result<(), String> {
-    for (at, (o, d)) in ours.rows.iter().zip(&duck.rows).enumerate() {
-        same_row(at, o, d, rules, &ours.header)?;
-    }
-    Ok(())
 }
 
 /// A rendered table: its header's names, its width and its data rows as cells.
@@ -642,10 +642,15 @@ async fn verdict(
     match (&ours, &duckdb) {
         (Some(ours), Some(duckdb)) => {
             let kinds = corpus::output_kinds(dataset, kinds_sf, query).await;
+            // Only a `no_sort` line reads the order, and it plans: its plan ends in a sort.
+            let order = match oracle.row_order() {
+                RowOrder::NoSort => corpus::answer_rule_order(dataset, kinds_sf, query).await,
+                RowOrder::Sort => AnswerOrder::Unordered,
+            };
             let compared = match side {
-                Side::Cpu => compare_sections(&oracle, ours, duckdb, &kinds),
-                Side::Device(_) => compare_device_section(&oracle, ours, duckdb, &kinds),
-                Side::Scaled(_) => compare_scaled_section(&oracle, ours, duckdb, &kinds),
+                Side::Cpu => compare_sections(&oracle, ours, duckdb, &kinds, &order),
+                Side::Device(_) => compare_device_section(&oracle, ours, duckdb, &kinds, &order),
+                Side::Scaled(_) => compare_scaled_section(&oracle, ours, duckdb, &kinds, &order),
             };
             match compared {
                 Ok(()) => AnswerVerdict::Meets,

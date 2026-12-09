@@ -148,10 +148,10 @@ Kernighan's rules, written down after the fact rather than followed from the sta
 Four boundaries, each one thing. **The crate** exposes what the CLI calls: 47 bare `pub` items in
 five files, listed by file and name — fields included — in `SURFACE`
 (cost-report's `test_source_formatting/visibility.rs`). **A
-component** — `plan`, `planner`, `executor`, `wire`, `plan_text` — is a directory whose `mod.rs`
-declares its whole API `pub(crate)`, reachable by sibling components and by nothing outside the
-crate; `common.rs` is a file rather than a directory, what the components share, declared in one
-place. **A subcomponent** — `executor/cpu_backend`, `executor/driver`, `planner/translator` and
+component** — `plan`, `planner`, `optimizer`, `executor`, `wire`, `plan_text` — is a directory
+whose `mod.rs` declares its whole API `pub(crate)`, reachable by sibling components and by
+nothing outside the crate; `common.rs` is a file rather than a directory, what the components
+share, declared in one place. **A subcomponent** — `executor/cpu_backend`, `executor/driver`, `planner/translator` and
 the rest — is declared `mod`, reachable only from inside its parent, its API its own `mod.rs`.
 **`test_support`** is a component-shaped child of the crate root whose API is bare `pub` behind a
 feature, with signatures free of engine types. **`prototypes`** sits behind the same feature under
@@ -176,7 +176,7 @@ the same rules, and may name the harness's types.
   privacy is the wall — so the distinction is for the reader, for the blast radius when a
   module is ever opened, and for `private_interfaces`, which passes silently over a `pub` type
   nothing can name and fires on the `pub(crate)` one.
-- **`pub mod` appears in `lib.rs` and nowhere else**: six components unconditionally, and
+- **`pub mod` appears in `lib.rs` and nowhere else**: seven components unconditionally, and
   `test_support` and `prototypes` behind `test-support`, the second under the first's rules.
   `pub_mod_declares_a_component_and_nothing_else` pins both lists. No exemption, no register; a
   `pub mod` below `lib.rs` is a violation with no sanctioned form.

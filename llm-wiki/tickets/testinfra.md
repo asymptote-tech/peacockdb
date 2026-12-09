@@ -7,7 +7,6 @@ Tests, CI, hosts, testdata etc
 
 - [#178 (shared shad-gpu pool) the GPU host is shared, and a pool that cannot be built is a neighbour's fault](#t178)
 - [#176 (CI coverage one-way) the CI coverage guard checks one direction only](#t176)
-- [#306 (no_sort ties by position) a `no_sort` comparison pairs rows by position, so tied rows in another order fail](#t306)
 - [#309 (no en_US in build image) the build image has no en_US.UTF-8 locale and no name for a foreign uid, so five script test files cannot run in it](#t309)
 - [#310 (nebius-gpu fills with images) `gpu-tests` keeps every image and sf1 set it pulls, so nebius-gpu's disk runs out](#t310)
 - [#316 (LIMIT without ORDER BY) a `LIMIT` with no `ORDER BY` is checked against DuckDB's own rows, so another engine's right rows fail](#t316)
@@ -50,23 +49,6 @@ before the file, and both legs went red on it.
 The converse is nearly free — `workspace_test_targets()` and the `--test` line parsing both exist,
 so it is one assertion that every target pipeline.yml names is in the workspace set. The exemption
 list already gets this treatment; the step lines do not.
-
-<a id="t306"></a>
-### #306 (no_sort ties by position) a `no_sort` comparison pairs rows by position, so tied rows in another order fail
-`same_sequence` in `test_support/duckdb_oracle.rs` compares a `no_sort` line row by row, with no
-tie rule, so two engines that order tied rows differently both fail, though each is right.
-
-Found at sf40, H100, tp1_single (sf40-baseline). Both sides hold the same rows; only rows tied on
-every `ORDER BY` key swap (rows counted from 1):
-
-- tpcds q18 (`… LIMIT 100`): the `AAAAAAAAAACJAAAA` pair at 24/25 and the `AAAAAAAAAAHHAAAA`
-  pair at 61/62, each a rollup group whose other keys are null.
-- tpcds q73 (`ORDER BY cnt DESC, c_last_name`): the Hamilton pair at 16/17 (Nicholas, Harry) and
-  the Jones pair at 22/23 (Cynthia, Robert). Sirius's q73 (sirius-bench) swaps the Jones pair and
-  rows 51/52, two with a null `c_last_name` at cnt 5.
-
-Both are `wrong #306` in the H100's `cases.csv`, and q73 in Sirius's `sirius.tsv`, until the oracle
-accepts a permutation of tied rows. The fix needs the sort keys, which the oracle does not hold.
 
 <a id="t309"></a>
 ### #309 (no en_US in build image) the build image has no en_US.UTF-8 locale and no name for a foreign uid, so five script test files cannot run in it

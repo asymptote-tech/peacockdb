@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use peacockdb_core::test_support::{
-    COLUMNS, Capture, Provenance, RECORD_PATH_ENV, RunMeta, append_records, record_header,
+    COLUMNS, Capture, Provenance, RECORD_PATH_ENV, RunMeta, WRITTEN, append_records, record_header,
     rows_match_the_recipes,
 };
 
@@ -35,6 +35,7 @@ fn the_records_preamble_is_what_record_header_writes() {
         sf: "40",
         query: "q6",
         mode: "tp1-single",
+        variant: WRITTEN,
         allocator: "rmm-pool initial=1.0GiB max=1.0GiB of 2.0GiB free on a discrete device",
         capture: Capture::None,
         provenance: &provenance,
@@ -73,6 +74,7 @@ fn the_records_preamble_is_what_record_header_writes() {
         sf: "",
         query: "",
         mode: "",
+        variant: WRITTEN,
         allocator,
         capture: Capture::None,
         provenance: &provenance,

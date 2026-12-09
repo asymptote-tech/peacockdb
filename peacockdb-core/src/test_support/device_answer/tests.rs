@@ -6,7 +6,10 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{GpuResultMode, device_answer_matches, gpu_result_mode};
-use crate::test_support::RowOrder;
+use crate::test_support::{AnswerOrder, RowOrder};
+
+/// Row for row, as a `no_sort` section was compared before it took its sort keys.
+const SEQUENCE: AnswerOrder = AnswerOrder::Sequence;
 
 fn answer() -> Vec<RecordBatch> {
     let schema = Arc::new(Schema::new(vec![
@@ -42,11 +45,11 @@ fn right() -> String {
 #[test]
 fn the_device_comparison_accepts_the_right_answer() {
     assert_eq!(
-        device_answer_matches(&right(), "golden(sort, exact)", &answer()),
+        device_answer_matches(&right(), "golden(sort, exact)", &SEQUENCE, &answer()),
         Ok(())
     );
     assert_eq!(
-        device_answer_matches(&right(), "golden(sort, approx_std)", &answer()),
+        device_answer_matches(&right(), "golden(sort, approx_std)", &SEQUENCE, &answer()),
         Ok(())
     );
 }
@@ -54,15 +57,19 @@ fn the_device_comparison_accepts_the_right_answer() {
 #[test]
 fn the_device_comparison_fails_on_a_wrong_row_under_either_golden_oracle() {
     let wrong = section(&["| 1 | 0.5  |", "| 3 | 1.25 |"]);
-    assert!(device_answer_matches(&wrong, "golden(sort, exact)", &answer()).is_err());
-    assert!(device_answer_matches(&wrong, "golden(sort, approx_std)", &answer()).is_err());
+    assert!(device_answer_matches(&wrong, "golden(sort, exact)", &SEQUENCE, &answer()).is_err());
+    assert!(
+        device_answer_matches(&wrong, "golden(sort, approx_std)", &SEQUENCE, &answer()).is_err()
+    );
 }
 
 #[test]
 fn the_device_comparison_fails_on_a_missing_row() {
     let short = section(&["| 1 | 0.5  |"]);
-    assert!(device_answer_matches(&short, "golden(sort, exact)", &answer()).is_err());
-    assert!(device_answer_matches(&short, "golden(sort, approx_std)", &answer()).is_err());
+    assert!(device_answer_matches(&short, "golden(sort, exact)", &SEQUENCE, &answer()).is_err());
+    assert!(
+        device_answer_matches(&short, "golden(sort, approx_std)", &SEQUENCE, &answer()).is_err()
+    );
 }
 
 /// The tolerance is a tolerance and not a shrug: a digit inside it passes and the next one
@@ -72,11 +79,11 @@ fn the_device_comparison_holds_a_digit_to_the_tolerance_under_approx_std() {
     let near = section(&["| 1 | 0.5  |", "| 2 | 1.2500000000001 |"]);
     let far = section(&["| 1 | 0.5  |", "| 2 | 1.26 |"]);
     assert_eq!(
-        device_answer_matches(&near, "golden(sort, approx_std)", &answer()),
+        device_answer_matches(&near, "golden(sort, approx_std)", &SEQUENCE, &answer()),
         Ok(())
     );
-    assert!(device_answer_matches(&far, "golden(sort, approx_std)", &answer()).is_err());
-    assert!(device_answer_matches(&near, "golden(sort, exact)", &answer()).is_err());
+    assert!(device_answer_matches(&far, "golden(sort, approx_std)", &SEQUENCE, &answer()).is_err());
+    assert!(device_answer_matches(&near, "golden(sort, exact)", &SEQUENCE, &answer()).is_err());
 }
 
 /// `live_cpu` compares against a cpu run at the same mode, which this function has not got.
@@ -84,7 +91,7 @@ fn the_device_comparison_holds_a_digit_to_the_tolerance_under_approx_std() {
 #[test]
 fn live_cpu_is_not_a_section_comparison() {
     assert!(
-        device_answer_matches(&right(), "live_cpu", &answer())
+        device_answer_matches(&right(), "live_cpu", &SEQUENCE, &answer())
             .expect_err("live_cpu has no section to read")
             .contains("live_cpu")
     );
@@ -95,7 +102,7 @@ fn live_cpu_is_not_a_section_comparison() {
     expected = "golden(sort, exact)|golden(sort, approx_std)|golden(no_sort, exact)|golden(no_sort, approx_std)|live_cpu"
 )]
 fn an_unknown_gpu_oracle_names_the_accepted_set() {
-    let _ = device_answer_matches(&right(), "golden_exact", &answer());
+    let _ = device_answer_matches(&right(), "golden_exact", &SEQUENCE, &answer());
 }
 
 /// An EMPTY `PCK_WRITE_GPU_RESULT` is not recording. `build-test-shadgpu.sh` exports the
@@ -120,8 +127,8 @@ fn an_empty_recording_variable_is_not_a_version() {
 #[test]
 fn the_device_comparison_fails_on_a_nan_against_a_number() {
     let nan = section(&["| 1 | 0.5  |", "| 2 | NaN  |"]);
-    assert!(device_answer_matches(&nan, "golden(sort, approx_std)", &answer()).is_err());
-    assert!(device_answer_matches(&nan, "golden(sort, exact)", &answer()).is_err());
+    assert!(device_answer_matches(&nan, "golden(sort, approx_std)", &SEQUENCE, &answer()).is_err());
+    assert!(device_answer_matches(&nan, "golden(sort, exact)", &SEQUENCE, &answer()).is_err());
 }
 
 /// The release a benchmark's `cudf=` names: the patch level too, padded like the minor, so the
@@ -189,7 +196,7 @@ fn golden_sort_sorts_a_section_written_in_engine_order() {
     let engine_order = section(&["| 2 | 1.25 |", "| 1 | 0.5  |"]);
     for oracle in ["golden(sort, exact)", "golden(sort, approx_std)"] {
         assert_eq!(
-            device_answer_matches(&engine_order, oracle, &answer()),
+            device_answer_matches(&engine_order, oracle, &SEQUENCE, &answer()),
             Ok(())
         );
     }
@@ -201,7 +208,7 @@ fn golden_sort_sorts_a_section_written_in_engine_order() {
 fn golden_no_sort_fails_on_two_swapped_rows() {
     let engine_order = section(&["| 2 | 1.25 |", "| 1 | 0.5  |"]);
     for oracle in ["golden(no_sort, exact)", "golden(no_sort, approx_std)"] {
-        let said = device_answer_matches(&engine_order, oracle, &answer())
+        let said = device_answer_matches(&engine_order, oracle, &SEQUENCE, &answer())
             .expect_err("two rows out of order");
         assert!(said.contains("row 0"), "{oracle}: {said}");
     }
@@ -211,12 +218,41 @@ fn golden_no_sort_fails_on_two_swapped_rows() {
 fn golden_no_sort_passes_rows_in_the_same_order() {
     let near = section(&["| 1 | 0.5  |", "| 2 | 1.2500000000001 |"]);
     assert_eq!(
-        device_answer_matches(&right(), "golden(no_sort, exact)", &answer()),
+        device_answer_matches(&right(), "golden(no_sort, exact)", &SEQUENCE, &answer()),
         Ok(())
     );
     assert_eq!(
-        device_answer_matches(&near, "golden(no_sort, approx_std)", &answer()),
+        device_answer_matches(&near, "golden(no_sort, approx_std)", &SEQUENCE, &answer()),
         Ok(())
     );
-    assert!(device_answer_matches(&near, "golden(no_sort, exact)", &answer()).is_err());
+    assert!(device_answer_matches(&near, "golden(no_sort, exact)", &SEQUENCE, &answer()).is_err());
+}
+
+/// #306: under `no_sort` the device's rows meet the section's by their sort keys, and rows tied
+/// on every key may come in either order. Keyed on `k` alone the two rows do not tie, so a swap
+/// is still out of order.
+#[test]
+fn golden_no_sort_meets_rows_tied_on_every_key_in_another_order() {
+    let engine_order = section(&["| 2 | 1.25 |", "| 1 | 0.5  |"]);
+    let on_nothing = AnswerOrder::Keyed {
+        keys: vec![],
+        skip: 0,
+        fetch: None,
+    };
+    let on_k = AnswerOrder::Keyed {
+        keys: vec![0],
+        skip: 0,
+        fetch: None,
+    };
+    for oracle in ["golden(no_sort, exact)", "golden(no_sort, approx_std)"] {
+        assert_eq!(
+            device_answer_matches(&engine_order, oracle, &on_nothing, &answer()),
+            Ok(()),
+            "{oracle}"
+        );
+        assert!(
+            device_answer_matches(&engine_order, oracle, &on_k, &answer()).is_err(),
+            "{oracle}"
+        );
+    }
 }

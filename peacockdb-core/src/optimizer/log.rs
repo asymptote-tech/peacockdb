@@ -1,0 +1,130 @@
+//! The decision log's text and its reader (design section 3.4): what the corpus commits per mode
+//! as `<mode>-mini.<variant>.decisions.txt`, and what parity and `analyze --asked` read back.
+
+use super::{DecisionLog, Fact, knobs};
+use crate::plan::PlanError;
+use crate::planner::OptimizerKnobs;
+
+const RULES: &str = "rules=";
+
+/// What the header says when no switch is on.
+const NONE: &str = "none";
+
+pub(crate) fn opened(optimizer: OptimizerKnobs) -> DecisionLog {
+    DecisionLog {
+        rules: knobs::on(optimizer)
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
+        facts: Vec::new(),
+    }
+}
+
+pub(crate) fn fact(kind: &str) -> Fact {
+    assert!(is_word(kind), "a fact's kind is a word: {kind:?}");
+    Fact {
+        kind: kind.to_string(),
+        fields: Vec::new(),
+    }
+}
+
+pub(crate) fn with(mut fact: Fact, key: &str, value: &str) -> Fact {
+    assert!(
+        is_word(key) && is_value(value),
+        "a field is word=value with no space: {key:?}={value:?}"
+    );
+    fact.fields.push((key.to_string(), value.to_string()));
+    fact
+}
+
+pub(crate) fn record(log: &mut DecisionLog, fact: Fact) {
+    let at = log
+        .facts
+        .partition_point(|held| order_key(held) <= order_key(&fact));
+    log.facts.insert(at, fact);
+}
+
+pub(crate) fn record_fallback(log: &mut DecisionLog, error: &PlanError) {
+    record(log, fact("fallback").with("error", variant(error)));
+}
+
+/// The error's variant, which is what a log can name the same on every backend: its message
+/// carries node indices and text that a later task may reword.
+fn variant(error: &PlanError) -> &'static str {
+    match error {
+        PlanError::Unsupported(_) => "Unsupported",
+        PlanError::Invalid(_) => "Invalid",
+        PlanError::UnbufferedHold { .. } => "UnbufferedHold",
+        PlanError::HoldCycle { .. } => "HoldCycle",
+        PlanError::UncappedAccumulator { .. } => "UncappedAccumulator",
+    }
+}
+
+/// Kind, then the `scan=` ordinal (none first), then the line.
+fn order_key(fact: &Fact) -> (&str, Option<u64>, String) {
+    let ordinal = fact
+        .fields
+        .iter()
+        .find(|(key, _)| key == "scan")
+        .and_then(|(_, value)| value.parse().ok());
+    (&fact.kind, ordinal, line(fact))
+}
+
+fn line(fact: &Fact) -> String {
+    let mut out = fact.kind.clone();
+    for (key, value) in &fact.fields {
+        out.push_str(&format!(" {key}={value}"));
+    }
+    out
+}
+
+pub(crate) fn text(log: &DecisionLog) -> String {
+    let rules = match log.rules.is_empty() {
+        true => NONE.to_string(),
+        false => log.rules.join(","),
+    };
+    let mut out = format!("{RULES}{rules}\n");
+    for fact in &log.facts {
+        out.push_str(&line(fact));
+        out.push('\n');
+    }
+    out
+}
+
+pub(crate) fn parse(text: &str) -> Result<DecisionLog, String> {
+    let mut lines = text.lines();
+    let header = lines.next().unwrap_or_default();
+    let rules = header
+        .strip_prefix(RULES)
+        .ok_or_else(|| format!("a decision log opens with `{RULES}`, not `{header}`"))?;
+    let mut log = match rules {
+        NONE => opened(OptimizerKnobs::default()),
+        named => opened(knobs::named(named)?),
+    };
+    for line in lines {
+        let mut words = line.split(' ');
+        let kind = words.next().filter(|kind| is_word(kind));
+        let kind = kind.ok_or_else(|| format!("`{line}` opens with no kind"))?;
+        let mut read = fact(kind);
+        for word in words {
+            let (key, value) = word
+                .split_once('=')
+                .filter(|(key, value)| is_word(key) && is_value(value))
+                .ok_or_else(|| format!("`{word}` in `{line}` is not key=value"))?;
+            read = with(read, key, value);
+        }
+        record(&mut log, read);
+    }
+    Ok(log)
+}
+
+fn is_word(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+fn is_value(text: &str) -> bool {
+    !text.is_empty() && !text.contains([' ', '=', '\n'])
+}

@@ -57,10 +57,8 @@ Before any run, each query process (each fused batch, its union) prefilled its f
 
 - tpch anti_join — skipped at sf40: tpch/anti-join at tp1-single on a device: call failed: GpuUnload lane 0: the exported stream is not the sink's rows: Invalid argument error: column types must match schema types, expected Utf8 but found LargeUtf8 at column index 8 (declared vs exported: 8 o_comment: Utf8 vs LargeUtf8)
 - tpcds q17 — skipped at sf40: tpcds/q17 at tp1-single: this mode refuses it: invalid plan: what the accumulators hold and cannot be holding less of (2593119555 bytes) is already the whole budget (2147483648), so no batch size makes this plan run
-- tpcds q18 — wrong answer: #306
 - tpcds q25 — skipped at sf40: tpcds/q25 at tp1-single: this mode refuses it: invalid plan: what the accumulators hold and cannot be holding less of (3146023251 bytes) is already the whole budget (2147483648), so no batch size makes this plan run
 - tpcds q29 — skipped at sf40: tpcds/q29 at tp1-single: this mode refuses it: invalid plan: what the accumulators hold and cannot be holding less of (2593120563 bytes) is already the whole budget (2147483648), so no batch size makes this plan run
-- tpcds q73 — wrong answer: #306
 
 ## TPC-H sf40
 
@@ -121,8 +119,6 @@ ms, from one profiled run per query process (per fused batch) under Nsight: each
 
 Totals are `load + execute` per side; ratios above 1 mean fused is faster. `(n/N)`: the sum covers n of the batch's N queries. One DuckDB time is one CLI process's wall time: it starts, opens the database and runs the query. `SELECT 1` timed the same way took 36 ms (`floor_ms`), what each time holds besides its query; `floors out` takes it off once per query.
 `all` is the list's 79 `ok` and `wrong` queries at tp1_single, of its 82 tpcds lines: 3 skipped.
-- q18: counted, though its answer is wrong (#306); in first20, all.
-- q73: counted, though its answer is wrong (#306); in all.
 - tp4_sized: q18 status=failed reason=timeout: the case ran past 1800 s; counted out of first20, all.
 - tp4_sized: q24 status=failed reason=timeout: the case ran past 1800 s; counted out of all.
 - tp4_sized: q64 status=failed reason=timeout: the case ran past 1800 s; counted out of all.

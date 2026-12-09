@@ -63,7 +63,7 @@ tpcds,40,q14,tp1_single|tp4_sized,ok,
 tpcds,40,q15,tp1_single|tp4_sized,ok,
 tpcds,40,q16,tp1_single|tp4_sized,ok,
 tpcds,40,q17,,skipped,tpcds/q17 at tp1-single: this mode refuses it: invalid plan: what the accumulators hold and cannot be holding less of (2593119555 bytes) is already the whole budget (2147483648), so no batch size makes this plan run
-tpcds,40,q18,tp1_single,wrong,#306
+tpcds,40,q18,tp1_single,ok,
 tpcds,40,q19,tp1_single|tp4_sized,ok,
 tpcds,40,q21,tp1_single|tp4_sized,ok,
 tpcds,40,q22,tp1_single|tp4_sized,ok,
@@ -105,7 +105,7 @@ tpcds,40,q66,tp1_single|tp4_sized,ok,
 tpcds,40,q68,tp1_single|tp4_sized,ok,
 tpcds,40,q69,tp1_single|tp4_sized,ok,
 tpcds,40,q71,tp1_single|tp4_sized,ok,
-tpcds,40,q73,tp1_single|tp4_sized,wrong,#306
+tpcds,40,q73,tp1_single|tp4_sized,ok,
 tpcds,40,q74,tp1_single|tp4_sized,ok,
 tpcds,40,q75,tp1_single|tp4_sized,ok,
 tpcds,40,q76,tp1_single|tp4_sized,ok,
