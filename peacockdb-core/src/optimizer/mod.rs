@@ -1,8 +1,8 @@
 //! The optimizer: a written tree in, a better one or none out, and a decision log saying why.
 //!
 //! It runs inside planning, on the tree that runs and before `checked` prices it
-//! (`planner::pipeline`); an error from it, or from `checked` on its tree, plans the written tree
-//! instead and is logged. It never panics. Its switches are `planner::OptimizerKnobs`, off by
+//! (`planner::pipeline`); an error from it, or from sizing or checking its tree, plans the written
+//! tree instead and is logged. It never panics. Its switches are `planner::OptimizerKnobs`, off by
 //! default. No rule is written yet, so every switch keeps the written tree. The design is
 //! `llm-wiki/tasks/optimizer-port-design.md`; the log's text is section 3.4 there.
 

@@ -22,7 +22,7 @@ use crate::wire::{
     Payloads, attach_recipes, check_seq_kinds, depth, join_scratch_bytes, render_plan_recipes,
 };
 
-fn queries(dataset: &str) -> Vec<(String, PathBuf)> {
+pub(crate) fn queries(dataset: &str) -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(queries_dir_for(dataset))
         .expect("the query directory")
         .filter_map(|entry| {

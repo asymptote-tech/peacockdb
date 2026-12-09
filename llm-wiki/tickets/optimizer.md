@@ -172,8 +172,8 @@ this ticket removes.
 
 The loader declares `MultipleBatches` unconditionally
 ([architecture.md](architecture.md#modes-and-knobs)), so no downstream node may assume one
-batch per partition. That was incremental simplicity rather than a missing fact: `scan_mapping/partition.rs`
-computes the row-group → (partition, batch) mapping once at plan time and everything downstream
+batch per partition. That was incremental simplicity rather than a missing fact: `plan/partition.rs`
+computes the row-group → (partition, batch) mapping at plan time and everything downstream
 consumes it verbatim, so the batch count per lane is `partition_groups[lane].len()` — known in all
 three batching forms, `Sized` included, since the planner cuts by bytes and the loader only
 executes what it was handed.
@@ -183,7 +183,7 @@ node rather than of a lane: a source with lanes of one and two batches stays `Mu
 
 Saying it fires shortcuts the aggregate sequence already specifies: a 1-partition single-batch
 input needs one `GpuAggregate` carrying both `aggs` and `final`, and a single-batch-per-partition
-input skips the first `GpuAggregateBatches`. Join build sides need nothing new — `translator/nodes.rs`
+input skips the first `GpuAggregateBatches`. Join build sides need nothing new — `plan/wiring.rs`
 already elides their coalesce when the input is `SingleBatch`. So the change is one declaration
 and the plans get smaller by themselves. Every plan golden moves, which is its real cost.
 

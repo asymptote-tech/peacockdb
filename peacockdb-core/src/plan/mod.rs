@@ -1,9 +1,10 @@
-//! What a plan is: the twenty nodes, the vocabulary they are written in, and the rules a
-//! tree has to satisfy.
+//! What a plan is: the twenty nodes, the vocabulary they are written in, the rules a tree has
+//! to satisfy, and how a tree is put together over GpuNodes.
 //!
-//! The IR is neither planner nor executor — it is what passes between them, and consumers
-//! span both halves. Every declaration the component offers is here; the implementation
-//! modules hold the trait impls, the constructors' bodies and the checks.
+//! The IR passes between planner and executor, and consumers span both halves. The wiring of
+//! a join, the partition of a scan and the remap of its loaders are here too, so the
+//! translator and the optimizer assemble a tree by the same functions. Every declaration the
+//! component offers is here; the implementation modules hold the bodies and the checks.
 //!
 //! The tree is heterogeneous and planning is not hot, so this is the one place trait objects
 //! are used; everything on the per-batch path is static (see `executor/mod.rs`).
@@ -19,6 +20,7 @@ mod hold_buffer;
 mod interval;
 mod join;
 mod layout;
+mod partition;
 mod partition_ops;
 mod rebuild;
 mod shared;
@@ -26,6 +28,7 @@ mod source;
 mod union;
 mod unload;
 mod validate;
+mod wiring;
 
 #[cfg(test)]
 mod tests;
@@ -1028,15 +1031,119 @@ pub(crate) fn new_hold_buffer(input: Box<dyn GpuNode>) -> GpuHoldBuffer {
 
 /// `node` rebuilt over `children`, the rewritten children in the order [`GpuNode::children`]
 /// reports them. Handed a node's own children back it is the identity.
-#[allow(dead_code)] // callers: src/tests and prototypes::fuser, both outside a release build
 pub(crate) fn rebuild(node: &dyn GpuNode, children: Vec<Box<dyn GpuNode>>) -> Box<dyn GpuNode> {
     rebuild::rebuild(node, children)
 }
 
 /// The metadata read a loader was built from, back out of the fields it kept.
-#[allow(dead_code)] // callers: src/tests and prototypes::fuser, both outside a release build
 pub(crate) fn scan_of(load: &GpuLoadParquet) -> ScanMetadata {
     rebuild::scan_of(load)
+}
+
+/// Surviving row groups cut into `n_partitions` lanes and then into batches — lane-major, and
+/// whole row groups throughout, which is the granularity a scan can address.
+pub(crate) fn partition(
+    survivors: &[RowGroupMeta],
+    n_partitions: usize,
+    batching: Batching,
+) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
+    partition::partition(survivors, n_partitions, batching)
+}
+
+/// The lanes a node emits into. A sink has none, and is never asked.
+pub(crate) fn lanes(node: &dyn GpuNode) -> usize {
+    wiring::lanes(node)
+}
+
+/// Whether a node's lanes are one batch each. A sink has none, and is never asked.
+pub(crate) fn batches(node: &dyn GpuNode) -> BatchLayout {
+    wiring::batches(node)
+}
+
+/// `input` merged to one lane and scattered into `n` on `keys`: the shuffle.
+pub(crate) fn shuffled(input: Box<dyn GpuNode>, keys: Vec<u32>, n: usize) -> Box<dyn GpuNode> {
+    wiring::shuffled(input, keys, n)
+}
+
+/// `input` on one lane, under a `GpuMergePartitions` where it had more.
+pub(crate) fn merged(input: Box<dyn GpuNode>) -> Box<dyn GpuNode> {
+    wiring::merged(input)
+}
+
+/// `build` as one batch per lane, under a `GpuCoalesceAllBatches` where it was not.
+pub(crate) fn one_batch_per_lane(build: Box<dyn GpuNode>) -> Box<dyn GpuNode> {
+    wiring::one_batch_per_lane(build)
+}
+
+/// What a hash join is keyed on, whoever wires it: the translator from a join DataFusion
+/// wrote, the optimizer for one it orders. The sides are not in it, so one wiring joins any
+/// two whose columns it indexes.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct JoinWiring {
+    pub(crate) join_type: JoinType,
+    /// (build ordinal, probe ordinal) per key, in the order the join hashes them.
+    pub(crate) keys: Vec<(u32, u32)>,
+    /// The residual, over a table of its own, and the side each of that table's columns reads.
+    pub(crate) residual: Option<(Expr, Vec<JoinFilterColumn>)>,
+    pub(crate) null_equals_null: bool,
+    /// Ordinals into the table the type emits, before any projection.
+    pub(crate) projection: Option<Vec<u32>>,
+}
+
+impl JoinWiring {
+    /// The same join with its sides exchanged, for sides `build_width` and `probe_width`
+    /// columns wide: it emits the same columns in the same order, and drops NULL keys on the
+    /// same relations. `LeftMark` has no mirror and is refused.
+    #[allow(dead_code)] // callers: plan/tests and planner/tests until the optimizer orders joins
+    pub(crate) fn swapped(
+        &self,
+        build_width: usize,
+        probe_width: usize,
+    ) -> Result<JoinWiring, PlanError> {
+        wiring::swapped(self, build_width, probe_width)
+    }
+}
+
+/// The schema a hash join of `join_type` emits over sides of these schemas, as DataFusion
+/// builds one: the sides the type emits, a padded side's fields nullable, the mark, and then
+/// the projection.
+pub(crate) fn joined_schema(
+    build: &Schema,
+    probe: &Schema,
+    join_type: JoinType,
+    projection: Option<&[u32]>,
+) -> Result<Schema, PlanError> {
+    wiring::joined_schema(build, probe, join_type, projection)
+}
+
+/// A hash join over two built sides: checked against them, then merged to one lane where
+/// they are not co-partitioned (#140), #137's filters, and the build one batch per lane.
+pub(crate) fn wired_join(
+    build: Box<dyn GpuNode>,
+    probe: Box<dyn GpuNode>,
+    wiring: JoinWiring,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wiring::wired_join(build, probe, wiring)
+}
+
+/// A cross join over two built sides: both on one lane, the build one batch.
+pub(crate) fn wired_cross(
+    build: Box<dyn GpuNode>,
+    probe: Box<dyn GpuNode>,
+    projection: Option<Vec<u32>>,
+    schema: Schema,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wiring::wired_cross(build, probe, projection, schema)
+}
+
+/// `tree` rebuilt with each loader mapped again at its target, `targets` in the order
+/// [`PlanDag::in_post_order`] reaches the loaders, which is the estimator's. A count other than
+/// the loaders' is refused.
+pub(crate) fn remap_loaders(
+    tree: &dyn GpuNode,
+    targets: &[u64],
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wiring::remap_loaders(tree, targets)
 }
 
 /// Output lanes are the sum of its branches', and output lane k is served by exactly one
@@ -1523,6 +1630,42 @@ pub(crate) fn width_on_device(data_type: &DataType) -> u64 {
 /// matches nothing, so it is dropped before the shuffle rather than skewing a lane (#137).
 pub(crate) fn null_key_droppable(join_type: JoinType) -> (bool, bool) {
     join::null_key_droppable(join_type)
+}
+
+/// The sides whose rows a join type emits unpadded; the rest come out nullable.
+pub(crate) fn unpadded_sides(join_type: JoinType) -> &'static [JoinSide] {
+    join::unpadded_sides(join_type)
+}
+
+/// Each key pair names a column on each side.
+pub(crate) fn check_keys(
+    keys: &[(u32, u32)],
+    build: &Schema,
+    probe: &Schema,
+) -> Result<(), PlanError> {
+    join::check_keys(keys, build, probe)
+}
+
+/// Each projected ordinal is inside the table the join type emits.
+pub(crate) fn check_projection(
+    node: &str,
+    join_type: JoinType,
+    projection: Option<&Vec<u32>>,
+    build: &Schema,
+    probe: &Schema,
+) -> Result<(), PlanError> {
+    join::check_projection(node, join_type, projection, build, probe)
+}
+
+/// Each residual column names a column of its own side, under its own name.
+pub(crate) fn check_filter_columns(
+    node: &str,
+    filter: &Expr,
+    columns: &[JoinFilterColumn],
+    build: &Schema,
+    probe: &Schema,
+) -> Result<(), PlanError> {
+    join::check_filter_columns(node, filter, columns, build, probe)
 }
 
 /// Whether a join whose build side holds no row — no batch, or batches of none — owes no

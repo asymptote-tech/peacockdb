@@ -15,9 +15,9 @@ use datafusion::physical_plan::repartition::RepartitionExec;
 use datafusion::physical_plan::{ExecutionPlan, Partitioning};
 
 use super::Translator;
-use super::common::{batches, hash_key_ordinals, lanes};
+use super::common::hash_key_ordinals;
 use super::expr::translate_expr;
-use super::nodes::{merged, node, shuffled};
+use super::nodes::node;
 use crate::plan::BatchLayout;
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
@@ -25,6 +25,7 @@ use crate::plan::{AggCall, AggFunc, Decomposition, Merge, PlanAgg, UnaryOp};
 use crate::plan::{AggStateColumns, Schema};
 use crate::plan::{AggregateBody, GpuAggregate, GpuAggregateBatches};
 use crate::plan::{Expr, NamedExpr};
+use crate::plan::{batches, lanes, merged, shuffled};
 use crate::plan::{decomposition, finalize, resolve};
 
 mod distinct;

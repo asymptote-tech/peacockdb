@@ -34,14 +34,16 @@ Translation, not annotation: a 1:1 wrapper carries
 DataFusion's execution semantics along with it, and this model's semantics are different at
 every node.
 
-**It translates twice**, because the two halves define each other: a batch size needs the
-tree it flows through, and the mapping needs a batch size. The first pass seeds every source
-with the smallest batch the mapping can express and exists only to be priced; the second
-plans at the sizes the estimator solved for. The tree's shape does not move between them —
-lane counts come from row counts and pushed-down limits, never from the batch size — and the
-two passes address sources by the order translation reaches them, so a second pass reaching a
-different number of sources is a plan-time error rather than a tail planned at the seed size.
-Only the budgeted mode pays for the second pass; the other two are the plan already.
+**It translates once, then sizes**, because the two halves define each other: a batch size
+needs the tree it flows through, and the mapping needs a batch size. In the budgeted mode the
+translation seeds every source with the smallest batch the mapping can express and is priced;
+then `plan::remap_loaders` maps each loader again at the size the estimator solved for it. A
+loader takes the target at its post-order position, which is the estimator's own order, and a
+count of targets other than of loaders is a plan-time error. A target reaches a loader's mapping
+and nothing else: lane counts come from row counts and pushed-down limits, never from the batch
+size, so the tree's shape does not move. `planner/tests/remap.rs` holds the remap equal to a
+second translation at the same sizes over every corpus query at `tp4-sized`. The other two
+modes are the plan already.
 
 What DataFusion is reused for is its planning, never its execution:
 
@@ -78,13 +80,13 @@ rather than a rule.
 `optimizer` is a component of its own (`optimizer/mod.rs`; the design is
 `tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches,
 `OptimizerKnobs` — `filters`, `order`, `probe_first`, `replan`, all off by default — and returns
-a decision log beside the tree and its memory model. The pipeline hands it the tree that runs, at
-the entry of the pricing step, in both arms; the budgeted arm's first tree, which only sizes,
-never reaches it. It returns a new tree, none to keep the written one, or a `PlanError`, and never
-panics. An error, or a `PlanError` from pricing its tree, is logged as `fallback error=<variant>`
-and the written tree, which it never consumed, is priced instead. `probe_first` without `order`
-and `filters` is refused before the pipeline runs, to the caller. No rule is written yet, so
-every switch keeps the written tree.
+a decision log beside the tree and its memory model. The pipeline hands it the written tree,
+sized, in every arm. It returns a new tree, none to keep the written one, or a `PlanError`, and
+never panics. In the budgeted arm a tree it returns is sized for itself: priced, and its loaders
+mapped again at its own sizes. An error, or a `PlanError` from sizing or pricing its tree, is
+logged as `fallback error=<variant>` and the written tree, which it never consumed, is priced
+instead. `probe_first` without `order` and `filters` is refused before the pipeline runs, to
+the caller. No rule is written yet, so every switch keeps the written tree.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
@@ -143,11 +145,13 @@ to look for the difference.
 
 ### The row-group mapping
 
-The row-group → (lane, batch) mapping is computed once, at plan time, by a pure policy function
-(`planner/translator/scan_mapping/`), and everything else consumes its output: the loader
-stores it verbatim, the plan golden renders it verbatim as `partition_groups=[…]`, validation
-checks the declared lane count against it. One fact, one owner. The one mapping the policy
-never sees is a scan with no surviving row group: the loader writes `[[]]` itself.
+The row-group → (lane, batch) mapping is computed at plan time by a pure policy function,
+`plan::partition` (`plan/partition.rs`), over the survivors `planner/translator/scan_mapping/`
+reads off the footers, and everything else consumes its output: the loader stores it verbatim,
+the plan golden renders it verbatim as `partition_groups=[…]`, validation checks the declared
+lane count against it. One fact, one owner; the translator and the remap of the loaders both
+call it. The one mapping the policy never sees is a scan with no surviving row group: the
+translator writes `[[]]` itself, and the remap keeps it.
 
 Survivors split into `n` contiguous chunks balanced by row count — a chunk ends where taking
 the next group would land further from its share than stopping does, rather than where the
@@ -625,6 +629,19 @@ session refuses 0.
 
 ### Where the sides run
 
+**The wiring is `plan`'s** (`plan/wiring.rs`), over sides already built, so the translator and
+the optimizer wire a join by the same functions. The translator translates a hash join's two
+sides and gathers its `JoinWiring` — the type, the key pairs, the residual and its columns,
+`null_equals_null`, the projection — and `plan::wired_join` does the rest. It checks the keys,
+the residual's columns and the projection against the sides, so a wiring that does not fit is a
+`PlanError` rather than a panic. Then it puts the sides on lanes, drops NULL keys and makes the
+build one batch per lane, in that order. It derives the output schema as DataFusion's
+`build_join_schema` does (`plan::joined_schema`), and the translator refuses a join whose derived
+schema is not DataFusion's. `plan::wired_cross` puts both sides of a cross join on one lane and
+the build in one batch. `JoinWiring::swapped` is the same join with its sides exchanged: the type
+mirrored, the keys and the residual's columns moved, the projection renumbered so it emits the
+same columns in the same order. A `LeftMark` has no mirror and is refused.
+
 **A merge is not something a join asks for; it is what a shuffle needs.** `GpuEmitPartitions`
 takes a one-lane input, so any plan that hash-partitions a side puts a `GpuMergePartitions`
 under the emitter. A side already co-located on the join keys needs neither node. Cross and
@@ -634,7 +651,7 @@ on, both inputs must be one lane.
 **Equal lane counts are not co-partitioning.** DataFusion picks `CollectLeft` for two small
 tables and emits no repartition, while both loaders still produce N lanes — so lane p of one
 side holds nothing that must match lane p of the other, and joining lane-wise would silently
-drop matches. Translation therefore checks the hash and not the count: unless both sides are
+drop matches. The wiring therefore checks the hash and not the count: unless both sides are
 scattered on their own join keys, in key order, both merge to one lane. That is the broadcast
 shape [#140](tickets/optimizer.md#t140) removes. A session is not tied to a lane, which is the
 foundation a broadcast would stand on.
@@ -651,8 +668,9 @@ unmatched rows are never emitted gets `GpuFilter(<key> IS NOT NULL)` below its
 `GpuEmitPartitions`, wherever the data can hold a NULL. Otherwise every NULL hashes to one lane
 and matches nothing there. The sides: Inner both, Left the probe, Right the build, Full neither,
 LeftSemi and RightSemi both, LeftAnti and LeftMark the probe, RightAnti the build. It is decided
-on the translated side, a side whose top node is an emit, because DataFusion wraps every
-`RepartitionExec` in a `CoalesceBatchesExec` that translation drops.
+on the built side, a side whose top node is an emit, because DataFusion wraps every
+`RepartitionExec` in a `CoalesceBatchesExec` that translation drops. Whether the data can hold a
+NULL is `can_be_null` (`plan/wiring.rs`), read off the loaders' footer statistics up the tree.
 
 ### What the planner rewrites
 

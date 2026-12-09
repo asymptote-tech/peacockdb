@@ -6,9 +6,11 @@
 //! Balancing is by row count and batching is by bytes, and the bytes are the parquet
 //! column-chunk totals over the projected columns: a varchar's width is a property of
 //! the data, and the file metadata already holds the answer.
+//!
+//! The translator maps a scan through it, and the remap of the loaders maps one again.
 
-use crate::plan::PlanError;
-use crate::plan::{Batching, RowGroupMeta};
+use super::PlanError;
+use super::{Batching, RowGroupMeta};
 
 /// Survivors → partitions → batches → row-group indices.
 ///

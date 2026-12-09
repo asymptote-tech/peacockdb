@@ -1,12 +1,12 @@
-//! Which columns can be NULL, on either tree, and the `IN` shape refused because of it.
+//! Which columns of a DataFusion `LogicalPlan` can be NULL, and the `IN` shape refused
+//! because of it.
 //!
-//! Two analyses of one question: `can_be_null` reads a planned GpuNode tree, and the
-//! rewrites that run before one exists read a DataFusion `LogicalPlan` with
-//! `logical_can_be_null`. Both read the data, not the declared types — every column in both
-//! benchmarks is declared nullable, keys included. An `IN` whose NULL answer a filter reads
-//! is refused where either side can hold one (#250): a mark join answers no NULL.
-//! Where either analysis cannot decide, a column is possibly-NULL: a false positive costs a
-//! refusal or a rewrite a reader can see, a false negative is a wrong answer.
+//! The rewrites that run before a GpuNode tree exists ask `logical_can_be_null`; the same
+//! question of a planned tree is `plan`'s `can_be_null`. Both read the data, not the declared
+//! types — every column in both benchmarks is declared nullable, keys included. An `IN` whose
+//! NULL answer a filter reads is refused where either side can hold one (#250): a mark join
+//! answers no NULL. Where the analysis cannot decide, a column is possibly-NULL: a false
+//! positive costs a refusal or a rewrite a reader can see, a false negative is a wrong answer.
 
 use datafusion::common::tree_node::{TreeNode, TreeNodeRecursion};
 use datafusion::common::{Column, JoinType, plan_err};
@@ -16,14 +16,7 @@ use datafusion::logical_expr::expr::InSubquery;
 use datafusion::logical_expr::{Expr as LogicalExpr, Join, LogicalPlan, Subquery, TableScan};
 
 use super::parquet_nulls::column_may_hold_null;
-use crate::plan::Expr;
-use crate::plan::GpuNode;
 use crate::plan::PlanError;
-use crate::plan::{NodeRef, as_node_ref};
-
-fn nullable_at(columns: &[bool], ordinal: u32) -> bool {
-    columns.get(ordinal as usize).copied().unwrap_or(true)
-}
 
 /// Whether `column` of `plan`'s output can hold a NULL, read off the data where the column
 /// traces to a parquet scan. Anything the trace cannot follow is possibly-NULL.
@@ -140,190 +133,5 @@ pub(crate) fn refuse_nullable_in_off_the_spine(
              refused (#250): {what}"
         ),
         None => Ok(()),
-    }
-}
-
-/// Per output column of this node, whether it can be NULL.
-pub(crate) fn can_be_null(node: &dyn GpuNode) -> Vec<bool> {
-    let width = node
-        .kind()
-        .schema()
-        .map_or(0, |schema| schema.fields.fields().len());
-    let child = |index: usize| -> Vec<bool> {
-        node.children()
-            .get(index)
-            .map(|child| can_be_null(*child))
-            .unwrap_or_default()
-    };
-
-    match as_node_ref(node) {
-        // The leaf: what the surviving row groups actually hold.
-        NodeRef::LoadParquet(load) => load.can_be_null.clone(),
-        // No row, so no NULL.
-        NodeRef::Empty(_) => vec![false; width],
-
-        // A projection re-numbers columns and can compute new ones, so each is its own
-        // question; a filter's projection is the same question over a subset.
-        NodeRef::Project(project) => project
-            .exprs
-            .iter()
-            .map(|named| expr_can_be_null(&named.expr, &child(0)))
-            .collect(),
-        NodeRef::Filter(filter) => {
-            let input = child(0);
-            match &filter.projection {
-                Some(kept) => kept.iter().map(|c| nullable_at(&input, *c)).collect(),
-                None => input,
-            }
-        }
-
-        // Rows move, are dropped or are re-ordered; a column that could not be NULL below
-        // still cannot be above.
-        NodeRef::Sort(_)
-        | NodeRef::AccumulateBatchesAndSort(_)
-        | NodeRef::MergeSortedPartitions(_)
-        | NodeRef::CoalesceAllBatches(_)
-        | NodeRef::MergePartitions(_)
-        | NodeRef::EmitPartitions(_)
-        | NodeRef::Limit(_)
-        | NodeRef::HoldBuffer(_)
-        | NodeRef::Unload(_) => child(0),
-
-        // Branches disagree by column, so a column is nullable if it is in any branch.
-        NodeRef::Union(_) | NodeRef::Interleave(_) => {
-            let mut columns = vec![false; width];
-            for index in 0..node.children().len() {
-                for (position, nullable) in child(index).iter().enumerate() {
-                    if position < columns.len() {
-                        columns[position] |= *nullable;
-                    }
-                }
-            }
-            columns
-        }
-
-        // A group key cannot become NULL by being grouped on — except where a grouping set
-        // substitutes one deliberately, which the plan already carries as null_exprs. An
-        // aggregate's own output can be NULL: a sum over no rows is.
-        NodeRef::Aggregate(aggregate) => aggregate_can_be_null(&aggregate.body, &child(0), width),
-        NodeRef::AggregateBatches(aggregate) => {
-            aggregate_can_be_null(&aggregate.body, &child(0), width)
-        }
-
-        // Which side a type pads is a property of the type, not of how the rows were
-        // paired, so a hash join and a nested loop answer through the same rule.
-        NodeRef::Join(join) => join_output_can_be_null(
-            join.join_type,
-            join.projection.as_ref(),
-            &child(0),
-            &child(1),
-        ),
-        NodeRef::NestedLoopJoin(join) => join_output_can_be_null(
-            join.join_type,
-            join.projection.as_ref(),
-            &child(0),
-            &child(1),
-        ),
-        NodeRef::CrossJoin(join) => join_output_can_be_null(
-            JoinType::Inner,
-            join.projection.as_ref(),
-            &child(0),
-            &child(1),
-        ),
-    }
-}
-
-/// A join's output: the joined table the type produces, narrowed by the projection that
-/// selects from it. An outer join null-pads the side it does not preserve, and the
-/// projection's ordinals index the padded table rather than either side.
-fn join_output_can_be_null(
-    join_type: JoinType,
-    projection: Option<&Vec<u32>>,
-    build: &[bool],
-    probe: &[bool],
-) -> Vec<bool> {
-    let joined = joined_can_be_null(join_type, build, probe);
-    match projection {
-        Some(kept) => kept.iter().map(|c| nullable_at(&joined, *c)).collect(),
-        None => joined,
-    }
-}
-
-/// The joined table, before any projection: build columns then probe columns, with the
-/// unpreserved side padded. The semi family emits one side only.
-fn joined_can_be_null(join_type: JoinType, build: &[bool], probe: &[bool]) -> Vec<bool> {
-    let padded = |columns: &[bool]| vec![true; columns.len()];
-    match join_type {
-        JoinType::Inner => [build.to_vec(), probe.to_vec()].concat(),
-        JoinType::Left => [build.to_vec(), padded(probe)].concat(),
-        JoinType::Right => [padded(build), probe.to_vec()].concat(),
-        JoinType::Full => [padded(build), padded(probe)].concat(),
-        JoinType::LeftSemi | JoinType::LeftAnti => build.to_vec(),
-        JoinType::RightSemi | JoinType::RightAnti => probe.to_vec(),
-        // The mark column is a boolean the join computes and never NULL.
-        JoinType::LeftMark => [build.to_vec(), vec![false]].concat(),
-    }
-}
-
-fn aggregate_can_be_null(
-    body: &crate::plan::AggregateBody,
-    input: &[bool],
-    width: usize,
-) -> Vec<bool> {
-    let mut columns: Vec<bool> = body
-        .group_by
-        .iter()
-        .map(|key| expr_can_be_null(key, input))
-        .collect();
-    // A grouping set substitutes NULL for the keys it excludes, so any key some set drops
-    // can be NULL in the output — and the grouping id itself never is.
-    for mask in &body.grouping_sets {
-        for (position, dropped) in mask.iter().enumerate() {
-            if *dropped && position < columns.len() {
-                columns[position] = true;
-            }
-        }
-    }
-    if !body.grouping_sets.is_empty() {
-        columns.push(false);
-    }
-    // Everything the aggregators and the finalize expressions produce: a sum over no rows
-    // is NULL, and a stddev under its ddof is NULL by construction.
-    columns.resize(width.max(columns.len()), true);
-    columns.truncate(width);
-    columns
-}
-
-/// An expression can be NULL unless every path to a value is known not to be. A bare column
-/// asks its input; an operator asks its operands; anything this does not model says yes.
-fn expr_can_be_null(expr: &Expr, input: &[bool]) -> bool {
-    match expr {
-        Expr::Column(reference) => nullable_at(input, reference.index),
-        Expr::Literal(value) => value.is_null(),
-        Expr::Binary { left, right, .. } => {
-            expr_can_be_null(left, input) || expr_can_be_null(right, input)
-        }
-        Expr::Cast { expr, .. } => expr_can_be_null(expr, input),
-        // A predicate answers true or false about a NULL rather than becoming one.
-        Expr::Unary { op, arg } => match op {
-            crate::plan::UnaryOp::IsNull | crate::plan::UnaryOp::IsNotNull => false,
-            _ => expr_can_be_null(arg, input),
-        },
-        // No ELSE is an implicit NULL, and every branch is a value the CASE can return.
-        Expr::Case { when_then, else_expr, .. } => match else_expr {
-            None => true,
-            Some(otherwise) => {
-                expr_can_be_null(otherwise, input)
-                    || when_then
-                        .iter()
-                        .any(|(_, then)| expr_can_be_null(then, input))
-            }
-        },
-        Expr::Like { expr, pattern, .. } => {
-            expr_can_be_null(expr, input) || expr_can_be_null(pattern, input)
-        }
-        // coalesce is the shape that makes a general rule wrong here, so this does not
-        // guess: a function's result is possibly-NULL.
-        Expr::ScalarFunction { .. } => true,
     }
 }

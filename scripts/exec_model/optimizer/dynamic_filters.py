@@ -12,7 +12,7 @@ that equates NULLs prunes nothing by a build holding a NULL key.
 `apply` runs each candidate join's probe plan once, keeps a row group only where its footer range
 meets the keys' bounds (and holds one of their values, where they are few), and re-maps each
 pruned scan's survivors onto the same lanes by the engine's own policy
-(`scan_mapping/partition.rs`). The build the probe plan made is not thrown away: the main plan
+(`plan/partition.rs`). The build the probe plan made is not thrown away: the main plan
 reads it as a `GpuMemorySource` in the build side's place, laid out as the side was — so the side
 is read once. A probe that prunes nothing still materialises its build, which gives the main run no
 miss of its own: the cluster around it is reordered only where another build misses (`design.md`,

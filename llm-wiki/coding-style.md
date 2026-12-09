@@ -196,7 +196,7 @@ the same rules, and may name the harness's types.
   appear in. It scans `prototypes/mod.rs` the same way, where the harness counts as the
   prototypes' own.
 - **Nesting may go three deep** where the innermost earns it — `planner/translator/scan_mapping/`
-  is 720 lines behind three entry points — under the same `mod` rule at each level. A directory
+  is 360 lines behind three entry points — under the same `mod` rule at each level. A directory
   with a one-item facade and a hundred lines behind it is an implementation module wearing one.
 - A re-export is not allowed, at any visibility: a restriction changes who can name the item,
   not where it is declared. Inline the declaration into `mod.rs`, or into `common.rs` for what the

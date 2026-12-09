@@ -149,7 +149,7 @@ pbench), the composite lists, the footer range reader and cache, `stats.py` on f
 Cardinality and cost in Rust, equal to the reference's per-node estimates; the per-statistic
 lookup; the non-refusing sizing; q20's condition 1 if chosen. Nothing reads them. Needs 2b and 8.
 
-### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: blocked(new)
+### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: completeness approved
 
 The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
 `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.
