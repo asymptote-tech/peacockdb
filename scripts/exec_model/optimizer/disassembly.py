@@ -42,9 +42,11 @@ def baseline(cluster: MultiJoin) -> JoinTree:
 
 
 def reassembled(plan: EngineNode, lanes: int, order=baseline) -> EngineNode:
-    """`plan` with every cluster, nested ones included, disassembled in `order(cluster)`."""
+    """`plan` with every cluster, nested ones included, disassembled in `order(cluster)`; a cluster
+    whose order is None stays as the plan has it."""
     for cluster in clusters(plan):
-        plan = replaced(plan, cluster.root, disassemble(cluster, order(cluster), lanes))
+        if (tree := order(cluster)) is not None:
+            plan = replaced(plan, cluster.root, disassemble(cluster, tree, lanes))
     return plan
 
 

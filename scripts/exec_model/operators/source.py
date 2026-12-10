@@ -140,8 +140,10 @@ class TableSource(SourceExecutor):
         lane: int,
         empty_probability: float = 0.0,
         seed: int = 0,
+        exact_groups: bool = False,
     ):
         self.frame = frame
+        self.exact_groups = exact_groups
         self.row_groups = row_groups
         self.batches = list(batches)
         self.name = name
@@ -195,8 +197,11 @@ class TableSource(SourceExecutor):
     def _piece(self) -> pd.DataFrame:
         self.reads += 1
         groups = self.batches[self.emitted]
-        # Row groups within a batch are contiguous by construction, so one slice suffices —
-        # the same reason cuDF's reader takes a row-group list rather than row ranges.
+        if self.exact_groups and groups != list(range(groups[0], groups[-1] + 1)):
+            # A pruned mapping's batch can skip a group, and cuDF's reader takes the list as is.
+            return pd.concat([self.frame.iloc[self.row_groups[g][0]:sum(self.row_groups[g])] for g in groups])
+        # The planner's batches hold contiguous groups, so one slice suffices. A pruned one read
+        # this way also reads what it skipped, as FULL's goldens have it.
         start = self.row_groups[groups[0]][0]
         stop = self.row_groups[groups[-1]][0] + self.row_groups[groups[-1]][1]
         return self.frame.iloc[start:stop]

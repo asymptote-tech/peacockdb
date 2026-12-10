@@ -66,6 +66,15 @@ class EngineNode:
     ordinal: int | None = field(default=None, compare=False)
 
 
+def preorder(node: EngineNode):
+    """`node` and the nodes under it, each before its children, the children in plan order."""
+    stack = [node]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(reversed(node.children))
+
+
 @dataclass(frozen=True)
 class Refusal:
     """What the planner or DataFusion said instead of a plan: every line of the section."""

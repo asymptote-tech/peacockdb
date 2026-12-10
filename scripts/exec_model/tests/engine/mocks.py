@@ -59,6 +59,10 @@ class MockBatch(Batch):
     def slice_rows(self, offset: int, length: int) -> "MockBatch":
         return MockBatch(f"{self.tag}[{offset}:{offset + length}]", length)
 
+    def content_bytes(self) -> tuple[int, ...]:
+        """No column, so no string content: what a run under `Fidelity.ENGINE` records."""
+        return ()
+
     def consume(self) -> "MockBatch":
         if self.consumed:
             raise AssertionError(f"batch {self.tag} consumed twice")
@@ -329,6 +333,11 @@ class RecordingJoin(MockExecutor, JoinExecutor):
         self.probe_tags.append(batch.tag)
         out = MockBatch(f"({self.build_tag}⋈{batch.tag})>{self.name}", batch.num_rows())
         return [out], CallStats(scratch_bytes=batch.byte_size())
+
+    def owes_nothing(self) -> bool:
+        """An inner join owes nothing over an empty build, which `Fidelity.ENGINE` asks after
+        `set_build`; a mock build always has a batch."""
+        return False
 
     def finish_and_fetch(self):
         self.build_bytes = 0  # the build side is released at finish, as the real join's is

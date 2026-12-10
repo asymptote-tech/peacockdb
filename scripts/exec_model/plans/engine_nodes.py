@@ -24,7 +24,7 @@ from .engine_expr import (
     ColumnRef, parse_column_orders, parse_columns, parse_exprs, parse_grouping_sets,
     parse_named_exprs,
 )
-from .engine_plan import KINDS, PROTOTYPE_KINDS, EngineNode
+from .engine_plan import KINDS, PROTOTYPE_KINDS, EngineNode, preorder
 from ..engine.layout import ColumnOrder
 from ..fidelity import Fidelity
 from ..operators import nodes as N
@@ -47,13 +47,7 @@ def estimated_fanouts(plan: EngineNode, stats: Statistics) -> dict[int, float]:
     """Each hash join's output rows per probe row, as `cardinality.estimate` has them."""
     rows = estimate(plan, stats)
     return {id(n): rows[id(n)].rows / max(rows[id(n.children[1])].rows, 1.0)
-            for n in _preorder(plan) if n.kind == "GpuHashJoin"}
-
-
-def _preorder(node):
-    yield node
-    for child in node.children:
-        yield from _preorder(child)
+            for n in preorder(plan) if n.kind == "GpuHashJoin"}
 
 
 class _Builder:
@@ -76,7 +70,7 @@ class _Builder:
                  else pd.DataFrame({"marker": np.zeros(sum(counts), dtype="int8")}))
         frame.columns = engine_ir.frame_names([column for column, _ in node.schema])
         groups = json.loads(node.fields["partition_groups"])
-        return N.parquet_scan(name, frame, counts, groups)
+        return N.parquet_scan(name, frame, counts, groups, exact_groups=self.fidelity is Fidelity.ENGINE)
 
     def empty(self, node, name, children):
         """A relation the planner proved empty: one lane and one zero-row batch, typed by its

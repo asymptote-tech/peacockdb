@@ -333,6 +333,41 @@ a new driver. The trigger and the refusal, exactly: `optimizer.md`, "When a run 
   fall with every replan: a run replans at most once per scan or join that no memory source covers
   when it starts.
 
+### Filters in flight: the gate, the observer and the swap
+
+Behind `Fidelity.ENGINE` the driver runs dynamic filters as the engine's port does, in one pass
+inside the run (`optimizer/in_flight.py`); the FULL pipeline's probe plans and its two passes are
+untouched.
+
+- **The build gate** (`PartitionedDriver.build_gate_open`). A join's lanes take their build only
+  once every lane of the build side has a batch queued or is done; until then no lane of the join
+  is ready. The build is held as one entry per lane, None for an empty one, so a scatter that drops
+  empty outputs (tpch q2 at `tp4-sized`) and a `GpuInterleave` whose lane 0 finishes first both
+  reach `BuildDone`. It moves step order only: the written stage, made again with the gate, is
+  byte for byte (`test_reference_corpus.py`).
+- **The observer.** `AdaptiveDriver` hands each `BuildDone` and the build's per-lane frames to an
+  observer before any stop is tested; `InFlight` reduces the keys of each candidate the join makes
+  (`Builds.FILTERED_OR_JOINED`) to a `KeySummary`, keeps the row groups they can meet and swaps.
+- **The swap** (`AdaptiveDriver.swap`, `PartitionedDriver.remap`) rebuilds a scan's executors
+  over the new mapping on every lane. It is refused for a scan outside the join's probe subtree
+  and for one that has started; a plan here is a tree, so no source is shared. A scan several
+  builds reach keeps the intersection of their survivors. The mapping is laid out by the mode's
+  batch rule (`dynamic_filters.remap`); no survivors leaves empty lanes.
+- **Exact row groups.** A pruned batch may hold groups that are not adjacent (`[10, 11, 23]`);
+  FULL's reader slices from the first to the last, reading the groups between, and its goldens
+  keep that. Under the switch the reader takes the named groups only (`TableSource.exact_groups`).
+
+**The schedule against the engine's.** Both pick the runnable node of smallest height, ties
+leftmost, and run every lane of it; a join holds its probe subtree from the start until every
+lane has left build, so every scan of a probe region is unstarted at its `BuildDone` unless it is
+also read from outside it. The differences:
+- the prototype runs trees only: no DAG, no hold buffer, no concurrency cap, no shared source;
+- the gate is the prototype's under the switch; the engine's driver sets a lane's build as its
+  batch arrives until its own gate lands;
+- a scan has started here once any lane of it has run (`AdaptiveDriver.started`); in the engine
+  once its reader has an executor, which it gets on its first call, the same step;
+- read-ahead (`prefetch`) is off in the reference's runs.
+
 ## run.py and the cost
 
 `run.py` runs one task per (query, mode) in a process pool: the plan as planned, then the

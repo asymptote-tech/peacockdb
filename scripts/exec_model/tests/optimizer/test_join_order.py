@@ -22,14 +22,13 @@ from .test_reorder_non_inner import ANTI, LEFT, SEMI, TABLES as NON_INNER_TABLES
 from .test_cardinality import dataset, scan
 from ...optimizer.cardinality import Column, estimator
 from ...optimizer.conflicts import joining
-from ...optimizer.cost import row_width
+from ...optimizer.cost import row_width, whole
 from ...optimizer.disassembly import planned_lanes
-from ...plans.engine_plan import parse_plans
+from ...plans.engine_plan import parse_plans, preorder
 from ...fidelity import Fidelity
-from ...optimizer.join_order import SetEstimates, batches, orient, ordered, whole
+from ...optimizer.join_order import SetEstimates, batches, orient, ordered
 from ...optimizer import dphyp
 from ...optimizer.multijoin import RelColumn, clusters, numbered
-from ...optimizer.names import _preorder
 from ...optimizer.report import unordered
 
 L = "lanes=1, batches=multiple"
@@ -348,7 +347,7 @@ def _renumbered(node, ordinals):
 
 def test_loaders_are_numbered_in_the_order_the_plan_prints_them_and_a_numbered_plan_is_kept():
     plan = numbered(parse_plans(f"== q\n{FLIPPED}", "test")["q"])
-    loaders = [n for n in _preorder(plan) if n.kind == "GpuLoadParquet"]
+    loaders = [n for n in preorder(plan) if n.kind == "GpuLoadParquet"]
     assert [(n.fields["table"], n.ordinal) for n in loaders] == [("sales", 0), ("dates", 1), ("spread", 2)]
     seeded = _renumbered(plan, {"sales": 2, "spread": 0})
     assert numbered(seeded) is seeded

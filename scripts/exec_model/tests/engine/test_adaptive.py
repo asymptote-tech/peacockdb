@@ -14,7 +14,7 @@ from ..harness import main
 from ..plans.test_engine_nodes import OTHER, T, U, tables
 from ...engine.adaptive import AdaptiveDriver, BuildDone, BuildExceeds
 from ...plans.engine_nodes import build
-from ...plans.engine_plan import parse_plans
+from ...plans.engine_plan import parse_plans, preorder
 from ...engine.node import CpuBackendSelector
 from ...optimizer.observed import NdvBounds
 
@@ -43,16 +43,10 @@ PROJECTED = f"""GpuUnload
 
 def adaptive(stops=lambda event: False, caps=None, text=JOIN):
     plan = parse_plans(f"== q\n{text}", "test")["q"]
-    join = next(node for node in _preorder(plan) if node.kind == "GpuHashJoin")
+    join = next(node for node in preorder(plan) if node.kind == "GpuHashJoin")
     driver = AdaptiveDriver(plan, build(plan, tables()), CpuBackendSelector(), stops=stops,
                             caps={id(join): cap for cap in [caps] if cap is not None})
     return plan, join, driver
-
-
-def _preorder(node):
-    yield node
-    for child in node.children:
-        yield from _preorder(child)
 
 
 def states(driver, kind):

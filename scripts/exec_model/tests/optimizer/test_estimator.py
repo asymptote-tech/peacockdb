@@ -11,7 +11,7 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
 import datetime
 
 from ..harness import main
-from ...optimizer.estimator import DEFAULT, selectivity
+from ...optimizer.estimator import DEFAULT, marked
 from ...operators import expressions as E
 from ...optimizer.stats import ColumnStats
 
@@ -27,7 +27,7 @@ COLUMNS = {
 
 
 def sel(predicate) -> float:
-    return selectivity(predicate, COLUMNS.get, ROWS)
+    return marked(predicate, COLUMNS.get, ROWS)[0]
 
 
 def cmp(column, op, value):

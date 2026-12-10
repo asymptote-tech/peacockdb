@@ -2,7 +2,8 @@
 optimized, one task per (query, mode) over `--jobs` processes, the optimized answer held to the
 planned one. Writes `testdata/goldens/<bench>/<mode>.{cpu,optimizer,plandiff,costs}.txt` and
 `.optimizer.md` here, then `cost_report.html`; `--reference` writes the reference's stage under
-`testdata/reference/` instead, and nothing else (`reference.py`). README.md, "run.py", has the rest.
+`testdata/reference/` instead, and nothing else (`reference.py`), stage O at `tp1-single` only.
+README.md, "run.py", has the rest.
 
     python3 scripts/exec_model/run.py [--bench B ...] [--query Q ...] [--mode M ...] [--jobs N]
                                       [--reference [--stage S]]
@@ -40,6 +41,7 @@ from .plans.engine_plan import EngineNode, read_plans
 from .plans.engine_run import CORPUS_BUDGET, answer, execute, render_run
 from .plans.goldens import BENCHES, OUT, ROOT, Regeneration, merged, sections
 from .plans.tables import ParquetTables
+from .optimizer.stages import STAGE_MODES
 from .reference import REFERENCE, STAGES, generate_reference
 
 
@@ -168,6 +170,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"--jobs {args.jobs}: at least one worker")
     if args.stage and not args.reference:
         parser.error("--stage is the reference's: give --reference")
+    if args.stage in STAGE_MODES:
+        args.mode = [mode for mode in args.mode if mode in STAGE_MODES[args.stage]]
+        if not args.mode:
+            parser.error(f"stage {args.stage} is made at {' '.join(STAGE_MODES[args.stage])} only")
     try:
         selection = tasks(args.bench, args.mode, args.query)
         preflight(args.bench, ROOT)

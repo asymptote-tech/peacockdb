@@ -40,6 +40,13 @@ def test_c_out_is_each_join_s_rows_times_its_width():
     assert plan_cost(tree, dataset()) == 40 * (2 / 8 + 16)
 
 
+def test_c_out_rounded_as_the_engine_rounds_is_whole_rows_times_the_width_to_whole_bytes():
+    # The 5 of 10 customers with orders, 8⅛ bytes each: 40.625, to 41.
+    tree = plan(join("RightSemi", "ok@0", "ck@0", scan("orders", ["ok"]), scan("cust", ["ck"]), "ck:Int64"))
+    assert plan_cost(tree, dataset()) == 5 * (1 / 8 + 8)
+    assert plan_cost(tree, dataset(), rounded=True) == 41
+
+
 def test_a_hash_join_s_executor_is_built_with_the_estimated_fanout():
     # The semi join keeps the 5 of 10 customers that have orders: half a row per probe row.
     tree = plan(join("RightSemi", "ok@0", "ck@0", scan("orders", ["ok"]), scan("cust", ["ck"]), "ck:Int64"))

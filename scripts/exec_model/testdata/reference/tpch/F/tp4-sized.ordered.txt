@@ -1,0 +1,1428 @@
+== q1
+node 0 GpuUnload rows=6 width=0 ndv=3,2,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 1 GpuMergeSortedPartitions rows=6 width=131 ndv=3,2,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 2 GpuSort rows=6 width=131 ndv=3,2,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 3 GpuProject rows=6 width=131 ndv=3,2,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 4 GpuAggregateBatches rows=6 width=131 ndv=3,2,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 5 GpuEmitPartitions rows=6 width=156 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0
+node 6 GpuCoalesceAllBatches rows=6 width=156 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=6 width=156 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0
+node 8 GpuAggregateBatches rows=6 width=156 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0
+node 9 GpuAggregate rows=6 width=156 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0
+node 10 GpuProject rows=5787395 width=91 ndv=5787395,50,933900,11,9,3,2 null_ppm=0,0,0,0,0,0,0
+node 11 GpuFilter rows=5787395 width=75 ndv=50,933900,11,9,3,2 null_ppm=0,0,0,0,0,0
+node 12 GpuLoadParquet rows=6001215 width=79 ndv=50,933900,11,9,3,2,2526 null_ppm=0,0,0,0,0,0,0
+== q2
+cluster MJ1 written
+  relation 0 region (f)
+  relation 1 nation
+  relation 2 supplier
+  relation 3 part (f)
+  relation 4 partsupp
+  relation 5 agg(MJ2)
+  asked -
+  condition sampled fired
+  order ((0 (1 (2 (3 4)))) 5)
+cluster MJ2 written
+  relation 5 region (f)
+  relation 6 nation
+  relation 7 supplier
+  relation 8 partsupp
+  asked -
+  condition sampled held
+  order (5 (6 (7 8)))
+node 0 GpuUnload rows=638 width=0 ndv=638,638,25,638,5,638,638,638 null_ppm=0,0,0,0,0,0,0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 1 GpuMergeSortedPartitions rows=638 width=191 ndv=638,638,25,638,5,638,638,638 null_ppm=0,0,0,0,0,0,0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 2 GpuSort rows=638 width=191 ndv=638,638,25,638,5,638,638,638 null_ppm=0,0,0,0,0,0,0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 3 GpuProject rows=638 width=191 ndv=638,638,25,638,5,638,638,638 null_ppm=0,0,0,0,0,0,0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 4 GpuHashJoin rows=638 width=191 ndv=638,5,638,638,638,638,638,25 null_ppm=0,0,0,0,0,0,0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 5 GpuCoalesceAllBatches rows=638 width=207 ndv=638,5,638,638,638,638,638,638,25 null_ppm=0,0,0,0,0,0,0,0,0
+node 6 GpuEmitPartitions rows=638 width=207 ndv=638,5,638,638,638,638,638,638,25 null_ppm=0,0,0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=638 width=207 ndv=638,5,638,638,638,638,638,638,25 null_ppm=0,0,0,0,0,0,0,0,0
+node 8 GpuHashJoin rows=638 width=207 ndv=638,5,638,638,638,638,638,638,25 null_ppm=0,0,0,0,0,0,0,0,0
+node 9 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 10 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 11 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 12 GpuLoadParquet rows=5 width=15 ndv=5,5 null_ppm=0,0
+node 13 GpuEmitPartitions rows=3188 width=211 ndv=797,5,3188,3188,3188,3188,3188,3188,25,5 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 14 GpuMergePartitions rows=3188 width=211 ndv=797,5,3188,3188,3188,3188,3188,3188,25,5 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 15 GpuProject rows=3188 width=211 ndv=797,5,3188,3188,3188,3188,3188,3188,25,5 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 16 GpuHashJoin rows=3188 width=211 ndv=25,5,797,5,3188,3188,3188,3188,3188,3188 null_ppm=0,0,0,0,0,0,0,0,0,0
+node 17 GpuCoalesceAllBatches rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 18 GpuEmitPartitions rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 19 GpuLoadParquet rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 20 GpuEmitPartitions rows=3188 width=200 ndv=797,5,3188,3188,25,3188,3188,3188,3188 null_ppm=0,0,0,0,0,0,0,0,0
+node 21 GpuMergePartitions rows=3188 width=200 ndv=797,5,3188,3188,25,3188,3188,3188,3188 null_ppm=0,0,0,0,0,0,0,0,0
+node 22 GpuProject rows=3188 width=200 ndv=797,5,3188,3188,25,3188,3188,3188,3188 null_ppm=0,0,0,0,0,0,0,0,0
+node 23 GpuHashJoin rows=3188 width=200 ndv=3188,3188,25,3188,3188,3188,797,5,3188 null_ppm=0,0,0,0,0,0,0,0,0
+node 24 GpuCoalesceAllBatches rows=10000 width=165 ndv=10000,10000,10000,25,10000,9955,9998 null_ppm=0,0,0,0,0,0,0
+node 25 GpuEmitPartitions rows=10000 width=165 ndv=10000,10000,10000,25,10000,9955,9998 null_ppm=0,0,0,0,0,0,0
+node 26 GpuLoadParquet rows=10000 width=165 ndv=10000,10000,10000,25,10000,9955,9998 null_ppm=0,0,0,0,0,0,0
+node 27 GpuEmitPartitions rows=3188 width=51 ndv=797,5,3188,3188 null_ppm=0,0,0,0
+node 28 GpuMergePartitions rows=3188 width=51 ndv=797,5,3188,3188 null_ppm=0,0,0,0
+node 29 GpuHashJoin rows=3188 width=51 ndv=797,5,3188,3188 null_ppm=0,0,0,0
+node 30 GpuCoalesceAllBatches rows=797 width=26 ndv=797,5 null_ppm=0,0
+node 31 GpuEmitPartitions rows=797 width=26 ndv=797,5 null_ppm=0,0
+node 32 GpuFilter rows=797 width=26 ndv=797,5 null_ppm=0,0
+node 33 GpuLoadParquet rows=200000 width=55 ndv=200000,5,150,50 null_ppm=0,0,0,0
+node 34 GpuEmitPartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 35 GpuMergePartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 36 GpuLoadParquet rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 37 GpuEmitPartitions rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 38 GpuFilter rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+  default min(partsupp.ps_supplycost) IS NOT NULL
+node 39 GpuCoalesceAllBatches rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 40 GpuMergePartitions rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 41 GpuProject rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 42 GpuAggregateBatches rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 43 GpuEmitPartitions rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 44 GpuCoalesceAllBatches rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 45 GpuMergePartitions rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 46 GpuAggregateBatches rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 47 GpuAggregate rows=160000 width=24 ndv=160000,160000 null_ppm=0,0
+node 48 GpuHashJoin rows=160000 width=24 ndv=160000,99865 null_ppm=0,0
+node 49 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 50 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 51 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 52 GpuLoadParquet rows=5 width=15 ndv=5,5 null_ppm=0,0
+node 53 GpuEmitPartitions rows=800000 width=28 ndv=200000,99865,5 null_ppm=0,0,0
+node 54 GpuMergePartitions rows=800000 width=28 ndv=200000,99865,5 null_ppm=0,0,0
+node 55 GpuProject rows=800000 width=28 ndv=200000,99865,5 null_ppm=0,0,0
+node 56 GpuHashJoin rows=800000 width=28 ndv=5,200000,99865 null_ppm=0,0,0
+node 57 GpuCoalesceAllBatches rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 58 GpuEmitPartitions rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 59 GpuLoadParquet rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 60 GpuEmitPartitions rows=800000 width=28 ndv=200000,99865,25 null_ppm=0,0,0
+node 61 GpuMergePartitions rows=800000 width=28 ndv=200000,99865,25 null_ppm=0,0,0
+node 62 GpuProject rows=800000 width=28 ndv=200000,99865,25 null_ppm=0,0,0
+node 63 GpuHashJoin rows=800000 width=28 ndv=25,200000,99865 null_ppm=0,0,0
+node 64 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 65 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 66 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 67 GpuEmitPartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 68 GpuMergePartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 69 GpuLoadParquet rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+== q3
+cluster MJ1 written
+  relation 0 customer (f)
+  relation 1 orders (f)
+  relation 2 lineitem (f)
+  asked -
+  condition sampled held
+  order ((0 1) 2)
+node 0 GpuUnload rows=314460 width=0 ndv=145406,314460,2373,1 null_ppm=0,0,0,0
+node 1 GpuMergeSortedPartitions rows=314460 width=33 ndv=145406,314460,2373,1 null_ppm=0,0,0,0
+node 2 GpuSort rows=314460 width=33 ndv=145406,314460,2373,1 null_ppm=0,0,0,0
+node 3 GpuProject rows=314460 width=33 ndv=145406,314460,2373,1 null_ppm=0,0,0,0
+node 4 GpuAggregateBatches rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 5 GpuEmitPartitions rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 6 GpuCoalesceAllBatches rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 7 GpuMergePartitions rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 8 GpuAggregateBatches rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 9 GpuAggregate rows=314460 width=33 ndv=145406,2373,1,314460 null_ppm=0,0,0,0
+node 10 GpuHashJoin rows=314460 width=49 ndv=2373,1,145406,314460,11 null_ppm=0,0,0,0,0
+node 11 GpuCoalesceAllBatches rows=145406 width=16 ndv=145406,2373,1 null_ppm=0,0,0
+node 12 GpuEmitPartitions rows=145406 width=16 ndv=145406,2373,1 null_ppm=0,0,0
+node 13 GpuMergePartitions rows=145406 width=16 ndv=145406,2373,1 null_ppm=0,0,0
+node 14 GpuHashJoin rows=145406 width=16 ndv=145406,2373,1 null_ppm=0,0,0
+node 15 GpuCoalesceAllBatches rows=30000 width=8 ndv=30000 null_ppm=0
+node 16 GpuEmitPartitions rows=30000 width=8 ndv=30000 null_ppm=0
+node 17 GpuFilter rows=30000 width=8 ndv=30000 null_ppm=0
+node 18 GpuLoadParquet rows=150000 width=21 ndv=150000,5 null_ppm=0,0
+node 19 GpuEmitPartitions rows=727023 width=25 ndv=727023,99996,2373,1 null_ppm=0,0,0,0
+node 20 GpuMergePartitions rows=727023 width=25 ndv=727023,99996,2373,1 null_ppm=0,0,0,0
+node 21 GpuFilter rows=727023 width=25 ndv=727023,99996,2373,1 null_ppm=0,0,0,0
+node 22 GpuLoadParquet rows=737280 width=25 ndv=737280,99996,2406,1 null_ppm=0,0,0,0
+node 23 GpuEmitPartitions rows=3243958 width=40 ndv=1499823,933900,11 null_ppm=0,0,0
+node 24 GpuMergePartitions rows=3243958 width=40 ndv=1499823,933900,11 null_ppm=0,0,0
+node 25 GpuFilter rows=3243958 width=40 ndv=1499823,933900,11 null_ppm=0,0,0
+node 26 GpuLoadParquet rows=3297855 width=45 ndv=1500000,933900,11,2526 null_ppm=0,0,0,0
+== q4
+cluster MJ1 written
+  relation 0 orders (f)
+  relation 1 lineitem (f)
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=5 width=0 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 1 GpuMergeSortedPartitions rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 2 GpuSort rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 3 GpuProject rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 4 GpuAggregateBatches rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 5 GpuEmitPartitions rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 6 GpuCoalesceAllBatches rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 7 GpuMergePartitions rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 8 GpuAggregateBatches rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 9 GpuAggregate rows=5 width=21 ndv=5,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 10 GpuHashJoin rows=33700 width=13 ndv=5 null_ppm=0
+  default l_receiptdate > l_commitdate
+node 11 GpuCoalesceAllBatches rows=57072 width=21 ndv=57072,5 null_ppm=0,0
+node 12 GpuEmitPartitions rows=57072 width=21 ndv=57072,5 null_ppm=0,0
+node 13 GpuFilter rows=57072 width=21 ndv=57072,5 null_ppm=0,0
+node 14 GpuLoadParquet rows=245760 width=25 ndv=245760,2406,5 null_ppm=0,0,0
+node 15 GpuEmitPartitions rows=1200243 width=8 ndv=885711 null_ppm=0
+  default l_receiptdate > l_commitdate
+node 16 GpuMergePartitions rows=1200243 width=8 ndv=885711 null_ppm=0
+  default l_receiptdate > l_commitdate
+node 17 GpuFilter rows=1200243 width=8 ndv=885711 null_ppm=0
+  default l_receiptdate > l_commitdate
+node 18 GpuLoadParquet rows=6001215 width=16 ndv=1500000,2466,2554 null_ppm=0,0,0
+== q5
+cluster MJ1 written
+  relation 0 region (f)
+  relation 1 nation
+  relation 2 supplier
+  relation 3 customer
+  relation 4 orders (f)
+  relation 5 lineitem
+  asked -
+  condition sampled held
+  order (0 (1 (2 ((3 4) 5))))
+node 0 GpuUnload rows=25 width=0 ndv=25,25 null_ppm=0,0
+node 1 GpuMergeSortedPartitions rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 2 GpuSort rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 3 GpuProject rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 4 GpuAggregateBatches rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 5 GpuEmitPartitions rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 6 GpuCoalesceAllBatches rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 7 GpuMergePartitions rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 8 GpuAggregateBatches rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 9 GpuAggregate rows=25 width=27 ndv=25,25 null_ppm=0,0
+node 10 GpuHashJoin rows=7284 width=43 ndv=7284,11,25 null_ppm=0,0,0
+node 11 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 12 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 13 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 14 GpuLoadParquet rows=5 width=15 ndv=5,5 null_ppm=0,0
+node 15 GpuEmitPartitions rows=36420 width=48 ndv=36420,11,25,5 null_ppm=0,0,0,0
+node 16 GpuMergePartitions rows=36420 width=48 ndv=36420,11,25,5 null_ppm=0,0,0,0
+node 17 GpuProject rows=36420 width=48 ndv=36420,11,25,5 null_ppm=0,0,0,0
+node 18 GpuHashJoin rows=36420 width=48 ndv=25,5,36420,11 null_ppm=0,0,0,0
+node 19 GpuCoalesceAllBatches rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 20 GpuEmitPartitions rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 21 GpuLoadParquet rows=25 width=19 ndv=25,25,5 null_ppm=0,0,0
+node 22 GpuEmitPartitions rows=36420 width=36 ndv=36420,11,25 null_ppm=0,0,0
+node 23 GpuMergePartitions rows=36420 width=36 ndv=36420,11,25 null_ppm=0,0,0
+node 24 GpuProject rows=36420 width=36 ndv=36420,11,25 null_ppm=0,0,0
+node 25 GpuHashJoin rows=36420 width=36 ndv=25,36420,11 null_ppm=0,0,0
+node 26 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 27 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 28 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 29 GpuEmitPartitions rows=910490 width=45 ndv=25,10000,910490,11 null_ppm=0,0,0,0
+node 30 GpuMergePartitions rows=910490 width=45 ndv=25,10000,910490,11 null_ppm=0,0,0,0
+node 31 GpuHashJoin rows=910490 width=45 ndv=25,10000,910490,11 null_ppm=0,0,0,0
+node 32 GpuCoalesceAllBatches rows=227576 width=12 ndv=25,227576 null_ppm=0,0
+node 33 GpuEmitPartitions rows=227576 width=12 ndv=25,227576 null_ppm=0,0
+node 34 GpuMergePartitions rows=227576 width=12 ndv=25,227576 null_ppm=0,0
+node 35 GpuHashJoin rows=227576 width=12 ndv=25,227576 null_ppm=0,0
+node 36 GpuCoalesceAllBatches rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 37 GpuEmitPartitions rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 38 GpuLoadParquet rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 39 GpuEmitPartitions rows=227576 width=16 ndv=227576,97099 null_ppm=0,0
+node 40 GpuMergePartitions rows=227576 width=16 ndv=227576,97099 null_ppm=0,0
+node 41 GpuFilter rows=227576 width=16 ndv=227576,97099 null_ppm=0,0
+node 42 GpuLoadParquet rows=368640 width=20 ndv=368640,99996,2406 null_ppm=0,0,0
+node 43 GpuEmitPartitions rows=6001215 width=49 ndv=1500000,10000,933900,11 null_ppm=0,0,0,0
+node 44 GpuMergePartitions rows=6001215 width=49 ndv=1500000,10000,933900,11 null_ppm=0,0,0,0
+node 45 GpuLoadParquet rows=6001215 width=49 ndv=1500000,10000,933900,11 null_ppm=0,0,0,0
+== q6
+node 0 GpuUnload rows=1 width=0 ndv=1 null_ppm=0
+node 1 GpuProject rows=1 width=16 ndv=1 null_ppm=0
+node 2 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+node 3 GpuMergePartitions rows=1 width=16 ndv=1 null_ppm=0
+node 4 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+node 5 GpuAggregate rows=1 width=16 ndv=1 null_ppm=0
+node 6 GpuFilter rows=113915 width=32 ndv=113554,3 null_ppm=0,0
+node 7 GpuLoadParquet rows=983040 width=53 ndv=50,933900,11,2526 null_ppm=0,0,0,0
+== q7
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 nation (f)
+  relation 2 customer
+  relation 3 supplier
+  relation 4 lineitem (f)
+  relation 5 orders
+  asked -
+  condition sampled held
+  order (0 (1 (2 ((3 4) 5))))
+node 0 GpuUnload rows=5106 width=0 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 1 GpuMergeSortedPartitions rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 2 GpuSort rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 3 GpuProject rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 4 GpuAggregateBatches rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 5 GpuEmitPartitions rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 6 GpuCoalesceAllBatches rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 7 GpuMergePartitions rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 8 GpuAggregateBatches rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 9 GpuAggregate rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 10 GpuProject rows=5106 width=43 ndv=2,2,5106,5106 null_ppm=0,0,0,0
+node 11 GpuHashJoin rows=5106 width=59 ndv=2,5106,11,2343,2 null_ppm=0,0,0,0,0
+node 12 GpuCoalesceAllBatches rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 13 GpuEmitPartitions rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 14 GpuFilter rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 15 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 16 GpuEmitPartitions rows=145899 width=52 ndv=145899,11,2343,25,2 null_ppm=0,0,0,0,0
+node 17 GpuMergePartitions rows=145899 width=52 ndv=145899,11,2343,25,2 null_ppm=0,0,0,0,0
+node 18 GpuProject rows=145899 width=52 ndv=145899,11,2343,25,2 null_ppm=0,0,0,0,0
+node 19 GpuHashJoin rows=145899 width=52 ndv=2,145899,11,2343,25 null_ppm=0,0,0,0,0
+node 20 GpuCoalesceAllBatches rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 21 GpuEmitPartitions rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 22 GpuFilter rows=2 width=15 ndv=2,2 null_ppm=0,0
+node 23 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 24 GpuEmitPartitions rows=1823739 width=45 ndv=25,930187,11,2343,25 null_ppm=0,0,0,0,0
+node 25 GpuMergePartitions rows=1823739 width=45 ndv=25,930187,11,2343,25 null_ppm=0,0,0,0,0
+node 26 GpuProject rows=1823739 width=45 ndv=25,930187,11,2343,25 null_ppm=0,0,0,0,0
+node 27 GpuHashJoin rows=1823739 width=45 ndv=25,25,930187,11,2343 null_ppm=0,0,0,0,0
+node 28 GpuCoalesceAllBatches rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 29 GpuEmitPartitions rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 30 GpuLoadParquet rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 31 GpuEmitPartitions rows=1823739 width=49 ndv=25,930187,11,2343,99996 null_ppm=0,0,0,0,0
+node 32 GpuMergePartitions rows=1823739 width=49 ndv=25,930187,11,2343,99996 null_ppm=0,0,0,0,0
+node 33 GpuHashJoin rows=1823739 width=49 ndv=25,930187,11,2343,99996 null_ppm=0,0,0,0,0
+node 34 GpuCoalesceAllBatches rows=1823739 width=49 ndv=25,1451970,930187,11,2343 null_ppm=0,0,0,0,0
+node 35 GpuEmitPartitions rows=1823739 width=49 ndv=25,1451970,930187,11,2343 null_ppm=0,0,0,0,0
+node 36 GpuMergePartitions rows=1823739 width=49 ndv=25,1451970,930187,11,2343 null_ppm=0,0,0,0,0
+node 37 GpuHashJoin rows=1823739 width=49 ndv=25,1451970,930187,11,2343 null_ppm=0,0,0,0,0
+node 38 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 39 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 40 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 41 GpuEmitPartitions rows=1823739 width=53 ndv=1451970,10000,930187,11,2343 null_ppm=0,0,0,0,0
+node 42 GpuMergePartitions rows=1823739 width=53 ndv=1451970,10000,930187,11,2343 null_ppm=0,0,0,0,0
+node 43 GpuFilter rows=1823739 width=53 ndv=1451970,10000,930187,11,2343 null_ppm=0,0,0,0,0
+node 44 GpuLoadParquet rows=1966080 width=53 ndv=1500000,10000,933900,11,2526 null_ppm=0,0,0,0,0
+node 45 GpuEmitPartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 46 GpuMergePartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 47 GpuLoadParquet rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+== q8
+cluster MJ1 written
+  relation 0 region (f)
+  relation 1 nation
+  relation 2 nation
+  relation 3 customer
+  relation 4 orders (f)
+  relation 5 supplier
+  relation 6 part (f)
+  relation 7 lineitem
+  asked -
+  condition sampled held
+  order (0 (1 (2 (3 (4 (5 (6 7)))))))
+node 0 GpuUnload rows=2434 width=0 ndv=2434,2434 null_ppm=0,0
+node 1 GpuMergeSortedPartitions rows=2434 width=20 ndv=2434,2434 null_ppm=0,0
+node 2 GpuSort rows=2434 width=20 ndv=2434,2434 null_ppm=0,0
+node 3 GpuProject rows=2434 width=20 ndv=2434,2434 null_ppm=0,0
+node 4 GpuAggregateBatches rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 5 GpuEmitPartitions rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 6 GpuCoalesceAllBatches rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 7 GpuMergePartitions rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 8 GpuAggregateBatches rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 9 GpuAggregate rows=2434 width=36 ndv=2434,2434,2434 null_ppm=0,0,0
+node 10 GpuProject rows=2434 width=31 ndv=2434,2434,25 null_ppm=0,0,0
+node 11 GpuHashJoin rows=2434 width=48 ndv=2434,11,1787,25 null_ppm=0,0,0,0
+node 12 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 13 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 14 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 15 GpuLoadParquet rows=5 width=15 ndv=5,5 null_ppm=0,0
+node 16 GpuEmitPartitions rows=12171 width=52 ndv=12171,11,1787,5,25 null_ppm=0,0,0,0,0
+node 17 GpuMergePartitions rows=12171 width=52 ndv=12171,11,1787,5,25 null_ppm=0,0,0,0,0
+node 18 GpuProject rows=12171 width=52 ndv=12171,11,1787,5,25 null_ppm=0,0,0,0,0
+node 19 GpuHashJoin rows=12171 width=52 ndv=25,12171,11,1787,5 null_ppm=0,0,0,0,0
+node 20 GpuCoalesceAllBatches rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 21 GpuEmitPartitions rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 22 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 23 GpuEmitPartitions rows=12171 width=45 ndv=12171,11,25,1787,5 null_ppm=0,0,0,0,0
+node 24 GpuMergePartitions rows=12171 width=45 ndv=12171,11,25,1787,5 null_ppm=0,0,0,0,0
+node 25 GpuProject rows=12171 width=45 ndv=12171,11,25,1787,5 null_ppm=0,0,0,0,0
+node 26 GpuHashJoin rows=12171 width=45 ndv=5,12171,11,25,1787 null_ppm=0,0,0,0,0
+node 27 GpuCoalesceAllBatches rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 28 GpuEmitPartitions rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 29 GpuLoadParquet rows=25 width=8 ndv=25,5 null_ppm=0,0
+node 30 GpuEmitPartitions rows=12171 width=45 ndv=12171,11,25,1787,25 null_ppm=0,0,0,0,0
+node 31 GpuMergePartitions rows=12171 width=45 ndv=12171,11,25,1787,25 null_ppm=0,0,0,0,0
+node 32 GpuProject rows=12171 width=45 ndv=12171,11,25,1787,25 null_ppm=0,0,0,0,0
+node 33 GpuHashJoin rows=12171 width=45 ndv=25,12171,11,25,1787 null_ppm=0,0,0,0,0
+node 34 GpuCoalesceAllBatches rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 35 GpuEmitPartitions rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 36 GpuLoadParquet rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 37 GpuEmitPartitions rows=12171 width=49 ndv=12171,11,25,12171,1787 null_ppm=0,0,0,0,0
+node 38 GpuMergePartitions rows=12171 width=49 ndv=12171,11,25,12171,1787 null_ppm=0,0,0,0,0
+node 39 GpuProject rows=12171 width=49 ndv=12171,11,25,12171,1787 null_ppm=0,0,0,0,0
+node 40 GpuHashJoin rows=12171 width=49 ndv=12171,1787,12171,11,25 null_ppm=0,0,0,0,0
+node 41 GpuCoalesceAllBatches rows=456334 width=20 ndv=456334,99972,1787 null_ppm=0,0,0
+node 42 GpuEmitPartitions rows=456334 width=20 ndv=456334,99972,1787 null_ppm=0,0,0
+node 43 GpuMergePartitions rows=456334 width=20 ndv=456334,99972,1787 null_ppm=0,0,0
+node 44 GpuFilter rows=456334 width=20 ndv=456334,99972,1787 null_ppm=0,0,0
+node 45 GpuLoadParquet rows=614400 width=20 ndv=614400,99996,2406 null_ppm=0,0,0
+node 46 GpuEmitPartitions rows=40008 width=45 ndv=40008,40008,11,25 null_ppm=0,0,0,0
+node 47 GpuMergePartitions rows=40008 width=45 ndv=40008,40008,11,25 null_ppm=0,0,0,0
+node 48 GpuProject rows=40008 width=45 ndv=40008,40008,11,25 null_ppm=0,0,0,0
+node 49 GpuHashJoin rows=40008 width=45 ndv=25,40008,40008,11 null_ppm=0,0,0,0
+node 50 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 51 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 52 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 53 GpuEmitPartitions rows=40008 width=49 ndv=40008,10000,40008,11 null_ppm=0,0,0,0
+node 54 GpuMergePartitions rows=40008 width=49 ndv=40008,10000,40008,11 null_ppm=0,0,0,0
+node 55 GpuHashJoin rows=40008 width=49 ndv=40008,10000,40008,11 null_ppm=0,0,0,0
+node 56 GpuCoalesceAllBatches rows=1333 width=8 ndv=1333 null_ppm=0
+node 57 GpuEmitPartitions rows=1333 width=8 ndv=1333 null_ppm=0
+node 58 GpuFilter rows=1333 width=8 ndv=1333 null_ppm=0
+node 59 GpuLoadParquet rows=200000 width=33 ndv=200000,150 null_ppm=0,0
+node 60 GpuEmitPartitions rows=6001215 width=57 ndv=1500000,200000,10000,933900,11 null_ppm=0,0,0,0,0
+node 61 GpuMergePartitions rows=6001215 width=57 ndv=1500000,200000,10000,933900,11 null_ppm=0,0,0,0,0
+node 62 GpuLoadParquet rows=6001215 width=57 ndv=1500000,200000,10000,933900,11 null_ppm=0,0,0,0,0
+== q9
+cluster MJ1 written
+  relation 0 nation
+  relation 1 orders
+  relation 2 partsupp
+  relation 3 supplier
+  relation 4 part (f)
+  relation 5 lineitem
+  asked -
+  condition sampled fired
+  order (0 (1 (2 (3 (4 5)))))
+node 0 GpuUnload rows=263725 width=0 ndv=25,263725,263725 null_ppm=0,0,0
+node 1 GpuMergeSortedPartitions rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 2 GpuSort rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 3 GpuProject rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 4 GpuAggregateBatches rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 5 GpuEmitPartitions rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 6 GpuCoalesceAllBatches rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 7 GpuMergePartitions rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 8 GpuAggregateBatches rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 9 GpuAggregate rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 10 GpuProject rows=263725 width=31 ndv=25,263725,263725 null_ppm=0,0,0
+node 11 GpuHashJoin rows=263725 width=80 ndv=25,50,263725,11,99865,2406 null_ppm=0,0,0,0,0,0
+node 12 GpuCoalesceAllBatches rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 13 GpuEmitPartitions rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 14 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 15 GpuEmitPartitions rows=263725 width=73 ndv=50,263725,11,25,99865,2406 null_ppm=0,0,0,0,0,0
+node 16 GpuMergePartitions rows=263725 width=73 ndv=50,263725,11,25,99865,2406 null_ppm=0,0,0,0,0,0
+node 17 GpuProject rows=263725 width=73 ndv=50,263725,11,25,99865,2406 null_ppm=0,0,0,0,0,0
+node 18 GpuHashJoin rows=263725 width=73 ndv=2406,50,263725,11,25,99865 null_ppm=0,0,0,0,0,0
+node 19 GpuCoalesceAllBatches rows=1500000 width=12 ndv=1500000,2406 null_ppm=0,0
+node 20 GpuEmitPartitions rows=1500000 width=12 ndv=1500000,2406 null_ppm=0,0
+node 21 GpuMergePartitions rows=1500000 width=12 ndv=1500000,2406 null_ppm=0,0
+node 22 GpuLoadParquet rows=1500000 width=12 ndv=1500000,2406 null_ppm=0,0
+node 23 GpuEmitPartitions rows=263725 width=77 ndv=263725,50,263725,11,25,99865 null_ppm=0,0,0,0,0,0
+node 24 GpuMergePartitions rows=263725 width=77 ndv=263725,50,263725,11,25,99865 null_ppm=0,0,0,0,0,0
+node 25 GpuProject rows=263725 width=77 ndv=263725,50,263725,11,25,99865 null_ppm=0,0,0,0,0,0
+node 26 GpuHashJoin rows=263725 width=77 ndv=99865,263725,50,263725,11,25 null_ppm=0,0,0,0,0,0
+node 27 GpuCoalesceAllBatches rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 28 GpuEmitPartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 29 GpuMergePartitions rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 30 GpuLoadParquet rows=800000 width=32 ndv=200000,10000,99865 null_ppm=0,0,0
+node 31 GpuEmitPartitions rows=263725 width=77 ndv=263725,8789,10000,50,263725,11,25 null_ppm=0,0,0,0,0,0,0
+node 32 GpuMergePartitions rows=263725 width=77 ndv=263725,8789,10000,50,263725,11,25 null_ppm=0,0,0,0,0,0,0
+node 33 GpuProject rows=263725 width=77 ndv=263725,8789,10000,50,263725,11,25 null_ppm=0,0,0,0,0,0,0
+node 34 GpuHashJoin rows=263725 width=77 ndv=25,263725,8789,10000,50,263725,11 null_ppm=0,0,0,0,0,0,0
+node 35 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 36 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 37 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 38 GpuEmitPartitions rows=263725 width=73 ndv=263725,8789,10000,50,263725,11 null_ppm=0,0,0,0,0,0
+node 39 GpuMergePartitions rows=263725 width=73 ndv=263725,8789,10000,50,263725,11 null_ppm=0,0,0,0,0,0
+node 40 GpuHashJoin rows=263725 width=73 ndv=263725,8789,10000,50,263725,11 null_ppm=0,0,0,0,0,0
+node 41 GpuCoalesceAllBatches rows=8789 width=8 ndv=8789 null_ppm=0
+node 42 GpuEmitPartitions rows=8789 width=8 ndv=8789 null_ppm=0
+node 43 GpuMergePartitions rows=8789 width=8 ndv=8789 null_ppm=0
+node 44 GpuFilter rows=8789 width=8 ndv=8789 null_ppm=0
+node 45 GpuLoadParquet rows=200000 width=45 ndv=200000,199997 null_ppm=0,0
+node 46 GpuEmitPartitions rows=6001215 width=73 ndv=1500000,200000,10000,50,933900,11 null_ppm=0,0,0,0,0,0
+node 47 GpuMergePartitions rows=6001215 width=73 ndv=1500000,200000,10000,50,933900,11 null_ppm=0,0,0,0,0,0
+node 48 GpuLoadParquet rows=6001215 width=73 ndv=1500000,200000,10000,50,933900,11 null_ppm=0,0,0,0,0,0
+== q10
+cluster MJ1 written
+  relation 0 nation
+  relation 1 customer
+  relation 2 orders (f)
+  relation 3 lineitem (f)
+  asked -
+  condition sampled held
+  order (0 ((1 2) 3))
+node 0 GpuUnload rows=39159 width=0 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 1 GpuMergeSortedPartitions rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 2 GpuSort rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 3 GpuProject rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 4 GpuAggregateBatches rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 5 GpuEmitPartitions rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 6 GpuCoalesceAllBatches rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 8 GpuAggregateBatches rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 9 GpuAggregate rows=39159 width=199 ndv=39159,39159,39159,39159,25,39159,39159,39159 null_ppm=0,0,0,0,0,0,0,0
+node 10 GpuProject rows=39159 width=215 ndv=39159,39159,39159,39159,39159,39159,39159,11,25 null_ppm=0,0,0,0,0,0,0,0,0
+node 11 GpuHashJoin rows=39159 width=215 ndv=25,39159,39159,39159,39159,39159,39159,39159,11 null_ppm=0,0,0,0,0,0,0,0,0
+node 12 GpuCoalesceAllBatches rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 13 GpuEmitPartitions rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 14 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 15 GpuEmitPartitions rows=39159 width=208 ndv=39159,39159,39159,25,39159,39159,39159,39159,11 null_ppm=0,0,0,0,0,0,0,0,0
+node 16 GpuMergePartitions rows=39159 width=208 ndv=39159,39159,39159,25,39159,39159,39159,39159,11 null_ppm=0,0,0,0,0,0,0,0,0
+node 17 GpuHashJoin rows=39159 width=208 ndv=39159,39159,39159,25,39159,39159,39159,39159,11 null_ppm=0,0,0,0,0,0,0,0,0
+node 18 GpuCoalesceAllBatches rows=57362 width=184 ndv=53826,57362,57362,25,57362,57362,57362,57362 null_ppm=0,0,0,0,0,0,0,0
+node 19 GpuEmitPartitions rows=57362 width=184 ndv=53826,57362,57362,25,57362,57362,57362,57362 null_ppm=0,0,0,0,0,0,0,0
+node 20 GpuMergePartitions rows=57362 width=184 ndv=53826,57362,57362,25,57362,57362,57362,57362 null_ppm=0,0,0,0,0,0,0,0
+node 21 GpuHashJoin rows=57362 width=184 ndv=53826,57362,57362,25,57362,57362,57362,57362 null_ppm=0,0,0,0,0,0,0,0
+node 22 GpuCoalesceAllBatches rows=150000 width=175 ndv=150000,150000,150000,25,150000,140187,148965 null_ppm=0,0,0,0,0,0,0
+node 23 GpuEmitPartitions rows=150000 width=175 ndv=150000,150000,150000,25,150000,140187,148965 null_ppm=0,0,0,0,0,0,0
+node 24 GpuMergePartitions rows=150000 width=175 ndv=150000,150000,150000,25,150000,140187,148965 null_ppm=0,0,0,0,0,0,0
+node 25 GpuLoadParquet rows=150000 width=175 ndv=150000,150000,150000,25,150000,140187,148965 null_ppm=0,0,0,0,0,0,0
+node 26 GpuEmitPartitions rows=57362 width=16 ndv=57362,53826 null_ppm=0,0
+node 27 GpuFilter rows=57362 width=16 ndv=57362,53826 null_ppm=0,0
+node 28 GpuLoadParquet rows=122880 width=20 ndv=122880,99996,2406 null_ppm=0,0,0
+node 29 GpuEmitPartitions rows=1024000 width=40 ndv=846183,687829,11 null_ppm=0,0,0
+node 30 GpuMergePartitions rows=1024000 width=40 ndv=846183,687829,11 null_ppm=0,0,0
+node 31 GpuFilter rows=1024000 width=40 ndv=846183,687829,11 null_ppm=0,0,0
+node 32 GpuLoadParquet rows=3072000 width=46 ndv=1500000,933900,11,3 null_ppm=0,0,0,0
+== q11
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 supplier
+  relation 2 partsupp
+  asked -
+  condition sampled held
+  order (0 (1 2))
+cluster MJ2 written
+  relation 3 nation (f)
+  relation 4 supplier
+  relation 5 partsupp
+  asked -
+  condition sampled held
+  order (3 (4 5))
+node 0 GpuUnload rows=6400 width=0 ndv=6400,6400 null_ppm=0,0
+  default cast(sum(partsupp.ps_supplycost * partsupp.ps_availqty), float64) > sum(partsupp.ps_supplycost * partsupp.ps_availqty) * Float64(0.000002)
+node 1 GpuMergeSortedPartitions rows=6400 width=24 ndv=6400,6400 null_ppm=0,0
+  default cast(sum(partsupp.ps_supplycost * partsupp.ps_availqty), float64) > sum(partsupp.ps_supplycost * partsupp.ps_availqty) * Float64(0.000002)
+node 2 GpuSort rows=6400 width=24 ndv=6400,6400 null_ppm=0,0
+  default cast(sum(partsupp.ps_supplycost * partsupp.ps_availqty), float64) > sum(partsupp.ps_supplycost * partsupp.ps_availqty) * Float64(0.000002)
+node 3 GpuProject rows=6400 width=24 ndv=6400,6400 null_ppm=0,0
+  default cast(sum(partsupp.ps_supplycost * partsupp.ps_availqty), float64) > sum(partsupp.ps_supplycost * partsupp.ps_availqty) * Float64(0.000002)
+node 4 GpuNestedLoopJoin rows=6400 width=24 ndv=6400,6400 null_ppm=0,0
+  default cast(sum(partsupp.ps_supplycost * partsupp.ps_availqty), float64) > sum(partsupp.ps_supplycost * partsupp.ps_availqty) * Float64(0.000002)
+node 5 GpuProject rows=1 width=16 ndv=1 null_ppm=0
+node 6 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+node 7 GpuMergePartitions rows=1 width=16 ndv=1 null_ppm=0
+node 8 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+node 9 GpuAggregate rows=1 width=16 ndv=1 null_ppm=0
+node 10 GpuHashJoin rows=32000 width=24 ndv=9999,32000 null_ppm=0,0
+node 11 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 12 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 13 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 14 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 15 GpuEmitPartitions rows=800000 width=28 ndv=9999,99865,25 null_ppm=0,0,0
+node 16 GpuMergePartitions rows=800000 width=28 ndv=9999,99865,25 null_ppm=0,0,0
+node 17 GpuProject rows=800000 width=28 ndv=9999,99865,25 null_ppm=0,0,0
+node 18 GpuHashJoin rows=800000 width=28 ndv=25,9999,99865 null_ppm=0,0,0
+node 19 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 20 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 21 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 22 GpuEmitPartitions rows=800000 width=32 ndv=10000,9999,99865 null_ppm=0,0,0
+node 23 GpuMergePartitions rows=800000 width=32 ndv=10000,9999,99865 null_ppm=0,0,0
+node 24 GpuLoadParquet rows=800000 width=32 ndv=10000,9999,99865 null_ppm=0,0,0
+node 25 GpuMergePartitions rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 26 GpuAggregateBatches rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 27 GpuEmitPartitions rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 28 GpuCoalesceAllBatches rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 29 GpuMergePartitions rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 30 GpuAggregateBatches rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 31 GpuAggregate rows=32000 width=24 ndv=32000,32000 null_ppm=0,0
+node 32 GpuHashJoin rows=32000 width=32 ndv=32000,9999,32000 null_ppm=0,0,0
+node 33 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 34 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 35 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 36 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 37 GpuEmitPartitions rows=800000 width=37 ndv=200000,9999,99865,25 null_ppm=0,0,0,0
+node 38 GpuMergePartitions rows=800000 width=37 ndv=200000,9999,99865,25 null_ppm=0,0,0,0
+node 39 GpuProject rows=800000 width=37 ndv=200000,9999,99865,25 null_ppm=0,0,0,0
+node 40 GpuHashJoin rows=800000 width=37 ndv=25,200000,9999,99865 null_ppm=0,0,0,0
+node 41 GpuCoalesceAllBatches rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 42 GpuEmitPartitions rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 43 GpuLoadParquet rows=10000 width=12 ndv=10000,25 null_ppm=0,0
+node 44 GpuEmitPartitions rows=800000 width=41 ndv=200000,10000,9999,99865 null_ppm=0,0,0,0
+node 45 GpuMergePartitions rows=800000 width=41 ndv=200000,10000,9999,99865 null_ppm=0,0,0,0
+node 46 GpuLoadParquet rows=800000 width=41 ndv=200000,10000,9999,99865 null_ppm=0,0,0,0
+== q12
+cluster MJ1 written
+  relation 0 lineitem (f)
+  relation 1 orders
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=2 width=0 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 1 GpuMergeSortedPartitions rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 2 GpuSort rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 3 GpuProject rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 4 GpuAggregateBatches rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 5 GpuEmitPartitions rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 6 GpuCoalesceAllBatches rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 7 GpuMergePartitions rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 8 GpuAggregateBatches rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 9 GpuAggregate rows=2 width=25 ndv=2,2,2 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 10 GpuProject rows=9749 width=21 ndv=5,2 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 11 GpuHashJoin rows=9749 width=21 ndv=2,5 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 12 GpuCoalesceAllBatches rows=9749 width=17 ndv=9749,2 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 13 GpuEmitPartitions rows=9749 width=17 ndv=9749,2 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 14 GpuMergePartitions rows=9749 width=17 ndv=9749,2 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 15 GpuFilter rows=9749 width=17 ndv=9749,2 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_shipdate < l_commitdate
+node 16 GpuLoadParquet rows=1105920 width=29 ndv=1105920,2526,2466,2554,7 null_ppm=0,0,0,0,0
+node 17 GpuEmitPartitions rows=1500000 width=21 ndv=1500000,5 null_ppm=0,0
+node 18 GpuMergePartitions rows=1500000 width=21 ndv=1500000,5 null_ppm=0,0
+node 19 GpuLoadParquet rows=1500000 width=21 ndv=1500000,5 null_ppm=0,0
+== q13
+cluster MJ1 written
+  relation 0 customer
+  relation 1 orders (f)
+  asked -
+  condition sampled fired
+  order (0 1)
+node 0 GpuUnload rows=99996 width=0 ndv=99996,99996 null_ppm=0,0
+node 1 GpuMergeSortedPartitions rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 2 GpuSort rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 3 GpuProject rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 4 GpuAggregateBatches rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 5 GpuEmitPartitions rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 6 GpuCoalesceAllBatches rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 7 GpuMergePartitions rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 8 GpuAggregate rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 9 GpuProject rows=99996 width=8 ndv=99996 null_ppm=0
+node 10 GpuAggregateBatches rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 11 GpuAggregate rows=99996 width=16 ndv=99996,99996 null_ppm=0,0
+node 12 GpuHashJoin rows=1541215 width=16 ndv=99996,1491211 null_ppm=0,32445
+node 13 GpuCoalesceAllBatches rows=150000 width=8 ndv=150000 null_ppm=0
+node 14 GpuEmitPartitions rows=150000 width=8 ndv=150000 null_ppm=0
+node 15 GpuLoadParquet rows=150000 width=8 ndv=150000 null_ppm=0
+node 16 GpuEmitPartitions rows=1491211 width=16 ndv=1491211,99996 null_ppm=0,0
+node 17 GpuMergePartitions rows=1491211 width=16 ndv=1491211,99996 null_ppm=0,0
+node 18 GpuFilter rows=1491211 width=16 ndv=1491211,99996 null_ppm=0,0
+node 19 GpuLoadParquet rows=1500000 width=69 ndv=1500000,99996,1387872 null_ppm=0,0,0
+== q14
+cluster MJ1 written
+  relation 0 part
+  relation 1 lineitem (f)
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=1 width=0 ndv=1 null_ppm=0
+node 1 GpuProject rows=1 width=8 ndv=1 null_ppm=0
+node 2 GpuAggregateBatches rows=1 width=32 ndv=1,1 null_ppm=0,0
+node 3 GpuMergePartitions rows=1 width=32 ndv=1,1 null_ppm=0,0
+node 4 GpuAggregateBatches rows=1 width=32 ndv=1,1 null_ppm=0,0
+node 5 GpuAggregate rows=1 width=32 ndv=1,1 null_ppm=0,0
+node 6 GpuProject rows=75203 width=41 ndv=75203,150 null_ppm=0,0
+node 7 GpuHashJoin rows=75203 width=57 ndv=150,75203,11 null_ppm=0,0,0
+node 8 GpuCoalesceAllBatches rows=200000 width=33 ndv=200000,150 null_ppm=0,0
+node 9 GpuEmitPartitions rows=200000 width=33 ndv=200000,150 null_ppm=0,0
+node 10 GpuLoadParquet rows=200000 width=33 ndv=200000,150 null_ppm=0,0
+node 11 GpuEmitPartitions rows=75203 width=40 ndv=72329,75203,11 null_ppm=0,0,0
+node 12 GpuFilter rows=75203 width=40 ndv=72329,75203,11 null_ppm=0,0,0
+node 13 GpuLoadParquet rows=245760 width=45 ndv=200000,245760,11,2526 null_ppm=0,0,0,0
+== q15
+cluster MJ1 written
+  relation 0 supplier
+  relation 1 agg(lineitem (f))
+  relation 2 agg(lineitem (f))
+  asked -
+  condition sampled held
+  order ((0 1) 2)
+node 0 GpuUnload rows=0 width=0 ndv=0,0,0,0,0 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+  default max(revenue0.total_revenue) IS NOT NULL
+node 1 GpuMergeSortedPartitions rows=0 width=95 ndv=0,0,0,0,0 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+  default max(revenue0.total_revenue) IS NOT NULL
+node 2 GpuSort rows=0 width=95 ndv=0,0,0,0,0 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+  default max(revenue0.total_revenue) IS NOT NULL
+node 3 GpuHashJoin rows=0 width=95 ndv=0,0,0,0,0 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+  default max(revenue0.total_revenue) IS NOT NULL
+node 4 GpuCoalesceAllBatches rows=2000 width=95 ndv=2000,2000,2000,2000,2000 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+node 5 GpuEmitPartitions rows=2000 width=95 ndv=2000,2000,2000,2000,2000 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+node 6 GpuFilter rows=2000 width=95 ndv=2000,2000,2000,2000,2000 null_ppm=0,0,0,0,0
+  default total_revenue IS NOT NULL
+node 7 GpuHashJoin rows=10000 width=95 ndv=10000,10000,10000,10000,10000 null_ppm=0,0,0,0,0
+node 8 GpuCoalesceAllBatches rows=10000 width=78 ndv=10000,10000,10000,10000 null_ppm=0,0,0,0
+node 9 GpuMergePartitions rows=10000 width=78 ndv=10000,10000,10000,10000 null_ppm=0,0,0,0
+node 10 GpuEmitPartitions rows=10000 width=78 ndv=10000,10000,10000,10000 null_ppm=0,0,0,0
+node 11 GpuLoadParquet rows=10000 width=78 ndv=10000,10000,10000,10000 null_ppm=0,0,0,0
+node 12 GpuProject rows=10000 width=24 ndv=10000,10000 null_ppm=0,0
+node 13 GpuAggregateBatches rows=10000 width=24 ndv=10000,10000 null_ppm=0,0
+node 14 GpuAggregate rows=10000 width=24 ndv=10000,10000 null_ppm=0,0
+node 15 GpuFilter rows=226574 width=40 ndv=10000,226574,11 null_ppm=0,0,0
+node 16 GpuLoadParquet rows=368640 width=45 ndv=10000,368640,11,2526 null_ppm=0,0,0,0
+node 17 GpuEmitPartitions rows=0 width=16 ndv=0 null_ppm=0
+  default max(revenue0.total_revenue) IS NOT NULL
+node 18 GpuFilter rows=0 width=16 ndv=0 null_ppm=0
+  default max(revenue0.total_revenue) IS NOT NULL
+node 19 GpuAggregate rows=1 width=16 ndv=1 null_ppm=0
+node 20 GpuProject rows=10000 width=16 ndv=10000 null_ppm=0
+node 21 GpuAggregateBatches rows=10000 width=24 ndv=10000,10000 null_ppm=0,0
+node 22 GpuAggregate rows=10000 width=24 ndv=10000,10000 null_ppm=0,0
+node 23 GpuFilter rows=226574 width=40 ndv=10000,226574,11 null_ppm=0,0,0
+node 24 GpuLoadParquet rows=368640 width=45 ndv=10000,368640,11,2526 null_ppm=0,0,0,0
+== q16
+cluster MJ1 written
+  relation 0 supplier (f)
+  relation 1 part (f)
+  relation 2 partsupp
+  asked -
+  condition sampled fired
+  order (0 (1 2))
+node 0 GpuUnload rows=30000 width=0 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 1 GpuMergeSortedPartitions rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 2 GpuSort rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 3 GpuProject rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 4 GpuAggregateBatches rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 5 GpuEmitPartitions rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 6 GpuCoalesceAllBatches rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 7 GpuMergePartitions rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 8 GpuAggregate rows=30000 width=49 ndv=25,150,8,30000 null_ppm=0,0,0,0
+node 9 GpuAggregateBatches rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 10 GpuEmitPartitions rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 11 GpuCoalesceAllBatches rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 12 GpuMergePartitions rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 13 GpuAggregateBatches rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 14 GpuAggregate rows=118742 width=49 ndv=25,150,8,5 null_ppm=0,0,0,0
+node 15 GpuHashJoin rows=118742 width=49 ndv=5,25,150,8 null_ppm=0,0,0,0
+node 16 GpuCoalesceAllBatches rows=5 width=8 ndv=5 null_ppm=0
+node 17 GpuEmitPartitions rows=5 width=8 ndv=5 null_ppm=0
+node 18 GpuFilter rows=5 width=8 ndv=5 null_ppm=0
+node 19 GpuLoadParquet rows=10000 width=75 ndv=10000,9998 null_ppm=0,0
+node 20 GpuEmitPartitions rows=118800 width=49 ndv=10000,25,150,8 null_ppm=0,0,0,0
+node 21 GpuMergePartitions rows=118800 width=49 ndv=10000,25,150,8 null_ppm=0,0,0,0
+node 22 GpuProject rows=118800 width=49 ndv=10000,25,150,8 null_ppm=0,0,0,0
+node 23 GpuHashJoin rows=118800 width=49 ndv=25,150,8,10000 null_ppm=0,0,0,0
+node 24 GpuCoalesceAllBatches rows=29700 width=49 ndv=29700,25,150,8 null_ppm=0,0,0,0
+node 25 GpuEmitPartitions rows=29700 width=49 ndv=29700,25,150,8 null_ppm=0,0,0,0
+node 26 GpuFilter rows=29700 width=49 ndv=29700,25,150,8 null_ppm=0,0,0,0
+node 27 GpuLoadParquet rows=200000 width=49 ndv=200000,25,150,50 null_ppm=0,0,0,0
+node 28 GpuEmitPartitions rows=800000 width=16 ndv=200000,10000 null_ppm=0,0
+node 29 GpuMergePartitions rows=800000 width=16 ndv=200000,10000 null_ppm=0,0
+node 30 GpuLoadParquet rows=800000 width=16 ndv=200000,10000 null_ppm=0,0
+== q17
+cluster MJ1 written
+  relation 0 part (f)
+  relation 1 lineitem
+  relation 2 agg(lineitem)
+  asked -
+  condition sampled held
+  order ((0 1) 2)
+node 0 GpuUnload rows=1 width=0 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 1 GpuProject rows=1 width=8 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 2 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 3 GpuMergePartitions rows=1 width=16 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 4 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 5 GpuAggregate rows=1 width=16 ndv=1 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 6 GpuHashJoin rows=1200 width=16 ndv=1200 null_ppm=0
+  default cast(l_quantity, float64) < Float64(0.2) * avg(lineitem.l_quantity)
+node 7 GpuCoalesceAllBatches rows=6001 width=40 ndv=50,6001,200 null_ppm=0,0,0
+node 8 GpuProject rows=6001 width=40 ndv=50,6001,200 null_ppm=0,0,0
+node 9 GpuHashJoin rows=6001 width=40 ndv=200,50,6001 null_ppm=0,0,0
+node 10 GpuCoalesceAllBatches rows=200 width=8 ndv=200 null_ppm=0
+node 11 GpuEmitPartitions rows=200 width=8 ndv=200 null_ppm=0
+node 12 GpuFilter rows=200 width=8 ndv=200 null_ppm=0
+node 13 GpuLoadParquet rows=200000 width=32 ndv=200000,25,40 null_ppm=0,0,0
+node 14 GpuEmitPartitions rows=6001215 width=40 ndv=200000,50,933900 null_ppm=0,0,0
+node 15 GpuMergePartitions rows=6001215 width=40 ndv=200000,50,933900 null_ppm=0,0,0
+node 16 GpuLoadParquet rows=6001215 width=40 ndv=200000,50,933900 null_ppm=0,0,0
+node 17 GpuProject rows=200000 width=24 ndv=200000,200000 null_ppm=0,0
+node 18 GpuAggregateBatches rows=200000 width=24 ndv=200000,200000 null_ppm=0,0
+node 19 GpuEmitPartitions rows=200000 width=32 ndv=200000,200000,200000 null_ppm=0,0,0
+node 20 GpuCoalesceAllBatches rows=200000 width=32 ndv=200000,200000,200000 null_ppm=0,0,0
+node 21 GpuMergePartitions rows=200000 width=32 ndv=200000,200000,200000 null_ppm=0,0,0
+node 22 GpuAggregateBatches rows=200000 width=32 ndv=200000,200000,200000 null_ppm=0,0,0
+node 23 GpuAggregate rows=200000 width=32 ndv=200000,200000,200000 null_ppm=0,0,0
+node 24 GpuLoadParquet rows=6001215 width=24 ndv=200000,50 null_ppm=0,0
+== q18
+cluster MJ1 written
+  relation 0 agg(lineitem) (f)
+  relation 1 customer
+  relation 2 orders
+  relation 3 lineitem
+  asked -
+  condition sampled held
+  order (0 ((1 2) 3))
+node 0 GpuUnload rows=1200243 width=0 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 1 GpuMergeSortedPartitions rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 2 GpuSort rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 3 GpuAggregateBatches rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 4 GpuEmitPartitions rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 5 GpuCoalesceAllBatches rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 6 GpuMergePartitions rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 7 GpuAggregateBatches rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 8 GpuAggregate rows=1200243 width=75 ndv=150000,99996,300000,2406,1200243,1200243 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 9 GpuHashJoin rows=1200243 width=75 ndv=99996,150000,300000,1200243,2406,50 null_ppm=0,0,0,0,0,0
+  default sum(lineitem.l_quantity) > 300.0
+node 10 GpuFilter rows=300000 width=8 ndv=300000 null_ppm=0
+  default sum(lineitem.l_quantity) > 300.0
+node 11 GpuAggregateBatches rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 12 GpuEmitPartitions rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 13 GpuCoalesceAllBatches rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 14 GpuMergePartitions rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 15 GpuAggregateBatches rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 16 GpuAggregate rows=1500000 width=24 ndv=1500000,1500000 null_ppm=0,0
+node 17 GpuLoadParquet rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 18 GpuHashJoin rows=6001215 width=75 ndv=99996,150000,1500000,1464556,2406,50 null_ppm=0,0,0,0,0,0
+node 19 GpuCoalesceAllBatches rows=1500000 width=59 ndv=99996,150000,1500000,1464556,2406 null_ppm=0,0,0,0,0
+node 20 GpuEmitPartitions rows=1500000 width=59 ndv=99996,150000,1500000,1464556,2406 null_ppm=0,0,0,0,0
+node 21 GpuMergePartitions rows=1500000 width=59 ndv=99996,150000,1500000,1464556,2406 null_ppm=0,0,0,0,0
+node 22 GpuHashJoin rows=1500000 width=59 ndv=99996,150000,1500000,1464556,2406 null_ppm=0,0,0,0,0
+node 23 GpuCoalesceAllBatches rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 24 GpuEmitPartitions rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 25 GpuLoadParquet rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 26 GpuEmitPartitions rows=1500000 width=37 ndv=1500000,99996,1464556,2406 null_ppm=0,0,0,0
+node 27 GpuMergePartitions rows=1500000 width=37 ndv=1500000,99996,1464556,2406 null_ppm=0,0,0,0
+node 28 GpuLoadParquet rows=1500000 width=37 ndv=1500000,99996,1464556,2406 null_ppm=0,0,0,0
+node 29 GpuEmitPartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 30 GpuMergePartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 31 GpuLoadParquet rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+== q19
+cluster MJ1 written
+  relation 0 part (f)
+  relation 1 lineitem (f)
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=0 width=0 ndv=0 null_ppm=0
+node 1 GpuProject rows=0 width=16 ndv=0 null_ppm=0
+node 2 GpuAggregateBatches rows=0 width=16 ndv=0 null_ppm=0
+node 3 GpuMergePartitions rows=0 width=16 ndv=0 null_ppm=0
+node 4 GpuAggregateBatches rows=0 width=16 ndv=0 null_ppm=0
+node 5 GpuAggregate rows=0 width=16 ndv=0 null_ppm=0
+node 6 GpuHashJoin rows=0 width=32 ndv=0,0 null_ppm=0,0
+node 7 GpuCoalesceAllBatches rows=480 width=36 ndv=480,25,50,40 null_ppm=0,0,0,0
+node 8 GpuEmitPartitions rows=480 width=36 ndv=480,25,50,40 null_ppm=0,0,0,0
+node 9 GpuFilter rows=480 width=36 ndv=480,25,50,40 null_ppm=0,0,0,0
+node 10 GpuLoadParquet rows=200000 width=36 ndv=200000,25,50,40 null_ppm=0,0,0,0
+node 11 GpuEmitPartitions rows=225238 width=57 ndv=136537,50,203533,11 null_ppm=0,0,0,0
+node 12 GpuMergePartitions rows=225238 width=57 ndv=136537,50,203533,11 null_ppm=0,0,0,0
+node 13 GpuFilter rows=225238 width=57 ndv=136537,50,203533,11 null_ppm=0,0,0,0
+node 14 GpuLoadParquet rows=6001215 width=81 ndv=200000,50,933900,11,4,7 null_ppm=0,0,0,0,0,0
+== q20
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 supplier
+  relation 2 part (f)
+  relation 3 partsupp
+  relation 4 agg(lineitem (f))
+  asked -
+  condition sampled fired
+  order ((0 1) ((2 3) 4))
+node 0 GpuUnload rows=63 width=0 ndv=63,63 null_ppm=0,0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 1 GpuMergeSortedPartitions rows=63 width=51 ndv=63,63 null_ppm=0,0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 2 GpuSort rows=63 width=51 ndv=63,63 null_ppm=0,0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 3 GpuHashJoin rows=63 width=51 ndv=63,63 null_ppm=0,0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 4 GpuCoalesceAllBatches rows=400 width=59 ndv=400,400,400 null_ppm=0,0,0
+node 5 GpuEmitPartitions rows=400 width=59 ndv=400,400,400 null_ppm=0,0,0
+node 6 GpuMergePartitions rows=400 width=59 ndv=400,400,400 null_ppm=0,0,0
+node 7 GpuHashJoin rows=400 width=59 ndv=400,400,400 null_ppm=0,0,0
+node 8 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 9 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 10 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 11 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 12 GpuEmitPartitions rows=10000 width=63 ndv=10000,10000,10000,25 null_ppm=0,0,0,0
+node 13 GpuLoadParquet rows=10000 width=63 ndv=10000,10000,10000,25 null_ppm=0,0,0,0
+node 14 GpuEmitPartitions rows=1563 width=8 ndv=1563 null_ppm=0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 15 GpuMergePartitions rows=1563 width=8 ndv=1563 null_ppm=0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 16 GpuHashJoin rows=1563 width=8 ndv=1563 null_ppm=0
+  default cast(ps_availqty, float64) > Float64(0.5) * sum(lineitem.l_quantity)
+node 17 GpuCoalesceAllBatches rows=7813 width=24 ndv=1953,7813,7813 null_ppm=0,0,0
+node 18 GpuEmitPartitions rows=7813 width=24 ndv=1953,7813,7813 null_ppm=0,0,0
+node 19 GpuMergePartitions rows=7813 width=24 ndv=1953,7813,7813 null_ppm=0,0,0
+node 20 GpuHashJoin rows=7813 width=24 ndv=1953,7813,7813 null_ppm=0,0,0
+node 21 GpuCoalesceAllBatches rows=1953 width=8 ndv=1953 null_ppm=0
+node 22 GpuEmitPartitions rows=1953 width=8 ndv=1953 null_ppm=0
+node 23 GpuMergePartitions rows=1953 width=8 ndv=1953 null_ppm=0
+node 24 GpuFilter rows=1953 width=8 ndv=1953 null_ppm=0
+node 25 GpuLoadParquet rows=200000 width=45 ndv=200000,199997 null_ppm=0,0
+node 26 GpuEmitPartitions rows=800000 width=24 ndv=200000,10000,9999 null_ppm=0,0,0
+node 27 GpuMergePartitions rows=800000 width=24 ndv=200000,10000,9999 null_ppm=0,0,0
+node 28 GpuLoadParquet rows=800000 width=24 ndv=200000,10000,9999 null_ppm=0,0,0
+node 29 GpuProject rows=908019 width=24 ndv=908019,199999,10000 null_ppm=0,0,0
+node 30 GpuAggregateBatches rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 31 GpuEmitPartitions rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 32 GpuCoalesceAllBatches rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 33 GpuMergePartitions rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 34 GpuAggregateBatches rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 35 GpuAggregate rows=908019 width=32 ndv=199999,10000,908019 null_ppm=0,0,0
+node 36 GpuFilter rows=908019 width=32 ndv=199999,10000,50 null_ppm=0,0,0
+node 37 GpuLoadParquet rows=983040 width=37 ndv=200000,10000,50,2526 null_ppm=0,0,0,0
+== q21
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 orders (f)
+  relation 2 supplier
+  relation 3 lineitem (f)
+  relation 4 lineitem
+  relation 5 lineitem (f)
+  asked -
+  condition sampled held
+  order (((0 (1 (2 3))) 4) 5)
+node 0 GpuUnload rows=1619 width=0 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 1 GpuMergeSortedPartitions rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 2 GpuSort rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 3 GpuProject rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 4 GpuAggregateBatches rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 5 GpuEmitPartitions rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 6 GpuCoalesceAllBatches rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 7 GpuMergePartitions rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 8 GpuAggregateBatches rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 9 GpuAggregate rows=1619 width=30 ndv=1619,1619 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 10 GpuHashJoin rows=1619 width=22 ndv=1619 null_ppm=0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 11 GpuCoalesceAllBatches rows=1835 width=38 ndv=1835,1835,1835 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 12 GpuHashJoin rows=1835 width=38 ndv=1835,1835,1835 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+  default l_suppkey@4 != l_suppkey@2
+node 13 GpuCoalesceAllBatches rows=9177 width=38 ndv=9177,9177,9177 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+node 14 GpuEmitPartitions rows=9177 width=38 ndv=9177,9177,9177 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+node 15 GpuMergePartitions rows=9177 width=38 ndv=9177,9177,9177 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+node 16 GpuHashJoin rows=9177 width=38 ndv=9177,9177,9177 null_ppm=0,0,0
+  default l_receiptdate > l_commitdate
+node 17 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 18 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 19 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 20 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 21 GpuEmitPartitions rows=229422 width=43 ndv=10000,25,229422,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 22 GpuMergePartitions rows=229422 width=43 ndv=10000,25,229422,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 23 GpuHashJoin rows=229422 width=43 ndv=10000,25,229422,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 24 GpuCoalesceAllBatches rows=286720 width=8 ndv=286720 null_ppm=0
+node 25 GpuEmitPartitions rows=286720 width=8 ndv=286720 null_ppm=0
+node 26 GpuMergePartitions rows=286720 width=8 ndv=286720 null_ppm=0
+node 27 GpuFilter rows=286720 width=8 ndv=286720 null_ppm=0
+node 28 GpuLoadParquet rows=860160 width=13 ndv=860160,3 null_ppm=0,0
+node 29 GpuEmitPartitions rows=1200243 width=43 ndv=10000,25,885711,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 30 GpuMergePartitions rows=1200243 width=43 ndv=10000,25,885711,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 31 GpuHashJoin rows=1200243 width=43 ndv=10000,25,885711,10000 null_ppm=0,0,0,0
+  default l_receiptdate > l_commitdate
+node 32 GpuCoalesceAllBatches rows=10000 width=34 ndv=10000,10000,25 null_ppm=0,0,0
+node 33 GpuEmitPartitions rows=10000 width=34 ndv=10000,10000,25 null_ppm=0,0,0
+node 34 GpuLoadParquet rows=10000 width=34 ndv=10000,10000,25 null_ppm=0,0,0
+node 35 GpuEmitPartitions rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 36 GpuMergePartitions rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 37 GpuFilter rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 38 GpuLoadParquet rows=6001215 width=25 ndv=1500000,10000,2466,2554 null_ppm=0,0,0,0
+node 39 GpuEmitPartitions rows=6001215 width=16 ndv=1500000,10000 null_ppm=0,0
+node 40 GpuMergePartitions rows=6001215 width=16 ndv=1500000,10000 null_ppm=0,0
+node 41 GpuLoadParquet rows=6001215 width=16 ndv=1500000,10000 null_ppm=0,0
+node 42 GpuEmitPartitions rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 43 GpuMergePartitions rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 44 GpuFilter rows=1200243 width=16 ndv=885711,10000 null_ppm=0,0
+  default l_receiptdate > l_commitdate
+node 45 GpuLoadParquet rows=6001215 width=25 ndv=1500000,10000,2466,2554 null_ppm=0,0,0,0
+== q22
+cluster MJ1 written
+  relation 1 customer (f)
+  relation 2 orders
+  asked -
+  condition sampled held
+  order (1 2)
+node 0 GpuUnload rows=2000 width=0 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 1 GpuMergeSortedPartitions rows=2000 width=28 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 2 GpuSort rows=2000 width=28 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 3 GpuProject rows=2000 width=28 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 4 GpuAggregateBatches rows=2000 width=28 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 5 GpuAggregate rows=2000 width=28 ndv=2000,2000,2000 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 6 GpuProject rows=2000 width=20 ndv=2000,2000 null_ppm=0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 7 GpuNestedLoopJoin rows=2000 width=35 ndv=2000,2000 null_ppm=0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+  default cast(c_acctbal, float64) > avg(customer.c_acctbal)
+node 8 GpuAggregateBatches rows=1 width=16 ndv=1 null_ppm=0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 9 GpuAggregate rows=1 width=24 ndv=1,1 null_ppm=0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 10 GpuFilter rows=27273 width=16 ndv=27273 null_ppm=0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 11 GpuLoadParquet rows=150000 width=35 ndv=150000,140187 null_ppm=0,0
+node 12 GpuMergePartitions rows=10001 width=35 ndv=10001,10001 null_ppm=0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 13 GpuHashJoin rows=10001 width=35 ndv=10001,10001 null_ppm=0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 14 GpuCoalesceAllBatches rows=30000 width=43 ndv=30000,30000,29776 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 15 GpuEmitPartitions rows=30000 width=43 ndv=30000,30000,29776 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 16 GpuMergePartitions rows=30000 width=43 ndv=30000,30000,29776 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 17 GpuFilter rows=30000 width=43 ndv=30000,30000,29776 null_ppm=0,0,0
+  default ((((((substring(c_phone, 1, 2) = '13') OR (substring(c_phone, 1, 2) = '31')) OR (substring(c_phone, 1, 2) = '23')) OR (substring(c_phone, 1, 2) = '29')) OR (substring(c_phone, 1, 2) = '30')) OR (substring(c_phone, 1, 2) = '18')) OR (substring(c_phone, 1, 2) = '17')
+node 18 GpuLoadParquet rows=150000 width=43 ndv=150000,150000,140187 null_ppm=0,0,0
+node 19 GpuEmitPartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 20 GpuMergePartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 21 GpuLoadParquet rows=1500000 width=8 ndv=99996 null_ppm=0
+== aggregate-groupby
+node 0 GpuUnload rows=3 width=0 ndv=3,3 null_ppm=0,0
+node 1 GpuAggregateBatches rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 2 GpuEmitPartitions rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 3 GpuCoalesceAllBatches rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 4 GpuMergePartitions rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 5 GpuAggregateBatches rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 6 GpuAggregate rows=3 width=21 ndv=3,3 null_ppm=0,0
+node 7 GpuLoadParquet rows=6001215 width=21 ndv=50,3 null_ppm=0,0
+== anti-join
+cluster MJ1 written
+  relation 0 customer (f)
+  relation 1 orders
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=1199998 width=0 ndv=1199998,30000,3,1199998,2406,5,1000,1,1199998 null_ppm=0,0,0,0,0,0,0,0,0
+node 1 GpuHashJoin rows=1199998 width=130 ndv=1199998,30000,3,1199998,2406,5,1000,1,1199998 null_ppm=0,0,0,0,0,0,0,0,0
+node 2 GpuCoalesceAllBatches rows=30000 width=8 ndv=30000 null_ppm=0
+node 3 GpuEmitPartitions rows=30000 width=8 ndv=30000 null_ppm=0
+node 4 GpuFilter rows=30000 width=8 ndv=30000 null_ppm=0
+node 5 GpuLoadParquet rows=150000 width=21 ndv=150000,5 null_ppm=0,0
+node 6 GpuEmitPartitions rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+node 8 GpuLoadParquet rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+== anti-join-reorder
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 customer
+  relation 2 orders
+  asked -
+  condition sampled held
+  order (0 (1 2))
+node 0 GpuUnload rows=2000 width=0 ndv=2000,2000 null_ppm=0,0
+node 1 GpuHashJoin rows=2000 width=30 ndv=2000,2000 null_ppm=0,0
+node 2 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 3 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 4 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 5 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 6 GpuEmitPartitions rows=50004 width=34 ndv=50004,50004,25 null_ppm=0,0,0
+node 7 GpuMergePartitions rows=50004 width=34 ndv=50004,50004,25 null_ppm=0,0,0
+node 8 GpuHashJoin rows=50004 width=34 ndv=50004,50004,25 null_ppm=0,0,0
+node 9 GpuCoalesceAllBatches rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 10 GpuEmitPartitions rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 11 GpuLoadParquet rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 12 GpuEmitPartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 13 GpuMergePartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 14 GpuLoadParquet rows=1500000 width=8 ndv=99996 null_ppm=0
+== cross-join
+node 0 GpuUnload rows=125 width=0 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+node 1 GpuCrossJoin rows=125 width=183 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+node 2 GpuCoalesceAllBatches rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 3 GpuLoadParquet rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 4 GpuLoadParquet rows=25 width=98 ndv=25,25,5,25 null_ppm=0,0,0,0
+== distinct-functions
+node 0 GpuUnload rows=3 width=0 ndv=3,3,3,3,3,3,3 null_ppm=0,0,0,0,0,0,0
+node 1 GpuProject rows=3 width=78 ndv=3,3,3,3,3,3,3 null_ppm=0,0,0,0,0,0,0
+node 2 GpuAggregateBatches rows=3 width=78 ndv=3,3,3,3,3,3,3 null_ppm=0,0,0,0,0,0,0
+node 3 GpuAggregate rows=3 width=110 ndv=3,3,3,3,3,3,3,3,3,3,3 null_ppm=0,0,0,0,0,0,0,0,0,0,0
+node 4 GpuAggregateBatches rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 5 GpuEmitPartitions rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 6 GpuCoalesceAllBatches rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 7 GpuMergePartitions rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 8 GpuAggregateBatches rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 9 GpuAggregate rows=150 width=54 ndv=50,3,150,150,150 null_ppm=0,0,0,0,0
+node 10 GpuLoadParquet rows=6001215 width=37 ndv=50,933900,3 null_ppm=0,0,0
+== filter-project
+node 0 GpuUnload rows=2400486 width=0 ndv=1305680,20 null_ppm=0,0
+node 1 GpuFilter rows=2400486 width=24 ndv=1305680,20 null_ppm=0,0
+node 2 GpuLoadParquet rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+== hash-join
+cluster MJ1 written
+  relation 0 orders
+  relation 1 lineitem
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=1 width=0 ndv=1,1,1 null_ppm=0,0,0
+node 1 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 2 GpuMergePartitions rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 3 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 4 GpuAggregate rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 5 GpuHashJoin rows=6001215 width=32 ndv=1464556,50 null_ppm=0,0
+node 6 GpuCoalesceAllBatches rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 7 GpuEmitPartitions rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 8 GpuMergePartitions rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 9 GpuLoadParquet rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 10 GpuEmitPartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 11 GpuMergePartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 12 GpuLoadParquet rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+== join-int
+cluster MJ1 written
+  relation 0 customer
+  relation 1 orders
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=25 width=0 ndv=25,25 null_ppm=0,0
+node 1 GpuProject rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 2 GpuAggregateBatches rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 3 GpuEmitPartitions rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 4 GpuCoalesceAllBatches rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 5 GpuMergePartitions rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 6 GpuAggregateBatches rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 7 GpuAggregate rows=25 width=12 ndv=25,25 null_ppm=0,0
+node 8 GpuHashJoin rows=1500000 width=4 ndv=25 null_ppm=0
+node 9 GpuCoalesceAllBatches rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 10 GpuEmitPartitions rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 11 GpuLoadParquet rows=150000 width=12 ndv=150000,25 null_ppm=0,0
+node 12 GpuEmitPartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 13 GpuMergePartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 14 GpuLoadParquet rows=1500000 width=8 ndv=99996 null_ppm=0
+== left-join
+cluster MJ1 written
+  relation 0 orders
+  relation 1 lineitem
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=1 width=0 ndv=1,1,1 null_ppm=0,0,0
+node 1 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 2 GpuMergePartitions rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 3 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 4 GpuAggregate rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+node 5 GpuHashJoin rows=6001215 width=32 ndv=1464556,50 null_ppm=0,0
+node 6 GpuCoalesceAllBatches rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 7 GpuEmitPartitions rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 8 GpuMergePartitions rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 9 GpuLoadParquet rows=1500000 width=24 ndv=1500000,1464556 null_ppm=0,0
+node 10 GpuEmitPartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 11 GpuMergePartitions rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+node 12 GpuLoadParquet rows=6001215 width=24 ndv=1500000,50 null_ppm=0,0
+== left-join-fixed
+cluster MJ1 written
+  relation 0 lineitem (f)
+  relation 1 customer
+  relation 2 orders
+  asked -
+  condition sampled held
+  order (0 (1 2))
+node 0 GpuUnload rows=49 width=0 ndv=49,49,7 null_ppm=0,32261,0
+node 1 GpuProject rows=49 width=38 ndv=49,49,7 null_ppm=0,32261,0
+node 2 GpuHashJoin rows=49 width=38 ndv=7,49,49 null_ppm=0,0,32261
+node 3 GpuCoalesceAllBatches rows=49 width=16 ndv=49,7 null_ppm=0,0
+node 4 GpuEmitPartitions rows=49 width=16 ndv=49,7 null_ppm=0,0
+node 5 GpuFilter rows=49 width=16 ndv=49,7 null_ppm=0,0
+node 6 GpuLoadParquet rows=122880 width=20 ndv=122880,7,2526 null_ppm=0,0,0
+node 7 GpuEmitPartitions rows=1500000 width=30 ndv=150000,1456843 null_ppm=0,32261
+node 8 GpuFilter rows=1500000 width=30 ndv=150000,1456843 null_ppm=0,32261
+node 9 GpuMergePartitions rows=1550004 width=30 ndv=150000,1500000 null_ppm=0,32261
+node 10 GpuHashJoin rows=1550004 width=30 ndv=150000,1500000 null_ppm=0,32261
+node 11 GpuCoalesceAllBatches rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 12 GpuEmitPartitions rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 13 GpuLoadParquet rows=150000 width=30 ndv=150000,150000 null_ppm=0,0
+node 14 GpuEmitPartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 15 GpuMergePartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 16 GpuLoadParquet rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+== left-join-reorder
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 customer
+  relation 2 orders
+  asked -
+  condition sampled held
+  order (0 (1 2))
+node 0 GpuUnload rows=62000 width=0 ndv=62000,62000 null_ppm=0,32261
+node 1 GpuHashJoin rows=62000 width=30 ndv=62000,62000 null_ppm=0,32261
+node 2 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 3 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 4 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 5 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 6 GpuEmitPartitions rows=1550004 width=34 ndv=150000,25,1500000 null_ppm=0,0,32261
+node 7 GpuMergePartitions rows=1550004 width=34 ndv=150000,25,1500000 null_ppm=0,0,32261
+node 8 GpuHashJoin rows=1550004 width=34 ndv=150000,25,1500000 null_ppm=0,0,32261
+node 9 GpuCoalesceAllBatches rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 10 GpuEmitPartitions rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 11 GpuLoadParquet rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 12 GpuEmitPartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 13 GpuMergePartitions rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+node 14 GpuLoadParquet rows=1500000 width=16 ndv=1500000,99996 null_ppm=0,0
+== mixed-join
+cluster MJ1 written
+  relation 0 orders
+  relation 1 lineitem
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=1 width=0 ndv=1,1,1 null_ppm=0,0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 1 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 2 GpuMergePartitions rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 3 GpuAggregateBatches rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 4 GpuAggregate rows=1 width=40 ndv=1,1,1 null_ppm=0,0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 5 GpuHashJoin rows=1200243 width=32 ndv=1200243,50 null_ppm=0,0
+  default (l_shipdate >= o_orderdate) AND (l_shipdate <= (o_orderdate + 90 days 00:00:00))
+node 6 GpuCoalesceAllBatches rows=1500000 width=28 ndv=1500000,1464556,2406 null_ppm=0,0,0
+node 7 GpuEmitPartitions rows=1500000 width=28 ndv=1500000,1464556,2406 null_ppm=0,0,0
+node 8 GpuMergePartitions rows=1500000 width=28 ndv=1500000,1464556,2406 null_ppm=0,0,0
+node 9 GpuLoadParquet rows=1500000 width=28 ndv=1500000,1464556,2406 null_ppm=0,0,0
+node 10 GpuEmitPartitions rows=6001215 width=28 ndv=1500000,50,2526 null_ppm=0,0,0
+node 11 GpuMergePartitions rows=6001215 width=28 ndv=1500000,50,2526 null_ppm=0,0,0
+node 12 GpuLoadParquet rows=6001215 width=28 ndv=1500000,50,2526 null_ppm=0,0,0
+== nested-limits
+node 0 GpuUnload rows=20 width=0 ndv=20 null_ppm=0
+node 1 GpuCrossJoin rows=115 width=8 ndv=23 null_ppm=0
+node 2 GpuCoalesceAllBatches rows=5 width=1 ndv=1 null_ppm=0
+node 3 GpuLimit rows=5 width=1 ndv=1 null_ppm=0
+node 4 GpuLoadParquet rows=5 width=1 ndv=1 null_ppm=0
+node 5 GpuProject rows=23 width=8 ndv=23 null_ppm=0
+node 6 GpuLimit rows=23 width=8 ndv=23 null_ppm=0
+node 7 GpuLimit rows=28 width=8 ndv=28 null_ppm=0
+node 8 GpuLoadParquet rows=122880 width=8 ndv=122880 null_ppm=0
+== nested-loop-join
+node 0 GpuUnload rows=25 width=0 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+  default n_regionkey > r_regionkey
+node 1 GpuNestedLoopJoin rows=25 width=183 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+  default n_regionkey > r_regionkey
+node 2 GpuCoalesceAllBatches rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 3 GpuLoadParquet rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 4 GpuLoadParquet rows=25 width=98 ndv=25,25,5,25 null_ppm=0,0,0,0
+== nested-loop-left-join
+node 0 GpuUnload rows=25 width=0 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+  default r_regionkey > n_regionkey
+node 1 GpuNestedLoopJoin rows=25 width=183 ndv=5,5,5,25,25,5,25 null_ppm=0,0,0,0,0,0,0
+  default r_regionkey > n_regionkey
+node 2 GpuCoalesceAllBatches rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 3 GpuLoadParquet rows=5 width=85 ndv=5,5,5 null_ppm=0,0,0
+node 4 GpuLoadParquet rows=25 width=98 ndv=25,25,5,25 null_ppm=0,0,0,0
+== rollup-distinct
+node 0 GpuUnload rows=100000 width=0 ndv=3,2,100000,100000,100000 null_ppm=0,0,0,0,0
+node 1 GpuProject rows=100000 width=43 ndv=3,2,100000,100000,100000 null_ppm=0,0,0,0,0
+node 2 GpuAggregateBatches rows=100000 width=44 ndv=3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0
+node 3 GpuAggregate rows=100000 width=52 ndv=3,2,100000,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 4 GpuAggregateBatches rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 5 GpuEmitPartitions rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 6 GpuCoalesceAllBatches rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 8 GpuAggregateBatches rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 9 GpuAggregate rows=100000 width=52 ndv=10000,3,2,100000,100000,100000,100000 null_ppm=0,0,0,0,0,0,0
+node 10 GpuLoadParquet rows=6001215 width=35 ndv=10000,50,3,2 null_ppm=0,0,0,0
+== rollup-grouping
+node 0 GpuUnload rows=31 width=0 ndv=5,25,31,31 null_ppm=0,0,0,0
+node 1 GpuProject rows=31 width=21 ndv=5,25,31,31 null_ppm=0,0,0,0
+node 2 GpuAggregateBatches rows=31 width=18 ndv=5,25,31,31 null_ppm=0,0,0,0
+node 3 GpuAggregate rows=31 width=18 ndv=5,25,31,31 null_ppm=0,0,0,0
+node 4 GpuLoadParquet rows=25 width=8 ndv=25,5 null_ppm=0,0
+== rollup-over-join
+cluster MJ1 written
+  relation 0 nation
+  relation 1 customer
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=151 width=0 ndv=25,5,151 null_ppm=0,0,0
+node 1 GpuProject rows=151 width=25 ndv=25,5,151 null_ppm=0,0,0
+node 2 GpuAggregateBatches rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 3 GpuEmitPartitions rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 4 GpuCoalesceAllBatches rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 5 GpuMergePartitions rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 6 GpuAggregateBatches rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 7 GpuAggregate rows=151 width=26 ndv=25,5,151,151 null_ppm=0,0,0,0
+node 8 GpuHashJoin rows=150000 width=17 ndv=25,5 null_ppm=0,0
+node 9 GpuCoalesceAllBatches rows=25 width=4 ndv=25 null_ppm=0
+node 10 GpuEmitPartitions rows=25 width=4 ndv=25 null_ppm=0
+node 11 GpuLoadParquet rows=25 width=4 ndv=25 null_ppm=0
+node 12 GpuEmitPartitions rows=150000 width=17 ndv=25,5 null_ppm=0,0
+node 13 GpuLoadParquet rows=150000 width=17 ndv=25,5 null_ppm=0,0
+== scan-limit
+node 0 GpuUnload rows=10 width=0 ndv=10,10,10,7,10,10,10,9,3,2,10,10,10,4,7,10 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 1 GpuLoadParquet rows=122880 width=175 ndv=122880,122880,10000,7,50,122880,11,9,3,2,2526,2466,2554,4,7,122880 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+== semi-join
+cluster MJ1 written
+  relation 0 customer (f)
+  relation 1 orders
+  asked -
+  condition sampled held
+  order (0 1)
+node 0 GpuUnload rows=300002 width=0 ndv=300002,30000,3,300002,2406,5,1000,1,300002 null_ppm=0,0,0,0,0,0,0,0,0
+node 1 GpuHashJoin rows=300002 width=130 ndv=300002,30000,3,300002,2406,5,1000,1,300002 null_ppm=0,0,0,0,0,0,0,0,0
+node 2 GpuCoalesceAllBatches rows=30000 width=8 ndv=30000 null_ppm=0
+node 3 GpuEmitPartitions rows=30000 width=8 ndv=30000 null_ppm=0
+node 4 GpuFilter rows=30000 width=8 ndv=30000 null_ppm=0
+node 5 GpuLoadParquet rows=150000 width=21 ndv=150000,5 null_ppm=0,0
+node 6 GpuEmitPartitions rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+node 7 GpuMergePartitions rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+node 8 GpuLoadParquet rows=1500000 width=130 ndv=1500000,99996,3,1464556,2406,5,1000,1,1387872 null_ppm=0,0,0,0,0,0,0,0,0
+== semi-join-reorder
+cluster MJ1 written
+  relation 0 nation (f)
+  relation 1 customer
+  relation 2 orders
+  asked -
+  condition sampled held
+  order (0 (1 2))
+node 0 GpuUnload rows=4000 width=0 ndv=4000,4000 null_ppm=0,0
+node 1 GpuHashJoin rows=4000 width=30 ndv=4000,4000 null_ppm=0,0
+node 2 GpuCoalesceAllBatches rows=1 width=4 ndv=1 null_ppm=0
+node 3 GpuEmitPartitions rows=1 width=4 ndv=1 null_ppm=0
+node 4 GpuFilter rows=1 width=4 ndv=1 null_ppm=0
+node 5 GpuLoadParquet rows=25 width=15 ndv=25,25 null_ppm=0,0
+node 6 GpuEmitPartitions rows=99996 width=34 ndv=99996,99996,25 null_ppm=0,0,0
+node 7 GpuMergePartitions rows=99996 width=34 ndv=99996,99996,25 null_ppm=0,0,0
+node 8 GpuHashJoin rows=99996 width=34 ndv=99996,99996,25 null_ppm=0,0,0
+node 9 GpuCoalesceAllBatches rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 10 GpuEmitPartitions rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 11 GpuLoadParquet rows=150000 width=34 ndv=150000,150000,25 null_ppm=0,0,0
+node 12 GpuEmitPartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 13 GpuMergePartitions rows=1500000 width=8 ndv=99996 null_ppm=0
+node 14 GpuLoadParquet rows=1500000 width=8 ndv=99996 null_ppm=0
+== shuffle-additive
+node 0 GpuUnload rows=6 width=0 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 1 GpuProject rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 2 GpuAggregateBatches rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 3 GpuEmitPartitions rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 4 GpuCoalesceAllBatches rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 5 GpuMergePartitions rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 6 GpuAggregateBatches rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 7 GpuAggregate rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 8 GpuLoadParquet rows=6001215 width=43 ndv=50,933900,3,2 null_ppm=0,0,0,0
+== shuffle-additive-avg
+node 0 GpuUnload rows=6 width=0 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 1 GpuProject rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 2 GpuAggregateBatches rows=6 width=51 ndv=3,2,6,6,6 null_ppm=0,0,0,0,0
+node 3 GpuEmitPartitions rows=6 width=59 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 4 GpuCoalesceAllBatches rows=6 width=59 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 5 GpuMergePartitions rows=6 width=59 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 6 GpuAggregateBatches rows=6 width=59 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 7 GpuAggregate rows=6 width=59 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 8 GpuLoadParquet rows=6001215 width=26 ndv=50,3,2 null_ppm=0,0,0
+== shuffle-stddev
+node 0 GpuUnload rows=6 width=0 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 1 GpuProject rows=6 width=43 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 2 GpuAggregateBatches rows=6 width=43 ndv=3,2,6,6,6,6 null_ppm=0,0,0,0,0,0
+node 3 GpuEmitPartitions rows=6 width=108 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 4 GpuCoalesceAllBatches rows=6 width=108 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 5 GpuMergePartitions rows=6 width=108 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 6 GpuAggregateBatches rows=6 width=108 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 7 GpuAggregate rows=6 width=108 ndv=3,2,6,6,6,6,6,6,6,6,6,6,6,6 null_ppm=0,0,0,0,0,0,0,0,0,0,0,0,0,0
+node 8 GpuLoadParquet rows=6001215 width=26 ndv=50,3,2 null_ppm=0,0,0
+== rollup-stddev
+node 0 GpuUnload rows=10 width=0 ndv=3,2,10,10 null_ppm=0,0,0,0
+node 1 GpuProject rows=10 width=27 ndv=3,2,10,10 null_ppm=0,0,0,0
+node 2 GpuAggregateBatches rows=10 width=28 ndv=3,2,10,10,10 null_ppm=0,0,0,0,0
+node 3 GpuEmitPartitions rows=10 width=60 ndv=3,2,10,10,10,10,10,10,10 null_ppm=0,0,0,0,0,0,0,0,0
+node 4 GpuCoalesceAllBatches rows=10 width=60 ndv=3,2,10,10,10,10,10,10,10 null_ppm=0,0,0,0,0,0,0,0,0
+node 5 GpuMergePartitions rows=10 width=60 ndv=3,2,10,10,10,10,10,10,10 null_ppm=0,0,0,0,0,0,0,0,0
+node 6 GpuAggregateBatches rows=10 width=60 ndv=3,2,10,10,10,10,10,10,10 null_ppm=0,0,0,0,0,0,0,0,0
+node 7 GpuAggregate rows=10 width=60 ndv=3,2,10,10,10,10,10,10,10 null_ppm=0,0,0,0,0,0,0,0,0
+node 8 GpuLoadParquet rows=6001215 width=26 ndv=50,3,2 null_ppm=0,0,0
+== global-stddev
+node 0 GpuUnload rows=1 width=0 ndv=1,1 null_ppm=0,0
+node 1 GpuProject rows=1 width=16 ndv=1,1 null_ppm=0,0
+node 2 GpuAggregateBatches rows=1 width=16 ndv=1,1 null_ppm=0,0
+node 3 GpuAggregate rows=1 width=49 ndv=1,1,1,1,1,1 null_ppm=0,0,0,0,0,0
+node 4 GpuLoadParquet rows=6001215 width=16 ndv=50 null_ppm=0

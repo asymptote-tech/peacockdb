@@ -20,7 +20,7 @@ from . import dphyp
 from ..fidelity import Fidelity
 from .cardinality import Estimate, Estimator, certainty, estimator, shaped, typed
 from .conflicts import joining
-from .cost import row_width
+from .cost import row_width, whole
 from .estimator import DEFAULT
 from .disassembly import baseline, join_type_of, planned_lanes, reassembled
 from .names import is_aggregate_output, memory_sources, relation_name
@@ -33,16 +33,6 @@ from .stats import Statistics
 
 #: DuckDB's budget of connected pairs, past which it stops enumerating exactly
 MAX_PAIRS = 10_000
-
-
-def whole(x: float) -> float:
-    """`x` to a whole number, a half away from zero, as Rust's `f64::round`; an infinity as it is,
-    which `round` would raise on."""
-    if math.isinf(x):
-        return x
-    magnitude = abs(x)
-    floor = math.floor(magnitude)
-    return math.copysign(floor + (magnitude - floor >= 0.5), x)
 
 
 class SetEstimates:
@@ -318,28 +308,8 @@ def ordered(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
 
     def order(cluster: MultiJoin):
         sets, priced = SetEstimates(cluster, planned, fidelity), []
-        index = numbering(cluster) if fidelity is Fidelity.ENGINE else list(range(len(cluster.relations)))
-        to_dphyp = {relation: at for at, relation in enumerate(index)}
-
-        def cost(mask: int) -> float:
-            mask = _mapped(mask, index)
-            value = sets.cost(mask)
-            priced.append(PricedSet(mask, sets.rows(mask), value))
-            return value
-
-        edges = [edge for edge in cluster.edges if edge.keys or edge.one_row]
-        unsolved = None
-        try:
-            pairs = [(_mapped(edge.left, to_dphyp), _mapped(edge.right, to_dphyp)) for edge in edges]
-            if fidelity is Fidelity.ENGINE:
-                pairs = sorted(((min(pair, key=_lowest), max(pair, key=_lowest)) for pair in pairs),
-                               key=lambda pair: (_lowest(pair[0]), _lowest(pair[1]), pair))
-            tree = _tree_mapped(dphyp.solve(len(cluster.relations), pairs, cost, max_pairs).tree, index)
-        except dphyp.Unsolved as refusal:
-            if refusal.reason != "budget":
-                raise
-            tree, unsolved = baseline(cluster), refusal.reason
-        oriented, plan_order = orient(tree, sets, copies, lanes, planned_lanes(cluster)), baseline(cluster)
+        tree, unsolved, oriented = solved(cluster, sets, lanes, copies, max_pairs, priced)
+        plan_order = baseline(cluster)
         # The chosen joins' and the plan order's sets are estimated after DPhyp has returned, so
         # those it did not ask decide nothing.
         orders.append(JoinOrder(
@@ -351,6 +321,35 @@ def ordered(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
         return oriented
 
     return reassembled(plan, lanes, order), orders
+
+
+def solved(cluster: MultiJoin, sets: SetEstimates, lanes: int, copies: int = 1, max_pairs: int = MAX_PAIRS,
+           priced: list[PricedSet] | None = None) -> tuple:
+    """DPhyp's tree for `cluster` over `sets`, why it fell back to the plan's order (None where it
+    did not), and the tree oriented; each set DPhyp priced is appended to `priced`."""
+    index = numbering(cluster) if sets.fidelity is Fidelity.ENGINE else list(range(len(cluster.relations)))
+    to_dphyp = {relation: at for at, relation in enumerate(index)}
+    priced = [] if priced is None else priced
+
+    def cost(mask: int) -> float:
+        mask = _mapped(mask, index)
+        value = sets.cost(mask)
+        priced.append(PricedSet(mask, sets.rows(mask), value))
+        return value
+
+    edges = [edge for edge in cluster.edges if edge.keys or edge.one_row]
+    unsolved = None
+    try:
+        pairs = [(_mapped(edge.left, to_dphyp), _mapped(edge.right, to_dphyp)) for edge in edges]
+        if sets.fidelity is Fidelity.ENGINE:
+            pairs = sorted(((min(pair, key=_lowest), max(pair, key=_lowest)) for pair in pairs),
+                           key=lambda pair: (_lowest(pair[0]), _lowest(pair[1]), pair))
+        tree = _tree_mapped(dphyp.solve(len(cluster.relations), pairs, cost, max_pairs).tree, index)
+    except dphyp.Unsolved as refusal:
+        if refusal.reason != "budget":
+            raise
+        tree, unsolved = baseline(cluster), refusal.reason
+    return tree, unsolved, orient(tree, sets, copies, lanes, planned_lanes(cluster))
 
 
 def numbering(cluster: MultiJoin) -> list[int]:

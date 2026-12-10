@@ -115,6 +115,10 @@ class Statistics:
             high = max((b[1] for b in bounds), default=None)
         return ColumnStats(entry["ndv"], nulls, low, high, entry.get("avg_bytes"))
 
+    def columns(self, table: str) -> list[str]:
+        """The table's flat columns, in schema order."""
+        return column_paths(self._footer(table))
+
     def composite_ndv(self, table: str, columns) -> int | None:
         """The NDV of a same-table key set, in any order; None where the sidecar did not count it."""
         self._footer(table)
