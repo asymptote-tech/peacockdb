@@ -1,0 +1,2 @@
+# What stage stop does apart from the engine, kept by hand (reference.py):
+# <query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>. tpch: nothing.

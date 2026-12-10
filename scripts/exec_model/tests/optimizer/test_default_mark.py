@@ -1,6 +1,7 @@
 """The default mark: an estimate carries the predicates it holds at a default selectivity, up
-through every node above, and a measured one carries none; a `LIKE` read from a column's sample
-is no default; and a relation's defaults scaled together, as q20's third condition asks."""
+through every node above, and a measured one carries none, a measured overlay standing in for the
+node it covers; a `LIKE` read from a column's sample is no default; and a relation's defaults
+scaled together, as q20's third condition asks."""
 
 from __future__ import annotations
 
@@ -9,6 +10,8 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
 
     _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[4]))
     __package__ = "scripts.exec_model.tests.optimizer"
+
+from dataclasses import replace
 
 import pandas as pd
 import pyarrow as pa
@@ -66,6 +69,25 @@ def test_a_measured_estimate_carries_no_mark():
     plan = plan_of("name@1 LIKE forest%")
     filtered = estimator(plan, dataset(tables=TABLES)).estimates[id(plan.children[0].children[0])]
     assert measured(filtered, [pd.DataFrame({"pk": range(5)})], None).defaults == ()
+
+
+def test_a_measured_estimate_skips_a_lane_that_got_nothing():
+    plan = plan_of("name@1 LIKE forest%")
+    filtered = estimator(plan, dataset(tables=TABLES)).estimates[id(nodes(plan)[2])]
+    lanes = [None, pd.DataFrame({"pk": [1, 2, None]}), None, pd.DataFrame({"pk": [7]})]
+    found = measured(filtered, lanes, None)
+    assert found.rows == 4 and found.columns[0].null_share == 0.25 and found.columns[0].ndv == 3
+    assert measured(filtered, [None, None], None).rows == 0
+
+
+def test_a_measured_overlay_stands_in_for_its_node_and_clears_the_mark_above():
+    plan = plan_of("name@1 LIKE forest%")
+    unload, join, filtered, _, _ = nodes(plan)
+    planned = estimator(plan, dataset(tables=TABLES)).estimates[id(filtered)]
+    overlay = {id(filtered): replace(planned, rows=5.0, defaults=())}
+    found = estimator(plan, dataset(tables=TABLES), overlay=overlay).estimates
+    assert found[id(filtered)].rows == 5.0 and found[id(join)].rows == 50.0
+    assert found[id(filtered)].defaults == found[id(join)].defaults == found[id(unload)].defaults == ()
 
 
 def test_a_sampled_like_is_its_share_of_the_sample_and_no_default():

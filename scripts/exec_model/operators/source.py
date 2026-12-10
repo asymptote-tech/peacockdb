@@ -214,12 +214,13 @@ class TableSource(SourceExecutor):
 
 
 class MemorySource(SourceExecutor):
-    """One lane of a materialization kept from a stopped run: its one batch, emitted once. It
-    holds the batch until then — on the device that is the handle the replan was handed."""
+    """One lane of a materialization kept from a stopped run: its one batch, emitted once, or
+    none for a lane held as None, which got nothing under `Fidelity.ENGINE`. It holds the batch
+    until then — on the device that is the handle the replan was handed."""
 
-    def __init__(self, frame: pd.DataFrame, name: str, lane: int):
+    def __init__(self, frame: pd.DataFrame | None, name: str, lane: int):
         self.frame, self.name, self.lane = frame, name, lane
-        self.emitted = False
+        self.emitted = frame is None
 
     def resident_bytes(self) -> int:
         return 0 if self.emitted else int(self.frame.memory_usage(index=False, deep=True).sum())

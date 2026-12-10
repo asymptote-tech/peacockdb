@@ -1,12 +1,11 @@
 """The reference: each stage's run of the corpus under `Fidelity.ENGINE`, committed under
 `testdata/reference/<bench>/<stage>/` as the base later stages are measured against (`run.py
---reference`). Per mode, `<mode>.cpu.txt` is the run in the engine's format and widths and
-`<mode>.costs.txt` the goldens' five lines plus `pandas`, the same run in pandas' bytes.
-`inputs.txt` holds per section the digests of its inputs and of the code beside them; a section
-whose inputs stand is kept. `differences.txt`, kept by hand, lists what a stage does apart from
-the engine: `<query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>`. Stage `written` is
-the written plan held to DuckDB's answer; `F`, `O` and `OF` (`optimizer/stages.py`) price it and
-their own plan, each with its `fired` line, and write what they decided in place of a `.cpu.txt`.
+--reference`). Per mode, `<mode>.cpu.txt` (stage `written`) or what the stage decided
+(`optimizer/stages.py`), and `<mode>.costs.txt`: the goldens' five lines, a stage's own `fired`
+line, and `pandas`. `inputs.txt` holds per section the digests of its inputs and of the code beside
+them; a section whose inputs stand is kept. `differences.txt`, kept by hand, lists what a stage does
+apart from the engine: `<query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>`. A stage in
+`READS` reuses that stage's run of a query it adds nothing to.
 """
 
 from __future__ import annotations
@@ -23,11 +22,11 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, fields
 from fractions import Fraction
 
-from .cost_report import QueryCost, run_text, section as cost_section
+from .cost_report import RUNS, QueryCost, read_run, run_text, section as cost_section
 from .fidelity import Fidelity
 from .optimizer.fired import Fired
 from .plans.answers import duckdb_sections, held_to_duckdb
-from .plans.cost_model import CONF, CostModel, load as load_cost_model, parse as parse_cost_model
+from .plans.cost_model import CONF, CostModel, RunCost, load as load_cost_model, parse as parse_cost_model
 from .plans.engine_nodes import build
 from .plans.engine_plan import EngineNode, read_plans
 from .plans.engine_run import CORPUS_BUDGET, execute, render_run
@@ -38,17 +37,20 @@ from .plans.widths import overhead
 HERE = pathlib.Path(__file__).resolve().parent
 REFERENCE = HERE / "testdata" / "reference"
 #: each stage, and the stage it is made over
-STAGES: dict[str, str | None] = {"written": None, "F": "written", "O": "written", "OF": "written"}
+STAGES: dict[str, str | None] = {"written": None, **{stage: "written" for stage in ("F", "O", "OF", "OPF", "stop")}}
+#: the stage whose sections a stage's run of a query may reuse
+READS = {"OPF": "OF", "stop": "OPF"}
 #: each file a stage writes per mode, by suffix
 FILES = {"written": ("cpu.txt", "costs.txt"), **{stage: ("ordered.txt", "survivors.txt", "costs.txt")
-                                                 for stage in ("F", "O", "OF")}}
+                                                 for stage in ("F", "O", "OF", "OPF")}, "stop": ("costs.txt",)}
 
 
 @dataclass(frozen=True)
 class StageRun:
     """What a worker returns: the stage's run in the engine's widths and in pandas', where its
     answer is not DuckDB's, what differs, and for a stage over `written` its files but the costs,
-    by suffix, and its `fired` line."""
+    by suffix, and its `fired` line; each pre-run and each stopped run, in both; and where the run
+    is another stage's, that stage's costs section in place of the run."""
 
     task: object
     seconds: float
@@ -57,6 +59,9 @@ class StageRun:
     mismatch: str | None
     files: dict[str, str] | None = None
     fired: str | None = None
+    probes: tuple[tuple[str, str], ...] = ()
+    stopped: tuple[tuple[str, str], ...] = ()
+    reused: str | None = None
 
 
 def output_schema(plan: EngineNode):
@@ -81,9 +86,19 @@ def run_written(task) -> StageRun:
                     render_run(plan, driver), mismatch)
 
 
-def workers() -> dict[str, Callable]:
+def workers(out: pathlib.Path) -> dict[str, Callable]:
+    """Each stage's worker; one that reuses another stage's sections reads them under `out`."""
     from .optimizer.stages import WORKERS
-    return {"written": run_written} | WORKERS
+    return {"written": run_written} | {stage: functools.partial(worker, reference=out) if stage in READS else worker
+                                       for stage, worker in WORKERS.items()}
+
+
+def reused_section(root: pathlib.Path, bench: str, stage: str, mode: str, query: str, suffix: str) -> str:
+    """`stage`'s section of `query` a run reuses, refused where it has none or failed."""
+    body = dict(sections(_text(root / bench / stage / f"{mode}.{suffix}"))).get(query)
+    if body is None or body.startswith(("failed", "skipped")):
+        raise ValueError(f"no {stage} run of {query} at {mode} under {root}")
+    return body
 
 
 # -- inputs ----------------------------------------------------------------------------------
@@ -148,6 +163,10 @@ def inputs(bench: str, stage: str, mode: str, query: str, root: pathlib.Path = R
     if (upstream := STAGES[stage]) is not None:
         section = dict(sections(_text(root / bench / upstream / f"{mode}.cpu.txt"))).get(query)
         found[upstream] = "-" if section is None else _digest(section)
+    if (reads := READS.get(stage)) is not None:
+        made = [dict(sections(_text(root / bench / reads / f"{mode}.{suffix}"))).get(query)
+                for suffix in ("survivors.txt", "costs.txt")]
+        found[reads] = "-" if None in made else _digest("".join(made))
     return found
 
 
@@ -189,7 +208,7 @@ class Difference:
     query: str
     #: a mode, or `*` for every one
     mode: str
-    #: `Kind@post-order`, `scan` or `cluster` (stages F, O and OF), or `answer`
+    #: `Kind@post-order`, `scan` or `cluster` (the stages over `written`), or `answer`
     node: str
     cause: str
 
@@ -212,15 +231,31 @@ def listed(differences: list[Difference], query: str, mode: str, node: str) -> b
 # -- the run ---------------------------------------------------------------------------------
 
 def costs(run: StageRun, model: CostModel, context: str, written: str | None = None) -> str:
-    """The stage's costs: `written`'s run, the written stage's, as planned, the stage's as
-    optimized, and pre-runs and stops none; the written stage runs its plan once."""
-    cost, none = model.price(run.cpu, context), model.price("", context)
-    planned = cost if written is None else model.price(written, context)
+    """The stage's costs: `written`'s run, the written stage's, as planned; as optimized the stage's
+    run, or the run it reuses, and every pre-run and stopped run, which are on their own lines
+    too; the written stage runs its plan once."""
+    none = model.price("", context)
+    if run.reused is None:
+        main, pandas, probes, stopped = model.price(run.cpu, context), model.price(run.pandas, context), none, none
+    else:
+        reused = _priced(run.reused, model, context)
+        main, pandas, probes, stopped = (reused[name] for name in ("optimized", "pandas", "probes", "stopped"))
+    added = {name: sum((model.price(cpu, f"{context} {name}") for cpu, _ in getattr(run, name)), none)
+             for name in ("probes", "stopped")}
+    pandas = sum((model.price(text, context) for _, text in run.probes + run.stopped), pandas)
+    planned = main if written is None else model.price(written, context)
     zero = Fired(**{f.name: 0 for f in fields(Fired)})
-    lines = cost_section(QueryCost(planned, cost, none, none, zero), model)
+    lines = cost_section(QueryCost(planned, main + added["probes"] + added["stopped"], probes + added["probes"],
+                                   stopped + added["stopped"], zero), model)
     if run.fired is not None:
         lines = "".join(line + "\n" for line in lines.splitlines() if not line.startswith("fired ")) + run.fired
-    return lines + "pandas " + run_text(model.price(run.pandas, context), model) + "\n"
+    return lines + "pandas " + run_text(pandas, model) + "\n"
+
+
+def _priced(body: str, model: CostModel, context: str) -> dict[str, RunCost]:
+    """A costs section's runs, and its pandas bytes, back as `model` totals them."""
+    lines = dict(line.split(" ", 1) for line in body.splitlines())
+    return {name: read_run(lines[name], model, context) for name in (*RUNS, "pandas")}
 
 
 def generate_reference(selection, jobs: int, out: pathlib.Path, stage: str, regeneration: Regeneration,
@@ -230,7 +265,7 @@ def generate_reference(selection, jobs: int, out: pathlib.Path, stage: str, rege
     kept; the queries named (`SECTIONS`) are made again whatever they record. 1 where a run failed
     or answered other than DuckDB unlisted."""
     forced = regeneration is Regeneration.SECTIONS
-    worker = worker or workers()[stage]
+    worker = worker or workers(out)[stage]
     files = FILES[stage]
     model, failed, start = load_cost_model(), [], time.monotonic()
     order = {}

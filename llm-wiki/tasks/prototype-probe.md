@@ -126,3 +126,14 @@ beyond OPF, as a share of OPF's summed cost over five modes, per bench.
 - q20 within 1.10 of written under OPF's condition at every mode; no query of OPF over 1.10.
 - The figures above in the artifacts.
 - The prototype's tests and the pipeline's dataset-matrix and cost-report jobs green.
+
+## Signoff
+
+Solved under its constraints: no OPF query over 1.10 of written, q20 at 1.000; q13 and q85 pruned
+24→6 and 6→2; q17 at 0.167 as section 2, q13 at 0.410 against 0.570 by section 2's reader. The
+bound is q85's share, 0.6801 %, inside a window to 1.0385 %; a port takes a value inside it. The
+stop saves under 0.6 % in either bench, so the trigger stays shut. Departures, none of them a
+shortcut or bandaid:
+- An NDV at four lanes is capped by the node's rows: the estimator holds no per-lane estimate.
+- The stop reuses OPF's whole section where no pre-run ran and nothing stops, else runs again.
+- A query whose pre-runs leave O's plan reuses OF's run and pays its pre-runs.

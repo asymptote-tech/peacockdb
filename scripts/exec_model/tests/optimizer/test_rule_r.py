@@ -1,6 +1,7 @@
 """Rule R (`rule_r.py`) over toy tables: when a cluster is ordered and when it keeps the plan's
-order, the first lack it names and the sets asked and not counted. The guard and q20's conditions
-are held on the corpus, `test_rule_r_corpus.py`."""
+order, the first lack it names and the sets asked and not counted; a measured overlay read by the
+order and by both plans the guard prices. The guard and q20's conditions are held on the corpus,
+`test_rule_r_corpus.py`."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
     __package__ = "scripts.exec_model.tests.optimizer"
 
 import json
+from dataclasses import replace
 import pathlib
 import tempfile
 
@@ -19,6 +21,8 @@ import pyarrow.parquet as pq
 
 from ..harness import main
 from ...optimizer.cardinality import estimator
+from ...optimizer.cost import plan_cost
+from ...optimizer.multijoin import named, numbered
 from ...optimizer.rule_r import Condition, RuledStatistics, ordering
 from ...optimizer.stages import render_ordered
 from ...optimizer.stats import FORMAT, Statistics, fingerprint
@@ -163,6 +167,21 @@ def test_keys_of_several_tables_need_nothing_and_no_mean_length_is_no_lack():
     # fact's c and k meet dim's keys through k's class: a set within fact's rows, asked and bounded.
     found = ordering(plan(outer_keys="(c@0, c@0), (d@1, k@2)", k="k@0"), dataset({"dim": [["c", "d"]]}), 1)
     assert found.clusters[0].lack is None and found.clusters[0].asked == ("fact(c, k)",)
+
+
+def test_a_measured_overlay_orders_the_cluster_and_prices_both_plans_of_the_guard():
+    # small measured at 10,000 rows, where its scan counts 10: fact now builds under it.
+    stats = dataset({"dim": [["c", "d"]], "fact": [["c", "d"]]})
+    written = numbered(named(plan()))
+    small = written.children[0].children[1].children[0]
+    bare = ordering(written, stats, 1)
+    planned = estimator(written, stats).estimates[id(small)]
+    overlay = {id(small): replace(planned, rows=10_000.0)}
+    found = ordering(written, stats, 1, overlay=overlay)
+    assert found.clusters[0].tree != bare.clusters[0].tree, (found.clusters[0].tree, bare.clusters[0].tree)
+    assert found.guard.written == plan_cost(found.written, stats, rounded=True, overlay=overlay)
+    assert found.guard.ordered == plan_cost(found.plan, stats, rounded=True, overlay=overlay)
+    assert found.guard.written != bare.guard.written
 
 
 # -- stage F: the clusters as written -------------------------------------------------------

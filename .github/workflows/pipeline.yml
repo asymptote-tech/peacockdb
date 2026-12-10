@@ -199,7 +199,9 @@ jobs:
       # test_reference_corpus.py makes one cheap query per bench of the reference's written
       # stage at every mode and holds it to the committed files, a minute or two;
       # test_reference_stages.py does so for stages F, O and OF, orders every golden plan
-      # against their committed orders and counts the samples again, a few minutes;
+      # against their committed orders, OPF's plan-time lines too, and counts the samples
+      # again, a few minutes;
+      # test_reference_probe.py does so for stages OPF and stop, a minute or two;
       # test_rule_r_corpus.py holds rule R and q20's condition on their queries, a minute;
       # test_build_gate_corpus.py runs tpcds q66 through the engine's build gate, a minute.
       - name: Exec-model statistics, row estimates and run.py (Python)
@@ -217,6 +219,7 @@ jobs:
                    scripts/exec_model/tests/test_run_corpus.py \
                    scripts/exec_model/tests/test_reference_corpus.py \
                    scripts/exec_model/tests/test_reference_stages.py \
+                   scripts/exec_model/tests/test_reference_probe.py \
                    scripts/exec_model/tests/engine/test_build_gate_corpus.py; do
             echo "== $f"
             scripts/build-test.sh --pass-env PEACOCK_DPHYP_LIB -- python3 "$f" || status=1
@@ -627,11 +630,12 @@ jobs:
           # globstar: the tests sit in one folder per component, and `**` also matches
           # tests/ itself.
           shopt -s nullglob globstar
-          # Twelve of these need the generated sf1 tables, which this job does not have.
+          # Thirteen of these need the generated sf1 tables, which this job does not have.
           # test_stats_sidecar.py, test_cardinality_corpus.py, test_ordered_corpus.py,
           # test_rule_r_corpus.py, test_run_corpus.py, test_reference_corpus.py,
-          # test_reference_stages.py and test_build_gate_corpus.py run in dataset-matrix; the four
-          # engine-plan files run in exec-model-corpus.yml on manual dispatch.
+          # test_reference_stages.py, test_reference_probe.py and test_build_gate_corpus.py run
+          # in dataset-matrix; the four engine-plan files run in exec-model-corpus.yml on manual
+          # dispatch.
           # test_stats_embeddings.py generates its own tables from the embeddings cache,
           # which no CI host may fetch, so it is run by hand. test_call_cost_measured.py
           # reads the sf40 calibration record, which is not in git: exec-model-corpus.yml's
@@ -651,6 +655,7 @@ jobs:
                      scripts/exec_model/tests/test_run_corpus.py
                      scripts/exec_model/tests/test_reference_corpus.py
                      scripts/exec_model/tests/test_reference_stages.py
+                     scripts/exec_model/tests/test_reference_probe.py
                      scripts/exec_model/tests/engine/test_build_gate_corpus.py)
           for e in "${elsewhere[@]}"; do
             [ -f "$e" ] || { echo "$e is missing; is it still run elsewhere?"; exit 1; }

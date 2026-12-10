@@ -135,15 +135,18 @@ def read_section(body: str, model: CostModel, source: str) -> QueryCost | Marker
     if not body.startswith(RUNS[0] + " "):
         return body.splitlines()[0]
     lines = dict(line.split(" ", 1) for line in body.splitlines())
-    runs = {}
-    for name in RUNS:
-        counted = dict(pair.split("=") for pair in lines[name].split())
-        if list(counted)[1:] != [c.name for c in model.categories]:
-            raise ValueError(f"{source}: priced under another cost_model.conf; run run.py over it again")
-        runs[name] = RunCost(tuple(c.multiplier for c in model.categories),
-                             tuple(int(counted[c.name]) for c in model.categories))
+    runs = {name: read_run(lines[name], model, source) for name in RUNS}
     rules = dict(pair.split("=") for pair in lines["fired"].split())
     return QueryCost(**runs, fired=Fired(**{f.name: int(rules[f.name]) for f in fields(Fired)}))
+
+
+def read_run(text: str, model: CostModel, source: str) -> RunCost:
+    """One run's line, less its name, back as `run_text` wrote it; refused, naming `source`, where
+    its categories are not `model`'s."""
+    counted = dict(pair.split("=") for pair in text.split())
+    if list(counted)[1:] != [c.name for c in model.categories]:
+        raise ValueError(f"{source}: priced under another cost_model.conf; run run.py over it again")
+    return RunCost(tuple(c.multiplier for c in model.categories), tuple(int(counted[c.name]) for c in model.categories))
 
 
 #: `.optimizer.txt`'s lines `read_log` keys on, as `report_text` writes them: a DPhyp call's head,

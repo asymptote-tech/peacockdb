@@ -69,10 +69,10 @@ class CostModel:
             # A node line carries each field once, so the first `output_bytes` is the one.
             output = next((value for key, value in fields if key == "output_bytes"), None)
             if output is not None:
-                counted[self._category_of(name, context)] += int(output)
+                counted[self.category_of(name, context)] += int(output)
         return RunCost(tuple(c.multiplier for c in self.categories), tuple(counted))
 
-    def _category_of(self, kind: str, context: str) -> int:
+    def category_of(self, kind: str, context: str) -> int:
         for at, category in enumerate(self.categories):
             if kind in category.nodes:
                 return at
