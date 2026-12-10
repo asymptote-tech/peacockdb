@@ -139,7 +139,7 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b
 
 `filters` on in the opt cells, held to stage F.
 
-### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: blocked(new)
+### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: completeness approved
 
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.

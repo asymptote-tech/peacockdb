@@ -10,6 +10,8 @@ const RULES: &str = "rules=";
 /// What the header says when no switch is on.
 const NONE: &str = "none";
 
+const ASKED: &str = "asked";
+
 pub(crate) fn opened(optimizer: OptimizerKnobs) -> DecisionLog {
     DecisionLog {
         rules: knobs::on(optimizer)
@@ -35,6 +37,33 @@ pub(crate) fn with(mut fact: Fact, key: &str, value: &str) -> Fact {
     );
     fact.fields.push((key.to_string(), value.to_string()));
     fact
+}
+
+pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Fact {
+    let fact = with(fact(ASKED), "cluster", &cluster.to_string());
+    with(with(fact, "table", table), "columns", &columns.join(","))
+}
+
+pub(crate) fn asked_sets(log: &DecisionLog) -> Result<Vec<(String, Vec<String>)>, String> {
+    let field = |fact: &Fact, key: &str| {
+        let found = fact.fields.iter().find(|(k, _)| k == key);
+        found.map(|(_, value)| value.clone())
+    };
+    let asked = log.facts.iter().filter(|fact| fact.kind == ASKED);
+    asked
+        .map(|fact| {
+            let table = field(fact, "table");
+            let columns =
+                field(fact, "columns").map(|c| c.split(',').map(str::to_string).collect());
+            match (table, columns) {
+                (Some(table), Some(columns)) if Vec::len(&columns) >= 2 => Ok((table, columns)),
+                _ => Err(format!(
+                    "`{}` names no table and set of columns",
+                    line(fact)
+                )),
+            }
+        })
+        .collect()
 }
 
 pub(crate) fn record(log: &mut DecisionLog, fact: Fact) {

@@ -1,0 +1,75 @@
+bench	table	entry	sf1_rows	sf1_ndv_nonnull_rows	sf40_rows	sf40_nonnull_rows_est	sf40_ndv	sf40_method	ndv_over_rows	ndv_over_nonnull_est
+tpcds	call_center	cc_rec_end_date	6	3	8	4	3	exact	0.3750	0.7500
+tpcds	store	s_closed_date_sk	12	3	112	28	21	exact	0.1875	0.7500
+tpcds	warehouse	w_street_type	5	4	6	5	4	exact	0.6667	0.8333
+tpcds	store	s_street_name	12	12	112	112	94	exact	0.8393	0.8393
+tpcds	store_returns	sr_item_sk, sr_ticket_number	287867	287867	11516827	11516827	11282796	hll	0.9797	0.9797
+tpch	customer	c_custkey	150000	150000	6000000	6000000	5902565	hll	0.9838	0.9838
+tpcds	store_returns	sr_customer_sk, sr_item_sk, sr_ticket_number	287867	277776	11516827	11113112	10948347	hll	0.9506	0.9852
+tpch	supplier	s_phone	10000	10000	400000	400000	395453	hll	0.9886	0.9886
+tpch	supplier	s_suppkey	10000	10000	400000	400000	396539	hll	0.9913	0.9913
+tpcds	time_dim	t_time_sk	86400	86400	86400	86400	86017	hll	0.9956	0.9956
+tpcds	time_dim	t_time	86400	86400	86400	86400	86017	hll	0.9956	0.9956
+tpcds	date_dim	d_date_id	73049	73049	73049	73049	72848	hll	0.9972	0.9972
+tpch	customer	c_name	150000	150000	6000000	6000000	5986836	hll	0.9978	0.9978
+tpcds	customer	c_customer_id	100000	100000	600000	600000	598776	hll	0.9980	0.9980
+tpch	supplier	s_nationkey, s_suppkey	10000	10000	400000	400000	399302	hll	0.9983	0.9983
+tpch	orders	o_orderkey	1500000	1500000	60000000	60000000	59897845	hll	0.9983	0.9983
+tpch	part	p_partkey	200000	200000	8000000	8000000	7987424	hll	0.9984	0.9984
+tpcds	customer	c_customer_sk	100000	100000	600000	600000	599070	hll	0.9984	0.9984
+tpch	customer	c_address	150000	150000	6000000	6000000	5991897	hll	0.9986	0.9986
+tpcds	item	i_product_name	18000	17964	52000	51896	51880	exact	0.9977	0.9997
+tpcds	catalog_sales	cs_item_sk, cs_order_number	1441548	1441548	57596009	57596009	57583535	hll	0.9998	0.9998
+tpcds	store_sales	ss_customer_sk, ss_item_sk, ss_ticket_number	2880404	2751012	115203420	110028312	110021872	hll	0.9550	0.9999
+tpch	customer	c_phone	150000	150000	6000000	6000000	6000000	hll	1.0000	1.0000
+tpch	nation	n_nationkey	25	25	25	25	25	exact	1.0000	1.0000
+tpch	nation	n_name	25	25	25	25	25	exact	1.0000	1.0000
+tpch	nation	n_comment	25	25	25	25	25	exact	1.0000	1.0000
+tpch	partsupp	ps_partkey, ps_suppkey	800000	800000	32000000	32000000	32000000	hll	1.0000	1.0000
+tpch	region	r_regionkey	5	5	5	5	5	exact	1.0000	1.0000
+tpch	region	r_name	5	5	5	5	5	exact	1.0000	1.0000
+tpch	region	r_comment	5	5	5	5	5	exact	1.0000	1.0000
+tpch	supplier	s_name	10000	10000	400000	400000	400000	hll	1.0000	1.0000
+tpch	supplier	s_address	10000	10000	400000	400000	400000	hll	1.0000	1.0000
+tpcds	call_center	cc_call_center_sk	6	6	8	8	8	exact	1.0000	1.0000
+tpcds	call_center	cc_sq_ft	6	6	8	8	8	exact	1.0000	1.0000
+tpcds	catalog_page	cp_catalog_page_sk	11718	11718	11718	11718	11718	exact	1.0000	1.0000
+tpcds	catalog_page	cp_catalog_page_id	11718	11718	11718	11718	11718	exact	1.0000	1.0000
+tpcds	catalog_page	cp_description	11718	11602	11718	11602	11602	exact	0.9901	1.0000
+tpcds	catalog_returns	cr_item_sk, cr_order_number	144067	144067	5762883	5762883	5762883	hll	1.0000	1.0000
+tpcds	customer_address	ca_address_sk	50000	50000	300000	300000	300000	hll	1.0000	1.0000
+tpcds	customer_address	ca_address_id	50000	50000	300000	300000	300000	hll	1.0000	1.0000
+tpcds	customer_demographics	cd_demo_sk	1920800	1920800	1920800	1920800	1920800	hll	1.0000	1.0000
+tpcds	customer_demographics	cd_demo_sk, cd_education_status, cd_marital_status	1920800	1920800	1920800	1920800	1920800	hll	1.0000	1.0000
+tpcds	date_dim	d_date_sk	73049	73049	73049	73049	73049	hll	1.0000	1.0000
+tpcds	date_dim	d_date	73049	73049	73049	73049	73049	hll	1.0000	1.0000
+tpcds	household_demographics	hd_demo_sk	7200	7200	7200	7200	7200	exact	1.0000	1.0000
+tpcds	income_band	ib_income_band_sk	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	income_band	ib_lower_bound	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	income_band	ib_upper_bound	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	item	i_item_sk	18000	18000	52000	52000	52000	exact	1.0000	1.0000
+tpcds	promotion	p_promo_sk	300	300	466	466	466	exact	1.0000	1.0000
+tpcds	promotion	p_promo_id	300	300	466	466	466	exact	1.0000	1.0000
+tpcds	reason	r_reason_sk	35	35	38	38	38	exact	1.0000	1.0000
+tpcds	reason	r_reason_id	35	35	38	38	38	exact	1.0000	1.0000
+tpcds	ship_mode	sm_ship_mode_sk	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	ship_mode	sm_ship_mode_id	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	ship_mode	sm_carrier	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	ship_mode	sm_contract	20	20	20	20	20	exact	1.0000	1.0000
+tpcds	store	s_store_sk	12	12	112	112	112	exact	1.0000	1.0000
+tpcds	store_sales	ss_item_sk, ss_ticket_number	2880404	2880404	115203420	115203420	115203420	hll	1.0000	1.0000
+tpcds	time_dim	t_time_id	86400	86400	86400	86400	86400	hll	1.0000	1.0000
+tpcds	warehouse	w_warehouse_sk	5	5	6	6	6	exact	1.0000	1.0000
+tpcds	warehouse	w_warehouse_id	5	5	6	6	6	exact	1.0000	1.0000
+tpcds	web_page	wp_web_page_sk	60	60	672	672	672	exact	1.0000	1.0000
+tpcds	web_returns	wr_item_sk, wr_order_number	71654	71654	2879667	2879667	2879667	hll	1.0000	1.0000
+tpcds	web_sales	ws_item_sk, ws_order_number	719384	719384	28797094	28797094	28797094	hll	1.0000	1.0000
+tpcds	web_site	web_site_sk	30	30	24	24	24	exact	1.0000	1.0000
+tpcds	web_site	web_street_name	30	30	24	24	24	exact	1.0000	1.0000
+tpcds	promotion	p_channel_details	300	298	466	463	463	exact	0.9936	1.0002
+tpcds	customer_address	ca_address_sk, ca_zip	50000	48461	300000	290766	290907	hll	0.9697	1.0005
+tpcds	warehouse	w_warehouse_name	5	4	6	5	5	exact	0.8333	1.0417
+tpcds	warehouse	w_warehouse_sq_ft	5	4	6	5	5	exact	0.8333	1.0417
+tpcds	warehouse	w_street_number	5	4	6	5	5	exact	0.8333	1.0417
+tpcds	warehouse	w_street_name	5	4	6	5	5	exact	0.8333	1.0417
+tpcds	warehouse	w_suite_number	5	4	6	5	5	exact	0.8333	1.0417

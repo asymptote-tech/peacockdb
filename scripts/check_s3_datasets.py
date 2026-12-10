@@ -14,6 +14,9 @@ Checks per bucket:
     by contract, so this catches a SYNTHETIC dataset (dim 8) being published by mistake.
     Free: derived from footer num_values/num_rows, no data pages read.
   * ROW COUNTS vs the scale factor, from footer num_rows
+  * a committed estimated sidecar (testdata/stats/<bench>.sf<N>.hll.json): each table's
+    fingerprint made again from its footer by the prototype's stats.py, equal to the one
+    the sidecar recorded, so a republished bucket names the sidecar it left stale
 
 Expectations (row-count formulas, column lists, embedding dims) are NOT defined here —
 they are imported from dataset_checks, the single source of truth shared with
@@ -21,7 +24,9 @@ validate_tpch.py / validate_tpcds.py, so the local and remote notions of "correc
 never drift apart.
 
 manifest.json remains the COMPLETION SENTINEL:
-  * absent  -> SKIP (pass): empty bucket OR mid-upload. Must never be red.
+  * absent  -> SKIP (pass): empty bucket OR mid-upload. Must never be red, unless a sidecar
+               counted from the bucket is committed: then its footers cannot be read, and
+               that FAILS.
   * present -> assert sizes AND schema AND row counts. Red only on a genuinely broken
                publish.
 
@@ -30,12 +35,17 @@ Usage:  python3 scripts/check_s3_datasets.py --endpoint https://storage.eu-north
 import argparse
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dataset_checks as dc
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.exec_model.optimizer.stats import fingerprint  # noqa: E402
 
 REGION = "eu-north-1"
 # bucket name IS the spec: tpch-sf40 -> (tpch, 40). Expectations are computed from it,
@@ -67,6 +77,39 @@ def get_manifest(endpoint, bucket):
         return None
 
 
+def committed_sidecar(bench, sf, root=ROOT):
+    """The estimated sidecar counted from the bucket's data, where one is committed."""
+    path = root / "testdata" / "stats" / f"{bench}.sf{sf}.hll.json"
+    return path if path.exists() else None
+
+
+def unpublished(bench, sf, root=ROOT):
+    """A bucket with no manifest: a pass, unless a sidecar counted from it is committed."""
+    sidecar = committed_sidecar(bench, sf, root)
+    if sidecar is not None:
+        print(f"  FAIL: no manifest.json, and {sidecar.relative_to(root)} was counted from "
+              f"this bucket: its footers cannot be checked")
+        return 1
+    print("  SKIP: no manifest.json — not yet published — pass")
+    return 0
+
+
+def fingerprint_failures(document, footers):
+    """Each sidecar table whose footer, from `footers` by table, is unread or no longer gives
+    the fingerprint the sidecar recorded."""
+    failures = []
+    for table, entry in sorted(document["tables"].items()):
+        metadata = footers.get(table)
+        if metadata is None:
+            failures.append(f"{table} is in the sidecar and its footer was not read")
+            continue
+        made = fingerprint(metadata)
+        if made != entry["fingerprint"]:
+            failures.append(f"{table}'s fingerprint {made} is not the sidecar's "
+                            f"{entry['fingerprint']}: count it again with `peacockdb analyze`")
+    return failures
+
+
 def make_fs(endpoint):
     from pyarrow import fs
     scheme, _, hostport = endpoint.partition("://")
@@ -91,9 +134,8 @@ def check_bucket(endpoint, bucket, fs):
     if objs is None:
         print(f"  FAIL: cannot list bucket ({err})"); return 1
     if "manifest.json" not in objs:
-        n = len([k for k in objs if k != "manifest.json"])
-        print(f"  SKIP: no manifest.json — not yet published ({n} objects present) — pass")
-        return 0
+        print(f"  {len(objs)} objects present")
+        return unpublished(bench, sf)
     manifest = get_manifest(endpoint, bucket)
     if not manifest:
         print("  FAIL: manifest.json present but unreadable/empty"); return 1
@@ -112,7 +154,9 @@ def check_bucket(endpoint, bucket, fs):
     if missing:
         print(f"  FAIL: manifest missing expected parquet {missing}"); bad += len(missing)
 
-    # 2) per-table footer checks (schema, embedding dims, row counts) — ranged GETs only
+    # 2) per-table footer checks (schema, embedding dims, row counts, the sidecar's
+    #    fingerprints) — ranged GETs only
+    footers = {}
     for t in expected_tables:
         key = f"{t}.parquet"
         if key not in objs:
@@ -123,6 +167,7 @@ def check_bucket(endpoint, bucket, fs):
         except Exception as e:
             print(f"  FAIL: {key} footer unreadable ({type(e).__name__}: {e})"); bad += 1
             continue
+        footers[t] = md
         names = [f.name for f in schema]
 
         req, trailing = dc.expected_columns(bench, t)
@@ -153,9 +198,15 @@ def check_bucket(endpoint, bucket, fs):
             if not ok:
                 print(f"  FAIL: {t} row count {n:,} != {exp:,}" + (f" (±{tol:.0%})" if tol else "")); bad += 1
 
+    sidecar = committed_sidecar(bench, sf)
+    if sidecar is not None:
+        for failure in fingerprint_failures(json.loads(sidecar.read_text()), footers):
+            print(f"  FAIL: {sidecar.relative_to(ROOT)}: {failure}"); bad += 1
+
     if bad == 0:
         print(f"  PASS: {len(expected_tables)} tables — sizes match manifest, columns+"
-              f"embedding dims OK, row counts match SF={sf}")
+              f"embedding dims OK, row counts match SF={sf}"
+              + (f", {sidecar.relative_to(ROOT)}'s fingerprints match" if sidecar else ""))
     return bad
 
 
