@@ -1,5 +1,6 @@
 """Table statistics: NDV from the sidecar, the rest from the footer, and refusal where either
-is missing or the file has moved on."""
+is missing or the file has moved on; the fingerprint's text, which the engine writes alike; and
+every committed sidecar's sets, which are its benchmark's composite list."""
 
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ import pyarrow.parquet as pq
 
 from ..harness import main, raises
 from ...errors import StatsError
-from ...optimizer.stats import FORMAT, ColumnStats, Statistics, fingerprint, flat_columns
+from ...optimizer.stats import (FORMAT, ColumnStats, Statistics, fingerprint, fingerprint_text,
+                                flat_columns)
+from ..plans.test_engine_answers import ROOT
 
 #: four row groups of 3; `n` is NULL throughout the last group and once in the first
 FACTS = pa.table({"d": list(range(12)), "n": [None, 1, 2, 3, 4, 5, 6, 7, 8, None, None, None],
@@ -38,7 +41,8 @@ def with_vectors(facts: pa.Table, width: int) -> pa.Table:
 
 
 def dataset(facts: pa.Table = FACTS) -> pathlib.Path:
-    """A dataset directory with its sidecar at `../stats/<name>.json`, as gen_stats.py lays it."""
+    """A dataset directory with its sidecar at `../stats/<name>.json`, as `peacockdb analyze` lays
+    it."""
     root = pathlib.Path(tempfile.mkdtemp())
     directory = root / "toy.sf1"
     directory.mkdir()
@@ -55,7 +59,8 @@ def dataset(facts: pa.Table = FACTS) -> pathlib.Path:
                 "columns": {"k": {"ndv": 3, "method": "exact"}}},
     }
     (root / "stats").mkdir()
-    (root / "stats" / "toy.sf1.json").write_text(json.dumps({"format": FORMAT, "tables": tables}))
+    document = {"format": FORMAT, "method": "exact", "tables": tables}
+    (root / "stats" / "toy.sf1.json").write_text(json.dumps(document))
     return directory
 
 
@@ -86,7 +91,7 @@ def test_a_composite_key_is_found_in_any_order_and_an_uncounted_one_is_none():
 def test_no_sidecar_is_refused_not_guessed():
     directory = dataset()
     (directory.parent / "stats" / "toy.sf1.json").unlink()
-    with raises(StatsError, match="gen_stats.py"):
+    with raises(StatsError, match="peacockdb analyze"):
         Statistics(directory)
 
 
@@ -136,6 +141,36 @@ def test_a_table_or_column_the_sidecar_lacks_is_refused():
         stats.rows("extra")
     with raises(StatsError, match="no column f.z"):
         stats.column("f", "z")
+
+
+def test_the_fixture_s_fingerprint_text_is_the_committed_one():
+    """The text the engine's fingerprint test reads to the same file: every flat physical type,
+    float and double bounds with both zeros, a `UINT_32`, a fixed-length decimal, an INT96 and a
+    chunk with no NULL count."""
+    fixtures = ROOT / "fixtures"
+    metadata = pq.read_metadata(fixtures / "fingerprint.parquet")
+    assert fingerprint_text(metadata) == (fixtures / "fingerprint.txt").read_text()
+
+
+def composite_lists() -> dict[str, list[list[str]]]:
+    """Each benchmark's `.composites`, as the lines' column lists by table."""
+    lists = {}
+    for path in sorted((ROOT / "stats").glob("*.composites")):
+        sets = [line[:-1].split("(") for line in path.read_text().splitlines()]
+        lists[path.stem] = [[table, columns.split(", ")] for table, columns in sets]
+    return lists
+
+
+def test_every_committed_sidecar_counts_its_benchmark_s_list():
+    lists = composite_lists()
+    assert sorted(lists) == ["pbench", "tpcds", "tpch"]
+    sidecars = sorted((ROOT / "stats").glob("*.json"))
+    assert sidecars, "no sidecar under testdata/stats"
+    for path in sidecars:
+        bench = path.name.split(".")[0]
+        tables = json.loads(path.read_text())["tables"]
+        counted = [[t, s["columns"]] for t, entry in tables.items() for s in entry.get("composite", [])]
+        assert counted == lists[bench], f"{path.name}: count it again with `peacockdb analyze`"
 
 
 if __name__ == "__main__":

@@ -17,13 +17,14 @@ use crate::executor::{Backend, Batch, CpuBackend, OutputHook, RunReport, run_wit
 use crate::optimizer::{self, DecisionLog, Fact, knobs_named};
 use crate::plan::{GpuNode, validate};
 use crate::plan_text::render_run;
-use crate::planner::{self, OptimizerKnobs};
+use crate::planner::{self, OptimizerKnobs, PlanStatistics};
+use crate::stats::{FooterCache, StatisticsCatalog};
 
 use super::{
     AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, MODES, Mode,
     Regeneration, ResultDigest, RowOrder, assert_results_match, corpus_golden, data_dir_for,
-    fingerprint, mode_named, order_hazard, queries_dir_for, registry, result_text, tight,
-    total_rows, variant_named,
+    fingerprint, mode_named, order_hazard, queries_dir_for, registry, result_text, testdata_root,
+    tight, total_rows, variant_named,
 };
 
 use super::device_answer::{self, GpuResultMode, class, golden_row_order, gpu_result_mode};
@@ -55,22 +56,24 @@ pub(crate) async fn plan_at(
     mode: &Mode,
 ) -> (SessionContext, Box<dyn GpuNode>) {
     let (ctx, tree, _log) =
-        plan_variant_at(dataset, sf, query, mode, OptimizerKnobs::default()).await;
+        plan_variant_at(dataset, sf, query, mode, OptimizerKnobs::default(), None).await;
     (ctx, tree)
 }
 
-/// [`plan_at`] with the optimizer's `switches`, and the log of what it decided.
+/// [`plan_at`] with the optimizer's `switches` and `statistics`, and the log of what it decided.
 pub(crate) async fn plan_variant_at(
     dataset: &str,
     sf: &str,
     query: &str,
     mode: &Mode,
     switches: OptimizerKnobs,
+    statistics: Option<PlanStatistics<'_>>,
 ) -> (SessionContext, Box<dyn GpuNode>, DecisionLog) {
     let what = format!("{dataset}/{query} at {}", mode.name);
     let ctx = session_for(dataset, sf, mode.target_partitions).await;
     let plan = physical_plan(&ctx, dataset, query, &what).await;
-    let (tree, _memory, log) = planner::plan_optimized(&plan, mode.knobs_for(dataset), switches)
+    let knobs = mode.knobs_for(dataset);
+    let (tree, _memory, log) = planner::plan_optimized(&plan, knobs, switches, statistics)
         .unwrap_or_else(|e| panic!("{what}: this mode refuses it: {e}"));
     // The planner's own check, made again: the driver asks only for canonical form, so a
     // tree that met neither would run and answer.
@@ -522,7 +525,19 @@ pub(crate) async fn cpu_variant_case(
     )
     .unwrap_or_else(|said| panic!("{what}: {said}"));
     let switches = dark.unwrap_or(variant.knobs);
-    let (ctx, tree, mut log) = plan_variant_at(dataset, sf, query, mode, switches).await;
+    let catalog = committed_catalog(dataset, sf);
+    assert!(
+        catalog.listed().is_empty(),
+        "{what}: the committed sidecar lists {:?}",
+        catalog.listed()
+    );
+    let footers = FooterCache::new();
+    let statistics = PlanStatistics {
+        catalog,
+        footers: &footers,
+    };
+    let (ctx, tree, mut log) =
+        plan_variant_at(dataset, sf, query, mode, switches, Some(statistics)).await;
     let run = run_logged(&ctx, tree, &what, &mut log, optimizer::run_facts);
 
     let written = written_answer(dataset, sf, query, duckdb_oracle, gpu_oracle).await;
@@ -552,6 +567,23 @@ pub(crate) async fn cpu_variant_case(
             body,
         );
     }
+}
+
+/// The dataset's committed exact sidecar opened against its data, once per test binary and
+/// shared by its threads.
+fn committed_catalog(dataset: &str, sf: &str) -> &'static StatisticsCatalog {
+    static CATALOGS: OnceLock<Mutex<HashMap<String, &'static StatisticsCatalog>>> = OnceLock::new();
+    let name = format!("{dataset}.sf{sf}");
+    let mut catalogs = CATALOGS
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    catalogs.entry(name.clone()).or_insert_with(|| {
+        let sidecar = testdata_root().join(format!("stats/{name}.json"));
+        let catalog = StatisticsCatalog::open(&sidecar, &data_dir_for(dataset, sf))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        Box::leak(Box::new(catalog))
+    })
 }
 
 /// The variable a dark run names its switches in.

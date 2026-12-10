@@ -1,0 +1,3 @@
+lineitem(l_partkey, l_suppkey)
+partsupp(ps_partkey, ps_suppkey)
+supplier(s_nationkey, s_suppkey)

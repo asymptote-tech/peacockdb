@@ -21,10 +21,12 @@ mod tests;
 use std::sync::Arc;
 
 use datafusion::datasource::file_format::parquet::ParquetFormat;
+use datafusion::parquet::file::metadata::ParquetMetaData;
 use datafusion::physical_plan::ExecutionPlan;
 
 use crate::optimizer::DecisionLog;
 use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
+use crate::stats::{FooterCache, StatisticsCatalog};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
@@ -66,6 +68,15 @@ pub(crate) struct OptimizerKnobs {
     pub(crate) order: bool,
     pub(crate) probe_first: bool,
     pub(crate) replan: bool,
+}
+
+/// What the optimizer reads beside the plan: a dataset's statistics, and the footers its scans
+/// read, decoded once for the owner's lifetime. No rule reads either yet.
+#[allow(dead_code)] // read by the rules, which later tasks write
+#[derive(Clone, Copy)]
+pub(crate) struct PlanStatistics<'a> {
+    pub(crate) catalog: &'a StatisticsCatalog,
+    pub(crate) footers: &'a FooterCache,
 }
 
 /// What a mode asks of the partitioner. The planner's half of [`Batching`]: `Budgeted` has
@@ -116,15 +127,18 @@ pub fn plan(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
-    plan_optimized(root, knobs, OptimizerKnobs::default()).map(|(tree, model, _log)| (tree, model))
+    plan_optimized(root, knobs, OptimizerKnobs::default(), None)
+        .map(|(tree, model, _log)| (tree, model))
 }
 
 /// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
 /// cannot go together are refused here, before anything is planned, and never fall back.
+/// `_statistics` is what the rules will read; none reads it yet.
 pub(crate) fn plan_optimized(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
+    _statistics: Option<PlanStatistics<'_>>,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
     crate::optimizer::check_knobs(switches)
         .and_then(|()| plan_with(root, knobs, switches, crate::optimizer::optimize))
@@ -172,6 +186,14 @@ pub(crate) fn row_group_metadata(
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
     translator::row_group_metadata(path, projected, keep)
+}
+
+/// The footer of the parquet at `path`, and per row group and column chunk its NULL count,
+/// `None` where it records none: the reader the statistics' footer cache decodes through.
+pub(crate) fn footer_null_counts(
+    path: &str,
+) -> Result<(ParquetMetaData, Vec<Vec<Option<u64>>>), PlanError> {
+    parquet_nulls::footer_null_counts(path)
 }
 
 /// Surviving row groups cut into `n_partitions` lanes and then into batches, as the translator

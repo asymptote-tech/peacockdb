@@ -132,3 +132,34 @@ fn the_reader_reads_back_what_the_writer_wrote() {
         assert!(DecisionLog::parse(refused).is_err(), "{refused:?} was read");
     }
 }
+
+/// An `asked` line names one set of one table's columns in schema order, and the reader that
+/// `analyze --asked` uses gives the set back; a line without its table or columns is refused.
+#[test]
+fn an_asked_line_reads_back_to_its_set() {
+    let mut log = DecisionLog::new(OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    });
+    log.record(Fact::asked(4, "lineitem", &["l_partkey", "l_suppkey"]));
+    let text = log.text();
+    assert_eq!(
+        text,
+        "rules=order\nasked cluster=4 table=lineitem columns=l_partkey,l_suppkey\n"
+    );
+    let read = DecisionLog::parse(&text).expect("the writer's own text");
+    assert_eq!(read, log);
+    let set = (
+        "lineitem".to_string(),
+        vec!["l_partkey".to_string(), "l_suppkey".to_string()],
+    );
+    assert_eq!(read.asked(), Ok(vec![set]));
+    for refused in [
+        "rules=order\nasked cluster=1 table=t\n",
+        "rules=order\nasked cluster=1 columns=a,b\n",
+        "rules=order\nasked cluster=1 table=t columns=a\n",
+    ] {
+        let log = DecisionLog::parse(refused).expect("a log");
+        assert!(log.asked().is_err(), "{refused:?} was read");
+    }
+}
