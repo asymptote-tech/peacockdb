@@ -117,7 +117,7 @@ corpus benchmark's join nodes on verda-gpu, each path against the portable one.
 The chain-J join rewrite answers all three correctly; each costs parallelism.
 
 - **`CollectLeft` is merged, not broadcast.** A join DataFusion plans `CollectLeft` has both sides
-  merged to one lane (`translator/nodes.rs`, the not-co-partitioned arm). The join session is the
+  merged to one lane (`plan/wiring.rs`, the not-co-partitioned arm of `wired_join`). The join session is the
   broadcast's foundation; the planner and driver work is [#140](optimizer.md#t140).
 - **A Full join's NULL keys are not dropped.** #137 filters NULL keys only on a side whose
   unmatched rows are never emitted; a Full join emits both sides', so every NULL-key row of both

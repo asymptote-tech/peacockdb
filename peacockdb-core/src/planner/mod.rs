@@ -1,11 +1,12 @@
 //! Planning a query: DataFusion's physical plan in, a node tree and its memory model out.
 //!
-//! Two passes, because the halves define each other — a batch size needs the tree it flows
-//! through, and the tree's mapping needs a batch size. The first assumes one number per
-//! source and exists only to derive the real ones. The shape does not move between them.
+//! One translation, then the sizes, because the halves define each other — a batch size needs
+//! the tree it flows through, and the tree's mapping needs a batch size. The translation
+//! assumes one number per source and is priced; its loaders are then mapped again at the real
+//! ones. The shape does not move.
 //!
-//! `translator` and `memory_estimation` are subcomponents, so only this file may reach them;
-//! the entry points below are what a test, or a prototype, drives instead.
+//! `translator` and `memory_estimation` are subcomponents, so only this component may reach
+//! them; the entry points below are what a test elsewhere, or a prototype, drives instead.
 mod join_sort_barrier;
 mod memory_estimation;
 mod not_in;
@@ -24,11 +25,11 @@ use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::physical_plan::ExecutionPlan;
 
 use crate::optimizer::DecisionLog;
-use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
+use crate::plan::{GpuNode, PlanError, ScanMetadata};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
-use crate::plan::Expr;
+use crate::plan::{Batching, Expr};
 #[cfg(test)]
 use datafusion::arrow::datatypes::Schema as ArrowSchema;
 #[cfg(test)]
@@ -93,7 +94,7 @@ pub struct MemoryModel {
     /// `estimated_max_resident_size` per node, indexed by post-order sequence.
     pub(crate) resident: Vec<u64>,
     /// One per source, in post-order sequence — which is the order translation reaches
-    /// them, so the second pass consumes them in this order.
+    /// them, and the order the remap of the loaders takes them in.
     pub(crate) sources: Vec<SourceEstimate>,
 }
 
@@ -172,17 +173,6 @@ pub(crate) fn row_group_metadata(
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
     translator::row_group_metadata(path, projected, keep)
-}
-
-/// Surviving row groups cut into `n_partitions` lanes and then into batches, as the translator
-/// cuts a scan's.
-#[allow(dead_code)] // callers: prototypes::fuser and its tests, both outside a release build
-pub(crate) fn partition(
-    survivors: &[RowGroupMeta],
-    n_partitions: usize,
-    batching: Batching,
-) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
-    translator::partition(survivors, n_partitions, batching)
 }
 
 /// DataFusion's `NOT IN` is two-valued and so wrong wherever a key can be NULL (#80). This

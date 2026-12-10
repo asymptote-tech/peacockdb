@@ -4,7 +4,7 @@ Code and tests are authoritative; this page maps them.
 
 ## Test categories
 
-**Grand total: 10824 test cases — Rust 8503, C++ 286, Python 2035.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
+**Grand total: 10965 test cases — Rust 8644, C++ 286, Python 2035.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
 
 **Runs** — `dataset-matrix` = pipeline.yml's job with the generated dataset and the cuDF
 matrix, both legs unless a step says one · `cost-report` = the cost-report job · `shad-gpu` =
@@ -25,7 +25,7 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 4950 cases: `--lib` 1305, `test_cpu_corpus` 3574, `test_corpus_goldens` 68, `test_cost_model` 3
+#### cpu — `--features rust-only`: no FFI, no device. 4976 cases: `--lib` 1331, `test_cpu_corpus` 3574, `test_corpus_goldens` 68, `test_cost_model` 3
 
 *crate integration, external*
 
@@ -250,6 +250,32 @@ corpus plan never varies are the ones it cannot check — every field name a nod
 takes two distinct values across the fixtures, and the selector's output is a cover rather than
 a prefix
 
+| Join wiring | [a_join_wired_both_ways_answers_the_same](../peacockdb-core/src/plan/tests/wiring.rs) | 17 |
+|---|---|--:|
+
+a join wired over hand-built sides, each against the tree it must make: co-partitioned sides
+keep their lanes, sides hashed apart merge to one, a droppable side behind a scatter gains its
+`IS NOT NULL` and a Left join's build or a set-semantics join's sides do not, a single-batch build
+is not coalesced again, a residual and a projection pass through; a key, a residual column or a
+projection past its table and a sink as a side refused. The joined schema for all nine types,
+with a projection and without, a padded side's fields nullable. Every type but `LeftMark` wired
+both ways over the same two relations, run on the CPU: the same schema, the same rows, the
+NULL-key filter on the same relations; `LeftMark`'s swap refused. A cross join's sides on one
+lane, the build one batch
+
+| Remap of the loaders | [each_loader_is_mapped_again_at_its_own_target](../peacockdb-core/src/plan/tests/remap.rs) | 2 |
+|---|---|--:|
+
+over a tree built here: each loader mapped again at the target of its post-order position, a
+`GpuEmpty` between two of them no loader, one with no survivor keeping its lane of nothing; a
+count of targets one more or one less than the loaders refused
+
+| Null analysis rules | [a_scalar_function_can_be_null_even_over_operands_that_cannot](../peacockdb-core/src/plan/tests/null_analysis.rs) | 12 |
+|---|---|--:|
+
+every rule in the can-this-column-be-NULL pass, on hand-built nodes — a source declares a
+not-nullable column here, which no corpus fixture can
+
 | Planner join capability | [planner::tests::join_capability](../peacockdb-core/src/planner/tests/join_capability.rs) | 14 |
 |---|---|--:|
 
@@ -257,12 +283,6 @@ every hash join type crossed with a residual filter and every nested-loop type, 
 with its probe streamed; the co-partitioning and lane rules; anti and mark joins planning over
 NULL keys, and a padded side's NULL seen by #137's filter; and the session config's own
 registration path declaring strings `Utf8`; writes its own parquet, so no dataset
-
-| Null analysis rules | [a_scalar_function_can_be_null_even_over_operands_that_cannot](../peacockdb-core/src/planner/tests/null_analysis.rs) | 12 |
-|---|---|--:|
-
-every rule in the can-this-column-be-NULL pass, on hand-built nodes — a source declares a
-not-nullable column here, which no corpus fixture can
 
 | Logical-plan nullability | [a_key_whose_row_groups_hold_no_null_is_not_nullable](../peacockdb-core/src/planner/tests/logical_nullability.rs) | 5 |
 |---|---|--:|
@@ -347,13 +367,25 @@ fixture
 a scan no row group survives — every one pruned, or a file with none — plans one lane holding no
 batch at every mode, and a scan with survivors maps as before ([#282](archive/archived-tickets.md#t282))
 
-| Planning with the optimizer | [planner::tests::optimized](../peacockdb-core/src/planner/tests/optimized.rs) | 6 |
+| Planning with the optimizer | [planner::tests::optimized](../peacockdb-core/src/planner/tests/optimized.rs) | 8 |
 |---|---|--:|
 
 `plan_optimized`'s door and its fallback: `probe_first` without `order` and `filters` an `Err`
 naming both, `order` without `filters` planned, every switch off the written tree with a log of
 its header alone; an optimizer that errs, and one whose tree `validate` refuses, each logging
-`fallback error=<variant>` and planning the written tree; and a tree it returns, planned
+`fallback error=<variant>` and planning the written tree; and a tree it returns, planned. At
+`tp4-sized` a stand-in returning tpch q21 with its first join's sides swapped: the tree planned
+is that tree with its loaders mapped again at its own estimate's targets, at least one mapping
+moved; and tpch `hash-join` swapped under a budget its own estimate refuses, the written tree
+planned and the error logged
+
+| The remap against a second translation | [the_remap_is_the_second_translation_at_every_tp4_sized_query](../peacockdb-core/src/planner/tests/remap.rs) | 1 |
+|---|---|--:|
+
+every query of the three datasets at `tp4-sized`, planned through the remap of the loaders and
+through the translator's own entry a second time at the same targets: the same tree as debug and
+as text, the same memory model, and the same refusal where either refuses — 212 planned, 19
+refused (48 and 0 tpch, 82 and 17 tpcds, 82 and 2 pbench)
 
 | Optimizer | [optimizer::tests](../peacockdb-core/src/optimizer/tests.rs) | 5 |
 |---|---|--:|
@@ -972,6 +1004,13 @@ first root that waits, a cap at or above the root count needing no buffer, a wai
 never waiting on its own region nor a join on its own root's cap, and an accumulator below a
 waiting root's buffer refused by name while stateless nodes there are accepted
 
+| Scan partition | [plan::partition::tests](../peacockdb-core/src/plan/partition/tests.rs) | 8 |
+|---|---|--:|
+
+the lanes deal the survivors as the mapping says: contiguous chunks balanced by rows, lanes
+left empty where there are fewer survivors, one batch per lane, per row group or packed to a
+target with a group over it its own batch, no survivor an error, and one mapping pinned
+
 | Plan DAG walk | [plan::dag::tests](../peacockdb-core/src/plan/dag/tests.rs) | 10 |
 |---|---|--:|
 
@@ -997,14 +1036,21 @@ Over several roots: a shared source charged and given a share once, left at one 
 when a buffered reader keeps the rest, amplified by its widest reader, and two roots' accumulators
 summing to what each charges alone
 
-| Translator expressions and scan mapping | [planner::translator::expr::tests](../peacockdb-core/src/planner/translator/expr/tests.rs), [scan_mapping::partition::tests](../peacockdb-core/src/planner/translator/scan_mapping/partition/tests.rs) | 31 |
+| Translator expressions and scan metadata | [planner::translator::expr::tests](../peacockdb-core/src/planner/translator/expr/tests.rs), [scan_mapping::parquet_meta::tests](../peacockdb-core/src/planner/translator/scan_mapping/parquet_meta/tests.rs) | 23 |
 |---|---|--:|
 
 a column keeps its ordinal and name, a literal DataFusion's scalar, a binary op its declared
 type, the four unaries one for one; from parquet metadata, rows, bytes and compressed bytes are
-the surviving row groups' own totals over the projected columns, a scan over several files is refused, a declared
+the surviving row groups' own totals over the projected columns, a scan over several files is refused, and a declared
 schema that renames or reorders a column the scan reads is refused naming the ordinal and both
-names, and the lanes deal the survivors as the mapping says
+names
+
+| The joined schema against DataFusion's | [planner::translator::nodes::tests](../peacockdb-core/src/planner/translator/nodes/tests.rs) | 4 |
+|---|---|--:|
+
+the schema the wiring derives for a hash join held to the one DataFusion declared, field by
+field: an equal one accepted; one field's nullability, name or type otherwise, or a field
+missing, refuses the join
 
 | Expression text | [plan_text::expr_text::tests](../peacockdb-core/src/plan_text/expr_text/tests.rs) | 4 |
 |---|---|--:|

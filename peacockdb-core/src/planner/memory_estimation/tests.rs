@@ -343,7 +343,7 @@ async fn a_limit_bounds_what_the_nodes_above_it_hold() {
 }
 
 /// A relation DataFusion proved empty reads nothing, so it has no batch to size and takes
-/// no share of the budget: the sizing pass and the planning pass both reach the one scan.
+/// no share of the budget: the estimate and the remap of the loaders both count the one scan.
 #[tokio::test]
 async fn an_empty_relation_is_not_a_source_the_budget_sizes() {
     let model = modelled_as(

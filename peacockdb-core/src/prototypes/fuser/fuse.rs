@@ -14,8 +14,8 @@ use datafusion::arrow::datatypes::Schema as ArrowSchema;
 
 use crate::plan::{Batching, Expr, GpuLoadParquet, GpuNode, GpuProject, NamedExpr, NodeRef};
 use crate::plan::{PlanDag, PlanError, Schema, SharedSource, as_node_ref, new_hold_buffer};
-use crate::plan::{rebuild, validate_dag};
-use crate::planner::{partition, row_group_metadata};
+use crate::plan::{partition, rebuild, validate_dag};
+use crate::planner::row_group_metadata;
 
 use super::state_under;
 use super::{Choice, Chooser, Fused, HeldReader, HoldRecord, Origin, Query, ShareGroup, Unshared};
