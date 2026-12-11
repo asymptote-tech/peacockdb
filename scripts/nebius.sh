@@ -159,7 +159,7 @@ ssh_opts() {
 # store under the alias. This is the trust anchor; no agent accepts a key by hand.
 trust_current_key() {
   local ip=$1 new old
-  new=$("$KEYSCAN" -t ed25519 "$ip" </dev/null 2>/dev/null | awk 'NF>=3 {print $2" "$3; exit}')
+  new=$("$KEYSCAN" -t ed25519 "$ip" </dev/null 2>/dev/null | awk '$1 !~ /^#/ && NF>=3 {print $2" "$3; exit}')
   [ -n "$new" ] || { log "ssh-keyscan $ip returned no ed25519 key"; return 1; }
   old=$(awk -v a="$ALIAS" '$1==a {print $2" "$3}' "$KNOWN_HOSTS")
   grep -v "^$ALIAS " "$KNOWN_HOSTS" > "$KNOWN_HOSTS.tmp" || true
