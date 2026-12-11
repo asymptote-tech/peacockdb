@@ -29,7 +29,7 @@ mod tests;
 
 use super::corpus::CpuOracle;
 use super::device_answer::GpuResultMode;
-use super::{CsvRow, DuckdbOracle, RegistryEntry, SKIPPED, fingerprint};
+use super::{CsvRow, DuckdbOracle, RegistryEntry, SKIPPED, WRITTEN, fingerprint};
 
 /// The CSV's per-mode columns, in file order.
 ///
@@ -453,18 +453,14 @@ pub(crate) fn load_csv() -> Vec<CsvRow> {
     rows
 }
 
-/// Assert this binary's inventory agrees with the CSV, in BOTH directions, for the
-/// columns this binary owns.
+/// Assert this binary's written registrations agree with the CSV, in BOTH directions, for the
+/// columns this binary owns: every registration matches its cell (a test recorded
+/// `disabled`/`na` fails), and every `enabled`/`skip` cell has a registration, or the CSV could
+/// claim coverage no test provides. Every owned column is registered entirely within this
+/// binary; a split column would need its cells listed as exceptions, not a weaker reverse check.
 ///
-/// Forward: every registration must match its CSV cell (a test that exists but is
-/// recorded `disabled`/`na` fails). Reverse: every CSV cell marked `enabled`/`skip`
-/// in an owned column must have a registration (a CSV row with no backing test
-/// fails). Without the reverse direction the CSV could claim coverage that no test
-/// provides — which is the exact failure mode this registry replaces.
-///
-/// Every owned column must be registered entirely within this binary. A column split
-/// across binaries would need its cells listed as exceptions here, not a reverse check
-/// weakened to "only what this binary happens to register".
+/// An opt case has no column, since it exists exactly where its written cell is enabled: it is
+/// held to its written twin one for one, state included ([`opt_twin_mismatches`]).
 pub(crate) fn assert_registry_matches_csv(owned_columns: &[&str]) {
     for c in owned_columns {
         assert!(COLUMNS.contains(c), "unknown column {c:?}");
@@ -478,8 +474,11 @@ pub(crate) fn assert_registry_matches_csv(owned_columns: &[&str]) {
     let mut problems: Vec<String> = Vec::new();
     let mut registered: BTreeSet<(String, String, String, String)> = BTreeSet::new();
 
+    let entries: Vec<&RegistryEntry> = inventory::iter::<RegistryEntry>.into_iter().collect();
+    problems.extend(opt_twin_mismatches(&entries));
+
     // --- forward: inventory -> CSV
-    for e in inventory::iter::<RegistryEntry> {
+    for e in entries.iter().filter(|e| e.variant == WRITTEN) {
         let Some(col) = column_for(e.kind, e.device) else {
             problems.push(format!(
                 "registration with unmappable kind/device: {}/{}",
@@ -546,4 +545,34 @@ pub(crate) fn assert_registry_matches_csv(owned_columns: &[&str]) {
         problems.len(),
         problems.join("\n")
     );
+}
+
+/// Each written registration without an `opt` twin of the same kind, cell and state, and each
+/// `opt` one without its written. A skipped or disabled opt case is one of them.
+pub(crate) fn opt_twin_mismatches(entries: &[&RegistryEntry]) -> Vec<String> {
+    let cells = |variant: &str| -> BTreeMap<(&str, &str, &str, &str, &str, &str), usize> {
+        let mut held = BTreeMap::new();
+        for e in entries.iter().filter(|e| e.variant == variant) {
+            *held
+                .entry((e.kind, e.dataset, e.sf, e.query, e.device, e.state))
+                .or_insert(0) += 1;
+        }
+        held
+    };
+    let (written, opt) = (cells(WRITTEN), cells("opt"));
+    let missing = |from: &BTreeMap<_, usize>, to: &BTreeMap<_, usize>, what: &str| {
+        from.iter()
+            .filter(|(cell, count)| to.get(*cell) != Some(*count))
+            .map(|((kind, dataset, sf, query, device, state), _)| {
+                format!("{kind} {dataset} sf{sf} {query} [{device}] {state:?}: {what}")
+            })
+            .collect::<Vec<String>>()
+    };
+    let mut found = missing(&written, &opt, "no opt case beside the written one");
+    found.extend(missing(
+        &opt,
+        &written,
+        "an opt case with no written case beside it",
+    ));
+    found
 }

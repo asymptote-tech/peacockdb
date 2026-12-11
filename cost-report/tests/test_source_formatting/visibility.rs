@@ -15,9 +15,17 @@ use crate::walls::TEST_DIRS;
 /// a `file_name()` match exempted both.
 const PUB_OUTSIDE_A_MOD_RS: &[&str] = &["lib.rs"];
 
-/// The six components, `pub mod` in `lib.rs` unconditionally. Named rather than counted: a
+/// The seven components, `pub mod` in `lib.rs` unconditionally. Named rather than counted: a
 /// count passes when one is dropped and another added.
-const COMPONENTS: &[&str] = &["common", "executor", "plan", "plan_text", "planner", "wire"];
+const COMPONENTS: &[&str] = &[
+    "common",
+    "executor",
+    "optimizer",
+    "plan",
+    "plan_text",
+    "planner",
+    "wire",
+];
 
 /// The `pub mod`s behind a feature, in `lib.rs` order, each with its gate: the harness, and the
 /// prototypes built on it under its rules (`coding-style.md`, Visibility).
@@ -125,7 +133,7 @@ const SURFACE: &[Surface] = &[
 /// becomes nameable crate-wide and every rule below it stops meaning anything.
 ///
 /// rustc cannot ask this: `pub mod` is legal everywhere, and the module it exposes is used, so
-/// no lint fires. The only reader is this test. `lib.rs` is pinned by name: the six
+/// no lint fires. The only reader is this test. `lib.rs` is pinned by name: the seven
 /// components unconditionally, and `test_support` and `prototypes` behind its feature and
 /// nothing else.
 #[test]
@@ -156,7 +164,7 @@ fn pub_mod_declares_a_component_and_nothing_else() {
     let (unconditional, _) = gated_pub_mods(&read(Path::new("lib.rs")));
     assert_eq!(
         unconditional, COMPONENTS,
-        "lib.rs declares these components `pub mod` unconditionally, and the rules name six"
+        "lib.rs declares these components `pub mod` unconditionally, and the rules name seven"
     );
     if let Some(why) = gated_mismatch(&read(Path::new("lib.rs"))) {
         panic!("{why}");

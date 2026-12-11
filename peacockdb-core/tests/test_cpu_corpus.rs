@@ -14,16 +14,17 @@ mod sirius;
 
 use peacockdb_core::test_support::{
     AnswerVerdict, CaseStatus, CorpusDeclaration, DeviceCase, DuckdbOracle, MODES, RegistryEntry,
-    assert_registry_matches_csv, authoritative_mode, cpu_case, device_cases_path,
-    device_order_case, duckdb_case, duckdb_golden, duckdb_gpu_case, ends_in_sort, golden_row_order,
-    gpu_fingerprint_mismatch, gpu_result_coverage, gpu_result_cudf_matches_path, gpu_result_golden,
-    line_order_is_right, load_csv, ordered_sections, parse_device_cases, result_golden,
-    section_holds_rows, section_of, sf40_answer_verdict, stem, stored_mismatch, stored_of, tight,
+    WRITTEN, assert_registry_matches_csv, authoritative_mode, cpu_case, cpu_variant_case,
+    device_cases_path, device_order_case, duckdb_case, duckdb_golden, duckdb_gpu_case,
+    ends_in_sort, golden_row_order, gpu_fingerprint_mismatch, gpu_result_coverage,
+    gpu_result_cudf_matches_path, gpu_result_golden, line_order_is_right, load_csv,
+    ordered_sections, parse_device_cases, result_golden, section_holds_rows, section_of,
+    sf40_answer_verdict, stem, stored_mismatch, stored_of, tight,
 };
 
 /// `corpus_query!(dataset, sf, query, cpu_modes, gpu_modes, duckdb_oracle, cpu_oracle,
-/// gpu_oracle, schema_validation[(modes)])` — one test and one registration per enabled cpu
-/// mode.
+/// gpu_oracle, schema_validation[(modes)])` — per enabled cpu mode, the written test and its
+/// `opt` twin, each with its registration.
 /// The modes read as a bitwise or and are matched as idents, which is what lets the expansion
 /// produce a case per mode rather than one that decides at run time whether it is one: a
 /// disabled mode has no test to name and no registration to explain. `all_modes` is the five
@@ -58,7 +59,8 @@ macro_rules! corpus_query {
     };
 }
 
-/// One test and one registration per enabled cpu mode, and none at all for `none`.
+/// Per enabled cpu mode, the written case and its `opt` twin, each registered; nothing at all
+/// for `none`.
 macro_rules! cpu_cell_cases {
     ($dataset:ident, $sf:expr, $query:ident, none, $cpu_oracle:expr, $duck:expr, $gpu_oracle:expr) => {};
     ($dataset:ident, $sf:expr, $query:ident, $($cpu:ident)|+, $cpu_oracle:expr, $duck:expr, $gpu_oracle:expr) => {
@@ -77,10 +79,35 @@ macro_rules! cpu_cell_cases {
                     )
                     .await;
                 }
+                #[tokio::test]
+                async fn [<cpu_opt_ $dataset _ $query _ $cpu>]() {
+                    cpu_variant_case(
+                        "opt",
+                        stringify!($dataset),
+                        stringify!($sf),
+                        &stringify!($query).replace('_', "-"),
+                        stringify!($cpu),
+                        $duck,
+                        $gpu_oracle,
+                    )
+                    .await;
+                }
             }
             inventory::submit! {
                 RegistryEntry {
                     kind: "cpu",
+                    variant: WRITTEN,
+                    dataset: stringify!($dataset),
+                    sf: stringify!($sf),
+                    query: stringify!($query),
+                    device: stringify!($cpu),
+                    state: "enabled",
+                }
+            }
+            inventory::submit! {
+                RegistryEntry {
+                    kind: "cpu",
+                    variant: "opt",
                     dataset: stringify!($dataset),
                     sf: stringify!($sf),
                     query: stringify!($query),

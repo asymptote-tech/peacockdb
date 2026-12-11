@@ -16,5 +16,6 @@ mod missing_null_count;
 mod not_in;
 mod null_analysis;
 mod null_key_filters;
+mod optimized;
 mod plan_goldens;
 mod recipe_patterns;

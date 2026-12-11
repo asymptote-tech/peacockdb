@@ -119,9 +119,9 @@ fn the_sections_of_a_file_are_ordered_numerically() {
 /// slug and stemmed by the mode.
 #[test]
 fn a_modes_results_go_to_one_file_per_device_dataset_and_mode() {
-    use peacockdb_core::test_support::results_file;
+    use peacockdb_core::test_support::{WRITTEN, results_file};
 
-    let path = results_file("h100-80gb-hbm3", "tpch", "40", "tp1_single");
+    let path = results_file("h100-80gb-hbm3", "tpch", "40", "tp1_single", WRITTEN);
     assert!(
         path.ends_with("benchmark-results/h100-80gb-hbm3/tpch.sf40/tp1_single.benchmark.txt"),
         "{}",
@@ -180,7 +180,7 @@ fn a_filtered_run_keeps_the_sections_it_did_not_produce() {
 #[test]
 fn the_record_is_written_only_when_a_path_is_named() {
     use peacockdb_core::test_support::{
-        COLUMNS, Capture, RECORD_PATH_ENV, RunMeta, append_records,
+        COLUMNS, Capture, RECORD_PATH_ENV, RunMeta, WRITTEN, append_records,
     };
 
     let provenance = a_provenance();
@@ -189,6 +189,7 @@ fn the_record_is_written_only_when_a_path_is_named() {
         sf: "40",
         query: "q6",
         mode: "tp1-single",
+        variant: WRITTEN,
         allocator: "none",
         capture: Capture::None,
         provenance: &provenance,
@@ -321,7 +322,7 @@ impl Drop for EnvLoan {
 #[should_panic(expected = "was written by a different run")]
 fn an_append_under_a_different_heading_is_refused() {
     use peacockdb_core::test_support::{
-        COLUMNS, Capture, RECORD_PATH_ENV, RunMeta, append_records,
+        COLUMNS, Capture, RECORD_PATH_ENV, RunMeta, WRITTEN, append_records,
     };
 
     let dir = std::env::temp_dir().join(format!("peacock-record-heading-{}", std::process::id()));
@@ -334,6 +335,7 @@ fn an_append_under_a_different_heading_is_refused() {
         sf: "40",
         query: "q6",
         mode: "tp1-single",
+        variant: WRITTEN,
         allocator: "rmm-pool",
         capture: Capture::None,
         provenance: &provenance,

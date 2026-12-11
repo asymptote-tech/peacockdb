@@ -30,7 +30,7 @@ use super::benchmark_prefill::{
 use super::benchmark_section::{assert_dataset_present, case_timeout, measure_case, watch_case};
 use super::benchmark_trailer::run_section;
 use super::corpus::{line_row_order, plan_at};
-use super::corpus_golden::declared_sf;
+use super::corpus_golden::{declared_sf, variant_infix};
 use super::corpus_gpu::record_gpu_result;
 use super::device_answer::gpu_recording;
 use super::gpu_session::Session;
@@ -40,8 +40,8 @@ use super::record::{
 };
 use super::{
     BUILD, BenchmarkCase, Capture, CaseOutcome, GpuRecording, MEASURED_RUNS, Mode, NOT_TIMED,
-    RECORD_PATH_ENV, RESUME_ENV, Resume, RowOrder, RunMeta, RunTotals, SKIPPED, data_dir_for,
-    load_csv, mode_named, stem, testdata_root,
+    RECORD_PATH_ENV, RESUME_ENV, Resume, RowOrder, RunMeta, RunTotals, SKIPPED, WRITTEN,
+    data_dir_for, load_csv, mode_named, stem, testdata_root,
 };
 
 /// The sections a `(dataset, sf, mode)` file is declared to hold: the queries timed at
@@ -67,14 +67,23 @@ pub(crate) fn declared_for(dataset: &str, sf: &str, mode: &str) -> Vec<(String, 
 }
 
 /// `testdata/benchmark-results/<device>/<dataset>.sf<sf>/<mode>.benchmark.txt` — one file
-/// per (device, dataset, mode), holding a section per query it timed. `device` is a slug.
+/// per (device, dataset, mode), holding a section per query it timed. `device` is a slug. A
+/// variant other than written has its own tree, `<mode>.<variant>.benchmark.txt`; no benchmark
+/// runs one yet.
 ///
 /// One file rather than one per query because a mode's queries are read together, and a
 /// directory of one-query files makes that a listing rather than a diff.
-pub(crate) fn results_file(device: &str, dataset: &str, sf: &str, mode: &str) -> PathBuf {
+pub(crate) fn results_file(
+    device: &str,
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    variant: &str,
+) -> PathBuf {
+    let variant = variant_infix(variant);
     testdata_root()
         .join(format!("benchmark-results/{device}/{dataset}.sf{sf}"))
-        .join(format!("{mode}.benchmark.txt"))
+        .join(format!("{mode}{variant}.benchmark.txt"))
 }
 
 /// A query name as `(prefix, number, whole)`, so `q2` sorts before `q10` and a name with
@@ -142,6 +151,7 @@ pub(crate) async fn benchmark_case(dataset: &str, sf: &str, query: &str, mode: &
         sf,
         query,
         mode: mode.name,
+        variant: WRITTEN,
         allocator: &allocator,
         capture,
         provenance: &provenance,
@@ -165,7 +175,13 @@ pub(crate) async fn benchmark_case(dataset: &str, sf: &str, query: &str, mode: &
         return;
     }
     let ident = mode.ident();
-    let file = results_file(&device_slug(&provenance.device), dataset, sf, &ident);
+    let file = results_file(
+        &device_slug(&provenance.device),
+        dataset,
+        sf,
+        &ident,
+        WRITTEN,
+    );
     let declared = declared_for(dataset, sf, &ident);
     let watch = timeout.map(|seconds| {
         let (path, query) = (file.clone(), query.to_string());
@@ -187,7 +203,7 @@ pub(crate) async fn benchmark_case(dataset: &str, sf: &str, query: &str, mode: &
     let answer = |batches: &[RecordBatch]| {
         if gpu_recording() != GpuRecording::No {
             let order = answer_order(dataset, sf, query);
-            record_gpu_result(dataset, sf, query, mode, order, batches);
+            record_gpu_result(dataset, sf, query, mode, WRITTEN, order, batches);
         }
     };
     let outcome = measure_case(

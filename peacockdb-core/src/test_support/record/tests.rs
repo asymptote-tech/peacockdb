@@ -96,7 +96,7 @@ async fn a_rows_node_seq_names_the_steps_its_recipes_line_prints() {
 async fn each_cell_sits_under_the_column_named_for_it() {
     use crate::executor::{AbiCall, AbiCalls, AbiTarget, Region, join_regions};
     use crate::test_support::corpus::run_cpu;
-    use crate::test_support::{COLUMNS, Capture, RunMeta};
+    use crate::test_support::{COLUMNS, Capture, RunMeta, WRITTEN};
     use crate::wire::FbKind;
 
     let mode = mode_named("tp1_single");
@@ -134,6 +134,7 @@ async fn each_cell_sits_under_the_column_named_for_it() {
         sf: "1",
         query: "q6",
         mode: mode.name,
+        variant: WRITTEN,
         allocator: "none",
         capture: Capture::None,
         provenance: &provenance,
@@ -179,7 +180,7 @@ fn a_provenance() -> crate::test_support::Provenance {
 /// another allocator.
 #[test]
 fn record_heading_names_its_provenance() {
-    use crate::test_support::{Capture, RunMeta};
+    use crate::test_support::{Capture, RunMeta, WRITTEN};
 
     let provenance = a_provenance();
     let meta = RunMeta {
@@ -187,6 +188,7 @@ fn record_heading_names_its_provenance() {
         sf: "40",
         query: "q6",
         mode: "tp1-single",
+        variant: WRITTEN,
         allocator: "rmm-pool",
         capture: Capture::None,
         provenance: &provenance,
@@ -210,6 +212,37 @@ fn record_heading_names_its_provenance() {
             "host=gpu-host-1",
         ]
     );
+}
+
+/// A variant's heading names it, after the capture, so its record is refused beside the written
+/// one's; a written heading is as it was, which `join_records.py` and `plot.py` read.
+#[test]
+fn a_variants_record_heading_names_it_and_a_written_one_does_not() {
+    use crate::test_support::{Capture, RunMeta, WRITTEN};
+
+    let provenance = a_provenance();
+    let heading = |variant| {
+        let meta = RunMeta {
+            dataset: "tpch",
+            sf: "40",
+            query: "q6",
+            mode: "tp1-single",
+            variant,
+            allocator: "rmm-pool",
+            capture: Capture::None,
+            provenance: &provenance,
+        };
+        super::record_header(&meta)
+            .lines()
+            .filter_map(|line| line.strip_prefix("# run: "))
+            .map(str::to_string)
+            .collect::<Vec<String>>()
+    };
+    let (written, opt) = (heading(WRITTEN), heading("opt"));
+    assert!(written.iter().all(|line| !line.starts_with("variant=")));
+    assert_eq!(opt[..4], written[..4]);
+    assert_eq!(opt[4], "variant=opt");
+    assert_eq!(opt[5..], written[4..]);
 }
 
 /// A write that stops partway leaves the file as it was: the next append would otherwise

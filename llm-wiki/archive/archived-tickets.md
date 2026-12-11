@@ -27,6 +27,30 @@ number in none of them, failing the report rather than emitting one that goes no
 
 ## Done
 
+<a id="t306"></a>
+### #306 (no_sort ties by position) a `no_sort` comparison pairs rows by position, so tied rows in another order fail
+`same_sequence` in `test_support/duckdb_oracle.rs` compares a `no_sort` line row by row, with no
+tie rule, so two engines that order tied rows differently both fail, though each is right.
+
+Found at sf40, H100, tp1_single (sf40-baseline). Both sides hold the same rows; only rows tied on
+every `ORDER BY` key swap (rows counted from 1):
+
+- tpcds q18 (`… LIMIT 100`): the `AAAAAAAAAACJAAAA` pair at 24/25 and the `AAAAAAAAAAHHAAAA`
+  pair at 61/62, each a rollup group whose other keys are null.
+- tpcds q73 (`ORDER BY cnt DESC, c_last_name`): the Hamilton pair at 16/17 (Nicholas, Harry) and
+  the Jones pair at 22/23 (Cynthia, Robert). Sirius's q73 (sirius-bench) swaps the Jones pair and
+  rows 51/52, two with a null `c_last_name` at cnt 5.
+
+Both are `wrong #306` in the H100's `cases.csv`, and q73 in Sirius's `sirius.tsv`, until the oracle
+accepts a permutation of tied rows. The fix needs the sort keys, which the oracle does not hold.
+
+**Done** by [`opt-identity`](../tasks/opt-identity.md). The positional comparators, DuckDB's and
+the device's, take the query's `ORDER BY` keys, read off DataFusion's plan at one partition and
+mapped through the projections to output columns, and hold the key sequence row by row and the
+rows tied on it as a multiset, NULL keys tying; the run at a sort's `fetch` cut is held by its keys
+and count. Re-judged from the committed answers, every `#306` row meets DuckDB and is `ok`:
+tpcds q18 and q73 in the H100's `cases.csv`, and q73 in Sirius's `sirius.tsv`.
+
 <a id="t323"></a>
 ### #323 (missing NULL count) parquet 54.2.1 reads a missing NULL count as zero
 

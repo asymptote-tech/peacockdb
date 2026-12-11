@@ -1206,7 +1206,8 @@ pub fn run<B: Backend>(
 
 /// What a caller may watch every batch a node emits as its own with: the node's index in
 /// the plan, the lane, and the batch — `Err(why)` fails the run there, as a call failure
-/// does. Production passes `None`; the corpus installs `test_support`'s schema validator.
+/// does. Production passes `None`; the corpus installs `test_support`'s decision-log hook,
+/// with the schema validator inside it where the case validates.
 pub(crate) type OutputHook<'a, B> =
     Box<dyn FnMut(usize, usize, &<B as Backend>::Batch) -> Result<(), String> + 'a>;
 

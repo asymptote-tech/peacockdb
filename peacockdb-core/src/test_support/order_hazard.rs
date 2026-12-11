@@ -15,6 +15,7 @@ use datafusion::arrow::row::{RowConverter, Rows, SortField};
 use datafusion::common::tree_node::{Transformed, TreeNode};
 use datafusion::execution::context::SessionContext;
 use datafusion::physical_expr::LexOrdering;
+use datafusion::physical_expr::expressions::Column;
 use datafusion::physical_plan::aggregates::AggregateExec;
 use datafusion::physical_plan::coalesce_batches::CoalesceBatchesExec;
 use datafusion::physical_plan::joins::{
@@ -26,8 +27,8 @@ use datafusion::physical_plan::sorts::sort::SortExec;
 use datafusion::physical_plan::sorts::sort_preserving_merge::SortPreservingMergeExec;
 use datafusion::physical_plan::{ExecutionPlan, collect};
 
-use super::RowOrder;
 use super::corpus::{query_text, session_for};
+use super::{AnswerOrder, RowOrder};
 
 #[cfg(test)]
 mod tests;
@@ -76,6 +77,59 @@ pub(crate) fn plan_ends_in_sort(plan: &Arc<dyn ExecutionPlan>) -> bool {
     let passes = keeps_positions(plan.as_ref()) || any.is::<GlobalLimitExec>();
     ordering_of(plan.as_ref()).is_some()
         || (passes && plan.children().into_iter().any(plan_ends_in_sort))
+}
+
+/// What fixes the order of the plan's answer, walking from the root through the nodes
+/// [`plan_ends_in_sort`] walks: the topmost sort's keys mapped through the projections above it
+/// to root columns, or the cut a fetch makes with no sort below it. Not `output_ordering()`: a
+/// projection drops an ordering it cannot express, so a key left out of the output would read as
+/// no sort at all.
+pub(crate) fn answer_order_of(plan: &Arc<dyn ExecutionPlan>) -> AnswerOrder {
+    let mut at_root: Vec<Option<usize>> = (0..plan.schema().fields().len()).map(Some).collect();
+    let (mut skip, mut fetch) = (0usize, None::<usize>);
+    let mut node = Arc::clone(plan);
+    loop {
+        // A fetch counts the node's output, which an offset above it has already cut into.
+        if let Some(cut) = node.fetch().map(|cut| cut.saturating_sub(skip)) {
+            fetch = Some(fetch.map_or(cut, |held| held.min(cut)));
+        }
+        if let Some(ordering) = ordering_of(node.as_ref()) {
+            let keys: Option<Vec<usize>> = ordering
+                .iter()
+                .map(|key| {
+                    let column = key.expr.as_any().downcast_ref::<Column>()?;
+                    at_root.get(column.index()).copied().flatten()
+                })
+                .collect();
+            return match keys {
+                Some(keys) => AnswerOrder::Keyed { keys, skip, fetch },
+                None => AnswerOrder::Sequence,
+            };
+        }
+        let limit = node.as_any().downcast_ref::<GlobalLimitExec>();
+        let passes = keeps_positions(node.as_ref()) || limit.is_some();
+        let child = node.children().first().map(|child| Arc::clone(child));
+        let (true, Some(child)) = (passes, child) else {
+            return match fetch {
+                Some(fetch) => AnswerOrder::UnorderedLimit { skip, fetch },
+                None => AnswerOrder::Unordered,
+            };
+        };
+        skip += limit.map_or(0, GlobalLimitExec::skip);
+        if let Some(projection) = node.as_any().downcast_ref::<ProjectionExec>() {
+            at_root = (0..child.schema().fields().len())
+                .map(|input| {
+                    projection.expr().iter().position(|(expr, _)| {
+                        expr.as_any()
+                            .downcast_ref::<Column>()
+                            .is_some_and(|column| column.index() == input)
+                    })
+                })
+                .map(|output| output.and_then(|output| at_root[output]))
+                .collect();
+        }
+        node = child;
+    }
 }
 
 /// [`plan_ends_in_sort`] over `query`'s plan at one partition, the plan `hazard_in` reads, or

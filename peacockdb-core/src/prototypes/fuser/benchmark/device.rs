@@ -18,7 +18,7 @@ use crate::plan_text::{render_timings_of_roots, timed_device_us, timed_load_us_o
 use crate::prototypes::FUSED_ALL_RUNS;
 use crate::test_support::{
     Capture, CaseOutcome, MEASURED_RUNS, MODES, RECORD_PATH_ENV, Regeneration, Resume, RunMeta,
-    RunTotals, answer_on_the_device, assert_dataset_present, assert_fit_to_measure,
+    RunTotals, WRITTEN, answer_on_the_device, assert_dataset_present, assert_fit_to_measure,
     assert_results_match, declared_steps, device_slug, install_bench_pool, measure_into,
     merge_section, plan_at, prefill_for_roots, provenance_of_this_run, record_rows, results_file,
     rounds_were_pinned, rows_match_the_recipes, run_roots_timed, run_section,
@@ -295,7 +295,7 @@ fn prepare(
             tree: *tree,
         })
         .collect();
-    let tree_file = results_file(DEVICE, dataset, sf, &mode.ident());
+    let tree_file = results_file(DEVICE, dataset, sf, &mode.ident(), WRITTEN);
     let text = std::fs::read_to_string(&tree_file)
         .unwrap_or_else(|why| panic!("{}: the baseline: {why}", tree_file.display()));
     let baseline = baseline_for(&text, names);
