@@ -541,7 +541,8 @@ test still drive.
   batch even from no input.
 - **Real row groups.** `parquet_scan` reads a file's own row groups as the planner mapped lanes
   to batches (`source.row_group_ranges`, `TableSource`, with fetch-ahead). `MemorySource` is a
-  materialized build, one batch per lane.
+  materialized build, one batch per lane, or none for a lane held as None, which got nothing
+  under `Fidelity.ENGINE`.
 - **Expression and hash details.** Comparisons are three-valued, a Float32 column against its
   literal in float32; LIKE becomes a regex over its two metacharacters, a pattern per distinct
   value where the pattern is a column (which the device refuses, #246); literals broadcast;

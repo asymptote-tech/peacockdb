@@ -18,7 +18,7 @@ import pandas as pd
 from ..plans import engine_ir
 from ..plans.engine_expr import parse_join_keys
 from ..plans.engine_plan import EngineNode, preorder
-from .dynamic_filters import Batching, Builds, KeySummary, candidates, remap, row_group_survives, summarize
+from .dynamic_filters import Batching, Builds, candidates, remap, summarize, surviving
 from .cost import whole
 from .multijoin import loader_ordinal
 
@@ -75,7 +75,8 @@ class InFlight:
             summary = summarize(pd.concat([frame[column] for frame in frames]) if frames else pd.Series([]))
             mapping = self._mappings.get(id(candidate.scan), _planned(candidate.scan))
             held = {g for lane in mapping for batch in lane for g in batch}
-            kept[id(candidate.scan)] = kept.get(id(candidate.scan), held) & self._surviving(candidate, summary, held)
+            kept[id(candidate.scan)] = kept.get(id(candidate.scan), held) & surviving(candidate, summary, held,
+                                                                                         self.tables)
             scans[id(candidate.scan)] = candidate.scan
             self.filters += 1
         fates = {}
@@ -97,13 +98,6 @@ class InFlight:
             _keys(join), int(whole(self.estimates[id(side)].rows)), event.rows, driver.extraction() is None,
             tuple(ScanFate(loader_ordinal(scan), driver.engine_ids[id(scan)] in driver.started, *fates.get(id(scan), ()))
                   for scan in region)))
-
-    def _surviving(self, candidate, summary: KeySummary, held: set[int]) -> set[int]:
-        if summary.null and candidate.join.fields.get("null_equals_null") == "true":
-            # A NULL build key matches the NULL probe keys any row group may hold.
-            return held
-        ranges = self.tables.column_ranges(candidate.scan.fields["table"], candidate.column)
-        return {g for g in held if row_group_survives(ranges[g], summary)}
 
 
 def _planned(scan: EngineNode) -> list:

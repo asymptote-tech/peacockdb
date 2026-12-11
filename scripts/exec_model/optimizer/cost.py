@@ -1,19 +1,18 @@
 """C_out in bytes: a row's width (`row_width`), which `join_order.SetEstimates.cost` multiplies by a
-set's rows for DPhyp, and a whole plan's cost (`plan_cost`), the bytes its joins emit, summed.
-
-A join emits the rows `cardinality.estimate` gives it, each as wide as the columns it passes on
-(its projection: what the plan needs above). A column is sized as `common.rs::
-type_structural_size` sizes an Arrow column, plus a string's content — its mean length from the
-sidecar, on its non-null rows; a string the plan computed has no length to go by and counts its
-offset alone. Every term is a join's output, so weights per kind of call would cancel between
-two orders: this cost needs no calibration, only estimates.
+set's rows for DPhyp, and a whole plan's cost (`plan_cost`), the bytes its joins emit, summed. A
+column is sized as `common.rs::type_structural_size` sizes an Arrow column, plus a string's mean
+length from the sidecar on its non-null rows; a string the plan computed counts its offset alone.
+Every term is a join's output, so weights per kind of call would cancel between two orders. A
+plan's estimated cost (`estimated_cost`), which a pre-run's bound compares, is every node's bytes
+weighted as `cost_model.conf` weighs a run's.
 """
 
 from __future__ import annotations
 
 import math
 
-from .cardinality import Column, estimator
+from .cardinality import Column, Estimate, estimator
+from ..plans.cost_model import FREE, CostModel, RunCost
 from ..plans.engine_plan import EngineNode, preorder
 from .samples import Samples
 from .stats import Statistics
@@ -48,10 +47,11 @@ def row_width(schema, columns: tuple[Column, ...]) -> float:
 
 
 def join_bytes(plan: EngineNode, stats: Statistics, samples: Samples | None = None,
-               rounded: bool = False) -> dict[int, float]:
+               rounded: bool = False, known: dict[str, Estimate] | None = None,
+               overlay: dict[int, Estimate] | None = None) -> dict[int, float]:
     """Each join's estimated output bytes, by `id(node)`; `rounded`, as the engine rounds: its whole
     rows times its row's width, to whole bytes."""
-    estimates = estimator(plan, stats, samples=samples).estimates
+    estimates = estimator(plan, stats, known, samples, overlay=overlay).estimates
     found = {}
     for node in preorder(plan):
         if node.kind in JOINS:
@@ -61,6 +61,23 @@ def join_bytes(plan: EngineNode, stats: Statistics, samples: Samples | None = No
     return found
 
 
-def plan_cost(plan: EngineNode, stats: Statistics, samples: Samples | None = None, rounded: bool = False) -> float:
+def plan_cost(plan: EngineNode, stats: Statistics, samples: Samples | None = None, rounded: bool = False,
+              known: dict[str, Estimate] | None = None, overlay: dict[int, Estimate] | None = None) -> float:
     """C_out in bytes: what the plan's joins emit, together."""
-    return sum(join_bytes(plan, stats, samples, rounded).values())
+    return sum(join_bytes(plan, stats, samples, rounded, known, overlay).values())
+
+
+def estimated_cost(plan: EngineNode, stats: Statistics, model: CostModel, samples: Samples | None = None,
+                   known: dict[str, Estimate] | None = None, overlay: dict[int, Estimate] | None = None) -> int:
+    """The plan's cost as `model` prices a run of it, every node at its estimate: its whole rows
+    times its row's width to whole bytes, as `prototype-widths` rounds a batch, weighted by its kind's
+    category. An unload's row is its input's, which it hands on."""
+    estimates = estimator(plan, stats, known, samples, overlay=overlay).estimates
+    counted = [0] * len(model.categories)
+    for node in preorder(plan):
+        if node.kind in FREE:
+            continue
+        here = estimates[id(node)]
+        width = row_width(node.schema or node.children[0].schema, here.columns)
+        counted[model.category_of(node.kind, "estimated cost")] += int(whole(whole(here.rows) * width))
+    return RunCost(tuple(c.multiplier for c in model.categories), tuple(counted)).total

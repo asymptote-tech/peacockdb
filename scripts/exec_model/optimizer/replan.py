@@ -1,17 +1,16 @@
-"""The adaptive loop: run a plan; where a build comes out further than `threshold`
-times off its estimate, stop, turn every build the run has made into a `GpuMemorySource`, optimize
-the plan again with those sizes known, and run it with a new driver. Nothing but the builds had
-started, so nothing runs twice; a replan that would repeat work is refused, and the run goes on.
-
-A memory source is estimated at its true size, so a build that misses holds a scan or a join no
-source covers. The replan puts it under one and a reorder adds no join, so a run replans at most
-once per scan or join that no memory source covers when it starts.
+"""The adaptive loop: run a plan; where a build comes out further than `threshold` times off its
+estimate, stop, turn every build the run has made into a `GpuMemorySource`, optimize the plan again
+with those sizes known, and run it with a new driver. Nothing but the builds had started, so nothing
+runs twice; a replan that would repeat work is refused. A memory source is estimated at its true
+size, so a run replans at most once per scan or join no memory source covers when it starts.
+A `Planner` says how each plan is estimated, ordered again and observed: FULL's by default, the
+stages' under the engine's fidelity (`stages.StagePlanner`), whose builds keep a lane that got
+nothing as None and whose scans keep the mapping a filter in flight swapped.
 """
 
 from __future__ import annotations
 
 import itertools
-import math
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -19,8 +18,10 @@ import pandas as pd
 from ..engine.adaptive import AdaptiveDriver, BuildDone, Extraction, Observer, hashed_names
 from ..fidelity import Fidelity
 from .cardinality import Estimate, Estimator, estimator, measured
+from .cost import whole
+from .dynamic_filters import remapped_scans
 from ..plans.engine_nodes import build
-from ..plans.engine_plan import EngineNode
+from ..plans.engine_plan import EngineNode, preorder
 from .join_order import ordered
 from .multijoin import replaced
 from .names import described, described_sources, dropped_by_source, join_words, sourced
@@ -59,28 +60,46 @@ class AdaptiveRun:
     known: dict[str, Estimate] = field(default_factory=dict)
 
 
+class Planner:
+    """FULL's: each plan estimated over the statistics and the memory sources, ordered again by
+    `join_order.ordered`, and observed by nothing."""
+
+    def __init__(self, stats: Statistics, lanes: int):
+        self.stats, self.lanes = stats, lanes
+
+    def estimated(self, plan: EngineNode, known: dict[str, Estimate]) -> Estimator:
+        return estimator(plan, self.stats, known)
+
+    def ordered(self, plan: EngineNode, known: dict[str, Estimate]) -> tuple[EngineNode, tuple]:
+        """The plan ordered again with `known`, and the DPhyp calls its `Replan` records."""
+        plan, orders = ordered(plan, self.stats, self.lanes, known=known)
+        return plan, tuple(orders)
+
+    def observer(self, plan: EngineNode, planned: Estimator) -> Observer | None:
+        return None
+
+
 def run_adaptive(plan: EngineNode, stats: Statistics, tables, lanes: int, selector: BackendSelector,
                  budget: int | None = None, threshold: float = DEFAULT_THRESHOLD,
                  prefetch: bool = False, kept: dict | None = None, taken: set[str] | None = None,
-                 fidelity: Fidelity = Fidelity.PANDAS, observer: Observer | None = None) -> AdaptiveRun:
+                 fidelity: Fidelity = Fidelity.PANDAS, planner: Planner | None = None) -> AdaptiveRun:
     """`plan` run to its answer, replanned where a build is off by more than `threshold`; `lanes`
     is the mode's, for the joins a replan makes anew. `kept` are the memory sources `plan` may
     read — the builds dynamic filters' probe plans made — by name: (side, frames). `taken` are the
     names other runs of the query gave their memory sources; this run's join them. Each driver
-    runs at `fidelity` and hands its `BuildDone`s to `observer`, both only where nothing replans:
-    a replan keeps neither the engine's lanes held as None nor the mappings an observer swapped."""
-    if threshold != math.inf and (fidelity is not Fidelity.PANDAS or observer is not None):
-        raise ValueError("a replan runs under Fidelity.PANDAS and without an observer")
+    runs at `fidelity` and hands its `BuildDone`s to the observer `planner` gives its plan; a
+    replan carries the mappings that observer swapped into the plan it orders again."""
+    planner = planner or Planner(stats, lanes)
     run, frames = AdaptiveRun(), {name: lanes for name, (_, lanes) in (kept or {}).items()}
     known = run.known
     known.update(kept_estimates(kept or {}, stats))
     while True:
-        planned = estimator(plan, stats, known)
+        planned = planner.estimated(plan, known)
 
         def stops(event) -> bool:
             if not isinstance(event, BuildDone):
                 return False
-            miss = _miss(event, planned)
+            miss = _miss(event, planned, fidelity)
             if miss.q_error <= threshold:
                 return False
             if driver.extraction() is None:
@@ -89,21 +108,24 @@ def run_adaptive(plan: EngineNode, stats: Statistics, tables, lanes: int, select
             return True
 
         driver = AdaptiveDriver(plan, build(plan, WithMaterialized(tables, frames), fidelity=fidelity), selector,
-                                budget, stops, prefetch=prefetch, fidelity=fidelity, observer=observer)
+                                budget, stops, prefetch=prefetch, fidelity=fidelity,
+                                observer=planner.observer(plan, planned))
         run.plans.append(plan)
         run.drivers.append(driver)
         run.results = driver.run()
         if driver.stopped is None:
             return run
         made = {}
+        swapped = _swapped(plan, driver)
         plan = _with_memory_sources(plan, driver.extraction(), planned, known, frames,
                                     set() if taken is None else taken, made)
+        plan = remapped_scans(plan, swapped)
         dropped = dropped_by_source(plan, *made.values())
-        plan, orders = ordered(plan, stats, lanes, known=known)
-        kept = tuple(Kept(name, sum(len(frame) for frame in frames[name]),
+        plan, orders = planner.ordered(plan, known)
+        kept = tuple(Kept(name, sum(len(frame) for frame in frames[name] if frame is not None),
                           described(side, dropped.get(name, frozenset())), described_sources(side))
                      for name, side in made.items())
-        run.replans.append(Replan(_miss(driver.stopped, planned), kept, tuple(orders)))
+        run.replans.append(Replan(_miss(driver.stopped, planned, fidelity), kept, orders))
 
 
 def kept_estimates(kept: dict, stats: Statistics) -> dict[str, Estimate]:
@@ -135,6 +157,15 @@ def _with_memory_sources(plan: EngineNode, extraction: Extraction, planned: Esti
     return plan
 
 
-def _miss(event: BuildDone, planned: Estimator) -> BuildMiss:
+def _swapped(plan: EngineNode, driver: AdaptiveDriver) -> dict[int, list]:
+    """The mappings `driver`'s observer swapped, by `id` of the scan in `plan`."""
+    return {id(node): driver.mappings[driver.engine_ids[id(node)]] for node in preorder(plan)
+            if driver.engine_ids[id(node)] in driver.mappings}
+
+
+def _miss(event: BuildDone, planned: Estimator, fidelity: Fidelity) -> BuildMiss:
+    """The build against its estimate, whole under the engine's fidelity, as the engine rounds it."""
     join = event.join
-    return BuildMiss(join_words(join), event.rows, planned.estimates[id(join.children[BUILD_SLOT])].rows, join.mj)
+    estimate = planned.estimates[id(join.children[BUILD_SLOT])].rows
+    return BuildMiss(join_words(join), event.rows, whole(estimate) if fidelity is Fidelity.ENGINE else estimate,
+                     join.mj)

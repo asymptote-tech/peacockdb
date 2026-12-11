@@ -112,7 +112,7 @@ reference's mechanics; the written stage.
 The prototype's driver runs filters in flight, rule R, the guard and the default mark; q20's
 condition 1 or 3; stages F, O and OF.
 
-### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: blocked(new)
+### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: done
 
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.

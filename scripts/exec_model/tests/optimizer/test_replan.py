@@ -1,7 +1,8 @@
 """The replan: a build far off its estimate stops the run, the builds made so far
 become memory sources, and a new driver runs the plan optimized again — with nothing the old one
 started run twice, and the same answer. Where something outside the builds has started, the
-replan is refused and the run goes on."""
+replan is refused and the run goes on. Under the engine's fidelity a build lane that got nothing
+stays empty through the replan, and the mappings filters in flight swapped are the replan's."""
 
 from __future__ import annotations
 
@@ -11,7 +12,8 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
     _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[4]))
     __package__ = "scripts.exec_model.tests.optimizer"
 
-import math
+
+from dataclasses import replace
 
 import pyarrow as pa
 
@@ -26,9 +28,14 @@ from ...engine.node import CpuBackendSelector
 from ...fidelity import Fidelity
 from ...optimizer.disassembly import reassembled
 from ...optimizer.join_order import ordered
-from ...optimizer.multijoin import clusters, named, replaced
+from ...optimizer.multijoin import clusters, named, numbered, replaced
 from ...optimizer.names import sourced
+from .test_in_flight import NESTED as IN_FLIGHT_NESTED, fact_rows
+from ...optimizer.cardinality import estimator
+from ...optimizer.pipeline import mode_shape
 from ...optimizer.replan import WithMaterialized, kept_estimates, run_adaptive
+from ...optimizer.rule_r import Condition
+from ...optimizer.stages import StagePlanner, stops
 
 # Dates of year 5 with keys 500..599: 100 rows, which the estimator, taking the two columns as
 # independent, puts at 1000 · 1/10 · 1/10 = 10.
@@ -145,18 +152,61 @@ GpuUnload
     assert [estimates[name].rows for name in ("p0", "p1")] == [100, sum(len(frame) for frame in second)]
 
 
-def test_a_replan_refuses_the_engine_s_frames_and_an_observer():
-    # A replan keeps neither: lanes held as None, nor the mappings an observer swapped.
+# Three dates of year 5, estimated at 1000 · 3/1000 · 1/10 = 0.3: a build three times its estimate,
+# on four lanes hashed on its key, at least one of them left with nothing.
+FOUR_LANES = f"""GpuUnload
+  GpuMergePartitions: {L}, schema=[dk:Int64, sk:Int64]
+    GpuHashJoin: join_type=Inner, on=[(dk@0, sk@0)], lanes=4, batches=multiple, schema=[dk:Int64, sk:Int64]
+      GpuCoalesceAllBatches: lanes=4, batches=single, hashed_on=[dk@0], schema=[dk:Int64]
+        GpuEmitPartitions: hash=[dk@0], lanes=4, batches=multiple, hashed_on=[dk@0], schema=[dk:Int64]
+          GpuFilter: predicate=((dk@0 >= 500) AND (dk@0 < 503)) AND (y@1 = 5), projection=[dk@0], {L}, schema=[dk:Int64]
+            {scan('dates', ['dk', 'y'])}
+      GpuEmitPartitions: hash=[sk@0], lanes=4, batches=multiple, hashed_on=[sk@0], schema=[sk:Int64]
+        {scan('sales', ['sk'])}
+"""
+
+
+def test_a_replan_under_the_engine_s_fidelity_keeps_a_build_lane_that_got_nothing():
     stats = dataset()
-    plan = named(parse_plans(f"== q\n{SEMI}", "test")["q"])
-    for asked in ({"fidelity": Fidelity.ENGINE}, {"observer": lambda driver, event, frames: None}):
-        try:
-            run_adaptive(plan, stats, ParquetTables(stats.directory), 1, CpuBackendSelector(), **asked)
-        except ValueError:
-            continue
-        raise AssertionError(f"{asked} ran with a finite threshold")
-    run_adaptive(plan, stats, ParquetTables(stats.directory), 1, CpuBackendSelector(), threshold=math.inf,
-                 fidelity=Fidelity.ENGINE, observer=lambda driver, event, frames: None)
+    tables = ParquetTables(stats.directory)
+    plan = named(parse_plans(f"== q\n{FOUR_LANES}", "test")["q"])
+    want, _ = execute(build(plan, tables))
+    run = run_adaptive(plan, stats, tables, 4, CpuBackendSelector(), fidelity=Fidelity.ENGINE)
+    [(_, lanes)] = run.drivers[0].extraction().builds.values()
+    assert any(frame is None for frame in lanes) and sum(len(frame) for frame in lanes if frame is not None) == 3
+    assert [kept.rows for replan in run.replans for kept in replan.kept] == [3]
+    got = sorted(row for batch in run.results for row in batch.frame.itertuples(index=False))
+    assert got == sorted(want.itertuples(index=False)) and len(got) == 30
+
+
+def test_a_replan_keeps_the_mappings_filters_in_flight_swapped():
+    # The outer build, planted at 100 rows where it makes 4, swaps f onto its groups 1 and 2 and
+    # stops the run; the replan orders the cluster again with the build from memory and reads f so.
+    stats = dataset(2, {"f": pa.table({"k": list(range(1, 9)), "x": list(range(10, 90, 10))}),
+                        "d": pa.table({"k": list(range(1, 9)), "c": list(range(1, 9))})})
+    tables = ParquetTables(stats.directory)
+    plan = numbered(named(parse_plans(f"== q\n{IN_FLIGHT_NESTED}", "test")["q"]))
+    outer = plan.children[0].children[0]
+    planned = estimator(plan, stats).estimates[id(outer)]
+    planner = StagePlanner(stats, tables, mode_shape("tp1-rowgroup"), Condition.NONE, None,
+                           overlay={id(outer): replace(planned, rows=100.0)})
+    run = run_adaptive(plan, stats, tables, 1, CpuBackendSelector(), fidelity=Fidelity.ENGINE, planner=planner)
+    assert len(run.replans) == 1 and len(planner.orderings) == 1
+    [scan] = [node for node in _nodes(run.plans[1]) if node.fields.get("table") == "f"]
+    assert scan.fields["partition_groups"] == "[[[1],[2]]]"
+    assert [cluster.reordered for cluster in planner.orderings[0].clusters] == [True]
+    assert fact_rows(run.plans[1], run.drivers[1]) == 4
+    assert sorted(row.k for batch in run.results for row in batch.frame.itertuples(index=False)) == [3, 4]
+
+
+def test_a_survivors_build_line_stops_the_run_where_the_replan_s_test_would():
+    # More than twice off, either way, a count under one read as one; nothing outside the builds started.
+    line = "build 0,1 keys=k estimated={} rows={} outside_started={}"
+    assert stops(line.format(10, 21, "no")) and stops(line.format(21, 10, "no")) and stops(line.format(0, 3, "no"))
+    assert not stops(line.format(10, 20, "no")) and not stops(line.format(0, 2, "no"))
+    assert not stops(line.format(10, 21, "yes")) and not stops("  scan 2 started survivors=-")
+    # A key the plan names by an expression holds spaces (tpcds q59).
+    assert stops("build 4,5 keys=s_store_id2,x.d_week_seq2 - Int64(52) estimated=10 rows=21 outside_started=no")
 
 
 def test_a_replanned_one_row_side_is_a_wall_again():

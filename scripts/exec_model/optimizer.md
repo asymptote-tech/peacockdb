@@ -286,17 +286,19 @@ oriented again. There is no greedy fallback. Any other refusal raises.
   whose join has made no call, and those set whose join has probed nothing. Otherwise the miss is
   recorded in `refused` and the run goes on: a replan would run started work again.
 - **What is re-optimized** (`run_adaptive`, `_with_memory_sources`). Each build taken becomes a
-  measured `GpuMemorySource` named `m<n>`; `join_order.ordered` runs again over the whole plan —
-  every cluster, every source known, DPhyp, orientation, disassembly — and a new driver runs it.
-  Dynamic filters do not run again; cluster ids are kept.
+  measured `GpuMemorySource` named `m<n>`; FULL's `Planner` runs `join_order.ordered` again over
+  the whole plan — every cluster, every source known, DPhyp, orientation, disassembly — and a new
+  driver runs it. Dynamic filters do not run again; cluster ids are kept. Stage stop orders again
+  through its own planner (`stages.StagePlanner`, "The stop").
 - **It ends.** A run replans at most once per scan or join no memory source covers when it starts
   (`design.md`, "The adaptive run and replan").
 
 ## The reference's stages
 
-Behind `Fidelity.ENGINE` the reference's stages F, O and OF (`optimizer/stages.py`) compose the
-rules as the engine's port has them, in place of the pipeline above: no probe plan, no second
-pass, no replan (`run_adaptive` at `threshold=math.inf`).
+Behind `Fidelity.ENGINE` the reference's stages F, O, OF, OPF and stop (`optimizer/stages.py`)
+compose the rules as the engine's port has them, in place of the pipeline above: no probe plan
+picked by its share (OPF's pre-runs, paid on `probes`, are its own), no second pass, and but for
+stop no replan (`run_adaptive` at `threshold=math.inf`).
 
 - **Filters in flight** (F, OF): `in_flight.InFlight` at each `BuildDone`, builds admitted as
   `Builds.FILTERED_OR_JOINED`, one pass (`design.md`, "Filters in flight").
@@ -327,6 +329,51 @@ pass, no replan (`run_adaptive` at `threshold=math.inf`).
   and gives up less of the other queries' saving than `WALL`
   (`llm-wiki/artifacts/prototype-stages/conditions.md`).
 
+### Lost builds first (OPF)
+
+Stage OPF (`optimizer/probe_first.py`) runs, between O and the run, the builds O's order lost.
+
+- **Candidates** are the written plan's builds admitted as `Builds.FILTERED`, by their lowest loader
+  ordinal. Each reaches (scan, key column) pairs on the written plan; on O's plan a pair is reached
+  where a `Builds.FILTERED_OR_JOINED` build reaches it, the first in pre-order named. One candidate
+  with a pair unreached is lost, and then every candidate runs first.
+- **A pre-run** is the build side below its wiring, picks and null-key filter — the cluster's
+  relation — projected to the columns the cluster reads of it (`SetEstimates.needed`), the join's
+  keys and the columns a null-key filter above tests, merged to one lane and unloaded: its own
+  plan, run once with no replan and priced into the query's cost on the `probes` line. The build
+  runs again in the main plan.
+- **The bound** (`BOUND`). `cost.estimated_cost` prices a plan at its estimates: per node, whole
+  rows times its row's width, to whole bytes, weighted by its kind's `cost_model.conf` category.
+  A pre-run whose estimated cost passes `BOUND` of the written plan's is not run, and then none
+  is: the query keeps OF's run, reused from OF's sections. So does a query whose pre-runs leave
+  O's plan, the order made again being O's, its pre-runs paid on the `probes` line. `BOUND` is
+  tpcds q85's share at `tp1-single`, the corpus's share that makes OPF's summed cost least
+  (`llm-wiki/artifacts/prototype-probe/bound.md`).
+- **Its pruning** narrows, at plan time, each scan its candidate reaches on the written plan to
+  the row groups its keys can meet (`dynamic_filters.surviving`, several candidates' intersected),
+  laid out by the mode's batch rule (`remap`); filters in flight narrow them further.
+- **Its figures** overlay the estimates (`estimator(…, overlay=)`, by `id` of the node) from the
+  build side's top down to the relation: the rows less those a null-key filter above dropped, each
+  projected column's NULL share and NDV, at most the rows, and each key set's NDV the cluster's
+  edges read (`Estimate.key_sets`, which `_key_ndv` reads). A measured estimate carries no default.
+  A deliberate departure from `optimizer-port-design.md`, section 4.2, item 5, which clamps the NDV
+  per lane at tp4: the estimator holds one estimate per node and none per lane, so the NDV is
+  capped by the node's rows.
+  O is made again over the pruned plan with them: rule R, the guard and q20's condition.
+
+### The stop
+
+Stage stop is OPF run at `DEFAULT_THRESHOLD`: at a `BuildDone` the observer, then the stop test.
+Where a build is more than twice off while only builds have started, the builds made become memory
+sources and the plan is ordered again as O orders it (`StagePlanner.ordered`, the overlay and the
+sources measured), the mappings filters in flight swapped carried over, and run with filters in
+flight. Each run a stop cut short is priced on the `stopped` line. A query that ran nothing first
+(OPF's `fired` line at `probes=0`) and none of whose OPF builds (`.survivors.txt`) would stop keeps
+OPF's run. After pre-runs it runs again, for OPF's survivors may then be OF's, estimated without
+the pre-runs' figures. A deliberate departure from resuming OPF's run at the first `BuildDone` that
+stops: a query that stops runs again from its start, the run being the same up to that point, so
+its priced bytes are what a resume would price; the prototype keeps no run mid-flight to resume.
+
 ## Constants
 
 | name | value | file | read by |
@@ -348,6 +395,7 @@ pass, no replan (`run_adaptive` at `threshold=math.inf`).
 | `_HASHED_BY` | per join type, above | `optimizer/disassembly.py` | `_Disassembly._join` |
 | `NULL_KEY_DROPPABLE` | (build, probe) per join type, as `plan::null_key_droppable` | `operators/join_types.py` | `multijoin._Assembly._collect`, `disassembly._Disassembly.part` |
 | `DEFAULT_THRESHOLD` | 2.0 | `optimizer/replan.py` | `run_adaptive` |
+| `BOUND` | 1192944 / 175402194, 0.6801 % of the written plan's estimated cost | `optimizer/probe_first.py` | `probe_first` |
 | q-error floor | 1 row | `optimizer/report.py` | `BuildMiss.q_error` |
 | `FREE` | `GpuMemorySource` | `plans/cost_model.py` | `CostModel.price` |
 | `SLACK` | 0.98 | `optimizer/rule_r.py` | `RuledStatistics.resolved` |

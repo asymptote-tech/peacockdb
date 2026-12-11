@@ -21,8 +21,9 @@ from .harness import main, raises
 from ..plans.cost_model import CONF
 from ..plans.goldens import BENCHES, MODES, ROOT, Regeneration, sections
 from .. import reference as reference_module
+from ..plans.cost_model import load as load_cost_model
 from ..reference import (
-    REFERENCE, StageRun, code_digest, conf_digest, generate_reference, inputs, plan_digest,
+    REFERENCE, StageRun, code_digest, conf_digest, costs, generate_reference, inputs, plan_digest,
     read_inputs, statistics_digest,
 )
 from ..run import Task, main as run_main, tasks
@@ -189,6 +190,110 @@ def test_a_stage_over_written_prices_the_written_run_as_planned_and_writes_its_o
         assert lines["planned"] != lines["optimized"] and "fired " + lines["fired"] + "\n" == FIRED
         assert dict(sections((out / "tpch" / "F" / "tp1-single.survivors.txt").read_text())) == {"q1": "no build\n"}
         assert not (out / "tpch" / "F" / "tp1-single.cpu.txt").exists()
+
+
+def lines_of(body: str) -> dict[str, str]:
+    return dict(line.split(" ", 1) for line in body.splitlines())
+
+
+def total(line: str) -> int:
+    return int(line.split()[0].split("=")[1])
+
+
+def test_a_stage_prices_its_pre_runs_and_stopped_runs_into_its_optimized_run_and_onto_their_lines():
+    model, small = load_cost_model(), CPU.replace("output_bytes=8", "output_bytes=2")
+    bare = lines_of(costs(StageRun(None, 0.0, CPU, PANDAS, None), model, "t", CPU))
+    run = StageRun(None, 0.0, CPU, PANDAS, None, {}, FIRED, probes=((small, PANDAS),), stopped=((CPU, PANDAS),))
+    lines = lines_of(costs(run, model, "t", CPU))
+    assert total(lines["probes"]) == total(lines_of(costs(StageRun(None, 0.0, small, PANDAS, None), model, "t"))["planned"])
+    assert total(lines["stopped"]) == total(bare["optimized"]) > 0
+    assert total(lines["optimized"]) == total(bare["optimized"]) + total(lines["probes"]) + total(lines["stopped"])
+    assert total(lines["pandas"]) == 3 * total(bare["pandas"]) and lines["planned"] == bare["planned"]
+
+
+def test_a_run_that_reuses_a_stage_s_section_keeps_its_runs_and_adds_its_own():
+    model, small = load_cost_model(), CPU.replace("output_bytes=8", "output_bytes=2")
+    upstream = costs(StageRun(None, 0.0, CPU, PANDAS, None, {}, FIRED, probes=((small, PANDAS),)), model, "t", CPU)
+    kept = lines_of(costs(StageRun(None, 0.0, "", "", None, {}, FIRED, reused=upstream), model, "t", CPU))
+    assert kept == lines_of(upstream), kept
+    more = lines_of(costs(StageRun(None, 0.0, "", "", None, {}, FIRED, reused=upstream, stopped=((CPU, PANDAS),)),
+                          model, "t", CPU))
+    assert more["probes"] == kept["probes"] and total(more["stopped"]) > 0
+    assert total(more["optimized"]) == total(kept["optimized"]) + total(more["stopped"])
+    alone = lines_of(costs(StageRun(None, 0.0, CPU, PANDAS, None), model, "t"))
+    assert total(more["pandas"]) == total(kept["pandas"]) + total(alone["pandas"])
+
+
+def test_a_reused_section_priced_under_another_conf_is_refused_naming_it():
+    model = load_cost_model()
+    upstream = costs(StageRun(None, 0.0, CPU, PANDAS, None, {}, FIRED), model, "t", CPU)
+    other = upstream.replace("storage_read_bytes=", "storage_bytes=")
+    with raises(ValueError, match=r"^tpch tp1-single q1: priced under another cost_model\.conf"):
+        costs(StageRun(None, 0.0, "", "", None, {}, FIRED, reused=other), model, "tpch tp1-single q1", CPU)
+
+
+def test_a_section_that_reuses_a_stage_is_made_again_when_that_stage_s_section_moved():
+    with tempfile.TemporaryDirectory() as scratch:
+        out = pathlib.Path(scratch)
+        generate_reference(selection("q1", "q6"), 1, out, "written", Regeneration.WHOLE, Worker(out))
+        files = {"ordered.txt": "node 0 GpuUnload\n", "survivors.txt": "no build\n"}
+        generate_reference(selection("q1", "q6"), 1, out, "OF", Regeneration.WHOLE, Worker(out, files=files))
+        first = Worker(out, files=files)
+        generate_reference(selection("q1", "q6"), 1, out, "OPF", Regeneration.WHOLE, first)
+        assert first.ran == ["q1", "q6"] and "OF" in read_inputs(out / "tpch" / "OPF" / "inputs.txt")["tp1-single", "q6"]
+        upstream = out / "tpch" / "OF" / "tp1-single.survivors.txt"
+        upstream.write_text(upstream.read_text().replace("== q6\nno build", "== q6\nno build moved"))
+        moved = Worker(out, files=files)
+        generate_reference(selection("q1", "q6"), 1, out, "OPF", Regeneration.WHOLE, moved)
+        assert moved.ran == ["q6"], moved.ran
+
+
+def test_a_stop_reuses_opf_s_run_where_no_build_of_it_would_stop():
+    from ..optimizer.stages import run_stop
+
+    model = load_cost_model()
+    made = _opf_section(model, probes=0)
+    with tempfile.TemporaryDirectory() as scratch:
+        done = run_stop(Task("tpch", "tp1-single", "q1"), _planted_opf(pathlib.Path(scratch), made))
+    assert (done.cpu, done.probes, done.stopped, done.files, done.reused) == ("", (), (), {}, made)
+    assert done.fired == "fired filters=1 pruned=1 reordered=0 walled=0 reverts=0 probes=0 stops=0\n", done.fired
+
+
+def test_a_stop_runs_where_opf_reused_of_s_run_after_its_pre_runs():
+    """OPF's survivors are then OF's, estimated without the pre-runs' figures the stop reads."""
+    from ..optimizer import stages
+
+    ran = []
+
+    def recorded(task, reference, threshold):
+        ran.append(threshold)
+        return StageRun(task, 0.0, CPU, PANDAS, None, {"ordered.txt": "o"}, FIRED)
+
+    probed, stages._probed = stages._probed, recorded
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            out = _planted_opf(pathlib.Path(scratch), _opf_section(load_cost_model(), probes=1))
+            done = stages.run_stop(Task("tpch", "tp1-single", "q1"), out)
+    finally:
+        stages._probed = probed
+    assert (done.cpu, done.files, done.reused, ran) == (CPU, {}, None, [stages.DEFAULT_THRESHOLD]), (done, ran)
+
+
+def _opf_section(model, probes: int) -> str:
+    made = costs(StageRun(None, 0.0, CPU, PANDAS, None, {}, FIRED), model, "t", CPU)
+    return made.replace("reverts=0\n", f"reverts=0 probes={probes}\n")
+
+
+def _planted_opf(out: pathlib.Path, made: str) -> pathlib.Path:
+    """An OPF reference for tpch q1 at `tp1-single` whose survivors would stop no build: one off
+    by two exactly, one more than twice where something outside the builds had started."""
+    survivors = ("build 0 keys=k estimated=10 rows=20 outside_started=no\n  scan 1 unstarted untouched\n"
+                 "build 0,1 keys=k estimated=10 rows=50 outside_started=yes\n")
+    for suffix, body in (("survivors.txt", survivors), ("costs.txt", made)):
+        path = out / "tpch" / "OPF" / f"tp1-single.{suffix}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"== q1\n{body}")
+    return out
 
 
 def test_a_conf_s_comments_and_spacing_move_nothing_and_its_numbers_do():

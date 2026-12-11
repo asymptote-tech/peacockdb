@@ -19,7 +19,7 @@ from enum import Enum
 
 from ..fidelity import Fidelity
 from ..plans.engine_plan import EngineNode, preorder
-from .cardinality import Estimator, estimator
+from .cardinality import Estimate, Estimator, estimator
 from .cost import plan_cost, whole
 from .disassembly import baseline, reassembled
 from .join_order import SetEstimates, solved
@@ -126,15 +126,18 @@ class Ordering:
 
 
 def ordering(plan: EngineNode, stats: Statistics, lanes: int, condition: Condition = Condition.NONE,
-             samples: Samples | None = None, reorder: bool = True) -> Ordering:
+             samples: Samples | None = None, reorder: bool = True, known: dict[str, Estimate] | None = None,
+             overlay: dict[int, Estimate] | None = None) -> Ordering:
     """`plan` ordered under rule R, q20's `condition` and the guard, at a mode of `lanes`, in the
     engine's numbering and rounding. Without `reorder` each cluster is recorded as the plan has it,
-    with q20's condition, and nothing is solved, asked or guarded, as stage F has it."""
+    with q20's condition, and nothing is solved, asked or guarded, as stage F has it. `known` are
+    its memory sources' measured estimates, by name, and `overlay` the measured ones of its nodes,
+    by `id`: a plan given them is named and numbered already, so its nodes are the ones they name."""
     written = numbered(named(plan))
     ruled = stats if isinstance(stats, RuledStatistics) else RuledStatistics(stats)
     sampled = samples if condition is Condition.SAMPLED else None
-    planned = estimator(written, ruled, samples=sampled)
-    bare = estimator(written, ruled) if sampled is not None else None
+    planned = estimator(written, ruled, known, sampled, overlay=overlay)
+    bare = estimator(written, ruled, known, overlay=overlay) if sampled is not None else None
     found = []
 
     def order(cluster: MultiJoin):
@@ -149,8 +152,8 @@ def ordering(plan: EngineNode, stats: Statistics, lanes: int, condition: Conditi
         marked = any(planned.estimates[id(root)].defaults for root in roots)
         fired = None
         if condition is Condition.WALL and marked and reorder:
-            fired = "fired" if lack is None and _rests_on_default(cluster, written, ruled, lanes, tree, planned) \
-                else "held"
+            fired = "fired" if lack is None and _rests_on_default(cluster, written, ruled, lanes, tree, planned,
+                                                                  known, overlay) else "held"
         elif bare is not None:
             fired = "fired" if any(planned.estimates[id(root)].defaults != bare.estimates[id(root)].defaults
                                    for root in roots) else "held"
@@ -165,7 +168,7 @@ def ordering(plan: EngineNode, stats: Statistics, lanes: int, condition: Conditi
     ordered = reassembled(written, lanes, order)
     if not reorder:
         return Ordering(written, written, tuple(found), None)
-    guard = Guard(*(plan_cost(plan, ruled, sampled, rounded=True) for plan in (written, ordered)))
+    guard = Guard(*(plan_cost(plan, ruled, sampled, True, known, overlay) for plan in (written, ordered)))
     return Ordering(written if guard.reverted else ordered, written, tuple(found), guard)
 
 
@@ -187,14 +190,15 @@ def _lack(cluster: MultiJoin, planned: Estimator, asked: dict[str, str]) -> str 
     return next((name for name, kind in asked.items() if kind == "unknown"), None)
 
 
-def _rests_on_default(cluster: MultiJoin, plan: EngineNode, stats, lanes: int, tree, planned: Estimator) -> bool:
+def _rests_on_default(cluster: MultiJoin, plan: EngineNode, stats, lanes: int, tree, planned: Estimator,
+                      known: dict[str, Estimate] | None, overlay: dict[int, Estimate] | None) -> bool:
     """Whether the cluster's oriented tree moves when one marked relation's defaults are scaled."""
     for relation in cluster.relations:
         if not planned.estimates[id(relation.root)].defaults:
             continue
         nodes = frozenset(id(node) for node in preorder(relation.root))
         for factor in FACTORS:
-            scaled = estimator(plan, stats, scaled=(nodes, factor))
+            scaled = estimator(plan, stats, known, scaled=(nodes, factor), overlay=overlay)
             if solved(cluster, SetEstimates(cluster, scaled, Fidelity.ENGINE), lanes)[2] != tree:
                 return True
     return False

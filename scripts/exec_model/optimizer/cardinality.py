@@ -1,12 +1,12 @@
 """Row counts for every node of an engine plan, estimated bottom-up from base-table statistics.
-Each output column carries its lineage and an NDV no larger than its node's rows: a filter leaves a
-column it pins the values it can still hold and thins the rest (Cardenas), a join leaves its keys
-the values both sides hold, an aggregate's keys start a new relation. An equi-join is
-|build|·|probe| over the larger key NDV (containment) and the domain both can share
-(`Estimator._domain`); a semi join keeps the matching share, an anti join the rest, an outer join
-adds the rest. A `GpuMemorySource` is measured, its estimate in `known`. An estimate carries the
-default mark, the predicates below it held at a default (`estimator.marked`); `samples` and
-`scaled` change those defaults behind the reference's switch (`stages.py`).
+Each output column carries its lineage and an NDV no larger than its node's rows: a filter thins
+(Cardenas) or pins a column, a join leaves its keys the values both sides hold, an aggregate's keys
+start a new relation. An equi-join is |build|·|probe| over the larger key NDV and the domain both
+share (`Estimator._domain`); a semi or anti join keeps its side's matched or unmatched share, an
+outer join adds its preserved side's unmatched rows (`typed`). A `GpuMemorySource` is measured, in
+`known`, and so is a node a pre-run measured, in `overlay` by `id`. An estimate carries the default
+mark (`estimator.marked`), a measured one none; `samples` and `scaled` change those defaults behind
+the reference's switch (`stages.py`).
 """
 
 from __future__ import annotations
@@ -55,6 +55,8 @@ class Estimate:
     columns: tuple[Column, ...]
     #: the predicates at and below this node held at a default selectivity
     defaults: tuple[str, ...] = ()
+    #: measured NDVs of sets of this node's columns, by their ordinals ascending
+    key_sets: tuple[tuple[tuple[int, ...], float], ...] = ()
 
 
 class Certainty(Enum):
@@ -95,19 +97,24 @@ Scaled = tuple[frozenset[int], float]
 
 
 def estimator(plan: EngineNode, stats: Statistics, known: dict[str, Estimate] | None = None,
-              samples: Samples | None = None, scaled: Scaled | None = None) -> Estimator:
+              samples: Samples | None = None, scaled: Scaled | None = None,
+              overlay: dict[int, Estimate] | None = None) -> Estimator:
     """The estimator of `plan`, its nodes estimated. Two passes: the first finds the equi-join
     edges between base columns, so that the second counts two keys of one class once."""
-    first = Estimator(stats, None, known or {}, samples, scaled)
+    first = Estimator(stats, None, known or {}, samples, scaled, overlay)
     first.node(plan)
-    second = Estimator(stats, _Classes(first.edges), known or {}, samples, scaled)
+    second = Estimator(stats, _Classes(first.edges), known or {}, samples, scaled, overlay)
     second.node(plan)
     return second
 
 
-def measured(estimated: Estimate, lanes: list[pd.DataFrame], hashed_on: list[str] | None) -> Estimate:
+def measured(estimated: Estimate, lanes: list[pd.DataFrame | None], hashed_on: list[str] | None) -> Estimate:
     """A materialization's estimate: `estimated`'s lineage with the true rows and NULL shares, and
-    each column's NDV clamped into what the lanes' counts bound it to."""
+    each column's NDV clamped into what the lanes' counts bound it to. A lane held as None got
+    nothing (`BuildDone`)."""
+    lanes = [lane for lane in lanes if lane is not None]
+    if not lanes:
+        return shaped(0.0, estimated.columns)
     rows = sum(len(lane) for lane in lanes)
     columns = []
     for name, column in zip(lanes[0].columns, estimated.columns):
@@ -148,16 +155,20 @@ class _Classes:
 
 class Estimator:
     def __init__(self, stats: Statistics, classes: _Classes | None, known: dict[str, Estimate],
-                 samples: Samples | None = None, scaled: Scaled | None = None):
+                 samples: Samples | None = None, scaled: Scaled | None = None,
+                 overlay: dict[int, Estimate] | None = None):
         self.stats, self.classes, self.known, self.samples = stats, classes, known, samples
         self.scaled = scaled or (frozenset(), 1.0)
+        self.overlay = overlay or {}
         self.edges, self.estimates = [], {}
         #: per node, by `id`, the predicates its own selectivity held at a default
         self._marks: dict[int, tuple[str, ...]] = {}
 
     def node(self, node: EngineNode) -> Estimate:
         found = self._estimated(node)
-        if node.kind != "GpuMemorySource":
+        if id(node) in self.overlay:
+            found = self.overlay[id(node)]
+        elif node.kind != "GpuMemorySource":
             marks = [mark for child in node.children for mark in self.estimates[id(child)].defaults]
             found = replace(found, defaults=tuple(dict.fromkeys(marks + list(self._marks.get(id(node), ())))))
         self.estimates[id(node)] = found
@@ -323,6 +334,8 @@ class Estimator:
         bases = [side.columns[at].base for at in keys]
         if whole and None in bases:
             return None
+        if not whole and (counted := dict(side.key_sets).get(tuple(sorted(set(keys))))) is not None:
+            return counted
         per_class = {}
         for at, base in zip(keys, bases):
             ndv = self.stats.column(*base).ndv if whole else side.columns[at].ndv

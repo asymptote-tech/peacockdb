@@ -62,6 +62,8 @@ class PartitionedDriver:
         self.accountant = ResidentAccountant(budget)
         #: per scan node remapped before it started, the executors its lanes are made from
         self._remapped: dict[int, object] = {}
+        #: per scan node remapped, the mapping it reads, which a replan carries into its plan
+        self.mappings: dict[int, list] = {}
         self.results: list[Batch] = []
         #: the root's output by its lane — what a plan whose root is not a sink hands on
         self.root_lanes: list[list[Batch]] = [[] for _ in range(plan.nodes[plan.root].n_lanes)]
@@ -453,6 +455,7 @@ class PartitionedDriver:
         if any(driver.has_executor for driver in state.lane_drivers.values()):
             raise DriverError(f"{state.info}: remapped after it made an executor")
         self._remapped[at] = state.info.node.recipe.rebuild(partition_groups=partition_groups).make_executors().backends
+        self.mappings[at] = partition_groups
 
     def _cross_executor(self, state: NodeState):
         if state.cross_executor is None:

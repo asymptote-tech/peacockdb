@@ -26,7 +26,10 @@ from .test_reference_corpus import run, without_code
 from ..optimizer.pipeline import mode_shape
 from ..optimizer.rule_r import Condition, RuledStatistics
 from ..optimizer.samples import Samples, samples_path
+from ..optimizer.probe_first import planned, render_probe_first
 from ..optimizer.stages import CONDITION, STAGE_MODES, decided
+from ..plans.cost_model import load as load_cost_model
+from ..plans.tables import ParquetTables
 from ..optimizer.stats import Statistics
 from ..plans.engine_plan import EngineNode, read_plans
 from ..plans.goldens import MODES, ROOT, sections
@@ -58,23 +61,39 @@ def test_a_sample_of_each_stage_is_made_byte_for_byte_as_committed():
                     (mode, query): recorded[mode, query] for mode in modes}, f"{bench} {stage}"
 
 
+#: `OPF/<mode>.ordered.txt`'s lines a pre-run's run writes: its rows, its figures, the scans pruned
+RUN_LINES = ("  rows estimated=", "  measured ", "pruned ")
+
+
+def at_plan_time(section: str) -> str:
+    """An OPF section's lines made before any run: up to the second order, less a pre-run's."""
+    return "".join(line for line in section.split("second order\n")[0].splitlines(keepends=True)
+                   if not line.startswith(RUN_LINES))
+
+
 def test_every_order_is_the_committed_one():
     moved = []
+    model = load_cost_model()
     for bench in ("tpch", "tpcds"):
         data = ROOT / f"{bench}.sf1"
-        stats = RuledStatistics(Statistics(data))
+        stats, tables = RuledStatistics(Statistics(data)), ParquetTables(data)
         samples = Samples.load(samples_path(data)) if CONDITION is Condition.SAMPLED else None
-        for stage, modes in (("F", MODES), ("O", STAGE_MODES["O"]), ("OF", MODES)):
+        for stage, modes in (("F", MODES), ("O", STAGE_MODES["O"]), ("OF", MODES), ("OPF", MODES)):
             for mode in modes:
                 committed = dict(sections((REFERENCE / bench / stage / f"{mode}.ordered.txt").read_text()))
                 plans = read_plans(ROOT / "goldens" / f"{bench}.sf1" / f"{mode}.plans.txt")
                 for query, plan in plans.items():
                     if not isinstance(plan, EngineNode):
                         continue
-                    text = decided(plan, stats, mode_shape(mode).lanes, CONDITION, samples, stage != "F")[2]
-                    if committed.get(query) != text:
+                    first, _, text = decided(plan, stats, mode_shape(mode).lanes, CONDITION, samples, stage != "F")
+                    found = committed.get(query)
+                    if stage == "OPF":
+                        made = planned(first, stats, tables, CONDITION, samples, model)
+                        text += "".join(line + "\n" for line in render_probe_first(made))
+                        found = None if found is None else at_plan_time(found)
+                    if found != text:
                         moved.append(f"{bench} {stage} {mode} {query}")
-    assert not moved, "orders moved; make the reference again (run.py --reference --stage F, O, OF):\n" + \
+    assert not moved, "orders moved; make the reference again (run.py --reference --stage F, O, OF, OPF):\n" + \
         "\n".join(moved)
 
 

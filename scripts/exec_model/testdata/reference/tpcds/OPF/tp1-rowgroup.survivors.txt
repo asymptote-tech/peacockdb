@@ -1,0 +1,2305 @@
+== q1
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 4 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 5 unstarted survivors=0,1
+build 4,5 keys=ctr_store_sk estimated=6 rows=7 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 2 unstarted survivors=0,1
+build 0,1,2,4,5 keys=sr_customer_sk estimated=10446 rows=12877 outside_started=no
+  scan 3 unstarted untouched
+== q2
+build 0 keys=d_week_seq estimated=363 rows=365 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=d_week_seq1 estimated=363 rows=365 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+build 4 keys=d_week_seq estimated=363 rows=365 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+build 5 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+== q3
+build 0 keys=i_item_sk estimated=18 rows=39 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=ss_sold_date_sk estimated=2892 rows=6656 outside_started=no
+  scan 1 unstarted untouched
+== q4
+build 6 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 8 unstarted survivors=6,7,8,9
+build 6,8 keys=cs_bill_customer_sk estimated=285811 rows=286690 outside_started=no
+  scan 7 unstarted untouched
+build 6,7,8 keys=c_customer_id estimated=57162 rows=26260 outside_started=no
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+build 12 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 14 unstarted survivors=3,4
+build 12,14 keys=ws_bill_customer_sk estimated=143177 rows=147024 outside_started=no
+  scan 13 unstarted untouched
+build 12,13,14 keys=c_customer_id estimated=28635 rows=11349 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 2 unstarted survivors=13,14,15,16,17,23
+build 0,2 keys=ss_customer_sk estimated=573278 rows=546314 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,2,6,7,8,12,13,14 keys=c_customer_id estimated=55146 rows=1162 outside_started=no
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+build 15 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 17 unstarted survivors=4,5
+build 15,17 keys=ws_bill_customer_sk estimated=143177 rows=142500 outside_started=no
+  scan 16 unstarted untouched
+build 0,1,2,6,7,8,12,13,14,15,16,17 keys=c_customer_id estimated=78956 rows=125 outside_started=no
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+build 9 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 11 unstarted survivors=9,10,11
+build 9,11 keys=cs_bill_customer_sk estimated=285811 rows=285317 outside_started=no
+  scan 10 unstarted untouched
+build 0,1,2,6,7,8,9,10,11,12,13,14,15,16,17 keys=c_customer_id estimated=45133 rows=22 outside_started=no
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 5 unstarted survivors=17,18,19,20,21,22,23
+build 3,5 keys=ss_customer_sk estimated=573278 rows=549739 outside_started=no
+  scan 4 unstarted untouched
+== q5
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 8 keys=web_site_sk estimated=30 rows=30 outside_started=no
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+build 1 keys=d_date_sk estimated=15 rows=15 outside_started=no
+  scan 2 unstarted survivors=10,11,23
+  scan 3 unstarted survivors=1
+build 9 keys=d_date_sk estimated=15 rows=15 outside_started=no
+  scan 10 unstarted survivors=2
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+build 5 keys=d_date_sk estimated=15 rows=15 outside_started=yes
+  scan 6 unstarted survivors=5
+  scan 7 unstarted survivors=0
+build 5,6,7 keys=page_sk estimated=6122 rows=16000 outside_started=yes
+  scan 4 unstarted untouched
+build 11 keys=wr_item_sk,wr_order_number estimated=71654 rows=71654 outside_started=yes
+  scan 12 unstarted untouched
+== q6
+build 1 keys=i_category estimated=18000 rows=18000 outside_started=no
+  scan 6 unstarted untouched
+build 1,6 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=ca_address_sk estimated=50000 rows=50000 outside_started=no
+  scan 4 unstarted untouched
+build 3,4 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 5 unstarted untouched
+build 0 keys=d_month_seq estimated=30 rows=1 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=d_date_sk estimated=916 rows=31 outside_started=no
+  scan 5 unstarted survivors=13,23
+== q7
+build 0 keys=p_promo_sk estimated=300 rows=299 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted survivors=8,9,10,11,12,13,23
+build 3 keys=cd_demo_sk estimated=27440 rows=27440 outside_started=no
+  scan 4 unstarted untouched
+build 0,2,3,4 keys=ss_item_sk estimated=8188 rows=7761 outside_started=no
+  scan 1 unstarted untouched
+== q8
+build 0 keys=ca_zip estimated=10000 rows=21 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=c_current_addr_sk estimated=48287 rows=47377 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=substr(v1.ca_zip,Int64(1),Int64(2)) estimated=740 rows=7 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 5 unstarted survivors=0,1,23
+== q9
+build 0 keys=- estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=- estimated=1 rows=1 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=- estimated=1 rows=1 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=- estimated=1 rows=1 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=- estimated=1 rows=1 outside_started=no
+  scan 5 unstarted untouched
+build 0,1,2,3,4,5 keys=- estimated=1 rows=1 outside_started=no
+  scan 6 unstarted untouched
+build 0,1,2,3,4,5,6 keys=- estimated=1 rows=1 outside_started=no
+  scan 7 unstarted untouched
+build 0,1,2,3,4,5,6,7 keys=- estimated=1 rows=1 outside_started=no
+  scan 8 unstarted untouched
+build 0,1,2,3,4,5,6,7,8 keys=- estimated=1 rows=1 outside_started=no
+  scan 9 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9 keys=- estimated=1 rows=1 outside_started=no
+  scan 10 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10 keys=- estimated=1 rows=1 outside_started=no
+  scan 11 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11 keys=- estimated=1 rows=1 outside_started=no
+  scan 12 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12 keys=- estimated=1 rows=1 outside_started=no
+  scan 13 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13 keys=- estimated=1 rows=1 outside_started=no
+  scan 14 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=- estimated=1 rows=1 outside_started=no
+  scan 15 unstarted untouched
+== q10
+build 0 keys=ca_address_sk estimated=131 rows=459 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=c_customer_sk estimated=263 rows=932 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=121 rows=120 outside_started=no
+  scan 4 unstarted survivors=17,18,23
+build 0,1,3,4 keys=c_current_cdemo_sk estimated=239 rows=97 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4 keys=c_customer_sk estimated=239 rows=92 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=d_date_sk estimated=121 rows=120 outside_started=no
+  scan 6 unstarted survivors=4
+build 0,1,2,3,4,5,6 keys=c_customer_sk estimated=239 rows=92 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=d_date_sk estimated=121 rows=120 outside_started=no
+  scan 8 unstarted survivors=9
+== q11
+build 6 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 8 unstarted survivors=3,4
+build 6,8 keys=ws_bill_customer_sk estimated=143177 rows=147024 outside_started=no
+  scan 7 unstarted untouched
+build 6,7,8 keys=c_customer_id estimated=28635 rows=11552 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 2 unstarted survivors=13,14,15,16,17,23
+build 0,2 keys=ss_customer_sk estimated=573278 rows=546314 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,2,6,7,8 keys=c_customer_id estimated=45489 rows=4414 outside_started=no
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+build 9 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 11 unstarted survivors=4,5
+build 9,11 keys=ws_bill_customer_sk estimated=143177 rows=142500 outside_started=no
+  scan 10 unstarted untouched
+build 0,1,2,6,7,8,9,10,11 keys=c_customer_id estimated=65130 rows=485 outside_started=no
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 5 unstarted survivors=17,18,19,20,21,22,23
+build 3,5 keys=ss_customer_sk estimated=573278 rows=549739 outside_started=no
+  scan 4 unstarted untouched
+== q12
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q13
+build 5 keys=ss_cdemo_sk estimated=7970 rows=20103 outside_started=no
+  scan 3 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 3,5 keys=ss_addr_sk estimated=13 rows=593 outside_started=no
+  scan 1 unstarted untouched
+build 1,3,5 keys=ss_hdemo_sk estimated=0 rows=105 outside_started=no
+  scan 2 unstarted untouched
+build 1,2,3,5 keys=ss_store_sk estimated=0 rows=4 outside_started=no
+  scan 4 unstarted untouched
+build 1,2,3,4,5 keys=ss_sold_date_sk estimated=0 rows=4 outside_started=no
+  scan 0 unstarted untouched
+== q14
+build 0 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 1 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 2 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 3 unstarted survivors=2,3,4,5,6,7,8,9
+build 4 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 5 unstarted survivors=1,2,3,4
+build 0,1,2,3,4,5 keys=- estimated=1 rows=1 outside_started=no
+  scan 7 unstarted untouched
+  scan 6 unstarted untouched
+  scan 8 unstarted untouched
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 9 unstarted untouched
+build 7 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 6 unstarted untouched
+  scan 8 unstarted untouched
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 9 unstarted untouched
+build 6 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 8 unstarted survivors=16,17,23
+build 6,8 keys=ss_item_sk estimated=47773 rows=86880 outside_started=no
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 9 unstarted untouched
+build 11 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+build 19 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 20 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 21 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 22 unstarted survivors=2,3,4,5,6,7,8,9
+build 23 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 24 unstarted survivors=1,2,3,4
+build 19,20,21,22,23,24 keys=- estimated=1 rows=1 outside_started=no
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 32 unstarted untouched
+  scan 34 unstarted untouched
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+  scan 28 unstarted untouched
+build 26 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 32 unstarted untouched
+  scan 34 unstarted untouched
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+  scan 28 unstarted untouched
+build 25 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 27 unstarted survivors=8
+build 25,27 keys=cs_item_sk estimated=23818 rows=46689 outside_started=no
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 32 unstarted untouched
+  scan 34 unstarted untouched
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+  scan 28 unstarted untouched
+build 30 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 38 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 39 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 40 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 41 unstarted survivors=2,3,4,5,6,7,8,9
+build 42 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 43 unstarted survivors=1,2,3,4
+build 38,39,40,41,42,43 keys=- estimated=1 rows=1 outside_started=no
+  scan 44 unstarted untouched
+  scan 46 unstarted untouched
+  scan 49 unstarted untouched
+  scan 48 unstarted untouched
+  scan 50 unstarted untouched
+  scan 52 unstarted untouched
+  scan 51 unstarted untouched
+  scan 53 unstarted untouched
+  scan 55 unstarted untouched
+  scan 54 unstarted untouched
+  scan 56 unstarted untouched
+  scan 47 unstarted untouched
+  scan 45 unstarted untouched
+build 44 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 46 unstarted survivors=4
+build 44,46 keys=ws_item_sk estimated=11931 rows=23524 outside_started=no
+  scan 49 unstarted untouched
+  scan 48 unstarted untouched
+  scan 50 unstarted untouched
+  scan 52 unstarted untouched
+  scan 51 unstarted untouched
+  scan 53 unstarted untouched
+  scan 55 unstarted untouched
+  scan 54 unstarted untouched
+  scan 56 unstarted untouched
+  scan 47 unstarted untouched
+build 49 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 48 unstarted untouched
+  scan 50 unstarted untouched
+build 10 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 12 unstarted survivors=1,2,3,4
+build 10,11,12 keys=i_brand_id,i_class_id,i_category_id estimated=429530 rows=432058 outside_started=no
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+build 29 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 31 unstarted survivors=1,2,3,4
+build 29,30,31 keys=i_brand_id,i_class_id,i_category_id estimated=429530 rows=432058 outside_started=no
+  scan 33 unstarted untouched
+  scan 32 unstarted untouched
+  scan 34 unstarted untouched
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+build 14 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+build 33 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 32 unstarted untouched
+  scan 34 unstarted untouched
+build 48 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 50 unstarted survivors=1,2,3,4
+build 48,49,50 keys=i_brand_id,i_class_id,i_category_id estimated=429530 rows=432058 outside_started=no
+  scan 52 unstarted untouched
+  scan 51 unstarted untouched
+  scan 53 unstarted untouched
+  scan 55 unstarted untouched
+  scan 54 unstarted untouched
+  scan 56 unstarted untouched
+build 52 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 51 unstarted untouched
+  scan 53 unstarted untouched
+build 13 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 15 unstarted survivors=2,3,4,5,6,7,8,9
+build 13,14,15 keys=i_brand_id,i_class_id,i_category_id estimated=857433 rows=859879 outside_started=no
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+build 17 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+build 32 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 34 unstarted survivors=2,3,4,5,6,7,8,9
+build 32,33,34 keys=i_brand_id,i_class_id,i_category_id estimated=857433 rows=859879 outside_started=no
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+build 36 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 35 unstarted untouched
+  scan 37 unstarted untouched
+build 51 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 53 unstarted survivors=2,3,4,5,6,7,8,9
+build 51,52,53 keys=i_brand_id,i_class_id,i_category_id estimated=857433 rows=859879 outside_started=no
+  scan 55 unstarted untouched
+  scan 54 unstarted untouched
+  scan 56 unstarted untouched
+build 55 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 54 unstarted untouched
+  scan 56 unstarted untouched
+build 16 keys=d_date_sk estimated=1090 rows=1096 outside_started=no
+  scan 18 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 10,11,12,13,14,15,16,17,18 keys=brand_id,class_id,category_id estimated=5326 rows=3837 outside_started=no
+  scan 9 unstarted untouched
+build 35 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 37 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 29,30,31,32,33,34,35,36,37 keys=brand_id,class_id,category_id estimated=5326 rows=3837 outside_started=yes
+  scan 28 unstarted untouched
+build 54 keys=d_date_sk estimated=1090 rows=1096 outside_started=yes
+  scan 56 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 48,49,50,51,52,53,54,55,56 keys=brand_id,class_id,category_id estimated=5326 rows=3837 outside_started=yes
+  scan 47 unstarted untouched
+build 44,46,47,48,49,50,51,52,53,54,55,56 keys=ws_item_sk estimated=11931 rows=23438 outside_started=yes
+  scan 45 unstarted untouched
+== q15
+build 1 keys=ca_address_sk estimated=50000 rows=50000 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 3 unstarted survivors=7
+build 0,3 keys=cs_bill_customer_sk estimated=71453 rows=41341 outside_started=no
+  scan 2 unstarted untouched
+== q16
+build 0 keys=cc_call_center_sk estimated=6 rows=6 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=ca_address_sk estimated=950 rows=2446 outside_started=no
+  scan 3 unstarted untouched
+build 1,2,3 keys=cs_order_number estimated=870 rows=2362 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=cs_order_number estimated=174 rows=2358 outside_started=no
+  scan 5 unstarted survivors=0,1
+== q17
+build 6 keys=sr_customer_sk,sr_item_sk estimated=122880 rows=122880 outside_started=no
+  scan 5 unstarted untouched
+build 5,6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number estimated=29 rows=50 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=ss_sold_date_sk estimated=3 rows=9 outside_started=no
+  scan 4 unstarted untouched
+build 4,5,6,7 keys=sr_returned_date_sk estimated=0 rows=2 outside_started=no
+  scan 3 unstarted untouched
+build 3,4,5,6,7 keys=cs_sold_date_sk estimated=0 rows=2 outside_started=no
+  scan 2 unstarted untouched
+build 2,3,4,5,6,7 keys=ss_store_sk estimated=0 rows=0 outside_started=no
+  scan 1 unstarted untouched
+build 1,2,3,4,5,6,7 keys=ss_item_sk estimated=0 rows=0 outside_started=no
+  scan 0 unstarted untouched
+== q18
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted survivors=0,1,2
+build 1 keys=ca_address_sk estimated=5700 rows=7317 outside_started=no
+  scan 2 unstarted untouched
+build 1,2 keys=c_customer_sk estimated=5503 rows=7062 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=cd_demo_sk estimated=137200 rows=137200 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=c_current_cdemo_sk estimated=1124 rows=1326 outside_started=no
+  scan 5 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4,5 keys=cs_item_sk estimated=1124 rows=1314 outside_started=no
+  scan 6 unstarted untouched
+== q19
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 1 keys=i_item_sk estimated=180 rows=321 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 3 unstarted survivors=2,3,23
+build 1,2,3 keys=ss_customer_sk estimated=477 rows=1542 outside_started=no
+  scan 4 unstarted untouched
+build 1,2,3,4 keys=c_current_addr_sk estimated=477 rows=1502 outside_started=no
+  scan 5 unstarted untouched
+== q20
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q21
+build 2 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 0 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted survivors=40,41,42,43
+build 1 keys=i_item_sk estimated=97 rows=1104 outside_started=no
+  scan 3 unstarted untouched
+== q22
+build 1 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 2 unstarted survivors=38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57
+build 1,2 keys=inv_item_sk estimated=2356020 rows=2340000 outside_started=no
+  scan 0 unstarted untouched
+== q23
+build 11 keys=d_date_sk estimated=30 rows=29 outside_started=no
+  scan 13 unstarted survivors=2
+build 11,13 keys=ws_bill_customer_sk estimated=11931 rows=6725 outside_started=no
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+build 7 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 6 unstarted untouched
+  scan 8 unstarted untouched
+build 18 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+build 6 keys=d_date_sk estimated=1454 rows=1461 outside_started=no
+  scan 8 unstarted survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+build 6,7,8 keys=- estimated=1 rows=1 outside_started=no
+  scan 9 unstarted untouched
+build 6,7,8,9 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 10 unstarted untouched
+build 6,7,8,9,10 keys=c_customer_sk estimated=18172 rows=4703 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=d_date_sk estimated=30 rows=29 outside_started=no
+  scan 2 unstarted survivors=4
+build 0,2,6,7,8,9,10 keys=cs_bill_customer_sk estimated=18172 rows=667 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,2,6,7,8,9,10 keys=cs_item_sk estimated=18172 rows=667 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=d_date_sk estimated=1454 rows=1461 outside_started=no
+  scan 5 unstarted survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+build 17 keys=d_date_sk estimated=1454 rows=1461 outside_started=yes
+  scan 19 unstarted survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+build 17,18,19 keys=- estimated=1 rows=1 outside_started=yes
+  scan 20 unstarted untouched
+build 17,18,19,20 keys=c_customer_sk estimated=100000 rows=100000 outside_started=yes
+  scan 21 unstarted untouched
+build 11,13,17,18,19,20,21 keys=ws_bill_customer_sk estimated=11931 rows=366 outside_started=yes
+  scan 12 unstarted untouched
+build 11,12,13,17,18,19,20,21 keys=ws_item_sk estimated=11931 rows=366 outside_started=yes
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+build 14 keys=i_item_sk estimated=18000 rows=18000 outside_started=yes
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+build 15 keys=d_date_sk estimated=1454 rows=1461 outside_started=yes
+  scan 16 unstarted survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+== q24
+build 3 keys=s_zip estimated=2 rows=3 outside_started=no
+  scan 0 unstarted untouched
+build 0,3 keys=ca_address_sk estimated=23 rows=130 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,3 keys=s_store_sk,c_customer_sk estimated=9 rows=226 outside_started=no
+  scan 5 unstarted untouched
+build 0,1,3,5 keys=ss_ticket_number,ss_item_sk estimated=27 rows=604 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,3,4,5 keys=ss_item_sk estimated=3 rows=68 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2,3,4,5 keys=- estimated=1 rows=1 outside_started=no
+  scan 9 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 10 unstarted untouched
+build 9 keys=s_zip estimated=2 rows=3 outside_started=no
+  scan 6 unstarted untouched
+build 6,9 keys=ca_address_sk estimated=23 rows=130 outside_started=no
+  scan 7 unstarted untouched
+build 6,7,9 keys=s_store_sk,c_customer_sk estimated=9 rows=226 outside_started=no
+  scan 11 unstarted untouched
+build 6,7,9,11 keys=ss_item_sk estimated=27 rows=604 outside_started=no
+  scan 8 unstarted untouched
+build 6,7,8,9,11 keys=ss_ticket_number,ss_item_sk estimated=0 rows=12 outside_started=no
+  scan 10 unstarted untouched
+== q25
+build 6 keys=sr_customer_sk,sr_item_sk estimated=122880 rows=122880 outside_started=no
+  scan 5 unstarted untouched
+build 5,6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number estimated=19 rows=29 outside_started=no
+  scan 7 unstarted survivors=14,23
+build 5,6,7 keys=ss_sold_date_sk estimated=1 rows=3 outside_started=no
+  scan 4 unstarted untouched
+build 4,5,6,7 keys=sr_returned_date_sk estimated=0 rows=1 outside_started=no
+  scan 3 unstarted untouched
+build 3,4,5,6,7 keys=cs_sold_date_sk estimated=0 rows=1 outside_started=no
+  scan 2 unstarted untouched
+build 2,3,4,5,6,7 keys=ss_store_sk estimated=0 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 1,2,3,4,5,6,7 keys=ss_item_sk estimated=0 rows=1 outside_started=no
+  scan 0 unstarted untouched
+== q26
+build 0 keys=p_promo_sk estimated=300 rows=299 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted survivors=4,5,6
+build 3 keys=cd_demo_sk estimated=27440 rows=27440 outside_started=no
+  scan 4 unstarted untouched
+build 0,2,3,4 keys=cs_item_sk estimated=4082 rows=4032 outside_started=no
+  scan 1 unstarted untouched
+== q27
+skipped: refused by datafusion: SanityCheckPlan
+== q28
+build 0 keys=- estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 1 keys=- estimated=1 rows=1 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 2 keys=- estimated=1 rows=1 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=- estimated=1 rows=1 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=- estimated=1 rows=1 outside_started=no
+  scan 5 unstarted untouched
+== q29
+build 6 keys=sr_customer_sk,sr_item_sk estimated=122880 rows=122880 outside_started=no
+  scan 5 unstarted untouched
+build 5,6 keys=sr_returned_date_sk estimated=77 rows=81 outside_started=no
+  scan 3 unstarted untouched
+build 3,5,6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number estimated=5 rows=10 outside_started=no
+  scan 7 unstarted survivors=6,23
+build 3,5,6,7 keys=ss_sold_date_sk estimated=0 rows=3 outside_started=no
+  scan 4 unstarted untouched
+build 3,4,5,6,7 keys=cs_sold_date_sk estimated=0 rows=2 outside_started=no
+  scan 2 unstarted untouched
+build 2,3,4,5,6,7 keys=ss_store_sk estimated=0 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 1,2,3,4,5,6,7 keys=ss_item_sk estimated=0 rows=1 outside_started=no
+  scan 0 unstarted untouched
+== q30
+build 5 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 6 unstarted untouched
+build 5,6 keys=wr_returning_addr_sk estimated=12095 rows=13833 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=ctr_state estimated=51 rows=52 outside_started=no
+  scan 4 unstarted untouched
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 4 keys=ca_address_sk estimated=950 rows=2446 outside_started=no
+  scan 3 unstarted untouched
+build 3,4 keys=c_customer_sk estimated=1900 rows=4955 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=wr_returning_addr_sk estimated=12095 rows=13833 outside_started=no
+  scan 2 unstarted untouched
+== q31
+build 9 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 10 unstarted survivors=2
+build 9,10 keys=ws_bill_addr_sk estimated=35794 rows=21651 outside_started=no
+  scan 11 unstarted untouched
+build 9,10,11 keys=ca_county estimated=1846 rows=942 outside_started=no
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+build 12 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 13 unstarted survivors=2
+build 12,13 keys=ws_bill_addr_sk estimated=35794 rows=20827 outside_started=no
+  scan 14 unstarted untouched
+build 9,10,11,12,13,14 keys=ca_county estimated=1846 rows=514 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 2 unstarted survivors=8,9,23
+build 1,2 keys=ss_addr_sk estimated=143319 rows=84293 outside_started=no
+  scan 0 unstarted untouched
+build 0,1,2 keys=ca_county estimated=1846 rows=1686 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 3 unstarted untouched
+build 4 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 5 unstarted survivors=9,10,23
+build 4,5 keys=ss_addr_sk estimated=143319 rows=79565 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3,4,5,9,10,11,12,13,14 keys=ca_county estimated=369 rows=244 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 6 unstarted untouched
+build 7 keys=d_date_sk estimated=91 rows=92 outside_started=no
+  scan 8 unstarted survivors=10,11,23
+build 7,8 keys=ss_addr_sk estimated=143319 rows=147221 outside_started=no
+  scan 6 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=ca_county estimated=369 rows=243 outside_started=no
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+  scan 17 unstarted untouched
+build 15 keys=d_date_sk estimated=91 rows=92 outside_started=no
+  scan 16 unstarted survivors=2
+build 15,16 keys=ws_bill_addr_sk estimated=35794 rows=37605 outside_started=no
+  scan 17 unstarted untouched
+== q32
+build 2 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 1 unstarted survivors=4,5
+build 0 keys=i_item_sk estimated=18 rows=4 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 4 unstarted survivors=4,5
+build 0,3,4 keys=i_item_sk estimated=18 rows=2 outside_started=no
+  scan 1 unstarted untouched
+== q33
+build 0 keys=i_manufact_id estimated=1796 rows=1812 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 1 unstarted untouched
+build 5 keys=i_manufact_id estimated=1796 rows=1812 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 9 unstarted untouched
+build 10 keys=i_manufact_id estimated=1796 rows=1812 outside_started=no
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+build 2 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 6 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 11 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+build 3 keys=d_date_sk estimated=30 rows=31 outside_started=no
+  scan 4 unstarted survivors=0,1,23
+build 2,3,4 keys=ss_item_sk estimated=7714 rows=10034 outside_started=no
+  scan 1 unstarted untouched
+build 7 keys=d_date_sk estimated=30 rows=31 outside_started=yes
+  scan 8 unstarted survivors=0
+build 6,7,8 keys=cs_item_sk estimated=3846 rows=5028 outside_started=yes
+  scan 9 unstarted untouched
+build 12 keys=d_date_sk estimated=30 rows=31 outside_started=yes
+  scan 13 unstarted survivors=0
+build 11,12,13 keys=ws_item_sk estimated=1927 rows=2761 outside_started=yes
+  scan 14 unstarted untouched
+== q34
+build 2 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 3 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=233 rows=252 outside_started=no
+  scan 1 unstarted untouched
+  scan 4 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 1 keys=hd_demo_sk estimated=320 rows=1040 outside_started=no
+  scan 4 unstarted untouched
+build 1,2,3,4 keys=ss_customer_sk estimated=3261 rows=455 outside_started=no
+  scan 0 unstarted untouched
+== q35
+build 1 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=273 rows=274 outside_started=no
+  scan 4 unstarted survivors=17,18,19,20,23
+build 1,3,4 keys=c_current_addr_sk estimated=90858 rows=23496 outside_started=no
+  scan 0 unstarted untouched
+build 0,1,3,4 keys=c_current_cdemo_sk estimated=90858 rows=23496 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4 keys=c_customer_sk estimated=90858 rows=22704 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=d_date_sk estimated=273 rows=274 outside_started=no
+  scan 6 unstarted survivors=4,5
+build 0,1,2,3,4,5,6 keys=c_customer_sk estimated=90858 rows=22704 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=d_date_sk estimated=273 rows=274 outside_started=no
+  scan 8 unstarted survivors=9,10
+== q36
+skipped: refused: unsupported: BoundedWindowAggExec: window functions (#143)
+== q37
+build 0 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted survivors=39,40,41,42,43
+build 1 keys=i_item_sk estimated=22 rows=2 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=i_item_sk estimated=180 rows=14 outside_started=no
+  scan 3 unstarted untouched
+== q38
+build 1 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 2 unstarted survivors=2,3
+build 1,2 keys=ws_bill_customer_sk estimated=143833 rows=142180 outside_started=no
+  scan 0 unstarted untouched
+build 0,1,2 keys=c_last_name,c_first_name,d_date estimated=143833 rows=11788 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 3 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 6 unstarted untouched
+build 4 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 5 unstarted survivors=4,5,6
+build 4,5 keys=cs_bill_customer_sk estimated=287120 rows=287563 outside_started=no
+  scan 3 unstarted untouched
+build 3,4,5 keys=c_last_name,c_first_name,d_date estimated=287120 rows=31723 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 6 unstarted untouched
+build 7 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 8 unstarted survivors=8,9,10,11,12,13,23
+build 7,8 keys=ss_customer_sk estimated=575904 rows=553970 outside_started=no
+  scan 6 unstarted untouched
+== q39
+build 1 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=d_date_sk estimated=30 rows=31 outside_started=no
+  scan 3 unstarted survivors=57,58
+build 0,3 keys=inv_item_sk estimated=195440 rows=180000 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2,3 keys=i_item_sk,w_warehouse_sk estimated=39088 rows=3080 outside_started=no
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 7 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 4 unstarted untouched
+  scan 7 unstarted untouched
+  scan 6 unstarted untouched
+build 4 keys=d_date_sk estimated=30 rows=28 outside_started=no
+  scan 7 unstarted survivors=58,59,60
+build 4,7 keys=inv_item_sk estimated=195440 rows=180000 outside_started=no
+  scan 6 unstarted untouched
+== q40
+build 3 keys=cr_order_number,cr_item_sk estimated=144067 rows=144067 outside_started=no
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+build 0 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 4 unstarted survivors=4,5
+build 1 keys=i_item_sk estimated=97 rows=1104 outside_started=no
+  scan 4 unstarted untouched
+== q41
+build 0 keys=i_manufact estimated=737 rows=239 outside_started=no
+  scan 1 unstarted untouched
+== q42
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted survivors=11,12,23
+build 0 keys=i_item_sk estimated=180 rows=321 outside_started=no
+  scan 2 unstarted untouched
+== q43
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 2 unstarted survivors=8,9,10,11,12,13,23
+== q44
+skipped: refused: unsupported: BoundedWindowAggExec: window functions (#143)
+== q45
+build 2 keys=ca_address_sk estimated=50000 rows=50000 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+  scan 3 unstarted untouched
+build 0 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 4 unstarted survivors=3
+build 1,4 keys=ws_bill_customer_sk estimated=35794 rows=21370 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3,4 keys=i_item_id estimated=35794 rows=21369 outside_started=no
+  scan 5 unstarted untouched
+== q46
+build 6 keys=ca_address_sk estimated=50000 rows=50000 outside_started=no
+  scan 0 unstarted untouched
+build 0,6 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 3 unstarted untouched
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 2 keys=hd_demo_sk estimated=1800 rows=1800 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=d_date_sk estimated=312 rows=314 outside_started=no
+  scan 5 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 2,3,4,5 keys=ss_addr_sk estimated=122845 rows=114847 outside_started=no
+  scan 1 unstarted untouched
+== q47
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q48
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 2 unstarted untouched
+  scan 4 unstarted survivors=8,9,10,11,12,13,23
+  scan 1 unstarted untouched
+build 2 keys=cd_demo_sk estimated=159981 rows=164640 outside_started=no
+  scan 4 unstarted untouched
+build 2,4 keys=ss_addr_sk estimated=1586 rows=3153 outside_started=no
+  scan 1 unstarted untouched
+== q49
+skipped: refused: unsupported: BoundedWindowAggExec: window functions (#143)
+== q50
+build 2 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=d_date_sk estimated=30 rows=31 outside_started=no
+  scan 3 unstarted survivors=1
+build 0,3 keys=sr_ticket_number,sr_item_sk,sr_customer_sk estimated=4353 rows=2802 outside_started=no
+  scan 4 unstarted untouched
+build 0,3,4 keys=ss_sold_date_sk estimated=4557 rows=2068 outside_started=no
+  scan 1 unstarted untouched
+== q51
+skipped: refused: unsupported: BoundedWindowAggExec: window functions (#143)
+== q52
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted survivors=11,12,23
+build 0 keys=i_item_sk estimated=180 rows=321 outside_started=no
+  scan 2 unstarted untouched
+== q53
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q54
+build 0 keys=d_date_sk estimated=30 rows=31 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted survivors=1,2
+  scan 3 unstarted survivors=0,1
+build 1 keys=i_item_sk estimated=18 rows=417 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=customer_sk estimated=30 rows=1637 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=c_customer_sk estimated=30 rows=1475 outside_started=no
+  scan 5 unstarted untouched
+build 0,1,2,3,4,5 keys=c_current_addr_sk estimated=960 rows=40339 outside_started=no
+  scan 6 unstarted untouched
+build 0,1,2,3,4,5,6 keys=ca_county,ca_state estimated=960 rows=40339 outside_started=no
+  scan 7 unstarted untouched
+build 0,1,2,3,4,5,6,7 keys=ss_sold_date_sk estimated=0 rows=516 outside_started=no
+  scan 8 unstarted untouched
+build 0,1,2,3,4,5,6,7,8 keys=- estimated=0 rows=516 outside_started=no
+  scan 9 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9 keys=- estimated=1 rows=516 outside_started=no
+  scan 10 unstarted untouched
+== q55
+build 0 keys=i_item_sk estimated=180 rows=339 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 2 unstarted survivors=7,8,23
+== q56
+build 0 keys=i_item_id estimated=585 rows=500 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=i_item_sk estimated=1152 rows=1137 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=30 rows=28 outside_started=no
+  scan 4 unstarted survivors=13,23
+build 0,1,3,4 keys=ss_addr_sk estimated=3057 rows=1339 outside_started=no
+  scan 2 unstarted untouched
+build 5 keys=i_item_id estimated=585 rows=500 outside_started=yes
+  scan 9 unstarted untouched
+build 5,9 keys=i_item_sk estimated=1152 rows=1137 outside_started=yes
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=d_date_sk estimated=30 rows=28 outside_started=yes
+  scan 8 unstarted survivors=7
+build 5,7,8,9 keys=cs_bill_addr_sk estimated=1524 rows=678 outside_started=yes
+  scan 6 unstarted untouched
+build 10 keys=i_item_id estimated=585 rows=500 outside_started=yes
+  scan 14 unstarted untouched
+build 10,14 keys=i_item_sk estimated=1152 rows=1137 outside_started=yes
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+build 12 keys=d_date_sk estimated=30 rows=28 outside_started=yes
+  scan 13 unstarted survivors=3
+build 10,12,13,14 keys=ws_bill_addr_sk estimated=764 rows=419 outside_started=yes
+  scan 11 unstarted untouched
+== q57
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q58
+build 0 keys=d_week_seq estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=d_date estimated=7 rows=7 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=d_date_sk estimated=7 rows=7 outside_started=no
+  scan 4 unstarted survivors=4
+build 0,1,2,4 keys=cs_item_sk estimated=5505 rows=7739 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3,4 keys=item_id estimated=5505 rows=5172 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 8 unstarted untouched
+build 5 keys=d_week_seq estimated=1 rows=1 outside_started=no
+  scan 6 unstarted untouched
+build 5,6 keys=d_date estimated=7 rows=7 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=d_date_sk estimated=7 rows=7 outside_started=no
+  scan 9 unstarted survivors=8,23
+build 5,6,7,9 keys=ss_item_sk estimated=11041 rows=20063 outside_started=no
+  scan 8 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9 keys=item_id estimated=1101 rows=174 outside_started=no
+  scan 10 unstarted untouched
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+build 10 keys=d_week_seq estimated=1 rows=1 outside_started=no
+  scan 11 unstarted untouched
+build 10,11 keys=d_date estimated=7 rows=7 outside_started=no
+  scan 12 unstarted untouched
+build 10,11,12 keys=d_date_sk estimated=7 rows=7 outside_started=no
+  scan 14 unstarted survivors=2
+build 10,11,12,14 keys=ws_item_sk estimated=2758 rows=5574 outside_started=no
+  scan 13 unstarted untouched
+== q59
+build 4 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 7 keys=d_week_seq estimated=365 rows=365 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 6 unstarted untouched
+build 4,5,6,7 keys=s_store_id2,x.d_week_seq2 - Int64(52) estimated=2191 rows=2190 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 3 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 3 keys=d_week_seq estimated=365 rows=365 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 2 unstarted untouched
+== q60
+build 10 keys=i_item_id estimated=1796 rows=1860 outside_started=no
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+build 2 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 6 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 3 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 4 unstarted survivors=1,2,23
+build 2,3,4 keys=ss_item_sk estimated=7714 rows=22109 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=i_item_id estimated=1796 rows=1860 outside_started=no
+  scan 1 unstarted untouched
+build 7 keys=d_date_sk estimated=30 rows=30 outside_started=yes
+  scan 8 unstarted survivors=1
+build 6,7,8 keys=cs_item_sk estimated=3846 rows=11552 outside_started=yes
+  scan 5 unstarted untouched
+  scan 9 unstarted untouched
+build 5 keys=i_item_id estimated=1796 rows=1860 outside_started=yes
+  scan 9 unstarted untouched
+build 11 keys=ca_address_sk estimated=8074 rows=18246 outside_started=yes
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+build 12 keys=d_date_sk estimated=30 rows=30 outside_started=yes
+  scan 13 unstarted survivors=0
+build 11,12,13 keys=ws_item_sk estimated=1927 rows=5932 outside_started=yes
+  scan 14 unstarted untouched
+== q61
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 6 unstarted untouched
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 6 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 2 keys=p_promo_sk estimated=148 rows=158 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+build 0 keys=i_item_sk estimated=1796 rows=1740 outside_started=no
+  scan 1 unstarted untouched
+  scan 4 unstarted untouched
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 4 unstarted survivors=2,3,23
+build 0,1,2,4 keys=ss_customer_sk estimated=2343 rows=4387 outside_started=no
+  scan 5 unstarted untouched
+build 0,1,2,3,4,5,6 keys=- estimated=1 rows=1 outside_started=no
+  scan 10 unstarted untouched
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 12 unstarted untouched
+build 10 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 12 unstarted untouched
+build 7 keys=i_item_sk estimated=1796 rows=1740 outside_started=no
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+build 9 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 11 unstarted survivors=2,3,23
+build 7,9,11 keys=ss_customer_sk estimated=4766 rows=8621 outside_started=no
+  scan 8 unstarted untouched
+  scan 12 unstarted untouched
+build 8 keys=ca_address_sk estimated=8074 rows=18246 outside_started=no
+  scan 12 unstarted untouched
+== q62
+build 2 keys=sm_ship_mode_sk estimated=20 rows=20 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 1 keys=web_site_sk estimated=30 rows=30 outside_started=no
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 0 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 4 unstarted untouched
+== q63
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q64
+build 18 keys=i_item_sk estimated=106 rows=12 outside_started=no
+  scan 17 unstarted untouched
+  scan 16 unstarted untouched
+  scan 13 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+build 17 keys=ib_income_band_sk estimated=20 rows=20 outside_started=no
+  scan 16 unstarted untouched
+  scan 13 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+build 16 keys=ib_income_band_sk estimated=20 rows=20 outside_started=no
+  scan 13 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+build 13 keys=hd_demo_sk estimated=7200 rows=7200 outside_started=no
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+  scan 12 unstarted untouched
+build 11 keys=p_promo_sk estimated=300 rows=300 outside_started=no
+  scan 8 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 9 unstarted untouched
+  scan 10 unstarted untouched
+build 8 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+build 7 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 4 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 4 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted survivors=4,5,6,7,8,23
+build 0 keys=cr_item_sk,cr_order_number estimated=144067 rows=144067 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=cs_item_sk estimated=3572 rows=17157 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=sr_item_sk,sr_ticket_number estimated=287867 rows=287867 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3,4,5 keys=ss_customer_sk estimated=11373 rows=52034 outside_started=no
+  scan 6 unstarted untouched
+build 0,1,2,3,4,5,6,7,8 keys=ss_cdemo_sk estimated=11373 rows=48625 outside_started=no
+  scan 9 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4,5,6,7,8,9 keys=c_current_cdemo_sk estimated=11373 rows=48301 outside_started=no
+  scan 10 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4,5,6,7,8,9,10,11 keys=ss_hdemo_sk estimated=2275 rows=38096 outside_started=no
+  scan 12 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13 keys=ss_addr_sk estimated=2275 rows=37872 outside_started=no
+  scan 14 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=c_current_addr_sk estimated=2275 rows=37840 outside_started=no
+  scan 15 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 keys=item_sk,store_name,store_zip estimated=13 rows=37 outside_started=no
+  scan 37 unstarted untouched
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 32 unstarted untouched
+  scan 30 unstarted untouched
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 34 unstarted untouched
+build 37 keys=i_item_sk estimated=106 rows=12 outside_started=no
+  scan 36 unstarted untouched
+  scan 35 unstarted untouched
+  scan 32 unstarted untouched
+  scan 30 unstarted untouched
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 34 unstarted untouched
+build 36 keys=ib_income_band_sk estimated=20 rows=20 outside_started=no
+  scan 35 unstarted untouched
+  scan 32 unstarted untouched
+  scan 30 unstarted untouched
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 34 unstarted untouched
+build 35 keys=ib_income_band_sk estimated=20 rows=20 outside_started=no
+  scan 32 unstarted untouched
+  scan 30 unstarted untouched
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+  scan 33 unstarted untouched
+  scan 34 unstarted untouched
+build 32 keys=hd_demo_sk estimated=7200 rows=7200 outside_started=no
+  scan 30 unstarted untouched
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 30 keys=p_promo_sk estimated=300 rows=300 outside_started=no
+  scan 27 unstarted untouched
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+  scan 28 unstarted untouched
+  scan 29 unstarted untouched
+build 27 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 26 unstarted untouched
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+build 26 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 24 unstarted untouched
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 25 unstarted untouched
+build 24 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 23 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+build 23 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted survivors=8,9,10,11,12,13,23
+build 19 keys=cr_item_sk,cr_order_number estimated=144067 rows=144067 outside_started=no
+  scan 20 unstarted untouched
+build 19,20 keys=cs_item_sk estimated=3572 rows=17157 outside_started=no
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+build 21 keys=sr_item_sk,sr_ticket_number estimated=287867 rows=287867 outside_started=no
+  scan 22 unstarted untouched
+build 19,20,21,22,23,24 keys=ss_customer_sk estimated=11373 rows=52717 outside_started=no
+  scan 25 unstarted untouched
+build 19,20,21,22,23,24,25,26,27 keys=ss_cdemo_sk estimated=11373 rows=49549 outside_started=no
+  scan 28 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 19,20,21,22,23,24,25,26,27,28 keys=c_current_cdemo_sk estimated=11373 rows=49247 outside_started=no
+  scan 29 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 19,20,21,22,23,24,25,26,27,28,29,30 keys=ss_hdemo_sk estimated=2275 rows=39105 outside_started=no
+  scan 31 unstarted untouched
+build 19,20,21,22,23,24,25,26,27,28,29,30,31,32 keys=ss_addr_sk estimated=2275 rows=38851 outside_started=no
+  scan 33 unstarted untouched
+build 19,20,21,22,23,24,25,26,27,28,29,30,31,32,33 keys=c_current_addr_sk estimated=2275 rows=38820 outside_started=no
+  scan 34 unstarted untouched
+== q65
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 4 keys=d_date_sk estimated=365 rows=365 outside_started=no
+  scan 5 unstarted survivors=0,1,2,3,4,23
+build 4,5 keys=ss_store_sk estimated=6 rows=7 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=d_date_sk estimated=365 rows=365 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,23
+build 0,1,2,4,5 keys=ss_item_sk estimated=21600 rows=121 outside_started=no
+  scan 3 unstarted untouched
+== q66
+build 3 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 8 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 9 unstarted untouched
+build 1 keys=t_time_sk estimated=28801 rows=28801 outside_started=no
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 6 keys=t_time_sk estimated=28801 rows=28801 outside_started=no
+  scan 7 unstarted untouched
+  scan 5 unstarted untouched
+  scan 9 unstarted untouched
+build 2 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 0 unstarted untouched
+  scan 4 unstarted survivors=3,4
+build 7 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 5 unstarted untouched
+  scan 9 unstarted survivors=6,7,8,9
+build 0 keys=sm_ship_mode_sk estimated=2 rows=2 outside_started=no
+  scan 4 unstarted untouched
+build 5 keys=sm_ship_mode_sk estimated=2 rows=2 outside_started=yes
+  scan 9 unstarted untouched
+== q67
+skipped: refused: unsupported: BoundedWindowAggExec: window functions (#143)
+== q68
+build 6 keys=ca_address_sk estimated=50000 rows=50000 outside_started=no
+  scan 3 unstarted untouched
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+  scan 0 unstarted untouched
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 2 keys=hd_demo_sk estimated=1800 rows=1800 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=d_date_sk estimated=70 rows=72 outside_started=no
+  scan 5 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 2,3,4,5 keys=ss_addr_sk estimated=27739 rows=25332 outside_started=no
+  scan 1 unstarted untouched
+build 1,2,3,4,5 keys=ss_customer_sk estimated=27739 rows=2348 outside_started=no
+  scan 0 unstarted untouched
+== q69
+build 0 keys=ca_address_sk estimated=2850 rows=4891 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=c_customer_sk estimated=5700 rows=9807 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 4 unstarted survivors=14,23
+build 0,1,3,4 keys=c_current_cdemo_sk estimated=5179 rows=652 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 0,1,2,3,4 keys=c_customer_sk estimated=5179 rows=625 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 8 unstarted survivors=7
+build 0,1,2,3,4,7,8 keys=c_customer_sk estimated=1478 rows=593 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 5 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 6 unstarted survivors=3
+== q70
+skipped: refused by datafusion: This feature is not implemented: Physical plan does not support logical expression AggregateFunction(AggregateFunction { func: AggregateUDF { inner: Grouping { name: "grouping", signature: Signature { type_signature: VariadicAny, volatility: Immutable } } }, args: [Column(Column { relation: Some(Bare { table: "store" }), name: "s_state" })], distinct: false, filter: None, order_by: None, null_treatment: None })
+== q71
+build 0 keys=i_item_sk estimated=180 rows=321 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 2 unstarted survivors=1,2
+build 3 keys=d_date_sk estimated=30 rows=30 outside_started=yes
+  scan 4 unstarted survivors=3,4
+build 5 keys=d_date_sk estimated=30 rows=30 outside_started=yes
+  scan 6 unstarted survivors=7,8,23
+build 0,1,2,3,4,5,6 keys=time_sk estimated=313 rows=2746 outside_started=no
+  scan 7 unstarted untouched
+== q72
+skipped: refused by datafusion: type_coercion
+== q73
+build 2 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 1 keys=hd_demo_sk estimated=320 rows=1040 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=70 rows=72 outside_started=no
+  scan 4 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+build 1,2,3,4 keys=ss_customer_sk estimated=986 rows=82 outside_started=no
+  scan 0 unstarted untouched
+== q74
+build 6 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 8 unstarted survivors=3,4
+build 6,8 keys=ws_bill_customer_sk estimated=143177 rows=147024 outside_started=no
+  scan 7 unstarted untouched
+build 6,7,8 keys=c_customer_id estimated=28635 rows=11552 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 2 unstarted survivors=13,14,15,16,17,23
+build 0,2 keys=ss_customer_sk estimated=573278 rows=546314 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,2,6,7,8 keys=c_customer_id estimated=45489 rows=4414 outside_started=no
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 10 unstarted untouched
+build 9 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 11 unstarted survivors=4,5
+build 9,11 keys=ws_bill_customer_sk estimated=143177 rows=142500 outside_started=no
+  scan 10 unstarted untouched
+build 0,1,2,6,7,8,9,10,11 keys=c_customer_id estimated=65130 rows=485 outside_started=no
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 5 unstarted survivors=17,18,19,20,21,22,23
+build 3,5 keys=ss_customer_sk estimated=573278 rows=549739 outside_started=no
+  scan 4 unstarted untouched
+== q75
+build 0 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted survivors=9,10,11
+build 4 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted survivors=17,18,19,20,21,22,23
+build 8 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 9 unstarted untouched
+  scan 10 unstarted survivors=4,5
+build 1 keys=i_item_sk estimated=1796 rows=1733 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=cs_order_number,cs_item_sk estimated=28513 rows=27388 outside_started=no
+  scan 3 unstarted survivors=0,1
+build 5 keys=i_item_sk estimated=1796 rows=1733 outside_started=yes
+  scan 6 unstarted untouched
+build 4,5,6 keys=ss_ticket_number,ss_item_sk estimated=57191 rows=52823 outside_started=yes
+  scan 7 unstarted untouched
+build 9 keys=i_item_sk estimated=1796 rows=1733 outside_started=yes
+  scan 10 unstarted untouched
+build 8,9,10 keys=ws_order_number,ws_item_sk estimated=14283 rows=13736 outside_started=yes
+  scan 11 unstarted untouched
+build 0,1,2,3,4,5,6,7,8,9,10,11 keys=i_brand_id,i_class_id,i_category_id,i_manufact_id estimated=99987 rows=858 outside_started=no
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+  scan 17 unstarted untouched
+  scan 18 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 21 unstarted untouched
+  scan 22 unstarted untouched
+  scan 23 unstarted untouched
+build 12 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 13 unstarted untouched
+  scan 14 unstarted survivors=6,7,8,9
+build 16 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 17 unstarted untouched
+  scan 18 unstarted survivors=13,14,15,16,17,23
+build 20 keys=d_date_sk estimated=363 rows=365 outside_started=no
+  scan 21 unstarted untouched
+  scan 22 unstarted survivors=3,4
+build 13 keys=i_item_sk estimated=1796 rows=1733 outside_started=no
+  scan 14 unstarted untouched
+build 12,13,14 keys=cs_order_number,cs_item_sk estimated=28513 rows=28074 outside_started=no
+  scan 15 unstarted survivors=0
+build 17 keys=i_item_sk estimated=1796 rows=1733 outside_started=yes
+  scan 18 unstarted untouched
+build 16,17,18 keys=ss_ticket_number,ss_item_sk estimated=57191 rows=53812 outside_started=yes
+  scan 19 unstarted untouched
+build 21 keys=i_item_sk estimated=1796 rows=1733 outside_started=yes
+  scan 22 unstarted untouched
+build 20,21,22 keys=ws_order_number,ws_item_sk estimated=14283 rows=14416 outside_started=yes
+  scan 23 unstarted untouched
+== q76
+build 1 keys=i_item_sk estimated=18000 rows=18000 outside_started=no
+  scan 2 unstarted untouched
+build 1,2 keys=ss_sold_date_sk estimated=129461 rows=129461 outside_started=no
+  scan 0 unstarted untouched
+build 5 keys=ws_item_sk estimated=170 rows=170 outside_started=yes
+  scan 4 unstarted untouched
+build 4,5 keys=ws_sold_date_sk estimated=170 rows=170 outside_started=yes
+  scan 3 unstarted untouched
+build 8 keys=cs_item_sk estimated=7122 rows=7122 outside_started=yes
+  scan 7 unstarted untouched
+build 7,8 keys=cs_sold_date_sk estimated=7122 rows=7122 outside_started=yes
+  scan 6 unstarted untouched
+== q77
+build 0 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 6 keys=d_date_sk estimated=31 rows=31 outside_started=no
+  scan 7 unstarted survivors=0
+build 6,7 keys=- estimated=6 rows=5 outside_started=no
+  scan 8 unstarted untouched
+  scan 9 unstarted untouched
+build 8 keys=d_date_sk estimated=31 rows=31 outside_started=no
+  scan 9 unstarted survivors=5
+build 10 keys=wp_web_page_sk estimated=60 rows=60 outside_started=yes
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+build 1 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 2 unstarted survivors=1
+build 0,1,2 keys=s_store_sk estimated=6 rows=6 outside_started=yes
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=s_store_sk estimated=12 rows=12 outside_started=yes
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 5 unstarted survivors=10,11,23
+build 11 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 12 unstarted untouched
+build 10,11,12 keys=wp_web_page_sk estimated=60 rows=40 outside_started=yes
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+build 13 keys=wp_web_page_sk estimated=60 rows=60 outside_started=yes
+  scan 14 unstarted untouched
+  scan 15 unstarted untouched
+build 14 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 15 unstarted survivors=2
+== q78
+build 0 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=wr_order_number,wr_item_sk estimated=71654 rows=71654 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=d_year,ws_item_sk,ws_bill_customer_sk estimated=647730 rows=647541 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 3 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted survivors=8,9,10,11,12,13,23
+build 4 keys=sr_ticket_number,sr_item_sk estimated=287867 rows=287867 outside_started=no
+  scan 5 unstarted untouched
+build 3,4,5 keys=d_year,ss_item_sk,ss_customer_sk estimated=515984 rows=493526 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 6 keys=d_date_sk estimated=73049 rows=73049 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=cr_order_number,cr_item_sk estimated=144067 rows=144067 outside_started=no
+  scan 8 unstarted untouched
+== q79
+build 0 keys=c_customer_sk estimated=100000 rows=100000 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=s_store_sk estimated=12 rows=11 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 1 keys=hd_demo_sk estimated=2880 rows=2880 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=156 rows=157 outside_started=no
+  scan 4 unstarted survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+== q80
+build 4 keys=sr_item_sk,sr_ticket_number estimated=287867 rows=287867 outside_started=no
+  scan 2 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+build 10 keys=cr_item_sk,cr_order_number estimated=144067 rows=144067 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 8 unstarted untouched
+build 16 keys=wr_item_sk,wr_order_number estimated=71654 rows=71654 outside_started=no
+  scan 14 unstarted untouched
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+build 2 keys=s_store_sk estimated=12 rows=12 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+build 14 keys=web_site_sk estimated=30 rows=30 outside_started=no
+  scan 12 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+build 0 keys=p_promo_sk estimated=294 rows=294 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+build 12 keys=p_promo_sk estimated=294 rows=294 outside_started=no
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+build 1 keys=i_item_sk estimated=8981 rows=1055 outside_started=no
+  scan 3 unstarted untouched
+  scan 5 unstarted untouched
+build 6 keys=p_promo_sk estimated=294 rows=294 outside_started=no
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+build 13 keys=i_item_sk estimated=8981 rows=1055 outside_started=no
+  scan 15 unstarted untouched
+  scan 17 unstarted untouched
+build 3 keys=d_date_sk estimated=31 rows=31 outside_started=no
+  scan 5 unstarted survivors=10,11,23
+build 7 keys=i_item_sk estimated=8981 rows=1055 outside_started=yes
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+build 15 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 17 unstarted survivors=2
+build 9 keys=d_date_sk estimated=31 rows=31 outside_started=yes
+  scan 11 unstarted survivors=5
+build 6,7,9,11 keys=cs_catalog_page_sk estimated=11921 rows=1770 outside_started=yes
+  scan 8 unstarted untouched
+== q81
+build 5 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 6 unstarted survivors=0
+build 5,6 keys=cr_returning_addr_sk estimated=25281 rows=28792 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=ctr_state estimated=51 rows=52 outside_started=no
+  scan 4 unstarted untouched
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 4 keys=ca_address_sk estimated=950 rows=2446 outside_started=no
+  scan 3 unstarted untouched
+build 3,4 keys=c_customer_sk estimated=1900 rows=4955 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=d_date_sk estimated=363 rows=366 outside_started=no
+  scan 1 unstarted survivors=0
+build 0,1 keys=cr_returning_addr_sk estimated=25281 rows=28792 outside_started=no
+  scan 2 unstarted untouched
+== q82
+build 0 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted survivors=45,46,47,48,49
+build 1 keys=i_item_sk estimated=22 rows=4 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=i_item_sk estimated=180 rows=34 outside_started=no
+  scan 3 unstarted untouched
+== q83
+build 12 keys=d_date estimated=73049 rows=73049 outside_started=no
+  scan 13 unstarted untouched
+  scan 14 unstarted untouched
+build 13 keys=d_week_seq estimated=3 rows=3 outside_started=no
+  scan 14 unstarted untouched
+build 12,13,14 keys=d_date_sk estimated=21 rows=21 outside_started=no
+  scan 11 unstarted untouched
+build 11,12,13,14 keys=wr_item_sk estimated=699 rows=698 outside_started=no
+  scan 10 unstarted untouched
+build 10,11,12,13,14 keys=i_item_id estimated=699 rows=672 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 9 unstarted untouched
+  scan 8 unstarted untouched
+build 5 keys=d_week_seq estimated=3 rows=3 outside_started=no
+  scan 6 unstarted untouched
+build 5,6 keys=d_date estimated=21 rows=21 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=d_date_sk estimated=21 rows=21 outside_started=no
+  scan 9 unstarted survivors=0,1
+build 5,6,7,9 keys=sr_item_sk estimated=3018 rows=2647 outside_started=no
+  scan 8 unstarted untouched
+build 5,6,7,8,9,10,11,12,13,14 keys=i_item_id estimated=699 rows=196 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 4 unstarted untouched
+  scan 3 unstarted untouched
+build 0 keys=d_week_seq estimated=3 rows=3 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=d_date estimated=21 rows=21 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=d_date_sk estimated=21 rows=21 outside_started=no
+  scan 4 unstarted survivors=0
+build 0,1,2,4 keys=cr_item_sk estimated=1461 rows=1296 outside_started=no
+  scan 3 unstarted untouched
+== q84
+build 0 keys=ib_income_band_sk estimated=7 rows=4 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+build 2 keys=ca_address_sk estimated=70 rows=464 outside_started=no
+  scan 3 unstarted untouched
+build 2,3 keys=c_current_cdemo_sk estimated=140 rows=947 outside_started=no
+  scan 4 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 2,3,4 keys=cd_demo_sk estimated=140 rows=913 outside_started=no
+  scan 5 unstarted untouched
+build 2,3,4,5 keys=c_current_hdemo_sk estimated=21 rows=114 outside_started=no
+  scan 1 unstarted untouched
+== q85
+build 5 keys=ws_item_sk,ws_order_number estimated=1637 rows=8678 outside_started=no
+  scan 4 unstarted untouched
+build 4,5 keys=wr_refunded_cdemo_sk estimated=163 rows=835 outside_started=no
+  scan 6 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 4,5,6 keys=wr_refunded_addr_sk estimated=0 rows=22 outside_started=no
+  scan 2 unstarted untouched
+build 2,4,5,6 keys=wr_returning_cdemo_sk,cd_marital_status,cd_education_status estimated=0 rows=2 outside_started=no
+  scan 7 unstarted survivors=8,9
+build 2,4,5,6,7 keys=ws_web_page_sk estimated=0 rows=2 outside_started=no
+  scan 3 unstarted untouched
+build 2,3,4,5,6,7 keys=ws_sold_date_sk estimated=0 rows=2 outside_started=no
+  scan 1 unstarted untouched
+build 1,2,3,4,5,6,7 keys=wr_reason_sk estimated=0 rows=1 outside_started=no
+  scan 0 unstarted untouched
+== q86
+skipped: refused by datafusion: This feature is not implemented: Physical plan does not support logical expression AggregateFunction(AggregateFunction { func: AggregateUDF { inner: Grouping { name: "grouping", signature: Signature { type_signature: VariadicAny, volatility: Immutable } } }, args: [Column(Column { relation: Some(Bare { table: "item" }), name: "i_category" })], distinct: false, filter: None, order_by: None, null_treatment: None })
+== q87
+build 1 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 2 unstarted survivors=2,3
+build 1,2 keys=ws_bill_customer_sk estimated=143833 rows=142180 outside_started=no
+  scan 0 unstarted untouched
+build 0,1,2 keys=c_last_name,c_first_name,d_date estimated=143833 rows=11788 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 3 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 6 unstarted untouched
+build 4 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 5 unstarted survivors=4,5,6
+build 4,5 keys=cs_bill_customer_sk estimated=287120 rows=287563 outside_started=no
+  scan 3 unstarted untouched
+build 3,4,5 keys=c_last_name,c_first_name,d_date estimated=287120 rows=31723 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 6 unstarted untouched
+build 7 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 8 unstarted survivors=8,9,10,11,12,13,23
+build 7,8 keys=ss_customer_sk estimated=575904 rows=553970 outside_started=no
+  scan 6 unstarted untouched
+== q88
+build 0 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=- estimated=1 rows=1 outside_started=no
+  scan 4 unstarted untouched
+  scan 6 unstarted untouched
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+  scan 10 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 4 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 6 unstarted untouched
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+build 6 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+build 5 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 7 unstarted untouched
+build 4,5,6,7 keys=- estimated=1 rows=1 outside_started=no
+  scan 8 unstarted untouched
+  scan 10 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 8 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 10 unstarted untouched
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+build 10 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 9 unstarted untouched
+  scan 11 unstarted untouched
+build 9 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 11 unstarted untouched
+build 8,9,10,11 keys=- estimated=1 rows=1 outside_started=no
+  scan 12 unstarted untouched
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 12 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 14 unstarted untouched
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+build 14 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 13 unstarted untouched
+  scan 15 unstarted untouched
+build 13 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 15 unstarted untouched
+build 12,13,14,15 keys=- estimated=1 rows=1 outside_started=no
+  scan 16 unstarted untouched
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+  scan 20 unstarted untouched
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 16 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 18 unstarted untouched
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+build 18 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 17 unstarted untouched
+  scan 19 unstarted untouched
+build 17 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 19 unstarted untouched
+build 16,17,18,19 keys=- estimated=1 rows=1 outside_started=no
+  scan 20 unstarted untouched
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 20 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 22 unstarted untouched
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+build 22 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 21 unstarted untouched
+  scan 23 unstarted untouched
+build 21 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 23 unstarted untouched
+build 20,21,22,23 keys=- estimated=1 rows=1 outside_started=no
+  scan 24 unstarted untouched
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 24 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 26 unstarted untouched
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+build 26 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 25 unstarted untouched
+  scan 27 unstarted untouched
+build 25 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 27 unstarted untouched
+build 24,25,26,27 keys=- estimated=1 rows=1 outside_started=no
+  scan 28 unstarted untouched
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 28 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 30 unstarted untouched
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 30 keys=hd_demo_sk estimated=1757 rows=1920 outside_started=no
+  scan 29 unstarted untouched
+  scan 31 unstarted untouched
+build 29 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 31 unstarted untouched
+== q89
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q90
+build 0 keys=wp_web_page_sk estimated=3 rows=1 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=hd_demo_sk estimated=720 rows=720 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=t_time_sk estimated=7200 rows=7200 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=- estimated=1 rows=1 outside_started=no
+  scan 4 unstarted untouched
+  scan 6 unstarted untouched
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+build 4 keys=wp_web_page_sk estimated=3 rows=1 outside_started=no
+  scan 6 unstarted untouched
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+build 6 keys=hd_demo_sk estimated=720 rows=720 outside_started=no
+  scan 5 unstarted untouched
+  scan 7 unstarted untouched
+build 5 keys=t_time_sk estimated=7200 rows=7200 outside_started=no
+  scan 7 unstarted untouched
+== q91
+build 1 keys=d_date_sk estimated=30 rows=30 outside_started=no
+  scan 3 unstarted survivors=0
+build 1,3 keys=cr_returning_customer_sk estimated=2107 rows=1909 outside_started=no
+  scan 4 unstarted untouched
+build 1,3,4 keys=c_current_cdemo_sk estimated=2107 rows=1857 outside_started=no
+  scan 6 unstarted survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+build 1,3,4,6 keys=c_current_addr_sk estimated=119 rows=116 outside_started=no
+  scan 5 unstarted untouched
+build 1,3,4,5,6 keys=c_current_hdemo_sk estimated=19 rows=18 outside_started=no
+  scan 0 unstarted untouched
+build 0,1,3,4,5,6 keys=cr_call_center_sk estimated=3 rows=3 outside_started=no
+  scan 2 unstarted untouched
+== q92
+build 2 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 0 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 1 unstarted survivors=2
+build 0 keys=i_item_sk estimated=18 rows=25 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=d_date_sk estimated=91 rows=91 outside_started=no
+  scan 4 unstarted survivors=2
+build 0,3,4 keys=i_item_sk estimated=18 rows=11 outside_started=no
+  scan 1 unstarted untouched
+== q93
+build 0 keys=r_reason_sk estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=sr_item_sk,sr_ticket_number estimated=287867 rows=287867 outside_started=no
+  scan 2 unstarted untouched
+== q94
+build 0 keys=web_site_sk estimated=5 rows=4 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=ca_address_sk estimated=950 rows=1596 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=ws_order_number estimated=71 rows=135 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=ws_order_number estimated=14 rows=135 outside_started=no
+  scan 5 unstarted untouched
+== q95
+build 0 keys=web_site_sk estimated=5 rows=4 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=d_date_sk estimated=61 rows=61 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=ca_address_sk estimated=950 rows=1596 outside_started=no
+  scan 3 unstarted untouched
+build 0,1,2,3 keys=ws_order_number estimated=71 rows=135 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 6 keys=wr_order_number estimated=71654 rows=71654 outside_started=no
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 7 keys=ws_order_number estimated=719384 rows=719384 outside_started=no
+  scan 8 unstarted untouched
+build 0,1,2,3,6,7,8 keys=ws_order_number estimated=50 rows=95 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 4 keys=ws_order_number estimated=719384 rows=719384 outside_started=no
+  scan 5 unstarted untouched
+== q96
+build 0 keys=s_store_sk estimated=2 rows=1 outside_started=no
+  scan 2 unstarted untouched
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=hd_demo_sk estimated=720 rows=720 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+build 1 keys=t_time_sk estimated=1800 rows=1800 outside_started=no
+  scan 3 unstarted untouched
+== q97
+build 0 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 1 unstarted survivors=4,5,6
+build 0,1 keys=customer_sk,item_sk estimated=287120 rows=287503 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+build 2 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 3 unstarted survivors=8,9,10,11,12,13,23
+== q98
+skipped: refused: unsupported: WindowAggExec: window functions (#143)
+== q99
+build 1 keys=cc_call_center_sk estimated=6 rows=6 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=sm_ship_mode_sk estimated=20 rows=20 outside_started=no
+  scan 3 unstarted untouched
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 3 keys=w_warehouse_sk estimated=5 rows=5 outside_started=no
+  scan 0 unstarted untouched
+  scan 4 unstarted untouched
+build 0 keys=d_date_sk estimated=365 rows=366 outside_started=no
+  scan 4 unstarted untouched
