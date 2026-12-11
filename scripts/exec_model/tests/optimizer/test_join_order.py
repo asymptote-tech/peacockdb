@@ -9,6 +9,7 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
     _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[4]))
     __package__ = "scripts.exec_model.tests.optimizer"
 
+import dataclasses
 import functools
 import math
 
@@ -24,8 +25,11 @@ from ...optimizer.conflicts import joining
 from ...optimizer.cost import row_width
 from ...optimizer.disassembly import planned_lanes
 from ...plans.engine_plan import parse_plans
-from ...optimizer.join_order import SetEstimates, batches, orient, ordered
-from ...optimizer.multijoin import RelColumn, clusters
+from ...fidelity import Fidelity
+from ...optimizer.join_order import SetEstimates, batches, orient, ordered, whole
+from ...optimizer import dphyp
+from ...optimizer.multijoin import RelColumn, clusters, numbered
+from ...optimizer.names import _preorder
 from ...optimizer.report import unordered
 
 L = "lanes=1, batches=multiple"
@@ -272,6 +276,102 @@ def test_one_row_edges_never_cross_two_larger_relations():
                                                        "on=[(kc@2, c@0)], filter=a@build:0 < c@probe:0,"))
     assert any(e.residual is not None and e.left | e.right == 0b1010 for e in filtered.edges)
     assert sets.cost(0b1011) == math.inf
+
+def test_a_whole_number_rounds_a_half_away_from_zero_as_rust_s_round_does():
+    assert [whole(x) for x in (2.5, -2.5, 3.5, 0.49999999999999994, 1e17 + 2)] == [3, -3, 4, 0, 1e17 + 2]
+    assert whole(math.inf) == math.inf and whole(-math.inf) == -math.inf
+
+
+def test_under_the_engine_s_fidelity_a_set_costs_whole_bytes_of_whole_rows():
+    cluster, est, _ = setup()
+    engine, pandas = SetEstimates(cluster, est, Fidelity.ENGINE), SetEstimates(cluster, est)
+    two_int64 = row_width([("dk", "Int64"), ("sk", "Int64")], (Column(None, 1.0), Column(None, 1.0)))
+    assert engine.rows(0b111) % 1 and two_int64 % 1  # neither rows nor width whole
+    assert engine.cost(0b111) == whole(whole(engine.rows(0b111)) * two_int64) != pandas.cost(0b111)
+
+
+def test_under_the_engine_s_fidelity_an_unconnected_set_stays_infinite():
+    cluster, est, _ = setup()
+    # sales and spread share no edge: only dates joins them.
+    assert SetEstimates(cluster, est, Fidelity.ENGINE).cost(0b110) == math.inf
+
+
+def test_under_the_engine_s_fidelity_orientation_compares_whole_bytes():
+    """Two builds a fraction of a byte apart are a tie in whole bytes, and a tie keeps the first
+    side as the build."""
+    sets = pair(orders_batches=1)
+    estimates = sets.estimator.estimates
+    for relation, rows in ((0, 10.0 + 1e-9), (1, 10.0)):  # orders a hair over customers
+        root = id(sets.cluster.relations[relation].root)
+        estimates[root] = dataclasses.replace(estimates[root], rows=rows)
+    assert orient((0, 1), sets) == (1, 0)
+    engine = SetEstimates(sets.cluster, sets.estimator, Fidelity.ENGINE)
+    assert orient((0, 1), engine) == (0, 1)
+
+
+# STAR with its lower join flipped: sales builds, so discovery numbers sales before dates, while
+# their loaders' ordinals in the plan as written put dates first.
+FLIPPED = f"""GpuUnload
+  GpuHashJoin: join_type=Inner, on=[(dk@0, pk@0)], projection=[dk@0, sk@1], {L}, schema=[dk:Int64, sk:Int64]
+    GpuHashJoin: join_type=Inner, on=[(sk@0, dk@0)], projection=[dk@1, sk@0], {L}, schema=[dk:Int64, sk:Int64]
+      {scan('sales', ['sk'])}
+      {scan('dates', ['dk'])}
+    {scan('spread', ['pk'])}
+"""
+
+
+def asked(text: str, fidelity: Fidelity, ordinals: dict[str, int] | None = None):
+    """What `ordered` hands DPhyp for the one cluster of `text`: the relation count, the edges, and
+    each relation's table by DPhyp's index. `ordinals` numbers the loaders as a seed tree would."""
+    plan = numbered(parse_plans(f"== q\n{text}", "test")["q"])
+    if ordinals is not None:
+        plan = _renumbered(plan, ordinals)
+    calls, solve = [], dphyp.solve
+
+    def spy(n, edges, cost, max_pairs):
+        calls.append((n, list(edges), [cost(1 << r) for r in range(n)]))
+        return solve(n, edges, cost, max_pairs)
+
+    dphyp.solve = spy
+    try:
+        ordered(plan, dataset(), 1, fidelity=fidelity)
+    finally:
+        dphyp.solve = solve
+    [(n, edges, leaf_costs)] = calls
+    return n, edges, leaf_costs
+
+
+def _renumbered(node, ordinals):
+    return dataclasses.replace(node, children=[_renumbered(c, ordinals) for c in node.children],
+                               ordinal=ordinals.get(node.fields.get("table"), node.ordinal))
+
+
+def test_loaders_are_numbered_in_the_order_the_plan_prints_them_and_a_numbered_plan_is_kept():
+    plan = numbered(parse_plans(f"== q\n{FLIPPED}", "test")["q"])
+    loaders = [n for n in _preorder(plan) if n.kind == "GpuLoadParquet"]
+    assert [(n.fields["table"], n.ordinal) for n in loaders] == [("sales", 0), ("dates", 1), ("spread", 2)]
+    seeded = _renumbered(plan, {"sales": 2, "spread": 0})
+    assert numbered(seeded) is seeded
+
+
+def test_under_the_engine_s_fidelity_dphyp_numbers_relations_by_their_loaders_ordinals():
+    seed = {"dates": 0, "sales": 1, "spread": 2}  # STAR's order, as its plan text prints them
+    _, pandas_edges, pandas_costs = asked(FLIPPED, Fidelity.PANDAS, seed)
+    n, edges, costs = asked(FLIPPED, Fidelity.ENGINE, seed)
+    _, star_edges, star_costs = asked(STAR, Fidelity.ENGINE)
+    assert n == 3 and edges == star_edges == [(0b001, 0b010), (0b001, 0b100)], edges
+    assert costs == star_costs
+    # Discovery numbers sales first: the edges and the leaves come in another order.
+    assert pandas_edges != edges and [whole(c) for c in pandas_costs] == [costs[1], costs[0], costs[2]]
+
+
+def test_under_the_engine_s_fidelity_edges_go_to_dphyp_in_their_relations_order():
+    seed = {"dates": 2, "sales": 0, "spread": 1}
+    _, edges, _ = asked(STAR, Fidelity.ENGINE, seed)
+    # dates is DPhyp's relation 2 now: sales-dates is (0, 2) and spread-dates (1, 2), each pair
+    # its lower relation first, whichever side builds.
+    assert edges == [(0b001, 0b100), (0b010, 0b100)], edges
+
 
 if __name__ == "__main__":
     raise SystemExit(main(globals()))

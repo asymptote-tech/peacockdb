@@ -122,3 +122,8 @@ class GpuNode(ABC):
         """`RowInterval` for a mid-plan `GpuLimit` or for a `GpuUnload` that absorbed a
         root-adjacent one; None for everything else (`limit.py`)."""
         return None
+
+    def empty_answer(self):
+        """The one zero-row batch under a sink's input columns that a run answers where its sink
+        received nothing (`Fidelity.ENGINE`, `Driver::answers`); None for a node that has none."""
+        return None

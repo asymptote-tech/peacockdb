@@ -102,7 +102,7 @@ No code: the design, the first batch of specs, tickets #322 and #323, and this c
 The sort barrier that keeps DataFusion from pushing a sort below a join (#322) and the direct
 reading of a chunk's NULL count (#323), with their corpus lines and upstream checks.
 
-### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: blocked(new)
+### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: done
 
 The prototype prices the written plan in the engine's widths, lanes, rounding and scan names; the
 reference's mechanics; the written stage.

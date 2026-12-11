@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from .accounting import ResidentAccountant
 from .batch import Batch
 from ..errors import DriverError
+from ..fidelity import Fidelity
 from .executors import LaneEvent
 from .node import LANE_SCOPED, BackendSelector, ExecutorCategory
 from .plan import Plan, PlanNodeInfo
@@ -54,9 +55,10 @@ class TraceEvent:
 
 class PartitionedDriver:
     def __init__(self, plan: Plan, selector: BackendSelector, budget: int | None = None,
-                 prefetch: bool = False):
+                 prefetch: bool = False, fidelity: Fidelity = Fidelity.PANDAS):
         self.plan = plan
         self.selector = selector
+        self.fidelity = fidelity
         self.accountant = ResidentAccountant(budget)
         self.results: list[Batch] = []
         #: the root's output by its lane — what a plan whose root is not a sink hands on
@@ -79,6 +81,10 @@ class PartitionedDriver:
         self.emitted: list[list[list[tuple[int, int]]]] = [
             [[] for _ in range(info.n_lanes)] for info in plan.nodes
         ]
+        #: beside `emitted` under `Fidelity.ENGINE`: each batch's string content per column
+        self.contents: list[list[list[tuple[int, ...]]]] = [
+            [[] for _ in range(info.n_lanes)] for info in plan.nodes
+        ]
         #: per node, per child slot, per that child's lane: rows it took
         self.consumed: list[list[list[int]]] = [
             [[0] * plan.nodes[child].n_lanes for child in info.children] for info in plan.nodes
@@ -94,6 +100,10 @@ class PartitionedDriver:
         #: calls owed beyond the sources' batches: each readiness index's closing call, and
         #: one per batch queued below the root, for the call that takes it
         self._calls_owed = sum(readiness)
+        if fidelity is Fidelity.ENGINE:
+            # A join lane whose build side emitted nothing still makes its `set_build`.
+            self._calls_owed += sum(info.n_lanes for info in plan.nodes
+                                    if info.category is ExecutorCategory.JOIN)
         self._source_lanes = [self._lane_driver(state, lane) for state in self.states
                               if state.info.category is ExecutorCategory.SOURCE
                               for lane in range(state.info.n_lanes)]
@@ -110,6 +120,11 @@ class PartitionedDriver:
             self._drop_in_flight()
         else:
             self._assert_drained()
+        if self.fidelity is Fidelity.ENGINE and not self.results:
+            # The engine's `Driver::answers`: no node emitted it, so `emitted` does not hold it.
+            empty = self.plan.nodes[self.plan.root].node.empty_answer()
+            if empty is not None:
+                self.results.append(empty)
         return self.results
 
     def step_cap(self) -> int:
@@ -404,6 +419,7 @@ class PartitionedDriver:
                 lane,
                 lambda: self.selector.select(state.info.category, backends, lane),
                 self.accountant,
+                self.fidelity,
             )
             state.lane_drivers[lane] = driver
         return driver
@@ -447,6 +463,8 @@ class PartitionedDriver:
     def _queue(self, state: NodeState, lane: int, batch: Batch) -> None:
         state.out_queues[lane].append(batch)
         self.emitted[state.info.id][lane].append((batch.num_rows(), batch.byte_size()))
+        if self.fidelity is Fidelity.ENGINE:
+            self.contents[state.info.id][lane].append(batch.content_bytes())
         if state.info.id != self.plan.root:
             self._calls_owed += 1
 
@@ -483,7 +501,8 @@ class PartitionedDriver:
 
 
 def partitioned_driver(
-    plan: Plan, selector: BackendSelector, budget: int | None = None, prefetch: bool = False
+    plan: Plan, selector: BackendSelector, budget: int | None = None, prefetch: bool = False,
+    fidelity: Fidelity = Fidelity.PANDAS,
 ) -> PartitionedDriver:
     """Constructor spelled as the driver name the spec uses."""
-    return PartitionedDriver(plan, selector, budget, prefetch)
+    return PartitionedDriver(plan, selector, budget, prefetch, fidelity)

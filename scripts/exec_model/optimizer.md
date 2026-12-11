@@ -165,6 +165,21 @@ connected set, never for one relation (which costs 0), and a tree costs the sum 
   its relations but the one-row ones (`_connected(…, keyed=True)`). No key reads a one-row relation
   (`assemble`), so the plan's own order is finite: DPhyp picks no infinite one.
 
+**Behind `Fidelity.ENGINE`** (`ordered(…, fidelity=)`) two things are the engine's. The default
+pipeline passes no fidelity, and the reference's written stage orders nothing; a stage that
+reorders reaches them:
+
+- **Rounding.** `cost(S)` is whole bytes of whole rows, `whole(whole(rows) × width)`, a half away
+  from zero as Rust's `f64::round` (`join_order.whole`), and orientation compares whole bytes. An
+  infinite cost passes unrounded. So a libm's last bit cannot pick a different order.
+- **Numbering.** DPhyp numbers a cluster's relations by their loaders' ordinals
+  (`join_order.numbering`): a loader's ordinal is its place among the seed tree's loaders as its
+  plan text prints them (`multijoin.numbered`, kept on `EngineNode.ordinal` through every rebuild),
+  a relation takes its loaders' lowest, and one reading no loader goes last. Each edge goes to DPhyp
+  lower relation first, the edges in their relations' order, and DPhyp's tree is read back into the
+  cluster's numbering. DPhyp's tie rule reads the numbering, so a tree flipped by a replan is
+  ordered as its seed would be.
+
 ### Where rows come from
 
 - **A relation** takes the plan's own estimate of its root (`cardinality.estimator`), made in two

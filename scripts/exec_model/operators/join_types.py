@@ -39,6 +39,15 @@ NEEDS_FINISH = frozenset(
 FINISH_ONLY = frozenset({JoinType.LEFT_SEMI, JoinType.LEFT_ANTI, JoinType.LEFT_MARK})
 
 
+#: Types whose every output row is built from a build row, so a build side holding no row owes no
+#: row at all: `plan::empty_build_owes_nothing`. Under `Fidelity.ENGINE` such a lane lets its probe
+#: batches go uncalled, as the engine's driver does.
+EMPTY_BUILD_OWES_NOTHING = frozenset({
+    JoinType.INNER, JoinType.LEFT, JoinType.LEFT_SEMI, JoinType.LEFT_ANTI, JoinType.LEFT_MARK,
+    JoinType.RIGHT_SEMI,
+})
+
+
 def needs_finish(join_type: JoinType) -> bool:
     """Does a join of this type answer anything at finish? `plan::needs_finish`, the same five."""
     return join_type in NEEDS_FINISH

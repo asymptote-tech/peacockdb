@@ -161,3 +161,15 @@ compares with it, as `run.py` does today.
 - Every written answer equal to `duckdb-result.txt`, or named.
 - The prototype's tests and the pipeline's dataset-matrix and cost-report jobs green.
 - `llm-wiki/artifacts/prototype-widths/`: x, the named differences and their causes.
+
+## Signoff
+
+Solved under its constraints: x = 0 over 650 sections, every answer equal, FULL byte for byte.
+Departures, none of them a shortcut or bandaid:
+- A decimal key hashes as the shortest decimal within 1e-12 of its float, in 128 bits; a key of 13
+  or more significant digits would be told from noise wrongly, and no corpus key has one.
+- `.costs.txt` sections hold five lines, `fired` included, as `cost_report` reads them.
+- Partial aggregates equal the engine's at every mode already; rounding and numbering sit behind
+  the switch with their tests, unreached until a stage reorders.
+- 17 tpcds queries the planner refuses are absent on both sides; the sections carry code digest
+  `bf8cabee1ed1c09c`, the code since differing only in the writer.

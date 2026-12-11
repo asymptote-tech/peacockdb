@@ -119,12 +119,12 @@ class Bench:
 
 
 def section(cost: QueryCost, model: CostModel) -> str:
-    lines = [f"{name} " + _run_text(getattr(cost, name), model) for name in RUNS]
+    lines = [f"{name} " + run_text(getattr(cost, name), model) for name in RUNS]
     lines.append("fired " + " ".join(f"{f.name}={getattr(cost.fired, f.name)}" for f in fields(Fired)))
     return "\n".join(lines) + "\n"
 
 
-def _run_text(cost: RunCost, model: CostModel) -> str:
+def run_text(cost: RunCost, model: CostModel) -> str:
     return f"peacockdb_cost={cost.total} " + " ".join(
         f"{category.name}={n}" for category, n in zip(model.categories, cost.bytes))
 

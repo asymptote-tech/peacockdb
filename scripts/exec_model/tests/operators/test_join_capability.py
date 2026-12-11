@@ -31,7 +31,7 @@ from ...operators import joins
 from ...operators import nodes as N
 from ...operators.expressions import Binary, Col, Lit
 from ...operators.injection import HashMode, LayoutInjector, LayoutPreset
-from ...operators.join_types import JoinType, needs_finish
+from ...operators.join_types import EMPTY_BUILD_OWES_NOTHING, JoinType, needs_finish
 
 # -- the shape with same-named keys ------------------------------------------------
 #
@@ -286,6 +286,20 @@ def test_the_types_that_finish_are_the_build_preserving_five():
     assert finishing == {
         JoinType.LEFT, JoinType.FULL, JoinType.LEFT_SEMI, JoinType.LEFT_ANTI, JoinType.LEFT_MARK,
     }, finishing
+
+
+def test_the_types_an_empty_build_owes_nothing_are_the_engines():
+    source = (pathlib.Path(__file__).resolve().parents[4] / "peacockdb-core/src/plan/join.rs").read_text()
+    body = source[source.index("fn empty_build_owes_nothing"):]
+    body = body[:body.index("\n}\n")]
+    engine = {}
+    for arm, owes_nothing in re.findall(r"((?:\|?\s*JoinType::\w+\s*)+)=>\s*(true|false)", body):
+        for name in re.findall(r"JoinType::(\w+)", arm):
+            engine[name] = owes_nothing == "true"
+    names = {t: "".join(part.title() for part in t.name.split("_")) for t in JoinType}
+    assert set(engine) == set(names.values()), engine
+    modelled = {names[t] for t in EMPTY_BUILD_OWES_NOTHING}
+    assert modelled == {name for name, owes_nothing in engine.items() if owes_nothing}, engine
 
 
 def test_a_cross_join_streams_its_probe_side():

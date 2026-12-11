@@ -12,14 +12,17 @@ import pandas as pd
 from ..engine.batch import CallStats
 from ..engine.executors import BatchAccumulatorExecutor, LaneEvent, PartitionAccumulatorExecutor
 from ..engine.limit import RowInterval, RowRange
+from ..fidelity import Fidelity
 from . import aggregates
 from .frame import PandasBatch, concatenate, empty_frame, no_scratch, scratch_of, sort_frame
 
-# The contract every SingleBatch accumulator here honours: exactly one batch at done, even
-# when nothing was accumulated (F7 — a join's build lane cannot tell an empty build side
-# from a plan error otherwise). Building the empty one takes a typed `{column: dtype}`
-# schema, because an empty column still has a type; empty input with no schema is a loud
-# error rather than a silently absent or mistyped batch.
+# The contract every SingleBatch accumulator here honours under `Fidelity.PANDAS`: exactly one
+# batch at done, even when nothing was accumulated (F7 — a join's build lane cannot tell an empty
+# build side from a plan error otherwise). Building the empty one takes a typed `{column: dtype}`
+# schema, because an empty column still has a type; empty input with no schema is a loud error
+# rather than a silently absent or mistyped batch. Under `Fidelity.ENGINE` an accumulator that
+# nothing reached answers nothing, as the engine's does (`accumulate.rs`, `coalesce_or_nothing`),
+# and a join's build lane answers a missing batch by its type.
 
 
 class _Held:
@@ -48,9 +51,11 @@ class CoalesceAllBatches(BatchAccumulatorExecutor):
     module contract above.
     """
 
-    def __init__(self, name: str = "coalesce_all", schema: dict | None = None):
+    def __init__(self, name: str = "coalesce_all", schema: dict | None = None,
+                 fidelity: Fidelity = Fidelity.PANDAS):
         self.name = name
         self.schema = schema
+        self.fidelity = fidelity
         self._held = _Held()
 
     def resident_bytes(self) -> int:
@@ -67,6 +72,8 @@ class CoalesceAllBatches(BatchAccumulatorExecutor):
         frames, tags = self._held.take()
         if frames:
             out = concatenate(frames)
+        elif self.fidelity is Fidelity.ENGINE:
+            return [], no_scratch()
         else:
             out = _empty_single_batch(self.name, self.schema)
         return [PandasBatch(out, f"[{'+'.join(tags)}]>{self.name}")], no_scratch()
@@ -232,9 +239,10 @@ class PlanAggregateBatches(BatchAccumulatorExecutor):
     """
 
     def __init__(self, body: aggregates.PlanAggregate, name: str, schema: dict | None = None,
-                 compact_bytes: int = DEFAULT_COMPACT_BYTES):
+                 compact_bytes: int = DEFAULT_COMPACT_BYTES, fidelity: Fidelity = Fidelity.PANDAS):
         self.body = body
         self.name = name
+        self.fidelity = fidelity
         #: `{column: dtype}` of the output, consulted only for the zero-input empty case
         self.schema = schema
         self.threshold = compact_bytes
@@ -281,6 +289,8 @@ class PlanAggregateBatches(BatchAccumulatorExecutor):
             self._compact()
         state, tags = self._state, self.tags
         self._state, self.tags = None, []
+        if state is None and self.fidelity is Fidelity.ENGINE:
+            return [], no_scratch()
         if state is None:
             # Zero-input lane: the schema IS the output — no phase left to run over it.
             out = _empty_single_batch(self.name, self.schema)
@@ -298,7 +308,8 @@ class AccumulateBatchesAndSort(BatchAccumulatorExecutor):
     """
 
     def __init__(self, by, ascending=None, nulls_first=False, fetch=None, name="accum_sort",
-                 schema: dict | None = None):
+                 schema: dict | None = None, fidelity: Fidelity = Fidelity.PANDAS):
+        self.fidelity = fidelity
         self.by = by
         self.ascending = [True] * len(by) if ascending is None else list(ascending)
         self.nulls_first = nulls_first
@@ -319,6 +330,8 @@ class AccumulateBatchesAndSort(BatchAccumulatorExecutor):
 
     def mark_done_and_fetch(self):
         frames, tags = self._held.take()
+        if not frames and self.fidelity is Fidelity.ENGINE:
+            return [], no_scratch()
         if not frames:
             out = _empty_single_batch(self.name, self.schema)
             return [PandasBatch(out, f"[]>{self.name}")], no_scratch()
@@ -339,7 +352,8 @@ class MergeSortedPartitions(PartitionAccumulatorExecutor):
     """
 
     def __init__(self, n_lanes, by, ascending=None, nulls_first=False, fetch=None,
-                 name="merge_sorted", schema: dict | None = None):
+                 name="merge_sorted", schema: dict | None = None, fidelity: Fidelity = Fidelity.PANDAS):
+        self.fidelity = fidelity
         self.n_lanes = n_lanes
         self.by = by
         self.ascending = [True] * len(by) if ascending is None else list(ascending)
@@ -371,6 +385,8 @@ class MergeSortedPartitions(PartitionAccumulatorExecutor):
 
         frames = [f for lane in sorted(self.per_lane) for f in self.per_lane[lane]]
         self.per_lane, self.held_bytes = {}, 0
+        if not frames and self.fidelity is Fidelity.ENGINE:
+            return [], no_scratch()
         if not frames:
             out = _empty_single_batch(self.name, self.schema)
             return [PandasBatch(out, f"[]>{self.name}")], no_scratch()
@@ -380,3 +396,37 @@ class MergeSortedPartitions(PartitionAccumulatorExecutor):
             out = out.iloc[: self.fetch]
         return ([PandasBatch(out, f"[{'+'.join(self.tags)}]>{self.name}")],
                 scratch_of(merged.iloc[len(out):]))
+
+
+class AggregateInit(BatchAccumulatorExecutor):
+    """An engine `GpuAggregate` as the engine runs it (`accumulate.rs`, `AggregateInit`): a batch with
+    rows through the plan's calls, one with none dropped uncalled, and at done, where nothing went
+    out, the calls once over an empty batch of its input — DataFusion's identity row where it is
+    keyless, nothing where it groups. `Fidelity.ENGINE`'s; under `PANDAS` the init is an exec, per
+    batch, a zero-row one included (`exec_ops.PlanAggregateExec`)."""
+
+    def __init__(self, body: aggregates.PlanAggregate, name: str, input_schema: dict):
+        self.body = body
+        self.name = name
+        self.input_schema = input_schema
+        self.went_out = False
+
+    def resident_bytes(self) -> int:
+        return 0
+
+    def scratch_bytes(self, n_rows: int, n_bytes: int) -> int:
+        return n_bytes
+
+    def accumulate_and_fetch(self, batch: PandasBatch):
+        frame = batch.consume()
+        if not len(frame):
+            return [], no_scratch()
+        out = self.body.emit(self.body.aggregate(frame))
+        self.went_out |= len(out) > 0
+        return [PandasBatch(out, f"{batch.tag}>{self.name}")], no_scratch()
+
+    def mark_done_and_fetch(self):
+        if self.went_out:
+            return [], no_scratch()
+        out = self.body.emit(self.body.aggregate(empty_frame(self.input_schema)))
+        return ([PandasBatch(out, f"[]>{self.name}")] if len(out) else []), no_scratch()

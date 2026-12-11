@@ -17,6 +17,7 @@ import json
 import math
 
 from . import dphyp
+from ..fidelity import Fidelity
 from .cardinality import Estimate, Estimator, certainty, estimator, shaped, typed
 from .conflicts import joining
 from .cost import row_width
@@ -25,7 +26,7 @@ from .disassembly import baseline, join_type_of, planned_lanes, reassembled
 from .names import is_aggregate_output, memory_sources, relation_name
 from ..plans.engine_expr import parse_columns
 from ..plans.engine_plan import EngineNode
-from .multijoin import Edge, MultiJoin, RelColumn, named, sided_columns
+from .multijoin import Edge, MultiJoin, RelColumn, loader_ordinal, named, numbered, sided_columns
 from ..operators.join_types import JoinType
 from .report import ChosenJoin, EdgeColumn, EdgeReport, JoinOrder, PricedSet, RelationEstimate, mask
 from .stats import Statistics
@@ -34,12 +35,23 @@ from .stats import Statistics
 MAX_PAIRS = 10_000
 
 
+def whole(x: float) -> float:
+    """`x` to a whole number, a half away from zero, as Rust's `f64::round`; an infinity as it is,
+    which `round` would raise on."""
+    if math.isinf(x):
+        return x
+    magnitude = abs(x)
+    floor = math.floor(magnitude)
+    return math.copysign(floor + (magnitude - floor >= 0.5), x)
+
+
 class SetEstimates:
     """Estimates of the connected sets of `cluster`'s relations, by relation mask; `estimator`
-    has estimated the plan the cluster is in."""
+    has estimated the plan the cluster is in. Under `Fidelity.ENGINE` a cost is whole bytes of
+    whole rows, as the engine's estimator rounds before anything compares it."""
 
-    def __init__(self, cluster: MultiJoin, estimator: Estimator):
-        self.cluster, self.estimator = cluster, estimator
+    def __init__(self, cluster: MultiJoin, estimator: Estimator, fidelity: Fidelity = Fidelity.PANDAS):
+        self.cluster, self.estimator, self.fidelity = cluster, estimator, fidelity
         self._sets: dict[int, tuple[Estimate, dict[RelColumn, int]]] = {}
         self._splits: dict[int, tuple[int, int] | None] = {}
 
@@ -56,7 +68,16 @@ class SetEstimates:
         estimate, at = self._estimate(mask)
         needed = self.needed(mask)
         schema = [self.cluster.relations[c.relation].root.schema[c.ordinal] for c in needed]
-        return estimate.rows * row_width(schema, tuple(estimate.columns[at[c]] for c in needed))
+        return self.bytes(estimate.rows, row_width(schema, tuple(estimate.columns[at[c]] for c in needed)))
+
+    def bytes(self, rows: float, width: float) -> float:
+        if self.fidelity is Fidelity.ENGINE:
+            return whole(whole(rows) * width)
+        return rows * width
+
+    def compared(self, cost: float) -> float:
+        """`cost` as orientation compares it."""
+        return whole(cost) if self.fidelity is Fidelity.ENGINE else cost
 
     def needed(self, mask: int) -> list[RelColumn]:
         """What the joins above `mask` and the cluster's output read of it."""
@@ -194,7 +215,7 @@ def _orient(tree, sets, copies, lanes, planned):
     if isinstance(tree, int):
         root = sets.cluster.relations[tree].root
         estimate = sets.estimator.estimates[id(root)]
-        return (tree, 1 << tree, estimate.rows * row_width(root.schema, estimate.columns), batches(root),
+        return (tree, 1 << tree, sets.bytes(estimate.rows, row_width(root.schema, estimate.columns)), batches(root),
                 estimate.rows)
     a, b = _orient(tree[0], sets, copies, lanes, planned), _orient(tree[1], sets, copies, lanes, planned)
     mask = a[1] | b[1]
@@ -203,7 +224,7 @@ def _orient(tree, sets, copies, lanes, planned):
     fed = {a[1]: _fed(a, b[1], width, sets), b[1]: _fed(b, a[1], width, sets)}
     builder = crossed if crossed is not None else _plan_builder(sets.cluster, a[1], b[1])
     if builder is None:
-        build, probe = min((a, b), (b, a), key=lambda side: side[0][2] * (1 + copies * fed[side[1][1]]))
+        build, probe = min((a, b), (b, a), key=lambda side: sets.compared(side[0][2] * (1 + copies * fed[side[1][1]])))
     else:
         build, probe = (a, b) if builder & a[1] else (b, a)
     return (build[0], probe[0]), mask, sets.cost(mask), fed[probe[1]], sets.rows(mask)
@@ -273,29 +294,35 @@ def batches(node) -> int:
 
 
 def optimize(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
-             max_pairs: int = MAX_PAIRS, known: dict[str, Estimate] | None = None) -> EngineNode:
+             max_pairs: int = MAX_PAIRS, known: dict[str, Estimate] | None = None,
+             fidelity: Fidelity = Fidelity.PANDAS) -> EngineNode:
     """`plan` with every join cluster reordered by DPhyp on C_out and each join
     oriented. DPhyp sees the key and one-row edges only: a hash join needs a key, a cross join a
     one-row side, and two sets that only a residual connects would be a nested loop — the residual
     goes on the first join that has its relations anyway. A cluster past `max_pairs` keeps the
     plan's order, oriented again: the greedy fallback is not built yet. `known` are the memory
     sources' measured estimates."""
-    return ordered(plan, stats, lanes, copies, max_pairs, known)[0]
+    return ordered(plan, stats, lanes, copies, max_pairs, known, fidelity)[0]
 
 
 def ordered(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
-            max_pairs: int = MAX_PAIRS, known: dict[str, Estimate] | None = None
-            ) -> tuple[EngineNode, list[JoinOrder]]:
+            max_pairs: int = MAX_PAIRS, known: dict[str, Estimate] | None = None,
+            fidelity: Fidelity = Fidelity.PANDAS) -> tuple[EngineNode, list[JoinOrder]]:
     """`optimize`, and each DPhyp call it made, outermost cluster first, each cluster `named`. The
-    sets priced are read off the cost callback, which hands DPhyp the value it would have had."""
-    plan = named(plan)
+    sets priced are read off the cost callback, which hands DPhyp the value it would have had.
+    Under `Fidelity.ENGINE` DPhyp numbers a cluster's relations as the engine does, by their
+    loaders' ordinals (`numbering`); its answer is read back into the cluster's numbering."""
+    plan = numbered(named(plan))
     planned = estimator(plan, stats, known)
     orders = []
 
     def order(cluster: MultiJoin):
-        sets, priced = SetEstimates(cluster, planned), []
+        sets, priced = SetEstimates(cluster, planned, fidelity), []
+        index = numbering(cluster) if fidelity is Fidelity.ENGINE else list(range(len(cluster.relations)))
+        to_dphyp = {relation: at for at, relation in enumerate(index)}
 
         def cost(mask: int) -> float:
+            mask = _mapped(mask, index)
             value = sets.cost(mask)
             priced.append(PricedSet(mask, sets.rows(mask), value))
             return value
@@ -303,8 +330,11 @@ def ordered(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
         edges = [edge for edge in cluster.edges if edge.keys or edge.one_row]
         unsolved = None
         try:
-            pairs = [(edge.left, edge.right) for edge in edges]
-            tree = dphyp.solve(len(cluster.relations), pairs, cost, max_pairs).tree
+            pairs = [(_mapped(edge.left, to_dphyp), _mapped(edge.right, to_dphyp)) for edge in edges]
+            if fidelity is Fidelity.ENGINE:
+                pairs = sorted(((min(pair, key=_lowest), max(pair, key=_lowest)) for pair in pairs),
+                               key=lambda pair: (_lowest(pair[0]), _lowest(pair[1]), pair))
+            tree = _tree_mapped(dphyp.solve(len(cluster.relations), pairs, cost, max_pairs).tree, index)
         except dphyp.Unsolved as refusal:
             if refusal.reason != "budget":
                 raise
@@ -321,6 +351,28 @@ def ordered(plan: EngineNode, stats: Statistics, lanes: int, copies: int = 1,
         return oriented
 
     return reassembled(plan, lanes, order), orders
+
+
+def numbering(cluster: MultiJoin) -> list[int]:
+    """The cluster's relations in the engine's numbering, DPhyp's index to the cluster's: by their
+    loaders' ordinals, those reading no loader last in the cluster's order."""
+    ordinals = [loader_ordinal(relation.root) for relation in cluster.relations]
+    return sorted(range(len(ordinals)), key=lambda r: (ordinals[r] is None, ordinals[r] or 0, r))
+
+
+def _mapped(mask: int, index) -> int:
+    """`mask` with relation `r` as `index[r]`."""
+    return sum(1 << index[r] for r in range(mask.bit_length()) if mask >> r & 1)
+
+
+def _lowest(mask: int) -> int:
+    return (mask & -mask).bit_length()
+
+
+def _tree_mapped(tree, index):
+    if isinstance(tree, int):
+        return index[tree]
+    return tuple(_tree_mapped(side, index) for side in tree)
 
 
 def _relations(cluster: MultiJoin, planned: Estimator) -> tuple[RelationEstimate, ...]:

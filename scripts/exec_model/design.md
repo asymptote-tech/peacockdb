@@ -514,7 +514,15 @@ test still drive.
   as cuDF's does (the engine's cpu truncates, #292). A shuffle key hashes as its SQL value — 5.0
   in an integer column holding a NULL lands where 5 does, a float32 -0.0 where 0.0 does — and
   NULL key columns are skipped, so all-NULL keys share one lane, as comet's hash does.
-  crc32 stands in for murmur3: co-location needs a deterministic hash, not comet's bits.
+  By default crc32 stands in for murmur3: co-location needs a deterministic hash, not comet's
+  bits. The reference's stages need the bits — empty lanes, per-lane NDV and every tp4 figure hang
+  on where a row lands — so behind `Fidelity.ENGINE` an engine plan's scatter hashes as the engine
+  does (`operators/murmur3.py`, `architecture.md`'s three departures from comet): each key encoded
+  by the type the plan declares, since the frames have lost it — a decimal's unscaled value
+  rebuilt at its scale as the 16 bytes of a `Decimal128(38, s)`, an integer column holding a NULL
+  hashed at its declared width, a date as its days, NaN canonical and -0.0 as 0 — vectorised over
+  numpy's uint32, strings by their Arrow buffers. Its vectors are comet's published ones and ones
+  the Rust function gave for each key type (`test_murmur3.py`).
 
 **pandas inside cuDF's vocabulary.** The operators are written against what pandas and cuDF
 share, and `operators/frame.py` names the five rules: no index, no `apply` or callables,

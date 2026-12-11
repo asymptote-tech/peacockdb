@@ -26,16 +26,21 @@ from .engine_expr import (
 )
 from .engine_plan import KINDS, PROTOTYPE_KINDS, EngineNode
 from ..engine.layout import ColumnOrder
+from ..fidelity import Fidelity
 from ..operators import nodes as N
 from ..operators.aggregates import PlanAggregate, PlanCall
 from ..operators.expressions import Alias
 from ..operators.joins import TRIVIAL_FANOUT, Positional
+from ..operators.murmur3 import lane_ids
 from ..optimizer.stats import Statistics
 
 
-def build(plan: EngineNode, tables, fanouts: dict[int, float] | None = None) -> N.PandasNode:
-    """The prototype plan for an engine plan tree, root included; `fanouts` by `id(node)`."""
-    return _Builder(tables, fanouts or {}).node(plan)
+def build(plan: EngineNode, tables, fanouts: dict[int, float] | None = None,
+          fidelity: Fidelity = Fidelity.PANDAS) -> N.PandasNode:
+    """The prototype plan for an engine plan tree, root included; `fanouts` by `id(node)`. Under
+    `Fidelity.ENGINE` its scatters lane rows as the engine's do and its nodes answer the empty case
+    as the engine's do; the driver that runs it takes the same fidelity."""
+    return _Builder(tables, fanouts or {}, fidelity).node(plan)
 
 
 def estimated_fanouts(plan: EngineNode, stats: Statistics) -> dict[int, float]:
@@ -52,8 +57,8 @@ def _preorder(node):
 
 
 class _Builder:
-    def __init__(self, tables, fanouts):
-        self.tables, self.fanouts = tables, fanouts
+    def __init__(self, tables, fanouts, fidelity: Fidelity):
+        self.tables, self.fanouts, self.fidelity = tables, fanouts, fidelity
         self.count = 0
 
     def node(self, node: EngineNode) -> N.PandasNode:
@@ -75,11 +80,14 @@ class _Builder:
 
     def empty(self, node, name, children):
         """A relation the planner proved empty: one lane and one zero-row batch, typed by its
-        schema, where the engine's `GpuEmpty` emits no batch at all. A keyless aggregate above
-        answers its identity row either way: the engine's at done, when nothing went out; the
-        prototype's per-batch one from the zero-row batch, and nothing from a lane with none."""
+        schema, where the engine's `GpuEmpty` emits no batch at all — as it does here under
+        `Fidelity.ENGINE`. A keyless aggregate above answers its identity row either way: the
+        engine's at done, when nothing went out; the prototype's per-batch one from the zero-row
+        batch, and nothing from a lane with none."""
         frame = pd.DataFrame({column: pd.Series([], dtype=dtype)
                               for column, dtype in engine_ir.dtypes(node.schema).items()})
+        if self.fidelity is Fidelity.ENGINE:
+            return N.parquet_scan(name, frame, [], [[]])
         return N.memory_source(name, [frame])
 
     def memory(self, node, name, children):
@@ -136,10 +144,11 @@ def _sorting(builder):
 def _accumulating_sort(builder):
     """A sort that holds its lane and owes one batch at done, typed even when empty."""
 
-    def build_sort(_, node, name, children):
+    def build_sort(plan_builder, node, name, children):
         by, ascending, nulls_first = _orders(node)
         return builder(name, children[0], by, ascending, nulls_first, _fetch(node),
-                       schema=engine_ir.dtypes(node.schema), order=_order(node))
+                       schema=engine_ir.dtypes(node.schema), order=_order(node),
+                       fidelity=plan_builder.fidelity)
 
     return build_sort
 
@@ -149,6 +158,25 @@ def _interval(builder):
         return builder(name, children[0], int(node.fields.get("skip", 0)), _fetch(node))
 
     return build_interval
+
+
+def _unload(_, node, name, children):
+    return N.unload(name, children[0], int(node.fields.get("skip", 0)), _fetch(node),
+                    answer_schema=engine_ir.dtypes(node.children[0].schema))
+
+
+def _emit(builder, node, name, children):
+    """A scatter, its rows laned under `Fidelity.ENGINE` by the engine's hash over its keys'
+    declared types."""
+    keys = parse_columns(node.fields["hash"])
+    hash_fn = None
+    if builder.fidelity is Fidelity.ENGINE:
+        types = [node.schema[key.index][1] for key in keys]
+        hash_fn = lambda frame, names, lanes: lane_ids(frame, names, types, lanes)
+    return N.emit_partitions(
+        name, children[0], [column.column for column in engine_ir.lower_field(node, "hash")],
+        int(node.fields["lanes"]), hash_fn, key_positions=[key.index for key in keys],
+    )
 
 
 def _join_columns(node) -> Positional:
@@ -161,7 +189,8 @@ def _join_columns(node) -> Positional:
         engine_ir.lower_field(node, "projection")
         projection = tuple(column.index for column in parse_columns(node.fields["projection"]))
     output = engine_ir.frame_names([column for column, _ in node.schema])
-    return Positional(tuple(c.frame for c in joined), len(build.schema), projection, tuple(output))
+    return Positional(tuple(c.frame for c in joined), len(build.schema), projection, tuple(output),
+                      tuple(engine_ir.dtypes(build.schema).values()))
 
 
 def _hash_join(builder, node, name, children):
@@ -200,10 +229,11 @@ def _aggregate_body(node) -> PlanAggregate:
     )
 
 
-def _aggregate(_, node, name, children):
+def _aggregate(builder, node, name, children):
     sources = [key.index if isinstance(key, ColumnRef) else None
                for key in parse_exprs(node.fields["group_by"])]
-    return N.plan_aggregate(name, children[0], _aggregate_body(node), sources)
+    return N.plan_aggregate(name, children[0], _aggregate_body(node), sources, builder.fidelity,
+                            engine_ir.dtypes(node.children[0].schema))
 
 
 _BUILDERS = {
@@ -212,30 +242,27 @@ _BUILDERS = {
     "GpuMemorySource": _Builder.memory,
     "GpuFilter": _filter,
     "GpuProject": _project,
-    "GpuCoalesceAllBatches": lambda _, node, name, children: N.coalesce_all(
-        name, children[0], engine_ir.dtypes(node.schema)
+    "GpuCoalesceAllBatches": lambda builder, node, name, children: N.coalesce_all(
+        name, children[0], engine_ir.dtypes(node.schema), builder.fidelity
     ),
     "GpuMergePartitions": lambda _, node, name, children: N.merge_partitions(name, children[0]),
-    "GpuEmitPartitions": lambda _, node, name, children: N.emit_partitions(
-        name, children[0], [column.column for column in engine_ir.lower_field(node, "hash")],
-        int(node.fields["lanes"]),
-        key_positions=[column.index for column in parse_columns(node.fields["hash"])],
-    ),
+    "GpuEmitPartitions": _emit,
     "GpuSort": _sorting(N.sort),
     "GpuAccumulateBatchesAndSort": _accumulating_sort(N.accumulate_and_sort),
     "GpuMergeSortedPartitions": _accumulating_sort(N.merge_sorted_partitions),
     "GpuUnion": lambda _, node, name, children: N.union(name, children),
     "GpuInterleave": lambda _, node, name, children: N.interleave(name, children),
     "GpuLimit": _interval(N.limit),
-    "GpuUnload": _interval(N.unload),
+    "GpuUnload": _unload,
     "GpuHashJoin": _hash_join,
     "GpuNestedLoopJoin": _nested_loop_join,
     "GpuCrossJoin": lambda _, node, name, children: N.positional_cross_join(
         name, children[0], children[1], _join_columns(node)
     ),
     "GpuAggregate": _aggregate,
-    "GpuAggregateBatches": lambda _, node, name, children: N.plan_aggregate_batches(
-        name, children[0], _aggregate_body(node), engine_ir.dtypes(node.schema)
+    "GpuAggregateBatches": lambda builder, node, name, children: N.plan_aggregate_batches(
+        name, children[0], _aggregate_body(node), engine_ir.dtypes(node.schema),
+        fidelity=builder.fidelity,
     ),
 }
 assert set(_BUILDERS) == KINDS | PROTOTYPE_KINDS, (KINDS | PROTOTYPE_KINDS) ^ set(_BUILDERS)

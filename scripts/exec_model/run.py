@@ -1,12 +1,12 @@
 """The corpus through the optimizer: each engine plan run over the sf1 tables as planned and
-optimized (`optimizer/pipeline.py`), one task per (query, mode) over `--jobs` processes, the
-optimized answer held to the planned one.
+optimized, one task per (query, mode) over `--jobs` processes, the optimized answer held to the
+planned one. Writes `testdata/goldens/<bench>/<mode>.{cpu,optimizer,plandiff,costs}.txt` and
+`.optimizer.md` here, then `cost_report.html`; `--reference` writes the reference's stage under
+`testdata/reference/` instead, and nothing else (`reference.py`). README.md, "run.py", has the rest.
 
     python3 scripts/exec_model/run.py [--bench B ...] [--query Q ...] [--mode M ...] [--jobs N]
-
-Writes under `testdata/goldens/<bench>/` here `<mode>.cpu.txt`, `.optimizer.txt`, `.plandiff.txt`
-and `.costs.txt`, a `== <query>` section each, and `<mode>.optimizer.md`, a `## <query>` section
-each; then `cost_report.html` from every costs file there. README.md, "run.py", has the rest."""
+                                      [--reference [--stage S]]
+"""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
-from enum import Enum
 
 from .cost_report import QueryCost, section as cost_section, write as write_cost_report
 from .optimizer import dphyp
@@ -39,17 +38,9 @@ from .plans.cost_model import CostModel, load as load_cost_model
 from .plans.engine_nodes import build
 from .plans.engine_plan import EngineNode, read_plans
 from .plans.engine_run import CORPUS_BUDGET, answer, execute, render_run
-from .plans.goldens import BENCHES, OUT, ROOT, sections
+from .plans.goldens import BENCHES, OUT, ROOT, Regeneration, merged, sections
 from .plans.tables import ParquetTables
-
-
-class Regeneration(Enum):
-    """How much of a file a run owns — the engine's corpus goldens' rule (`corpus_golden.rs`)."""
-
-    #: every query: a section no query of the corpus accounts for goes
-    WHOLE = "whole"
-    #: the queries named: every other section stays as it stands
-    SECTIONS = "sections"
+from .reference import REFERENCE, STAGES, generate_reference
 
 
 @dataclass(frozen=True)
@@ -162,34 +153,30 @@ PAGE = Layout("## ", report_md.preamble, report_md.note)
 LAYOUTS = {"cpu.txt": TEXT, "optimizer.txt": TEXT, "plandiff.txt": TEXT, "costs.txt": TEXT, "optimizer.md": PAGE}
 
 
-def merged(text: str, order: list[str], made: dict[str, str], regeneration: Regeneration, heading: str = "== ",
-           preamble: str = "") -> str:
-    """`text` with the sections this run `made` put in: each query of `order` that has a section,
-    in that order, then — where the run owns only its sections — those `order` does not name; a
-    page's `preamble` before them."""
-    held = dict(sections(text, heading)) | made
-    kept = [(query, held[query]) for query in order if query in held]
-    if regeneration is Regeneration.SECTIONS:
-        kept += [(query, body) for query, body in held.items() if query not in order]
-    return preamble + "".join(f"{heading}{query}\n{body}" for query, body in kept)
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--bench", nargs="+", choices=BENCHES, default=list(BENCHES))
     parser.add_argument("--query", nargs="+", help="the queries to run; every planned one by default")
     parser.add_argument("--mode", nargs="+", choices=list(MODES), default=list(MODES))
     parser.add_argument("--jobs", type=int, default=1, help="worker processes")
-    parser.add_argument("--out", type=pathlib.Path, default=OUT, help=f"default {OUT}")
+    parser.add_argument("--out", type=pathlib.Path, help=f"default {OUT}, or {REFERENCE} under --reference")
+    parser.add_argument("--reference", action="store_true",
+                        help="the reference's stage, priced as the engine prices it, resumed where its inputs stand")
+    parser.add_argument("--stage", choices=list(STAGES), help="the reference's stage; written by default")
     args = parser.parse_args(argv)
     if args.jobs < 1:
         parser.error(f"--jobs {args.jobs}: at least one worker")
+    if args.stage and not args.reference:
+        parser.error("--stage is the reference's: give --reference")
     try:
         selection = tasks(args.bench, args.mode, args.query)
         preflight(args.bench, ROOT)
     except (ValueError, RuntimeError) as error:
         parser.error(str(error))
-    return generate(selection, args.jobs, args.out, Regeneration.SECTIONS if args.query else Regeneration.WHOLE)
+    if args.reference:
+        return generate_reference(selection, args.jobs, args.out or REFERENCE, args.stage or "written",
+                                  Regeneration.SECTIONS if args.query else Regeneration.WHOLE)
+    return generate(selection, args.jobs, args.out or OUT, Regeneration.SECTIONS if args.query else Regeneration.WHOLE)
 
 
 def preflight(benches, root: pathlib.Path) -> None:

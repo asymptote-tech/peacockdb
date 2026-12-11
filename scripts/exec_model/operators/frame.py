@@ -35,6 +35,8 @@ never joins, where DuckDB and the device equate NaN with NaN (#291).
 from __future__ import annotations
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.compute as pc
 
 from ..engine.batch import Batch, CallStats
 
@@ -58,6 +60,9 @@ class PandasBatch(Batch):
     def byte_size(self) -> int:
         return int(self.frame.memory_usage(index=False, deep=True).sum())
 
+    def content_bytes(self) -> tuple[int, ...]:
+        return tuple(_string_content(self.frame[column]) for column in self.frame.columns)
+
     def slice_rows(self, offset: int, length: int) -> "PandasBatch":
         """A row range — `cudf::slice`, or an Arrow slice once unloaded. See `limit.py`."""
         stop = offset + length
@@ -72,6 +77,19 @@ class PandasBatch(Batch):
 
     def __repr__(self) -> str:
         return f"PandasBatch({self.tag!r}, rows={self.num_rows()}, cols={list(self.frame.columns)})"
+
+
+def _string_content(values: pd.Series) -> int:
+    """A column's UTF-8 bytes, NULLs none; 0 for a column that holds no string."""
+    if isinstance(values.dtype, pd.StringDtype):
+        array = pa.array(values)
+    elif pd.api.types.is_object_dtype(values):
+        array = pa.array(values.to_numpy(), from_pandas=True)
+        if not (pa.types.is_string(array.type) or pa.types.is_large_string(array.type)):
+            return 0
+    else:
+        return 0
+    return pc.sum(pc.binary_length(array)).as_py() or 0
 
 
 def concatenate(frames: list[pd.DataFrame]) -> pd.DataFrame:

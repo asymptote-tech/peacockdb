@@ -20,6 +20,7 @@ import tempfile
 import pandas as pd
 import pyarrow.parquet as pq
 
+from ..fidelity import Fidelity
 from ..plans import engine_run
 from ..plans.answers import matches_oracle
 from ..plans.engine_run import CORPUS_BUDGET
@@ -131,9 +132,9 @@ def cpu_rows(path: pathlib.Path) -> dict[str, list[tuple[str, int]]]:
 # -- running a plan ---------------------------------------------------------------
 
 
-def execute(root, budget: int | None = BUDGET):
+def execute(root, budget: int | None = BUDGET, fidelity: Fidelity = Fidelity.PANDAS):
     """`engine_run.execute` under the tests' default budget."""
-    return engine_run.execute(root, budget)
+    return engine_run.execute(root, budget, fidelity)
 
 
 def execute_lanes(root, budget: int | None = BUDGET):

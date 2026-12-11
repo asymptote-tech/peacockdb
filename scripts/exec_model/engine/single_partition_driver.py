@@ -21,6 +21,7 @@ from typing import Callable
 from .accounting import ResidentAccountant
 from .batch import Batch
 from ..errors import DriverError
+from ..fidelity import Fidelity
 from .executors import Executor
 from .node import ExecutorCategory
 from .plan import PlanNodeInfo
@@ -53,14 +54,18 @@ class SinglePartitionDriver:
         lane: int,
         make_executor: Callable[[], Executor],
         accountant: ResidentAccountant,
+        fidelity: Fidelity = Fidelity.PANDAS,
     ):
         self.info = info
         self.lane = lane
         self._make_executor = make_executor
         self._accountant = accountant
+        self._fidelity = fidelity
         self._executor: Executor | None = None
         self.finished = False
         self.join_phase = JoinPhase.BUILD
+        #: a join lane whose build side owes nothing: it lets its probe batches go uncalled
+        self.draining = False
 
     @property
     def label(self) -> str:
@@ -170,19 +175,28 @@ class SinglePartitionDriver:
         return StepResult(outputs, False, "accumulate_and_fetch")
 
     def _step_join(self, inputs: LaneInputs) -> StepResult:
+        engine = self._fidelity is Fidelity.ENGINE
         if self.join_phase is JoinPhase.BUILD:
-            # The build side declares SingleBatch, so exactly one batch arrives here —
-            # GpuCoalesceAllBatches emits one even when it accumulated nothing. Both
-            # violations are the plan's fault, so both are loud.
-            if not inputs.has(BUILD_SLOT):
+            # The build side declares SingleBatch, so at most one batch arrives here. Under
+            # `Fidelity.PANDAS` GpuCoalesceAllBatches emits one even when it accumulated nothing,
+            # so a missing one is the plan's fault and loud; under `ENGINE` it emits nothing then,
+            # and the join builds from no batch, as the engine's `set_build(None)`.
+            if not inputs.has(BUILD_SLOT) and not engine:
                 raise DriverError(f"{self.label}: build side finished without a batch")
-            batch = inputs.take(BUILD_SLOT)
+            batch = inputs.take(BUILD_SLOT) if inputs.has(BUILD_SLOT) else None
             self._call(batch, lambda b: ([], self.executor.set_build(b)))
             self.join_phase = JoinPhase.PROBE
+            self.draining = engine and self.executor.owes_nothing()
             return StepResult([], False, "set_build")
 
         if inputs.has(BUILD_SLOT):
             raise DriverError(f"{self.label}: build side produced a second batch")
+        if self.draining:
+            if not inputs.has(PROBE_SLOT):
+                self.finished = True
+                return StepResult([], True, "drained")
+            self._accountant.release(inputs.take(PROBE_SLOT))
+            return StepResult([], False, "release/unwanted")
         if not inputs.has(PROBE_SLOT):
             outputs, _ = self._call(None, lambda _b: self.executor.finish_and_fetch())
             self.finished = True
@@ -214,6 +228,7 @@ def single_partition_driver(
     lane: int,
     make_executor: Callable[[], Executor],
     accountant: ResidentAccountant,
+    fidelity: Fidelity = Fidelity.PANDAS,
 ) -> SinglePartitionDriver:
     """Constructor spelled as the driver name the spec uses."""
-    return SinglePartitionDriver(info, lane, make_executor, accountant)
+    return SinglePartitionDriver(info, lane, make_executor, accountant, fidelity)
