@@ -175,6 +175,13 @@ def test_a_changed_host_key_is_repaired_without_a_retry():
     assert "attempt" not in err, err
 
 
+def test_a_keyscan_banner_ahead_of_the_key_is_not_stored_as_the_key():
+    w = World(state="RUNNING", keyscan_banner=True)
+    rc, _, err = run(w, "ssh", "true")
+    assert rc == 0, (rc, err)
+    assert "host key stored" in err and "ssh-ed25519 AAAAKEY1" in err, err
+
+
 def test_rsh_is_one_attempt_for_the_sync_around_it_to_retry():
     w = World(state="RUNNING", ssh_refusals=1)
     rc, _, err = run(w, "rsh", "nebius-gpu", "true")
