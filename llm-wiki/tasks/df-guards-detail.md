@@ -123,8 +123,10 @@
   (nebius-gpu)`, which never ran a test: the VM reached RUNNING and gave no ssh in 900 s, and was
   stopped (exit 1).
 - 2026-12-07 21:08Z, run 47919458675, same commit: the same, ssh absent from 21:20 to 21:36Z.
-- The PR's own CI is green. The task stays `completeness approved` until the host answers.
+- The PR's own CI is green.
 - The cause was `nebius.sh`'s, not the VM's: the runner's newer `ssh-keyscan` prints the server's
   banner as a `# <ip>:22 SSH-2.0-…` line on stdout ahead of the key, and `trust_current_key` stored
   that line as the host key, so every ssh after it failed host-key verification until the 900 s
   ran out. It skips `#` lines now; `test_a_keyscan_banner_ahead_of_the_key_is_not_stored_as_the_key`.
+- 2026-12-11, run 48770871864 on `f0c79cf0`, after the keyscan fix: every job green, `GPU Tests
+  (nebius-gpu)` among them.
