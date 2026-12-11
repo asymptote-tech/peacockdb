@@ -144,7 +144,7 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.
 
-### 9. [`estimator.md`](estimator.md) — closes no ticket — state: completeness approved
+### 9. [`estimator.md`](estimator.md) — closes no ticket — state: done
 
 Cardinality and C_out in Rust, equal to stage F's node lines and mark counts at five modes and to
 OF's guard; the per-statistic lookup and the ask recorder; q20's sample from `analyze`. Nothing
