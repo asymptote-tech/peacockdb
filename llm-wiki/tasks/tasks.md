@@ -144,10 +144,11 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.
 
-### 9. [`estimator.md`](estimator.md) — outline — closes no ticket — state: blocked(new)
+### 9. [`estimator.md`](estimator.md) — closes no ticket — state: new
 
-Cardinality and cost in Rust, equal to the reference's per-node estimates; the per-statistic
-lookup; the non-refusing sizing; q20's condition 1 if chosen. Nothing reads them. Needs 2b and 8.
+Cardinality and C_out in Rust, equal to stage F's node lines and mark counts at five modes and to
+OF's guard; the per-statistic lookup and the ask recorder; q20's sample from `analyze`. Nothing
+reads them. Needs 2b, 2c and 8.
 
 ### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: blocked(new)
 
