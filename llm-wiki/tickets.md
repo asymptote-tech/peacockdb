@@ -7,19 +7,18 @@ blocks, never here.
 Migrated from GitHub issues on 2026-07-31; GitHub issues are closed and these files are the
 registry. The number is the permanent ticket ID. Each ticket carries an `<a id="tNN">` anchor
 above its header, which the cost widget links to, so link a ticket as
-`tickets/<milestone>.md#tNN`. A header reads `### #NN (short label) title`: the label is at
-most 25 characters and is what `scripts/ticket_widget.py` shows beside the number. Device labels are `tp<N>-<tier>` (micro=100MiB, mini=2GiB,
+`tickets/<milestone>.md#tNN`. The header format is in `coding-style.md` (Documentation, Tickets);
+`scripts/ticket_widget.py` shows the label beside the number. Device labels are `tp<N>-<tier>` (micro=100MiB, mini=2GiB,
 standard=12GiB).
 
-A ticket carries a **Priority** line only when it is not medium; medium is the default.
-New tickets take the next free number (currently 324), one ID space across every file. 264–279
+New tickets take the next free number (currently 326), one ID space across every file. 264–279
 are reserved for chain J, whose next number is 268.
 Finished and lapsed tickets move to `archive/archived-tickets.md` (Done / Stale). Numbers
 are never reused, so an old reference still resolves there.
 
 ## Contents
 
-102 open tickets, in file order.
+104 open tickets, in file order.
 
 | File | Milestone | Open | Tickets |
 |---|---|--:|---|
@@ -34,3 +33,4 @@ are never reused, so an old reference still resolves there.
 | [`benchmarks.md`](tickets/benchmarks.md) | Wall-time benchmarks | 3 | #317 #226 #69 |
 | [`system-hardening.md`](tickets/system-hardening.md) | Pre-production system hardening | 11 | #238 #13 #196 #169 #128 #244 #260 #204 #289 #307 #308 |
 | [`testinfra.md`](tickets/testinfra.md) | Tests, CI, hosts and testdata | 9 | #178 #176 #306 #309 #310 #316 #312 #314 #315 |
+| [`documentation.md`](tickets/documentation.md) | Documentation and agent tooling | 2 | #324 #325 |

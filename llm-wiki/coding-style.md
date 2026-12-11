@@ -1,5 +1,30 @@
 # peacockdb coding style
 
+Parts of this page break the documentation rules in its [Documentation](#documentation) section.
+[#324 (pages to the doc rules)](tickets/documentation.md#t324) tracks the fix.
+
+## Contents
+
+- [General](#general)
+- [Names](#names)
+- [Visibility](#visibility)
+- [Bug tests](#bug-tests)
+- [Antipatterns](#antipatterns)
+  - [Building around a bug](#building-around-a-bug)
+  - [Encapsulation violations](#encapsulation-violations)
+  - [A large behavior change triggered implicitly by the arguments](#a-large-behavior-change-triggered-implicitly-by-the-arguments)
+  - [A thread-local as an output or side-channel argument](#a-thread-local-as-an-output-or-side-channel-argument)
+  - [A test that reads the checkout](#a-test-that-reads-the-checkout)
+  - [A reader that stops at the first match](#a-reader-that-stops-at-the-first-match)
+- [Documentation](#documentation)
+  - [Writing reports](#writing-reports)
+  - [Pages and task specs](#pages-and-task-specs)
+  - [Tickets](#tickets)
+  - [Code comments](#code-comments)
+  - [Commit messages and PR text](#commit-messages-and-pr-text)
+
+## General
+
 - **Create useful abstractions.** New code should introduce (or reuse) abstractions that
   make later reuse easy — a shared driver, a trait, a helper — rather than copies of
   similar logic.
@@ -10,15 +35,6 @@
   (`executor/mod.rs` declares the seven category traits and `Backend`; the batch types are
   implemented in `executor/{cpu_batch,gpu_batch}.rs`).
 - **Short functions:** under 150 lines in most cases.
-- **Comments say *why*, briefly.** Only non-obvious constraints, invariants, and gotchas —
-  never what the next line does, never process history. If a comment documents an
-  important historical decision, a distilled version may go to
-  `llm-wiki/archive/historical-comments.md` instead of living in the code.
-- **Comment length is capped.** Four lines for a comment inside a function body, ten for
-  one above a declaration or at the top of a file. A comment past its cap has stopped
-  annotating and started explaining, and an explanation nobody can find unless they are
-  already reading this function is one nobody reads — move it to `llm-wiki/` and leave
-  the line that points there.
 - **Match surrounding idiom** (naming, comment density, error handling). Trust rustfmt;
   don't hand-format — and run it over the files you touched, never the crate, which
   predates the installed rustfmt and reformats 49 of them. A `mod.rs` is not one file for
@@ -117,32 +133,6 @@ Kernighan's rules, written down after the fact rather than followed from the sta
   means partitions while `CudfCoalesceBatches.target_batch_size` in the same buffers means
   Arrow batches, which architecture.md has to carry a naming trap for.
 
-## Length limits
-
-- **A ticket is at most 15 lines**: one header, at most two stating the problem, the rest
-  describing it. What runs longer is a design document wearing a ticket's number — put it
-  in `llm-wiki/tasks/` and let the ticket point at it. The cap is also what keeps the list
-  usable: a reader triaging 75 tickets reads headers and first lines, so a ticket that
-  buries its problem statement on line 20 is not being read at all. One exception: a ticket
-  carrying a deferred fix, at the detail that stops the next reader re-deriving it, may run to
-  thirty. A fix worked out and then thrown away costs more than the lines do.
-- **A ticket is about code, never about documentation.** A stale sentence, a dead link, a
-  count that no longer adds up, a widget rendering any of them — fix it in the commit that
-  found it. Documentation is anything whose product is prose for a reader: `llm-wiki/`, code
-  comments, and the rendered cost report. Filing costs a number, a triage pass and a reader's
-  attention, and the page stays wrong for as long as it sits in the list. A ticket asking that
-  a page say more is the same shape — pages grow when a human asks, not when a ticket does.
-- **Architecture pages describe the current state, not the route to it.** No "was X, now
-  Y", no account of what an earlier attempt did or why it was abandoned. `architecture.md`
-  and `build-test.md` answer what is true today; git holds the sequence, and a decision
-  worth carrying forward goes to `llm-wiki/archive/`. A page that narrates its own history
-  makes the reader work out which sentence is still in force.
-- **A commit message, a PR description or a PR comment is at most 10 lines**, subject line
-  included. All three are read in a narrow column next to the thing they describe, and the
-  diff is the detail — a message that restates the diff is read by nobody, and one that
-  argues a design is in the wrong place. Point at the ticket or the task spec instead, which
-  is where a later reader will look anyway.
-
 ## Visibility
 
 Four boundaries, each one thing. **The crate** exposes what the CLI calls: 47 bare `pub` items in
@@ -230,6 +220,40 @@ the same rules, and may name the harness's types.
   `accumulate.rs`, so the hoist has no consumer and no ticket: a rearrangement nothing calls for
   is the cosmetic case.
 
+## Bug tests
+
+A **bug test** is a test whose name starts with `bug_`. It asserts a behaviour that is wrong for
+a user and has an open ticket. Every other test in the tree asserts what is right.
+
+- **It passes today.** It asserts the wrong answer, refusal or error that the engine gives now.
+- **Its name is `bug_<what the engine does wrong>`.** The name carries no ticket number, as
+  [Names](#names) requires.
+- **The comment above it names the ticket** by number, and a new one adds the label. Where it can, the comment gives
+  the wrong behaviour and the right one in numbers.
+- **It goes red when someone fixes the bug.** The fix deletes it in the same change.
+- **Production code keeps no special case for the bug.** See
+  [Building around a bug](#building-around-a-bug).
+- **`git grep -nE '(fn|def) bug_' -- ':!llm-wiki'` lists the known wrong behaviours** of the
+  engine. All of them are Rust tests. `scripts/exec_model/tests/harness.py` runs Python
+  `bug_` functions too, and no Python test file defines one.
+
+Examples, all in `peacockdb-core/src/`:
+
+- `bug_a_float_join_key_misses_negative_zero_and_nan_pairs_on_the_cpu`
+  (`tests/gpu_tests/join_cases.rs`), #243 (float key equality). A wrong answer on the cpu: an
+  inner join over float keys pairs equal bits and returns 4 rows. The device pairs equal values
+  and returns 7.
+- `bug_a_fetch_over_one_sorted_batch_is_not_applied_on_the_device`
+  (`tests/gpu_tests/accumulate_cases.rs`), #204 (merge drops fetch). A wrong answer on the
+  device. The input is one sorted batch of 16 rows with a fetch of 5. The cpu returns 5 rows,
+  and the device returns 16.
+- `bug_two_distinct_arguments_are_refused` (`planner/tests/join_refusals.rs`),
+  #144 (multiple DISTINCT args). A wrong refusal: `count(DISTINCT k), count(DISTINCT v)` fails
+  at plan time with `PlanError::Unsupported`.
+- `bug_a_scalar_subquery_of_several_rows_is_not_refused` (`planner/tests/not_in.rs`),
+  #247 (DF 45 subquery shapes). A missing error: `select (select y from s) from o` returns rows,
+  though its subquery returns more than one row and the query must fail.
+
 ## Antipatterns
 
 Most of these shipped here and cost something, and are recorded with the case that
@@ -247,16 +271,8 @@ lands, the scaffolding stays, and no later reader can tell it from a requirement
 Three steps instead.
 
 - **Attribute it to a ticket** — an existing one if it is the same bug, a new one otherwise.
-- **Write a test named `bug_<what it does wrong>`**, asserting the wrong behaviour, with the
-  ticket number in a comment above it. It passes today. It is the record that the behaviour is
-  known and unfixed, and it goes red the moment someone fixes the bug — which is the signal to
-  delete it, in that same change. The Names rule against ticket numbers still holds: the prefix
-  says what the test is, and the number lives in the comment.
+- **Write a [bug test](#bug-tests)** that asserts the wrong behaviour.
 - **Leave the production code alone.** No special case whose only reason is the bug.
-
-Every other test in the tree asserts what is right. A `bug_` test is the one place that asserts
-what is wrong, so the prefix is what stops a reader taking a scar for a requirement — and it
-makes "which known-wrong behaviours does the engine still have" a grep instead of a memory.
 
 The case, on the casts branch: `exports.rs` predicted three ways the device's exported type can
 differ from the declared one and carried the reason as an enum — one inherent to cuDF, one a bug
@@ -309,13 +325,6 @@ The same shape appears as a bool that means two unrelated things, a trailing `Op
 whose `None` selects a different algorithm, and an argument order that is not type-checked
 because both parameters are the same type.
 
-### A doc comment reassigned by an insertion
-
-A doc block belongs to the declaration below it, so one inserted above takes it and leaves the
-original none — nothing reads as missing, which is why review passes it. A split leaves the block
-behind a blank line and a guard decides that; an insertion is contiguous and shows only in a diff,
-so read each block's first sentence. The ticket files' `<a id>` anchors the same way: #177 took #170's.
-
 ### A thread-local as an output or side-channel argument
 
 Found during the executors refactor: `execute_one`/`execute_node` passed node inputs
@@ -350,3 +359,152 @@ until a second thing appeared beside the first.
 
 Read every match, or write the one line that says why the first is the right one. "There is
 only ever one today" is a sentence that stops being true with nobody touching the reader.
+
+## Documentation
+
+**Documentation** is text whose product is prose for a reader: the pages in `llm-wiki/`, task
+specs, reports, tickets, code comments, and the rendered cost report.
+
+**ASD-STE100** is the Simplified Technical English standard. It applies to every form of
+documentation, to commit messages and PR text, and to an agent's replies to the human. Its
+rules for this repo are in [Writing reports](#writing-reports): short sentences, one topic per
+paragraph, active voice, and no filler words.
+
+**Documentation states the status quo**: what is true now, and what the reader must do. It never
+tells the history of a thing unless the human asks for that. No "was X, now Y", and no account of
+an earlier attempt. Git holds the history. A decision worth keeping goes to `llm-wiki/archive/`
+when the human asks for it there. A general reason is allowed: why a rule holds, or what breaks
+if a shape changes. A comment's "why" is a constraint the code obeys today, not how the code
+came to be. Two forms count as asked for: the case under each [antipattern](#antipatterns),
+and the "why" of a task spec.
+
+**No capitals for emphasis** in any documentation. Use bold, italics, or a sentence that earns
+the point. Capitals are for identifiers, acronyms and literal values a reader will grep for.
+
+The other rules come in sets. The full set is written for reports, in the first subsection.
+Pages and task specs take the full set with the changes listed after it. Tickets and code
+comments each take a smaller subset. Commit messages and PR text add a length limit.
+
+### Writing reports
+
+This subsection binds the coordinator, the helper and the analyst. It covers any report under
+`llm-wiki/reports/` that you write. When you dispatch a subagent to write one, pass this subsection
+in its brief. `reports/comet-gpu.md` on branch `ENS-comet-research` is the worked example.
+
+The reader is the human. They know the systems in general, but not the task's model, terms or
+measurements. The test: they read from top to bottom and never open an artifact to follow the
+argument.
+
+- **Build the concepts before you use them.** Use this order. First come the question and the bar,
+  what is compared, and the workload. Next, how the numbers are produced, with each formula
+  explained term by term. Then the uncertainty and the decision rule, the evidence, and the
+  results. The verdict comes last. Each section uses only the terms defined above it.
+- **Define each term in bold at its first use, then never vary it.** One word has one meaning,
+  and there are no synonyms. When a term takes a common word ("layout", "cut"), use another word
+  for the general sense. Prefer a plain name to an invented one: "range", not "band"; "decision
+  case", not "headline cell". Input names from code stay, with a plain explanation at first use.
+  End with a glossary that points to each definition.
+- **Explain each table before it**: what one row is, what each column measures, and the unit.
+  State a notation once, before its first use, for example "value [low-high]".
+- **Say what each number is.** Name its case, baseline, layout and size, and tag it measured,
+  published or modelled. An estimate never reads as a fact, and a condition in the source never
+  becomes an unconditional claim.
+- **Appendices hold what the argument does not need**: versions, configuration changes, VM hours
+  and failures, full input and sensitivity tables, follow-up experiments, sources. The test for
+  each detail: does the verdict need it?
+- **Write close to ASD-STE100.** Sentences have 25 words or fewer (20 in procedures). Use one
+  clause where one will do, an ordinary word over a clever one, and the subject near its verb. A
+  paragraph has one topic and six sentences or fewer, topic sentence first. Use active voice,
+  present tense for the model and the systems, and past tense for what was measured. No filler
+  or promotional words ("crucial", "key", "robust", "seamless", "leverage", "notably",
+  "additionally"). No em dashes for emphasis, no bold label on every list item, and no opinion
+  that the evidence does not carry. A rule list is the exception: each rule may open with its
+  statement in bold.
+- **Clock times are in the host's local zone, with the zone named.** Dates without a time stay
+  as they are. Links inside the repo are relative.
+- **Check the report before you call it done.** First check it mechanically; a short script is
+  enough. Every number must trace to a source file. Every link must resolve. No term may appear
+  before its definition, and no retired term may remain. Then dispatch one fresh subagent to read
+  it against the sources. It looks for numbers attached to the wrong case, concepts out of order
+  and words with two meanings. Fix every finding, or record why it stands.
+
+### Pages and task specs
+
+Every rule of [Writing reports](#writing-reports) applies to `architecture.md`, `build-test.md`,
+`prompts.md`, this page, and every task spec (`llm-wiki/tasks/<task>.md`). A report is read once, top to
+bottom. A page is read by an agent who looks for one fact. So some rules change.
+
+- **Concepts come before use, in the page's own order.** The report order is for reports, and a
+  spec may have a looser structure than a report. The rule stays: a section uses only terms
+  defined above it, or on a page it links to.
+- **A glossary when more than two terms are defined.** A page or a spec that defines more than
+  two terms ends with a glossary that points to each definition.
+- **An appendix where it is needed.** A page or a spec moves what its main text does not need
+  to an appendix at its end.
+- **`architecture.md` and `build-test.md` grow only when a human asks.** Correcting them is a
+  standing duty; adding new material is not. A page that gains a section per task becomes a changelog, and the reader then
+  cannot tell the invariants from the commentary.
+- **Every spec carries a `## Scope` section**: the code expected to change, by path, and the
+  component-level API expected to change, or "none". That API is facade items, trait
+  signatures, ABI symbols and the wire format. The developer measures a diff against it, and
+  the analyst reads it first, so a change outside it is a finding.
+- **The check is mechanical, on what you changed.** The fresh-subagent reading is for reports
+  and for a spec before the human finalizes it.
+
+Parts of `architecture.md`, `build-test.md`, `prompts.md` and this page break these rules.
+[#324 (pages to the doc rules)](tickets/documentation.md#t324) tracks the fix. A section you
+rewrite follows the rules, and so does an existing ticket or comment that you edit. A frozen
+spec is never rewritten.
+
+### Tickets
+
+A ticket is read in triage, where the reader reads headers and first lines.
+
+- **The header is `### #NN (short label) title`**, under its `<a id="tNN"></a>` anchor. The
+  label has at most 25 characters and names the problem the way a reader looks for it
+  ("streamed probe build"). The title says what the engine does wrong.
+- **A Priority line only when the priority is not medium.** Medium is the default.
+
+- **Write close to ASD-STE100.** The whole rule in [Writing reports](#writing-reports) applies.
+  Present tense is for what the engine does, and past tense for what was measured.
+- **Say what each number is**: its query, scale and device, and whether it was measured or
+  modelled. A modelled number never reads as a fact.
+- **Use the terms of `architecture.md`.** A term the ticket introduces is in bold at its first
+  use, with its definition.
+- **A ticket is at most 15 lines**: one header, at most two stating the problem, the rest
+  describing it. What runs longer is a design document with a ticket's number: put it in
+  `llm-wiki/tasks/` and let the ticket point at it. A ticket that buries its problem statement on
+  line 20 is not read at all. One exception: a ticket carrying a deferred fix may run to thirty
+  lines, at the detail that stops the next reader re-deriving it. A fix worked out and then thrown
+  away costs more than the lines do.
+- **A ticket is about code, never about documentation.** Fix a stale sentence, a dead link, a
+  wrong count, or a widget that renders one, in the commit that found it. Filing costs a number, a triage pass
+  and a reader's attention, and the page stays wrong for as long as it sits in the list. A ticket
+  asking that a page say more is the same shape: pages grow when a human asks. Two exceptions are tickets in
+  `tickets/documentation.md`: a move of whole pages to a new documentation rule, too large for
+  one commit, and the agents' tooling for reading the repo.
+
+### Code comments
+
+- **Comments say why, briefly.** Only constraints, invariants and gotchas that are not obvious.
+  Never what the next line does, and never process history. When the human asks, a distilled
+  version of an important historical decision goes to `llm-wiki/archive/historical-comments.md`,
+  and the comment leaves the code.
+- **Comment length is capped.** Four lines for a comment inside a function body, ten for one
+  above a declaration or at the top of a file. A comment past its cap has started to explain, and
+  nobody finds an explanation unless they already read this function. Move it to `llm-wiki/` and
+  leave the line that points there.
+- **Write close to ASD-STE100.** The whole rule in [Writing reports](#writing-reports) applies.
+  A comment uses the names the code uses, never new terms.
+- **A doc comment can be taken over by an insertion.** A doc block belongs to the declaration
+  below it. A declaration inserted between them takes the block and leaves the original with
+  none. Nothing reads as missing, so review passes it. A split leaves the block behind a blank
+  line, and a guard catches that. An insertion shows only in a diff, so read the first sentence
+  of each block. The ticket files' `<a id>` anchors move the same way.
+
+### Commit messages and PR text
+
+A commit message, a PR description or a PR comment is at most 10 lines, subject line included.
+All three are read in a narrow column next to the thing they describe, and the diff is the
+detail. A message that restates the diff is read by nobody, and one that argues a design is in
+the wrong place. Point at the ticket or the task spec, where a later reader looks anyway.

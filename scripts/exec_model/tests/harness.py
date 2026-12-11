@@ -103,7 +103,7 @@ def _selected(tests, path):
 
 def main(namespace) -> int:
     """Run every `test_*` and `bug_*` callable in `namespace`, in definition order: a `bug_` test
-    asserts a known-wrong behaviour, its ticket beside it (`coding-style.md`, "Building around a bug").
+    asserts a known-wrong behaviour, its ticket beside it (`coding-style.md`, "Bug tests").
 
     Pass `globals()`. Returns a process exit code. See `_selected` for running a subset.
     """

@@ -1,5 +1,8 @@
 # peacockdb architecture
 
+Parts of this page break the documentation rules in [`coding-style.md`](coding-style.md#documentation).
+[#324 (pages to the doc rules)](tickets/documentation.md#t324) tracks the fix.
+
 The code is authoritative: where this page and the code disagree, fix the page rather than the
 reading, and say so.
 

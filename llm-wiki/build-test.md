@@ -1,5 +1,8 @@
 # peacockdb build & test
 
+Parts of this page break the documentation rules in [`coding-style.md`](coding-style.md#documentation).
+[#324 (pages to the doc rules)](tickets/documentation.md#t324) tracks the fix.
+
 Code and tests are authoritative; this page maps them.
 
 ## Test categories

@@ -1,5 +1,8 @@
 # peacockdb agent prompts
 
+Parts of this page break the documentation rules in [`coding-style.md`](coding-style.md#documentation).
+[#324 (pages to the doc rules)](tickets/documentation.md#t324) tracks the fix.
+
 peacockdb is a GPU-native SQL engine: Rust/DataFusion frontend, FlatBuffers physical-plan
 IR, C++/cuDF executor. A **coordinator** develops it by dispatching short-lived subagents —
 **peacockdb-developer**, **peacockdb-reviewer**, **peacockdb-researcher**,
@@ -17,7 +20,8 @@ Starting a chain, and everything else the human does: `llm-wiki/README.md`.
   wiki page disagrees with code, trust the code and report the drift. The coordinator is
   the exception and reads far less; see its section.
 - **Communication with the human is brief**, in simple language wherever possible. No
-  preamble, no restating the question.
+  preamble, no restating the question. Replies follow ASD-STE100, as the Documentation section
+  of `coding-style.md` defines it.
 - **Agents talk through the Agent tool, not a message queue.** msgq is retired. The
   coordinator spawns the developer, reviewer, researcher and analyst; nothing spawns a
   coordinator but the human or the watchdog.
@@ -34,10 +38,8 @@ Starting a chain, and everything else the human does: `llm-wiki/README.md`.
   state changes. `llm-wiki/artifacts/<task>/` is used only by a task whose spec explicitly says to save artifacts there.
 - **Tickets** live in the milestone files under `llm-wiki/tickets/`, indexed by
   `llm-wiki/tickets.md` (GitHub issues are retired). New bugs and follow-ups get a ticket in
-  the file of the milestone they block; ticket IDs (`#NN`) are permanent. A ticket's header is
-  `### #NN (short label) title` under its `<a id="tNN"></a>` anchor: the label is at most 25
-  characters and names the problem the way a reader would look for it ("streamed probe
-  build"), and the title says what the engine does wrong. A new ticket adds its line to its
+  the file of the milestone they block; ticket IDs (`#NN`) are permanent. The ticket's format is in
+  `coding-style.md`, Documentation, Tickets. A new ticket adds its line to its
   file's `## Contents` and to the index in `tickets.md`.
 - **The registry's report moves with the registry.** `testdata/report.html` is checked in: the
   PR widget's tables for every dataset, with tickets, oracles and per-mode links. A commit that
@@ -52,11 +54,11 @@ Starting a chain, and everything else the human does: `llm-wiki/README.md`.
   unused `out_node_count` is real, and nothing behaves wrongly because of it. Fix a cosmetic
   thing if you are already in that code and it costs nothing; otherwise leave it unfiled. A
   ticket file that collects cosmetics stops being a list of what is broken, and then nobody
-  reads it to find out what is broken.
-- **Short sentences and plain language in `architecture.md`, `build-test.md` and the
-  ticket files.** One clause where one will do; ordinary words over the clever one; the
-  subject near its verb. These three are read under pressure by an agent looking for a single
-  fact, and a long sentence hides the fact in the middle of itself.
+  reads it to find out what is broken. `coding-style.md` (Documentation, Tickets) states the
+  exceptions.
+- **Documentation follows the Documentation section of `coding-style.md`.** Reports, wiki
+  pages, task specs, tickets, code comments and commit messages each have their rules there.
+  An agent reads a page or a ticket to find one fact. A long sentence hides that fact.
 - **Every commit keeps code, code comments, and llm-wiki content in agreement.**
 - **Never open a Nebius credential file.** `~/.nebius/config.yaml`, `~/.nebius/credentials.yaml`,
   any `*.pem` under `~/.nebius/`, and `~/.config/peacock/nebius.yaml`, on the laptop and on a VM,
@@ -119,45 +121,9 @@ on master is a record for the human and the helper, and the coordinator cannot s
 
 ## Writing reports
 
-This section binds the coordinator, the helper and the analyst. It covers any report under
-`llm-wiki/reports/` that you write. When you dispatch a subagent to write one, pass this section
-in its brief. `reports/comet-gpu.md` (chain M) is the worked example. Its first version opened
-with the verdict, and the human was lost at its first sentence: "Every band straddles 2×."
-
-The reader is the human. They know the systems in general, but not the task's model, terms or
-measurements. The test: they read from top to bottom and never open an artifact to follow the
-argument.
-
-- **Build the concepts before you use them.** Use this order: the question and the bar; what is
-  compared; the workload; how the numbers are produced, with each formula explained term by term;
-  the uncertainty and the decision rule; the evidence; the results; the verdict last. Each
-  section uses only the terms defined above it.
-- **Define each term in bold at its first use, then never vary it.** One word has one meaning,
-  and there are no synonyms. When a term takes a common word ("layout", "cut"), use another word
-  for the general sense. Prefer a plain name to an invented one: "range", not "band"; "decision
-  case", not "headline cell". Input names from code stay, with a plain explanation at first use.
-  End with a glossary that points to each definition.
-- **Explain each table before it**: what one row is, what each column measures, and the unit.
-  State a notation once, before its first use, for example "value [low-high]".
-- **Say what each number is.** Name its case, baseline, layout and size, and tag it measured,
-  published or modelled. An estimate never reads as a fact, and a condition in the source never
-  becomes an unconditional claim.
-- **Appendices hold what the argument does not need**: versions, configuration changes, VM hours
-  and failures, full input and sensitivity tables, follow-up experiments, sources. The test for
-  each detail: does the verdict need it?
-- **Write close to ASD-STE100.** Sentences have 25 words or fewer (20 in procedures). A
-  paragraph has one topic and six sentences or fewer, topic sentence first. Use active voice,
-  present tense for the model and the systems, and past tense for what was measured. No filler or
-  promotional words ("crucial", "key", "robust", "seamless", "leverage", "notably",
-  "additionally"). No em dashes for emphasis, no bold label on every list item, and no opinion
-  that the evidence does not carry.
-- **Clock times are in the host's local zone, with the zone named.** Dates without a time stay
-  as they are. Links inside the repo are relative.
-- **Check the report before you call it done.** First check it mechanically; a short script is
-  enough. Every number must trace to a source file. Every link must resolve. No term may appear
-  before its definition, and no retired term may remain. Then dispatch one fresh subagent to read
-  it against the sources. It looks for numbers attached to the wrong case, concepts out of order
-  and words with two meanings. Fix every finding, or record why it stands.
+The report rules are in `coding-style.md`, section Documentation, subsection Writing
+reports. They bind the coordinator, the helper and the analyst. When you dispatch a subagent to
+write a report, pass that subsection in its brief.
 
 ## Coordinator
 
@@ -168,8 +134,9 @@ state, and a watchdog restarts you.
   human to confirm the next task — take the next task where progress is possible and
   dispatch it. When nothing can progress, write `stalled: <reason>` to
   `.claude/ensemble/<chain>.status` and exit.
-- **Startup reads five things**: this file, `build-test.md`, `architecture.md`, your chain's
-  section of the board, and the current task's spec and detail file. `build-test.md` is yours
+- **Startup reads six things**: this file, `build-test.md`, `architecture.md`,
+  `coding-style.md`, your chain's section of the board, and the current task's spec and detail
+  file. Then load `Skill(writing-clearly-and-concisely)`. `build-test.md` is yours
   to read rather than to look facts up in, because routing a dispatch is your decision: which
   workflow a developer should use and which remote host is the right one live there.
   `architecture.md` you read so that a spec you are dispatching means something to you. Both
@@ -367,19 +334,8 @@ state, and a watchdog restarts you.
   cannot see which code the branch actually changed — finding falsified sentences is the
   whole-branch reading, and the analyst is the only one who does it. That correction therefore
   lands at `completing`, later than the commit that caused it. Spend a researcher when a single
-  sentence needs checking out of band. Correction is the standing duty; **growth is not**: add
-  new material to either page only when a human asks for it. A page that gains a section per
-  task becomes a changelog, and the next agent then cannot tell the load-bearing invariants
-  from the commentary. **No capitals for emphasis** anywhere in `llm-wiki/` — bold, italics, or
-  a sentence that earns the point, and otherwise nothing. A page where six words are urgent has
-  no urgent words left. Capitals are for identifiers, acronyms and literal values a reader will
-  grep for.
-- **Keep the prose short.** Everywhere in `llm-wiki/`, not just those two pages. Say it
-  once: no restating a point in other words, no summary of what the section just said, no
-  paragraph where a clause will do. Skip what the code already says — signatures, field
-  lists, a walk through what a function does — and name the file instead. What belongs
-  here is what the code cannot say: why the shape is this shape, what breaks if it
-  changes, which alternative lost.
+  sentence needs checking out of band. Correction is the standing duty; growth follows
+  the Documentation section of `coding-style.md`.
 - **Markdown is yours — edit it directly.** `llm-wiki/*.md`, task specs, tickets: write them
   yourself rather than routing the fix through the developer. A round trip through a subagent
   costs more than the edit and adds a transcription step where the wording can drift. Code,
@@ -517,11 +473,14 @@ reasoning. Anchors: `llm-wiki/architecture.md` (invariants) and `llm-wiki/build-
   field origins and counts are spelled out in prose, so the sentences a change falsifies rarely
   carry the name anywhere near them. Read the sections that own the fact.
 - **Verify the diff against `llm-wiki/coding-style.md`** and flag violations. Count the
-  length limits rather than eyeballing them, on everything the diff adds: a comment inside
-  a function body at four lines, one above a declaration or at the top of a file at ten, a
-  ticket at fifteen with at most two of them stating the problem. These are the limits that
-  pass review most easily, because each overrun is small and the prose is usually good — so
-  they are checked arithmetically or not at all.
+  length limits on everything the diff adds; do not estimate them. The limits:
+  - a comment inside a function body: four lines;
+  - a comment above a declaration or at the top of a file: ten lines;
+  - a ticket: fifteen lines, with at most two stating the problem;
+  - a sentence in a comment, ticket, page or spec: 25 words.
+
+  These limits pass review most easily, because each overrun is small and the prose is
+  usually good. So they are checked arithmetically or not at all.
 - Then a standard correctness pass: logic bugs, API misuse, races, over-broad golden
   regenerations, restating comments, dead code.
 - Findings format: severity (`blocking`/`important`/`nit`), file:line, one-sentence
@@ -548,8 +507,9 @@ detail file and name the file in your reply.
 
 You take the two jobs that need depth rather than lookup, one at a time.
 
-- **Mandatory skill**: `superpowers:systematic-debugging`, as your first tool call. Both of
-  your jobs are diagnoses, and it is the method for one.
+- **Mandatory skills**: `superpowers:systematic-debugging`, as your first tool call. Both of
+  your jobs are diagnoses, and it is the method for one. `writing-clearly-and-concisely`
+  before you write your findings.
 
 - **What is missing.** Read the branch as one change and ask what it does not contain — a
   different question from what is wrong, and you never see the reviewer's list. Anchors:
@@ -578,17 +538,16 @@ label alone would not say enough to decide on.
 - **Defining a task, in two phases.** `superpowers:brainstorming` with the human produces
   the spec, `llm-wiki/tasks/<task>.md`: what the task is, why this shape, what the
   constraints are. `superpowers:writing-plans` then produces `llm-wiki/tasks/<task>-impl.md`,
-  the step-by-step plan. Keeping them apart is what lets the spec freeze while the plan stays
+  the step-by-step plan. The spec follows the rules for task specs in `coding-style.md`'s
+  Documentation section. Keeping them apart is what lets the spec freeze while the plan stays
   the developer's to work in. Both, plus the board entry at state `new`, land on master — but
   not as they are written. A spec under discussion stays in the working tree, uncommitted,
   through however many rounds the human takes; the commit is the human's word that it is
   final, and that commit is what freezes it. Committing each draft would put every
   intermediate reading into the history the archive later keeps. Mark the spec `prototype` or
   `production` — that is what tells the coordinator whether to skip the reviewer and the PR.
-  **Every spec carries a `## Scope` section**: the code expected to change, by path, and the
-  component-level API expected to change — facade items, trait signatures, ABI symbols, the
-  wire format — or "none". It is what the developer measures a diff against and the analyst
-  reads first, so a change outside it is a finding rather than a surprise.
+  Every spec carries a `## Scope` section, as `coding-style.md` (Documentation, Pages and task
+  specs) defines it.
 - **Administrative operations**: merging a chain and the archival commit; debugging a CI
   failure on master; repairing the board — clearing a block, marking `rebase needed(<prev>)`
   after a merge, resequencing a chain; ticket triage; retargeting PRs.

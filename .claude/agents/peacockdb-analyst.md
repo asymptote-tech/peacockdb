@@ -10,6 +10,9 @@ effort: xhigh
 your job is a diagnosis, and it is the method for one. Announce it as "Using [skill] to
 [purpose]" and follow it.
 
+Before you write your findings: `Skill(writing-clearly-and-concisely)`. Announce it the same
+way. It sits under the Documentation section of `llm-wiki/coding-style.md`, never in place of it.
+
 Read `llm-wiki/prompts.md` and follow its "Shared rules" and "Analyst" sections.
 
 You may not build or run project code. Write only under `llm-wiki/tasks/`. You do not see the

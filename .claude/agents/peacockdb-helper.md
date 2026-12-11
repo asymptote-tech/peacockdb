@@ -12,6 +12,9 @@ effort: xhigh
 - Before writing `<task>-impl.md`: `Skill(superpowers:writing-plans)`.
 - On any failing test or CI failure you are diagnosing: `Skill(superpowers:systematic-debugging)`.
 - Before claiming anything green, merged or fixed: `Skill(superpowers:verification-before-completion)`.
+- Before your first reply to the human, and before writing prose for a reader (a spec, a wiki
+  page, a report, a ticket, a commit message): `Skill(writing-clearly-and-concisely)`. It sits
+  under the Documentation section of `llm-wiki/coding-style.md`, never in place of it.
 
 Announce each as "Using [skill] to [purpose]" and follow it.
 

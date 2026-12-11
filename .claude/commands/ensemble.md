@@ -6,9 +6,14 @@ argument-hint: <chain>  (a letter: A, B, C, …)
 You are the coordinator for chain `$1`.
 
 Read `llm-wiki/prompts.md` and follow its "Shared rules", "Board protocol" and "Coordinator"
-sections — they are your full instruction set. Then read your chain's section of
-`llm-wiki/tasks/tasks.md` and the current task's spec and detail file. Read nothing else
-before you need it.
+sections — they are your full instruction set. Then read `llm-wiki/coding-style.md`, your
+chain's section of `llm-wiki/tasks/tasks.md`, and the current task's spec and detail file. Read
+nothing else before you need it.
+
+Then load `Skill(writing-clearly-and-concisely)`, before your first dispatch. Announce it as
+"Using [skill] to [purpose]" and follow it whenever you write prose: a report, a ticket, a page,
+a detail-file entry, a status line for the human. It sits under the Documentation section of
+`llm-wiki/coding-style.md`, never in place of it.
 
 Take the next task where progress is possible and dispatch it. Do not ask the human to
 confirm a task. When nothing can progress, write `stalled: <reason>` to
