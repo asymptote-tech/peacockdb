@@ -12,6 +12,7 @@ mod cpu_batch;
 mod driver;
 mod errors;
 mod forwarder;
+mod key_values;
 #[cfg(not(feature = "rust-only"))]
 mod instrument;
 mod pinned_cache;
@@ -531,6 +532,16 @@ pub(crate) fn has_finish_pass(
     ctx: std::sync::Arc<datafusion::execution::TaskContext>,
 ) -> Result<bool, PlanError> {
     cpu_backend::has_finish_pass(node, build, probe, ctx)
+}
+
+/// Row `row` of `array` as `i128`, the units a key's range is compared in: a signed integer as
+/// itself, an unsigned one by its declared type, a date or a timestamp of any unit and zone as its
+/// count, a `Decimal128` as its unscaled value. NULL, and any other type, is none.
+pub(crate) fn value_as_i128(
+    array: &dyn datafusion::arrow::array::Array,
+    row: usize,
+) -> Option<i128> {
+    key_values::as_i128(array, row)
 }
 
 /// The routing a node declares, which is a property of the node rather than of a backend —
@@ -1206,7 +1217,8 @@ pub fn run<B: Backend>(
 
 /// What a caller may watch every batch a node emits as its own with: the node's index in
 /// the plan, the lane, and the batch — `Err(why)` fails the run there, as a call failure
-/// does. Production passes `None`; the corpus installs `test_support`'s schema validator.
+/// does. Production passes `None`; the corpus installs `test_support`'s decision-log hook,
+/// with the schema validator inside it where the case validates.
 pub(crate) type OutputHook<'a, B> =
     Box<dyn FnMut(usize, usize, &<B as Backend>::Batch) -> Result<(), String> + 'a>;
 

@@ -1,8 +1,11 @@
-//! The registry's CSV split and its `stored` column, over strings.
+//! The registry's CSV split and its `stored` column, over strings, and an opt case held to its
+//! written twin.
+
+use crate::test_support::RegistryEntry;
 
 use super::{
-    Stored, gpu_fingerprint_mismatch, split_csv_line, stored_cell, stored_format, stored_mismatch,
-    stored_spelling_is_valid,
+    Stored, gpu_fingerprint_mismatch, opt_twin_mismatches, split_csv_line, stored_cell,
+    stored_format, stored_mismatch, stored_spelling_is_valid,
 };
 
 /// A q61 spelling: a quoted field holding commas, parentheses and doubled quotes reads back
@@ -170,4 +173,61 @@ fn a_stored_spelling_is_one_word_three_parts_or_na() {
     }
     stored_spelling_is_valid("na", true).expect_err("na on a corpus line");
     stored_spelling_is_valid("result", false).expect_err("a format on a row with no line");
+}
+
+fn entry(variant: &'static str, device: &'static str, state: &'static str) -> RegistryEntry {
+    RegistryEntry {
+        kind: "cpu",
+        variant,
+        dataset: "tpch",
+        sf: "1",
+        query: "q6",
+        device,
+        state,
+    }
+}
+
+/// Every written registration has its opt twin at the same mode and state, and no opt one is
+/// without its written: a disabled, skipped or extra opt case is red, naming the cell.
+#[test]
+fn an_opt_case_is_held_to_its_written_twin_one_for_one() {
+    let written = [
+        entry("written", "tp1_single", "enabled"),
+        entry("written", "tp4_sized", "enabled"),
+    ];
+    let twins = [
+        entry("opt", "tp1_single", "enabled"),
+        entry("opt", "tp4_sized", "enabled"),
+    ];
+    let all: Vec<&RegistryEntry> = written.iter().chain(&twins).collect();
+    assert!(opt_twin_mismatches(&all).is_empty());
+
+    let disabled: Vec<&RegistryEntry> = written.iter().chain(&twins[..1]).collect();
+    let said = opt_twin_mismatches(&disabled);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].contains("tp4_sized") && said[0].contains("no opt case"),
+        "{said:?}"
+    );
+
+    let skipped = [
+        twins[0].clone_with_state("skip"),
+        entry("opt", "tp4_sized", "enabled"),
+    ];
+    let with_skip: Vec<&RegistryEntry> = written.iter().chain(&skipped).collect();
+    assert_eq!(opt_twin_mismatches(&with_skip).len(), 2);
+
+    let extra = [entry("opt", "tp1_rowgroup", "enabled")];
+    let with_extra: Vec<&RegistryEntry> = all.iter().copied().chain(&extra).collect();
+    let said = opt_twin_mismatches(&with_extra);
+    assert!(
+        said.len() == 1 && said[0].contains("no written case"),
+        "{said:?}"
+    );
+}
+
+impl RegistryEntry {
+    fn clone_with_state(&self, state: &'static str) -> Self {
+        RegistryEntry { state, ..*self }
+    }
 }

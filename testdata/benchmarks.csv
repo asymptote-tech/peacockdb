@@ -273,7 +273,7 @@ tpcds,40,q16,sirius,h100-80gb-hbm3,tp1_single,,,,,,,failed
 tpcds,40,q16,duckdb,duckdb-cpu128,,,,,,145.0,,ok
 tpcds,40,q17,peacockdb,h100-80gb-hbm3,tp1_single,,,,,,,skipped
 tpcds,40,q17,sirius,h100-80gb-hbm3,tp1_single,,,,,,,failed
-tpcds,40,q18,peacockdb,h100-80gb-hbm3,tp1_single,271.4,52.1,323.5,325.0,,5.70,wrong
+tpcds,40,q18,peacockdb,h100-80gb-hbm3,tp1_single,271.4,52.1,323.5,325.0,,5.70,ok
 tpcds,40,q18,peacockdb,h100-80gb-hbm3,tp4_sized,,,,,,,failed
 tpcds,40,q18,sirius,h100-80gb-hbm3,tp1_single,,,,,,,failed
 tpcds,40,q18,duckdb,duckdb-cpu128,,,,,,407.0,,ok
@@ -438,9 +438,9 @@ tpcds,40,q71,peacockdb,h100-80gb-hbm3,tp1_single,286.8,40.0,326.8,328.2,,4.35,ok
 tpcds,40,q71,peacockdb,h100-80gb-hbm3,tp4_sized,2314.2,626.3,2940.5,2990.5,,0.75,ok
 tpcds,40,q71,sirius,h100-80gb-hbm3,tp1_single,,,,333.0,535.0,,ok
 tpcds,40,q71,duckdb,duckdb-cpu128,,,,,,102.0,,ok
-tpcds,40,q73,peacockdb,h100-80gb-hbm3,tp1_single,158.2,20.6,178.8,179.7,,4.39,wrong
-tpcds,40,q73,peacockdb,h100-80gb-hbm3,tp4_sized,671.6,461.1,1132.7,1161.7,,1.19,wrong
-tpcds,40,q73,sirius,h100-80gb-hbm3,tp1_single,,,,372.0,479.4,,wrong
+tpcds,40,q73,peacockdb,h100-80gb-hbm3,tp1_single,158.2,20.6,178.8,179.7,,4.39,ok
+tpcds,40,q73,peacockdb,h100-80gb-hbm3,tp4_sized,671.6,461.1,1132.7,1161.7,,1.19,ok
+tpcds,40,q73,sirius,h100-80gb-hbm3,tp1_single,,,,372.0,479.4,,ok
 tpcds,40,q73,duckdb,duckdb-cpu128,,,,,,335.0,,ok
 tpcds,40,q74,peacockdb,h100-80gb-hbm3,tp1_single,532.8,506.1,1038.9,1042.0,,6.64,ok
 tpcds,40,q74,peacockdb,h100-80gb-hbm3,tp4_sized,2729.4,2341.0,5070.4,5242.1,,0.90,ok

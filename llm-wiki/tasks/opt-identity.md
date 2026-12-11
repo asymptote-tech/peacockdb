@@ -251,3 +251,15 @@ and written into `build-test.md` with each tier's case counts.
   place, the sf40 rows moved and named, the benchmark report made again.
 - The pipeline green on the final commit, `gpu-tests` by a dispatch with the device opt cells in
   it; the added minutes in `build-test.md`.
+
+## Signoff
+
+Solved under its constraints: no rule fires, every opt golden is its written one, no plan, written
+or answer golden moved; #306 moved tpcds q18 and q73 in `cases.csv` and Sirius's q73 in
+`sirius.tsv` from `wrong` to `ok`. Departures, none of them a shortcut or bandaid:
+- The answer rule lives in `test_support/answer_rule.rs` and cost-report's checks in `variants.rs`.
+- Coverage also requires every opt file to exist; the stddev float key is a unit test, and tpcds
+  q39 runs one in the corpus.
+- A run-time fact comes from any node but the unload, whose batches reach no hook.
+- The device opt cells, their answer rule and the inode test are type-checked only until the
+  dispatch on the final commit, which also gives the tiers' added minutes.

@@ -1,5 +1,5 @@
 """Table statistics for the estimator: NDV and strings' mean length from the dataset's sidecar
-(`testdata/stats/<dataset>.json`, written by `testdata/gen_stats.py`), everything else — rows,
+(`testdata/stats/<dataset>.json`, written by `peacockdb analyze --exact`), everything else — rows,
 min/max, null counts — from the parquet footer, over whichever row groups a scan reads.
 
 A missing sidecar, a table or column it lacks, or a table whose file no longer matches the
@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import struct
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -19,7 +20,7 @@ import pyarrow.parquet as pq
 
 from ..errors import StatsError
 
-FORMAT = 2
+FORMAT = 3
 
 
 @dataclass(frozen=True)
@@ -47,24 +48,41 @@ def flat_columns(metadata) -> list[str]:
 
 
 def fingerprint(metadata) -> dict:
-    """What `gen_stats.py` records per table: the rows, and a sha256 over each flat column's
-    footer statistics — null count, min and max per row group, as stored. The vector columns
-    are left out, so one sidecar fits a dataset whichever embeddings it was generated with."""
-    flat = set(flat_columns(metadata))
-    chunks = lambda i: [chunk_statistics(metadata.row_group(g).column(i).statistics)
-                        for g in range(metadata.num_row_groups)]
-    kept = [[path, chunks(i)] for i, path in enumerate(column_paths(metadata)) if path in flat]
-    digest = hashlib.sha256(json.dumps(kept, separators=(",", ":")).encode()).hexdigest()
+    """What `peacockdb analyze` records per table: the rows, and the sha256 of
+    `fingerprint_text`. The vector columns are left out, so one sidecar fits a dataset whichever
+    embeddings it was generated with."""
+    digest = hashlib.sha256(fingerprint_text(metadata).encode()).hexdigest()
     return {"rows": metadata.num_rows, "statistics_sha256": digest}
 
 
-def chunk_statistics(stats) -> list | None:
-    """One chunk's statistics in a hashable form: physical values, as stored."""
-    if stats is None:
-        return None
-    raw = lambda v: v.hex() if isinstance(v, bytes) else v
-    bounds = [raw(stats.min_raw), raw(stats.max_raw)] if stats.has_min_max else [None, None]
-    return [stats.null_count if stats.has_null_count else None] + bounds
+def fingerprint_text(metadata) -> str:
+    """One line per flat column and row group, as the engine writes it: the path, the group, its
+    rows, its NULL count or `-`, its minimum and maximum or `-` for both. An INT96's bounds count
+    as absent. pyarrow reads the deprecated bounds of a footer that records no column orders,
+    where the engine reads none; `peacockdb analyze` refuses such a file."""
+    lines = []
+    for i, path in enumerate(column_paths(metadata)):
+        if "." in path:
+            continue
+        physical = metadata.schema.column(i).physical_type
+        for g in range(metadata.num_row_groups):
+            stats = metadata.row_group(g).column(i).statistics
+            nulls = str(stats.null_count) if stats is not None and stats.has_null_count else "-"
+            low = high = "-"
+            if stats is not None and stats.has_min_max and physical != "INT96":
+                low, high = (bound_text(v, physical) for v in (stats.min_raw, stats.max_raw))
+            lines.append(f"{path} {g} {metadata.row_group(g).num_rows} {nulls} {low} {high}\n")
+    return "".join(lines)
+
+
+def bound_text(value, physical: str) -> str:
+    """A bound as the fingerprint writes it: an integer or a boolean in decimal, a float as the
+    hex of its 64-bit pattern, bytes as `x` and their hex."""
+    if physical in ("FLOAT", "DOUBLE"):
+        return struct.pack(">d", value).hex()
+    if physical in ("BYTE_ARRAY", "FIXED_LEN_BYTE_ARRAY"):
+        return "x" + (value if isinstance(value, bytes) else value.encode()).hex()
+    return str(int(value))
 
 
 def chunk_bounds(stats, column) -> tuple:
@@ -84,7 +102,7 @@ class Statistics:
         self.directory = pathlib.Path(directory)
         path = sidecar or self.directory.parent / "stats" / f"{self.directory.name}.json"
         if not path.exists():
-            raise StatsError(f"no statistics sidecar {path}: generate it with testdata/gen_stats.py")
+            raise StatsError(f"no statistics sidecar {path}: count it with `peacockdb analyze --exact`")
         document = json.loads(path.read_text())
         if document.get("format") != FORMAT:
             raise StatsError(f"{path}: format {document.get('format')}, this reader knows {FORMAT}")
@@ -136,7 +154,7 @@ class Statistics:
             recorded, actual = self._tables[table]["fingerprint"], fingerprint(metadata)
             if recorded != actual:
                 raise StatsError(f"{path} does not match {self._sidecar} (recorded {recorded}, file "
-                                 f"{actual}): regenerate the sidecar with testdata/gen_stats.py")
+                                 f"{actual}): count the sidecar again with `peacockdb analyze --exact`")
             self._footers[table] = metadata
         return self._footers[table]
 

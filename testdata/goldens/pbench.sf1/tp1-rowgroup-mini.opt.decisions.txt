@@ -1,0 +1,162 @@
+== anti-null-preserved-condition
+rules=none
+== bool-key-group
+rules=none
+== cross-empty-build
+rules=none
+== cross-projection
+rules=none
+== decimal15-key-group
+rules=none
+== decimal15-key-join
+rules=none
+== decimal38-key-group
+rules=none
+== empty-all-null-aggregates
+rules=none
+== empty-count-aggregates
+rules=none
+== empty-dispersion-aggregates
+rules=none
+== empty-grouped-count
+rules=none
+== empty-pruned-count
+rules=none
+== empty-side-left-join
+rules=none
+== empty-table-count
+rules=none
+== exists-null-keys
+rules=none
+== exists-or-mark
+rules=none
+== finish-without-probe
+rules=none
+== full-join-null-keys
+rules=none
+== full-join-residual
+rules=none
+== in-is-null
+skipped: not enabled at this mode
+== indf-full-join
+rules=none
+== inner-join-hot-keys
+rules=none
+== int8-key-group
+rules=none
+== interval-days-filter
+rules=none
+== interval-join-keyed
+rules=none
+== interval-join-keyless
+rules=none
+== interval-mixed-units
+rules=none
+== interval-month-clamp
+rules=none
+== interval-where
+rules=none
+== left-join-null-keys
+rules=none
+== left-join-residual
+rules=none
+== like-column-pattern
+rules=none
+== mark-cross-residual
+rules=none
+== nl-full
+rules=none
+== nl-inner
+rules=none
+== nl-left
+rules=none
+== nl-left-anti
+rules=none
+== nl-left-decimal
+rules=none
+== nl-left-semi
+rules=none
+== nl-mark
+rules=none
+== nl-projection
+rules=none
+== nl-right
+rules=none
+== nl-right-anti
+rules=none
+== nl-right-semi
+rules=none
+== not-exists-null-keys
+rules=none
+== not-in-correlated
+rules=none
+== not-in-uncorrelated
+rules=none
+== not-in-under-or
+rules=none
+== not-not-in
+rules=none
+== not-or-not-in
+rules=none
+== outer-on-true-empty
+rules=none
+== probe-exists-residual
+rules=none
+== probe-not-exists-residual
+rules=none
+== right-join-null-keys
+rules=none
+== right-join-residual
+rules=none
+== rollup-small-keys
+rules=none
+== scalar-subquery-cross
+rules=none
+== sort-below-join
+rules=none
+== sort-desc-default
+rules=none
+== sort-desc-limit
+rules=none
+== sort-desc-nulls-first
+rules=none
+== sort-desc-nulls-last
+rules=none
+== sort-desc-string
+rules=none
+== sort-mixed-keys
+rules=none
+== sparse-build-anti
+rules=none
+== sparse-build-full
+rules=none
+== sparse-build-right
+rules=none
+== sparse-probe-left
+rules=none
+== sparse-probe-semi
+rules=none
+== timestamp-ms-key-group
+rules=none
+== timestamp-ns-key-group
+rules=none
+== timestamp-s-key-group
+rules=none
+== timestamp-us-key-group
+rules=none
+== topk-below-anti-join
+rules=none
+== topk-below-join
+rules=none
+== topk-below-nl-join
+rules=none
+== topk-below-semi-join
+rules=none
+== topk-over-joined-union
+rules=none
+== ts-key-join
+rules=none
+== uint-key-group
+rules=none
+== uint-key-join
+rules=none

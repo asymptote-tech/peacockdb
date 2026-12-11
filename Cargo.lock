@@ -2155,9 +2155,11 @@ dependencies = [
  "paste",
  "peacockdb-core",
  "peacockdb-ffi",
+ "serde_json",
  "sha2",
  "thrift",
  "tokio",
+ "twox-hash 2.1.2",
  "url",
 ]
 

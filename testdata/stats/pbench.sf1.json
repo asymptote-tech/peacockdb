@@ -1,0 +1,75 @@
+{
+  "format": 3,
+  "method": "exact",
+  "tables": {
+    "dim": {
+      "fingerprint": {"rows": 2000, "statistics_sha256": "c5485ebd8d65b2ddedf8a56f2407fcc6013849d1614e3e8e95ad0a0b72ea3833"},
+      "columns": {
+        "d_id": {"ndv": 2000, "method": "exact"},
+        "d_k": {"ndv": 1000, "method": "exact"},
+        "d_k8": {"ndv": 200, "method": "exact"},
+        "d_kb": {"ndv": 2, "method": "exact"},
+        "d_kf32": {"ndv": 51, "method": "exact"},
+        "d_kf64": {"ndv": 51, "method": "exact"},
+        "d_kdec15": {"ndv": 300, "method": "exact"},
+        "d_kdec38": {"ndv": 300, "method": "exact"},
+        "d_ts_s": {"ndv": 400, "method": "exact"},
+        "d_ts_ms": {"ndv": 400, "method": "exact"},
+        "d_ts_us": {"ndv": 400, "method": "exact"},
+        "d_ts_ns": {"ndv": 400, "method": "exact"},
+        "d_dt": {"ndv": 365, "method": "exact"},
+        "d_s": {"ndv": 97, "method": "exact", "avg_bytes": 2.89},
+        "d_ku32": {"ndv": 2000, "method": "exact"},
+        "d_w": {"ndv": 40, "method": "exact"},
+        "d_name": {"ndv": 2000, "method": "exact", "avg_bytes": 7.445}
+      }
+    },
+    "empty": {
+      "fingerprint": {"rows": 0, "statistics_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+      "columns": {
+        "t_id": {"ndv": 0, "method": "exact"},
+        "t_k": {"ndv": 0, "method": "exact"},
+        "t_v": {"ndv": 0, "method": "exact"},
+        "t_pat": {"ndv": 0, "method": "exact", "avg_bytes": 0.0}
+      }
+    },
+    "fact": {
+      "fingerprint": {"rows": 20000, "statistics_sha256": "9d064955cec1f91a55be28feb629b6062d36f74d6716d572c6c1c3b263b79b49"},
+      "columns": {
+        "f_id": {"ndv": 20000, "method": "exact"},
+        "f_k": {"ndv": 1001, "method": "exact"},
+        "f_k8": {"ndv": 200, "method": "exact"},
+        "f_kb": {"ndv": 2, "method": "exact"},
+        "f_kf32": {"ndv": 51, "method": "exact"},
+        "f_kf64": {"ndv": 51, "method": "exact"},
+        "f_kdec15": {"ndv": 300, "method": "exact"},
+        "f_kdec38": {"ndv": 300, "method": "exact"},
+        "f_ts_s": {"ndv": 400, "method": "exact"},
+        "f_ts_ms": {"ndv": 400, "method": "exact"},
+        "f_ts_us": {"ndv": 400, "method": "exact"},
+        "f_ts_ns": {"ndv": 400, "method": "exact"},
+        "f_dt": {"ndv": 365, "method": "exact"},
+        "f_s": {"ndv": 97, "method": "exact", "avg_bytes": 2.896},
+        "f_ku32": {"ndv": 19847, "method": "exact"},
+        "f_qty": {"ndv": 50, "method": "exact"},
+        "f_amount": {"ndv": 1000, "method": "exact"}
+      }
+    },
+    "sub": {
+      "fingerprint": {"rows": 200, "statistics_sha256": "76ca91e0400d85d0b4cad35734f747e40c9201b0369119a738813c410169e76a"},
+      "columns": {
+        "s_z": {"ndv": 20, "method": "exact"},
+        "s_y": {"ndv": 192, "method": "exact"}
+      }
+    },
+    "tiny": {
+      "fingerprint": {"rows": 8, "statistics_sha256": "beea6afdcd29608f6cc4782940c042b7978afe7f898fda3f9663f2b817261d72"},
+      "columns": {
+        "t_id": {"ndv": 8, "method": "exact"},
+        "t_k": {"ndv": 2, "method": "exact"},
+        "t_v": {"ndv": 8, "method": "exact"},
+        "t_pat": {"ndv": 8, "method": "exact", "avg_bytes": 4.125}
+      }
+    }
+  }
+}

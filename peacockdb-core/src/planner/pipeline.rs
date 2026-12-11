@@ -12,15 +12,39 @@ use std::sync::Arc;
 use datafusion::physical_plan::ExecutionPlan;
 
 use super::translator::Translator;
-use super::{BatchSizing, MemoryModel, PlanKnobs, estimate};
+use super::{BatchSizing, MemoryModel, OptimizerKnobs, PlanKnobs, estimate};
+use crate::optimizer::DecisionLog;
 use crate::plan::Batching;
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
 use crate::plan::{check_output_schema, validate};
 
-pub(crate) fn plan(
+pub(crate) fn plan<F>(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
+    switches: OptimizerKnobs,
+    optimize: F,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError>
+where
+    F: FnOnce(
+        &dyn GpuNode,
+        OptimizerKnobs,
+        &mut DecisionLog,
+    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+{
+    let mut log = DecisionLog::new(switches);
+    let (tree, model) = sized(root, knobs, |written| {
+        optimized(written, root, knobs.budget, switches, optimize, &mut log)
+    })?;
+    Ok((tree, model, log))
+}
+
+/// The two passes, with `last` given the tree that runs. The budgeted arm's first tree only
+/// sizes, so it never reaches `last`.
+fn sized(
+    root: &Arc<dyn ExecutionPlan>,
+    knobs: PlanKnobs,
+    last: impl FnOnce(Box<dyn GpuNode>) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError>,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
     let translator = |targets: Vec<u64>| {
         Translator::new(knobs.target_partitions, seed_batching(knobs))
@@ -30,7 +54,7 @@ pub(crate) fn plan(
 
     let first = translator(Vec::new()).translate(root)?;
     if knobs.sizing != BatchSizing::Budgeted {
-        checked(first, root, knobs.budget)
+        last(first)
     } else {
         // Post-order sequence rises left to right across the sources, which is the order
         // translation reaches them, so sorting by it is the mapping between the two passes.
@@ -58,8 +82,38 @@ pub(crate) fn plan(
                 second.sources_reached()
             )));
         }
-        checked(tree, root, knobs.budget)
+        last(tree)
     }
+}
+
+/// The optimizer's tree where it makes one and `checked` takes it, else `written`: an error from
+/// either is logged as a fallback and plans the written tree, which the optimizer only read
+/// (design section 3.2).
+fn optimized<F>(
+    written: Box<dyn GpuNode>,
+    root: &Arc<dyn ExecutionPlan>,
+    budget: u64,
+    switches: OptimizerKnobs,
+    optimize: F,
+    log: &mut DecisionLog,
+) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError>
+where
+    F: FnOnce(
+        &dyn GpuNode,
+        OptimizerKnobs,
+        &mut DecisionLog,
+    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+{
+    let refused = match optimize(written.as_ref(), switches, log) {
+        Ok(None) => return checked(written, root, budget),
+        Ok(Some(tree)) => match checked(tree, root, budget) {
+            Ok(planned) => return Ok(planned),
+            Err(error) => error,
+        },
+        Err(error) => error,
+    };
+    log.record_fallback(&refused);
+    checked(written, root, budget)
 }
 
 /// Validation before the model: the estimator walks the same tree and reads a node's

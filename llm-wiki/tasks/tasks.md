@@ -117,7 +117,7 @@ condition 1 or 3; stages F, O and OF.
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.
 
-### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../tickets/testinfra.md#t306) — state: blocked(new)
+### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../archive/archived-tickets.md#t306) — state: completeness approved
 
 `OptimizerKnobs`, the empty optimizer component, variant identity, the decision log's type, the
 answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
@@ -139,7 +139,7 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b
 
 `filters` on in the opt cells, held to stage F.
 
-### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: blocked(new)
+### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: done
 
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.

@@ -13,7 +13,7 @@ use crate::executor::{RunError, nodes_as_recorded};
 use crate::plan::GpuNode;
 use crate::test_support::append_records_to;
 use crate::test_support::testdata_root;
-use crate::test_support::{Capture, FAILED, MODES, Provenance, RunMeta, SKIPPED};
+use crate::test_support::{Capture, FAILED, MODES, Provenance, RunMeta, SKIPPED, WRITTEN};
 use crate::test_support::{ordered_sections, parse_benchmark_section, provenance_fields};
 use crate::wire::{FbKind, attach_recipes};
 
@@ -73,6 +73,7 @@ pub(crate) fn batch_meta<'a>(
         sf,
         query: batch,
         mode: MODES[0].name,
+        variant: WRITTEN,
         allocator,
         capture,
         provenance,

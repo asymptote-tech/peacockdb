@@ -257,3 +257,14 @@ to `analyze`'s; its check that every listed column is served (`:57-72`) stays, o
 - `llm-wiki/artifacts/table-stats/`: format 2 against format 3, count for count; the estimate's
   error per column and set at sf1, its largest, and how many the bounds moved; `analyze`'s time and
   memory at sf1 and sf40.
+
+## Signoff
+
+Solved under its constraints: no plan, golden or reference stage moved; format 3's counts equal
+format 2's, 505 of 505; the bound measured at 2.1 %, no key under 0.98 at sf1. Departures, none of
+them a shortcut or bandaid:
+- The `i128` conversion is `executor::value_as_i128`, where `key-stats` names it; `stats` calls it.
+- `check_s3_datasets.py` has a test file of its own; the fingerprint fixture is rewritten under a
+  switch of its own; the CLI's build line is `cargo test --no-run … --test cli`.
+- At sf40 one key reads 0.9797 of its rows (`store_returns`' primary key); the artifacts list it
+  for the tasks that read sf40.

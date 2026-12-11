@@ -1,0 +1,164 @@
+== q1
+rules=none
+== q2
+rules=none
+== q3
+rules=none
+== q4
+rules=none
+== q5
+rules=none
+== q6
+rules=none
+== q7
+rules=none
+== q8
+rules=none
+== q9
+rules=none
+== q10
+rules=none
+== q11
+rules=none
+== q13
+rules=none
+== q14
+rules=none
+== q15
+rules=none
+== q16
+rules=none
+== q17
+rules=none
+== q18
+rules=none
+== q19
+rules=none
+== q21
+rules=none
+== q22
+rules=none
+== q23
+rules=none
+== q24
+rules=none
+== q25
+rules=none
+== q26
+rules=none
+== q28
+rules=none
+== q29
+rules=none
+== q30
+rules=none
+== q31
+rules=none
+== q32
+rules=none
+== q33
+rules=none
+== q34
+rules=none
+== q35
+rules=none
+== q37
+rules=none
+== q38
+rules=none
+== q39
+rules=none
+== q40
+rules=none
+== q41
+rules=none
+== q42
+rules=none
+== q43
+rules=none
+== q45
+rules=none
+== q46
+rules=none
+== q48
+rules=none
+== q50
+rules=none
+== q52
+rules=none
+== q54
+rules=none
+== q55
+rules=none
+== q56
+rules=none
+== q58
+rules=none
+== q59
+rules=none
+== q60
+rules=none
+== q61
+rules=none
+== q62
+rules=none
+== q64
+rules=none
+== q65
+rules=none
+== q66
+rules=none
+== q68
+rules=none
+== q69
+rules=none
+== q71
+rules=none
+== q73
+rules=none
+== q74
+rules=none
+== q75
+rules=none
+== q76
+rules=none
+== q77
+rules=none
+== q78
+rules=none
+== q79
+rules=none
+== q80
+rules=none
+== q81
+rules=none
+== q82
+rules=none
+== q83
+rules=none
+== q84
+rules=none
+== q85
+rules=none
+== q87
+rules=none
+== q88
+rules=none
+== q90
+rules=none
+== q91
+rules=none
+== q92
+rules=none
+== q93
+rules=none
+== q94
+rules=none
+== q95
+rules=none
+== q96
+rules=none
+== q97
+rules=none
+== q99
+rules=none

@@ -213,9 +213,10 @@ def after_image(argv, image):
 def test_runs_in_the_image_as_the_caller():
     with tempfile.TemporaryDirectory() as tmp:
         t = Tree(tmp)
-        # The regen knobs the wiki puts in front of a build-test.sh command, beside the build's own.
+        # The regen knobs the wiki puts in front of a build-test.sh command, beside the build's own,
+        # and the dark run's switches.
         regen = {"PCK_UPDATE_SECTIONS": "1", "PEACOCK_REWRITE_RECIPE_BYTES": "1", "COST_FILTER": "q1",
-                 "PCK_GPU_RESULT_VERSION": "26.02"}
+                 "PCK_GPU_RESULT_VERSION": "26.02", "PCK_OPT_KNOBS": "filters"}
         ok(t.run("--rust-only", "--build", "--run",
                  env={"RUSTFLAGS": "-D warnings", "RUST_TEST_THREADS": "2", **regen}))
         argv = t.the_docker_run()

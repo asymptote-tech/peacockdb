@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use super::golden_text::{line_difference, ordered_sections};
 use super::{
-    COMMITTED_CUDF_VERSION, CsvRow, MODES, Regeneration, SKIPPED, TIER, duckdb_oracle,
+    COMMITTED_CUDF_VERSION, CsvRow, MODES, Regeneration, SKIPPED, TIER, WRITTEN, duckdb_oracle,
     golden_dir_for, registry,
 };
 
@@ -20,12 +20,36 @@ mod tests;
 
 /// `<mode>-<tier>.cpu.txt` — the per-node tree of every query that ran at this mode.
 pub(crate) fn cpu_golden(dataset: &str, sf: &str, mode: &str) -> PathBuf {
-    golden_dir_for(dataset, sf).join(format!("{mode}-{}.cpu.txt", TIER.label()))
+    variant_golden(dataset, sf, mode, WRITTEN, "cpu")
 }
 
 /// `<mode>-<tier>.cost.txt`, derived per section from the `.cpu.txt` beside it.
 pub(crate) fn cost_golden(dataset: &str, sf: &str, mode: &str) -> PathBuf {
-    golden_dir_for(dataset, sf).join(format!("{mode}-{}.cost.txt", TIER.label()))
+    variant_golden(dataset, sf, mode, WRITTEN, "cost")
+}
+
+/// `<mode>-<tier>.<kind>.txt` for the written plan, `<mode>-<tier>.<variant>.<kind>.txt` for
+/// another variant's: `cpu`, its derived `cost`, and the optimizer's `decisions`.
+pub(crate) fn variant_golden(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    variant: &str,
+    kind: &str,
+) -> PathBuf {
+    golden_dir_for(dataset, sf).join(format!(
+        "{mode}-{}{}.{kind}.txt",
+        TIER.label(),
+        variant_infix(variant)
+    ))
+}
+
+/// `.<variant>` before a file's kind, nothing for the written plan's.
+pub(crate) fn variant_infix(variant: &str) -> String {
+    match variant {
+        WRITTEN => String::new(),
+        other => format!(".{other}"),
+    }
 }
 
 /// `<tier>.result.txt` — one entry per query, keyed by the query alone, because the
@@ -53,11 +77,19 @@ pub(crate) fn sirius_result_golden(dataset: &str, sf: &str) -> PathBuf {
 /// never an authority. `version` names a cuDF other than the committed 25.02, whose file is
 /// gitignored beside it.
 pub(crate) fn gpu_result_golden(dataset: &str, sf: &str, version: Option<&str>) -> PathBuf {
-    let name = match version {
-        None => "gpu-result.txt".to_string(),
-        Some(version) => format!("gpu-result-{version}.txt"),
-    };
-    golden_dir_for(dataset, sf).join(name)
+    variant_gpu_result_golden(dataset, sf, version, WRITTEN)
+}
+
+/// [`gpu_result_golden`] under a variant: `gpu-result.<variant>.txt`, or
+/// `gpu-result-<version>.<variant>.txt`, which git ignores as it does the written versioned file.
+pub(crate) fn variant_gpu_result_golden(
+    dataset: &str,
+    sf: &str,
+    version: Option<&str>,
+    variant: &str,
+) -> PathBuf {
+    let version = version.map_or(String::new(), |version| format!("-{version}"));
+    golden_dir_for(dataset, sf).join(format!("gpu-result{version}{}.txt", variant_infix(variant)))
 }
 
 /// The registry's `stored` cell for one corpus query, read off `.result.txt`,
