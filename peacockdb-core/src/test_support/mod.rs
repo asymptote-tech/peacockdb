@@ -39,6 +39,7 @@ mod fingerprint;
 mod golden_text;
 #[cfg(not(feature = "rust-only"))]
 mod gpu_session;
+mod missing_null_count;
 #[cfg(not(feature = "rust-only"))]
 mod node_timing;
 mod order_hazard;
@@ -93,6 +94,21 @@ pub fn data_dir_for(dataset: &str, sf: &str) -> PathBuf {
 
 pub fn queries_dir_for(dataset: &str) -> PathBuf {
     testdata_root().join(format!("{dataset}-queries"))
+}
+
+/// The table of the file [`write_missing_null_count_file`] writes.
+pub const MISSING_NULL_COUNT_TABLE: &str = missing_null_count::TABLE;
+
+/// Writes a parquet file into `dir` whose column chunks carry statistics and no NULL count,
+/// and whose `k` holds NULLs in two of its four row groups; returns its path.
+pub fn write_missing_null_count_file(dir: &Path) -> PathBuf {
+    missing_null_count::write(dir)
+}
+
+/// Per row group, per column chunk of the parquet at `path`, read off its footer's thrift:
+/// whether the chunk has statistics, and whether they record a NULL count.
+pub fn footer_chunk_statistics(path: &Path) -> Vec<Vec<(bool, bool)>> {
+    missing_null_count::chunk_statistics(path)
 }
 
 pub fn golden_dir_for(dataset: &str, sf: &str) -> PathBuf {

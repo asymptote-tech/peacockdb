@@ -27,6 +27,88 @@ number in none of them, failing the report rather than emitting one that goes no
 
 ## Done
 
+<a id="t323"></a>
+### #323 (missing NULL count) parquet 54.2.1 reads a missing NULL count as zero
+
+parquet 54.2.1 turns a column chunk's missing thrift `null_count` into `Some(0)`
+(`parquet-54.2.1/src/file/statistics.rs:128-142`), and two readers trust it.
+`planner/parquet_nulls.rs::nulls_possible` decides the `NOT IN` rewrite
+([#80](#t80)) and an `IN` refusal ([#250](../tickets/joins.md#t250)): over such
+a file a `NOT IN` whose subquery column holds a NULL would be rewritten to an anti join and answer
+rows where SQL answers none. `translator/scan_mapping/rowgroup_prune.rs` prunes `c IS NULL` by the
+same count and would drop the row groups that hold the NULLs; DataFusion's `ParquetExec`, the cpu
+oracle, prunes alike.
+
+Read, not reproduced on corpus data: every file the corpus reads records its NULL counts. DataFusion
+56's upgrade guide notes the same parquet change.
+
+The fix (`df-guards`): the footer's thrift `null_count` is read directly, and a chunk without one
+counts as possibly NULL. An upstream check tells, on each upgrade, whether parquet still reports
+`Some(0)`.
+
+**Corpus queries:** none; a crafted file in the planner tests.
+
+**Done** by [`df-guards`](../tasks/df-guards.md). `planner/parquet_nulls.rs::read_footer` reads a
+file's footer once and decodes it twice, parquet's way and as thrift; a chunk whose thrift records
+no `null_count` is possibly NULL, and a null entry in the pruning's `null_counts`. A third reader
+the ticket missed, DataFusion's file statistics, took the zero as exact and folded `count(c)` into
+the row count; `read_table` lists every table through `planner::NullCountParquet`, whose
+`infer_stats` leaves such a column's count absent. Over a file written at test time, a `NOT IN`
+meeting such a NULL answers no rows and `c IS NULL` every NULL row, at one and four lanes, and
+`count(k)` skips its NULLs (the engine's answer at one lane only: four refuse the unfolded
+aggregate on [#267](../tickets/complete-coverage.md#t267)). The cpu oracle's own `ParquetExec`
+pruning still drops the NULL row groups over such a file
+(`translator/scan_mapping/rowgroup_prune.rs`, `RowGroupPruningStatistics`). A red
+`parquet_54_reads_a_missing_null_count_as_zero` on an upgrade says only that parquet's own
+statistics no longer report the zero, so `nulls_possible` may trust them;
+`datafusion_45_file_statistics_read_a_missing_null_count_as_zero` going red says only that
+DataFusion's file statistics no longer report the exact zero: `NullCountParquet` goes once they
+report such a count as absent, since DataFusion 45 would read an all-null converter answer as every
+row NULL, and `count_of_a_column_whose_null_count_is_not_recorded_skips_its_nulls` decides.
+`parquet_54_statistics_converter_reads_a_missing_null_count_as_zero` going red retires the
+pruning's own counts, since DataFusion builds its `StatisticsConverter` with
+`missing_null_counts_as_zero` on.
+
+<a id="t322"></a>
+### #322 (sort below a join) DataFusion 45 pushes a sort below a join, so a top-N loses rows and a device answer its order
+
+`EnforceSorting` pushes a sort requirement below a join whose probe order DataFusion keeps: a
+`HashJoinExec` (`handle_hash_join`, `physical-optimizer/src/enforce_sorting/sort_pushdown.rs:627`) or
+a `NestedLoopJoinExec` (`handle_custom_pushdown`, line 314), for `Inner`, `Right`, `RightSemi` and
+`RightAnti`. It carries the sort's `fetch` down with it (line 127), so the probe is cut to its first
+rows before it is matched. Without a `fetch` the answer is right on the CPU, but a device join keeps
+no order, so the device answers out of order. At four partitions the pushdown fires once
+`parallelize_sorts` removes the coalesce between the sort and the join; through a union, `is_union`
+(line 244) pushes into each child.
+
+Over tpch sf1:
+
+| query | right | DataFusion, 1 partition | engine, tp1 | engine, tp4 |
+|---|---|---|---|---|
+| `select * from customer join orders on c_custkey = o_custkey where c_nationkey = 1 order by o_orderkey limit 10` | 10 rows | 0 | 0 | refused |
+| `select o_orderkey, o_custkey from orders where o_custkey in (select c_custkey from customer where c_nationkey = 1) order by o_orderkey limit 10` | 10 | 0 | 0 | refused |
+
+Why it is ours: a plain query of this shape answers wrong through the CLI today, and DataFusion at
+one partition, the cpu oracle, is wrong alike, so the cpu corpus would agree with it. No committed
+plan golden holds a sort below a join, so no committed answer is wrong. A join reorder made inside
+DataFusion's rules meets it: tpcds q1, q4, q11, q30, q74 and q81 answer wrong at tp1 once such a
+reorder leaves a `HashJoinExec` directly under the `SortExec`.
+
+The fix (`df-guards`): our session puts an identity projection above every such join before
+`EnforceSorting`, and `ProjectionPushdown` removes it after. An upstream check tells, on each
+upgrade, whether DataFusion still pushes the `fetch` down.
+
+**Corpus queries:** none today; `df-guards` adds six pbench lines of the shape.
+
+**Done** by [`df-guards`](../tasks/df-guards.md). `planner/join_sort_barrier.rs` is a physical rule
+ahead of `EnforceSorting`, in the session of the engine and of the oracle: an identity projection
+above every such join, which `ProjectionPushdown` removes. pbench's `sort-below-join` and five
+`topk-*` lines answer DuckDB's rows at all five modes; no committed golden moved.
+`datafusion_45_pushes_a_fetch_below_a_join_without_the_barrier` going red on an upgrade says only
+that the `fetch` no longer moves; the rule goes once
+`without_the_barrier_each_line_shows_its_fault` also finds no sort below the join for
+`sort-below-join`.
+
 <a id="t320"></a>
 ### #320 (one-row cross join) a cross join with a one-row side walls the cluster, so tpcds q23 crosses its scalar onto the largest join
 A `GpuCrossJoin` roots a relation (`optimizer.md`, "Walls"), and DPhyp gets only edges with keys,

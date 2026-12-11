@@ -50,7 +50,8 @@ What DataFusion is reused for is its planning, never its execution:
   the types are `PlanAgg::state_type`'s. The *split* is ours, since a batched lane needs a
   per-batch init and a merge whatever the lane count;
 - grouping-set expansion, which arrives as an ordinary `__grouping_id` column;
-- row-group pruning, which hangs off `ParquetExec` statistics.
+- row-group pruning, which hangs off `ParquetExec`'s predicate. The NULL counts it prunes by are
+  ours (`planner/parquet_nulls.rs`): a chunk whose footer records none counts as unknown, not zero.
 
 The layer makes a conscious decision per DataFusion node kind, and an unrecognized one is a
 plan-time error naming it — never a silent pass-through. Expressions are translated the same
@@ -648,7 +649,21 @@ Off the spine — under `IS NULL`, a comparison, a function — a nullable `IN` 
 refused ([#250](tickets/joins.md#t250)): SQL reads its NULL answer there, and a mark join yields
 none. Nullability is read from the data, not the declared types, since every corpus column is
 declared nullable. `planner/nullability.rs` traces a column to its scan and reads the parquet
-footers' null counts; a column it cannot trace counts as possibly NULL.
+footers' null counts; a column it cannot trace counts as possibly NULL. So does a chunk whose
+footer records no count: parquet 54.2.1 reads a missing count as zero, so `planner/parquet_nulls.rs`
+decodes the footer's thrift beside it ([#323](archive/archived-tickets.md#t323)). Every table is
+listed through `planner::NullCountParquet` for the same reason: DataFusion's file statistics would
+take that zero as exact, and `AggregateStatistics` would answer `count(c)` as the row count.
+
+**A sort stays above a join** (`planner/join_sort_barrier.rs`). DataFusion 45's `EnforceSorting`
+pushes a sort below a hash or nested-loop join that keeps its probe order: an `Inner`, `Right`,
+`RightSemi` or `RightAnti`. It carries the sort's `fetch` with it, so a top-N cuts the probe before
+the join matches it. And a device join keeps no order, so a sort below one leaves the answer
+unsorted. A physical rule, registered ahead of `EnforceSorting`, puts an identity projection above
+each such join; the pushdown does not cross a projection, and `ProjectionPushdown` removes the
+identity one afterwards ([#322](archive/archived-tickets.md#t322)). A subquery's own `ORDER BY …
+LIMIT` stays below its join. Where the pushdown was right, the sort now runs over the join's output
+instead.
 
 **`__rowmarker__`.** Where DataFusion has a node of no column — `count(*)` over a join, tpcds q9's
 pairs of one-row aggregates — the translator plans a project of `Int8 0 AS __rowmarker__`. A scan

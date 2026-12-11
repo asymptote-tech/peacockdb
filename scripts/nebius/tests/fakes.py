@@ -11,6 +11,8 @@ world = {
   "rsync_255": 0,             # the next n rsync calls exit 255, as when their transport drops
   "remote": None,             # {"stderr": text, "rc": n}: the remote command, once authenticated
   "host_key": "ssh-ed25519 AAAAKEY1",
+  "keyscan_banner": False,    # ssh-keyscan prints the server's banner as a `#` line on stdout first,
+                              # as a newer OpenSSH does
   "card": "",                 # what nvidia-smi --query-compute-apps prints
   "smi_fails": None,          # [code, text]: nvidia-smi prints text and exits code instead
   "no_gpu": False,            # a CPU VM: no nvidia-smi on its PATH, and the probe asks pgrep for cpu_busy
@@ -205,6 +207,7 @@ import json, os, sys
 w_path = os.environ["FAKE_WORLD"]; w = json.load(open(w_path)); w["calls"].append(["ssh-keyscan"] + sys.argv[1:])
 json.dump(w, open(w_path, "w"))
 if not sys.stdin.isatty(): sys.stdin.read()
+if w["keyscan_banner"]: print("# " + sys.argv[-1] + ":22 SSH-2.0-OpenSSH_9.6p1")
 print(sys.argv[-1] + " " + w["host_key"])
 '''
 
@@ -222,7 +225,7 @@ if dropped:
 DEFAULT = {"exists": True, "state": "STOPPED", "ip": "203.0.113.7", "start_error": "",
            "start_to": "RUNNING", "states_after_start": [], "ssh": "ok",
            "ssh_refusals": 0, "ssh_seconds": 0, "rsync_255": 0, "remote": None,
-           "host_key": "ssh-ed25519 AAAAKEY1", "card": "", "smi_fails": None, "no_gpu": False, "cpu_busy": "",
+           "host_key": "ssh-ed25519 AAAAKEY1", "keyscan_banner": False, "card": "", "smi_fails": None, "no_gpu": False, "cpu_busy": "",
            "card_lock": "",
            "stop_error": "", "get_error": "",
            "hang": [], "ip_sequence": [], "root_profile": "ok",

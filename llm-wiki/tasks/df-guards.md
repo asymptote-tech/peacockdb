@@ -131,3 +131,16 @@ rows and not a fingerprint, which sorts before it hashes and cannot see order.
   `parquet_54_reads_a_missing_null_count_as_zero`.
 - Every existing golden unchanged; the CPU corpus green; a green dispatch of the pipeline with the
   GPU job on the final commit.
+
+## Signoff
+
+Solved under its constraints: both guards always on, no committed golden or answer moved, only the
+six lines added. Departures, none of them a shortcut or bandaid:
+- A third reader the spec missed, DataFusion's file statistics (`count(col)` folded from them), is
+  guarded by `planner/null_count_format.rs` with `async-trait` and `object_store`, beyond Scope.
+- The engine's `count(k)` over the crafted file is checked at tp1 only; tp4 is refused by #267,
+  pinned by a `bug_` test.
+- Each upstream check names the one reader its red retires, narrower than "the guard can go" here;
+  the converter's check cannot redden on parquet 54, whose `from_thrift` already yields the zero.
+- `OptimizeAggregateOrder` runs between `EnforceSorting` and `ProjectionPushdown`; the barrier
+  holds.

@@ -35,6 +35,13 @@ inventory = { version = "0.3", optional = true }
 # `Url::to_file_path` is the only thing that turns it into a path. Already in the graph
 # under DataFusion.
 url = "2"
+# The footer's own thrift, decoded beside parquet's reading of it: parquet 54.2.1 turns a
+# missing NULL count into zero (#323). parquet's own dependency, so cargo unifies the two.
+thrift = { version = "0.17", default-features = false }
+# `NullCountParquet` implements DataFusion's `FileFormat`, whose signatures name both; both
+# are DataFusion's own dependencies, so cargo unifies them.
+async-trait = "0.1"
+object_store = { version = "0.11", default-features = false }
 # Only for `test-support`: the over-cap result fingerprint's hash, which `duckdb_result.py`
 # writes too — SHA-256 is what the two languages can agree on byte for byte.
 sha2 = { version = "0.10", optional = true }

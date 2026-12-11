@@ -789,6 +789,13 @@ const PBENCH_JOINS: &[(&str, &str)] = &[
         "interval-join-keyless",
         "GpuNestedLoopJoin: join_type=Inner, filter=(f_dt@build:0 + `7 days`) < d_dt@probe:0",
     ),
+    // A sort DataFusion 45 would push below each of these joins, kept above it (#322).
+    ("sort-below-join", "GpuHashJoin: join_type=Inner"),
+    ("topk-below-join", "GpuHashJoin: join_type=Inner"),
+    ("topk-below-semi-join", "GpuHashJoin: join_type=RightSemi"),
+    ("topk-below-anti-join", "GpuHashJoin: join_type=RightAnti"),
+    ("topk-below-nl-join", "GpuNestedLoopJoin: join_type=Inner"),
+    ("topk-over-joined-union", "GpuHashJoin: join_type=Inner"),
 ];
 
 #[test]
