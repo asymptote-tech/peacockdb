@@ -26,7 +26,7 @@ use datafusion::physical_plan::ExecutionPlan;
 
 use crate::optimizer::DecisionLog;
 use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
-use crate::stats::{FooterCache, StatisticsCatalog};
+use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
@@ -70,13 +70,15 @@ pub(crate) struct OptimizerKnobs {
     pub(crate) replan: bool,
 }
 
-/// What the optimizer reads beside the plan: a dataset's statistics, and the footers its scans
-/// read, decoded once for the owner's lifetime. No rule reads either yet.
+/// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
+/// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
+/// is a default. No rule reads them yet; `optimizer::Estimator` does.
 #[allow(dead_code)] // read by the rules, which later tasks write
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {
     pub(crate) catalog: &'a StatisticsCatalog,
     pub(crate) footers: &'a FooterCache,
+    pub(crate) samples: Option<&'a Samples>,
 }
 
 /// What a mode asks of the partitioner. The planner's half of [`Batching`]: `Budgeted` has

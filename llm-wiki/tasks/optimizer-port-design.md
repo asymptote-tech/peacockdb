@@ -227,7 +227,10 @@ every build with order on, its estimated and true rows; every filter's scan, its
 build that reached it; every pre-run, what it pruned and its outcome; every composite set the
 estimator asked for and did not find. Numbers are printed as rounded integers. `opt-identity` owns
 the type and its text; each later task adds the lines it holds against the reference (section
-5.3), so the log carries every field parity compares.
+5.3), so the log carries every field parity compares. `estimator` adds none, since nothing estimates
+while planning there; which of the per-node figures and default marks the log carries is
+`join-order`'s, the first task that estimates while planning, and a build's estimated rows print
+with the order on.
 
 **Determinism.** Every cost and estimate is rounded to whole bytes or rows before anything compares
 it: inside DPhyp's cost callback, in the guard, in rule 3's 0.98 test, in orientation and in the
@@ -574,13 +577,13 @@ readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
 | 6 | `filters` | the candidate, lift and NULL rules in flight on the written plan; dark | 2b, 5, 8 |
 | 7 | `filters-on` | `filters` on in the opt cells, held to stage F | 6 |
 | 8 | `table-stats` | `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40, pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3 | 3 |
-| 9 | `estimator` | cardinality and cost in Rust, equal to the reference's per-node estimates; the per-statistic lookup; the non-refusing sizing; q20's condition 1 if chosen, with its sample counted by `analyze`; nothing reads them | 2b, 8 |
+| 9 | `estimator` | cardinality and C_out in Rust, equal to stage F's node lines and mark counts and to OF's guard; the per-statistic lookup and the ask recorder; q20's sample counted by `analyze`; nothing reads them. Left to later tasks: the sizing without the budget, the `asked` lines and set walls, the log's estimate lines (12); the statistics reaching `optimize` (11); the sf40 samples, counted with the first sf40 plans the order is on for (13); the conf weight and the overlay of measured builds (16) | 2b, 2c, 8 |
 | 10 | `wiring-split` | the wiring module, the split of `keyed_join`, `joined_schema`, `JoinWiring::swapped`, `wired_cross`, `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes | 3 |
 | 11 | `clusters` | clusters, walls, conflicts and rule R, `unwire` and the re-wire check of every hash join, with the cluster text equal to the reference's; the shapes of section 8 | 9, 10 |
 | 12 | `join-order` | `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark | 11 |
 | 13 | `order-on` | `order` on with filters in flight, held to stages O and OF; the HyperLogLog pass | 7, 12 |
 | 14 | `multi-plan-runs` | sections of several plans, the plan ordinal in records, sums over plans, the benchmark's opt arm with `plans=[…]` and the paired statistic | 3 |
-| 15 | `gpu-session` | the production device session and its CPU twin, `plan_and_run` (no pre-run yet; observer and statistics passed through), the variant table in `optimizer`, the CLI on it with `--optimize <variant>` and `--gpu`, the device CLI staged and built in CI | 4, 8, 14 |
+| 15 | `gpu-session` | the production device session and its CPU twin, `plan_and_run` (no pre-run yet; observer and statistics, catalog and samples, passed through), the variant table in `optimizer`, the CLI on it with `--optimize <variant>` and `--gpu`, the device CLI staged and built in CI | 4, 8, 14 |
 | 16 | `probe-first` | the lost test, the pre-runs with their pruning, bound and failure rule, inside `plan_and_run`; the opt cells and the opt arm moved to it; the CLI's statistics and failure rule; dark | 2c, 13, 15 |
 | 17 | `probe-first-on` | `probe_first` on in the opt cells, held to stage OPF; q20's condition 2 if chosen | 16 |
 | 18 | `kept-builds` | device state that survives a plan change, `GpuMemorySource` | 17, **conditional** |
@@ -654,7 +657,7 @@ The device questions (the swap, the summary) are the first steps of `build-gate`
 | `BuildDone`, `RunObserver`, `Decision`, the executed mapping in `RunReport` | `executor` | 4 | 6, 16 |
 | `KeySummary` and its device symbol | `executor`, `cpp/` | 5 | 6, 16 |
 | `StatisticsCatalog`, sidecar format 3, the composite list, the footer range reader and cache | `stats`, `testdata/stats/`, `planner` | 8 | 6, 9–17; `stats.py` |
-| estimate and cost API, the per-statistic lookup, overlays for measured builds | `optimizer::estimate` | 9 | 11–16 |
+| `Estimator` (the estimate, C_out, the per-statistic lookup, the ask recorder), `stats::Samples` and `PlanStatistics`' samples; the conf weight and overlays for measured builds, added by 16 | `optimizer` (types), `optimizer::estimate`, `stats` | 9 | 11–16 |
 | the wiring module | `plan::wiring` | 10 | 11–16 |
 | cluster, edge and tree types; rule R | `optimizer::cluster` | 11 | 12–16 |
 | `peacockdb_dphyp::solve` | `peacockdb-dphyp` (unchanged) | — | 12; the prototype |

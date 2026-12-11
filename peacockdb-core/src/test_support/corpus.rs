@@ -18,7 +18,7 @@ use crate::optimizer::{self, DecisionLog, Fact, knobs_named};
 use crate::plan::{GpuNode, validate};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs, PlanStatistics};
-use crate::stats::{FooterCache, StatisticsCatalog};
+use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 use super::{
     AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, MODES, Mode,
@@ -535,6 +535,7 @@ pub(crate) async fn cpu_variant_case(
     let statistics = PlanStatistics {
         catalog,
         footers: &footers,
+        samples: Some(committed_samples(dataset, sf)),
     };
     let (ctx, tree, mut log) =
         plan_variant_at(dataset, sf, query, mode, switches, Some(statistics)).await;
@@ -583,6 +584,21 @@ fn committed_catalog(dataset: &str, sf: &str) -> &'static StatisticsCatalog {
         let catalog = StatisticsCatalog::open(&sidecar, &data_dir_for(dataset, sf))
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         Box::leak(Box::new(catalog))
+    })
+}
+
+/// The dataset's committed samples, once per test binary and shared by its threads.
+pub(crate) fn committed_samples(dataset: &str, sf: &str) -> &'static Samples {
+    static SAMPLES: OnceLock<Mutex<HashMap<String, &'static Samples>>> = OnceLock::new();
+    let name = format!("{dataset}.sf{sf}");
+    let mut opened = SAMPLES
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    opened.entry(name.clone()).or_insert_with(|| {
+        let samples = Samples::open_beside(&data_dir_for(dataset, sf))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        Box::leak(Box::new(samples))
     })
 }
 

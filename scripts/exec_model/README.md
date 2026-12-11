@@ -94,7 +94,7 @@ reference's written stage again at every mode and compares it with the committed
 byte, resumes a stage stopped short, and holds a default run to the committed goldens;
 `test_reference_stages` does the same for one query per bench of stages F, O and OF, makes every
 plan golden's `.ordered.txt` section again at plan time against the committed one, OPF's lines up
-to its second order included, and counts the samples again with `gen_samples.py`, a few minutes;
+to its second order included, a few minutes;
 `test_reference_probe` makes one query per bench of stages OPF and stop again at every mode against
 the committed files, each mode running what its stage adds or reusing the stage it reads, as the
 sample says.
@@ -368,7 +368,7 @@ driver tests' mock executors.
 | `optimizer/join_order.py` | what DPhyp is asked of a set of a cluster's relations — its rows by `cardinality`'s formulas in one canonical order, a non-inner join's by its type, a one-row relation's as a product, and its C_out bytes, infinite for a cross product of two larger relations — the orientation pass: each inner join's cheaper build, a cross join's one-row side, a non-inner join's the plan's, the build priced at 1 + `copies` × the probe's batches, which no longer prices a copy and stays because pricing the build as the session holds it measured worse (tpch q9; #294), a probe shuffled onto the join's lanes cut once per lane — and `optimize`: every cluster of a plan reordered by DPhyp on C_out, oriented and disassembled |
 | `optimizer/rule_r.py` | the order behind the reference's switch: each cluster ordered by DPhyp unless rule R walls it for a statistic the sidecar lacks, the key sets asked and not counted, q20's condition, and the guard keeping the written plan where the ordered one prices dearer |
 | `optimizer/in_flight.py` | dynamic filters in flight: the `AdaptiveDriver` observer that reduces a build's keys at its `BuildDone`, keeps the row groups each candidate's scan can meet and swaps its mapping, recording every build and the fate of each scan of its region |
-| `optimizer/samples.py` | the string columns' samples (`testdata/stats/<bench>.sf<N>.samples`, `gen_samples.py`): a `LIKE`'s share of a column's rows read from its sample, and the samples' digest |
+| `optimizer/samples.py` | the string columns' samples (`testdata/stats/<bench>.sf<N>.samples`, written by `peacockdb analyze`): a `LIKE`'s share of a column's rows read from its sample, and the samples' digest |
 | `optimizer/stages.py` | the reference's stages F, O, OF, OPF and stop: each run under `Fidelity.ENGINE`, with no replan but stop's, what it decides at plan time (`.ordered.txt`), its builds (`.survivors.txt`) and its `fired` line |
 | `optimizer/probe_first.py` | lost builds first: the lost test, each pre-run planned, priced against the bound and run, its plan-time pruning and its measured figures over the estimates |
 | `optimizer/replan.py` | the adaptive loop: a build further than `threshold` times off its estimate stops the run, every build made so far becomes a memory source, the plan is optimized again with their sizes known and run by a new driver; a replan that would run started work again is refused. A `Planner` says how each plan is estimated, ordered again and observed. `WithMaterialized`, the tables such a plan reads its memory sources from |

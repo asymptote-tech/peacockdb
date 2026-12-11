@@ -260,3 +260,19 @@ Each recorded in the receiving outline and in design sections 3.4, 9 and 12, in 
   green; the pipeline's CPU jobs, `dataset-matrix` and `cost-report` green.
 - `llm-wiki/artifacts/estimator/`: the parity counts per bench and mode, the named differences, the
   exact-against-estimated list, and the time one estimate of each sf1 plan takes.
+
+## Signoff
+
+Solved under its constraints: nothing plans by the estimate, and no golden, answer or reference
+section moved. Stage F's node lines and mark counts equal at five modes in both benchmarks, 4,147
+tpch and 27,435 tpcds, and OF's guards, 240 and 410; no named difference. `analyze` writes the
+samples byte for byte. Departures, none of them a shortcut or bandaid:
+- The estimate's types are declared in `optimizer/mod.rs` and its methods delegate to
+  `optimizer/estimate/`, since the layout allows no re-export.
+- Files outside *Scope*: `plan_text/` for the marks' column naming; the CLI's help and its test for
+  the samples; tickets #16, #20, #73, #141 and #146, which named #19 as the estimate's absence;
+  board rows 13, 15 and 16 for the samples' hand-offs.
+- The sweep and the exact-against-estimated list ride in the parity target rather than in targets
+  of their own.
+- `dataset-matrix` and `cost-report` green is the CI run of this commit; every local CPU target is
+  green (`estimator-detail.md`).

@@ -93,11 +93,55 @@ kind, then by the scan's loader ordinal, then by text, never by when it was made
 parses a text back, and a round-trip test holds the two to each other. The corpus commits one per
 `opt` cell (build-test.md, *Opt cells*).
 
+### The cardinality estimate (`optimizer::estimate`)
+
+The rules' rows and bytes: `Estimator` (`optimizer/mod.rs`, built in `optimizer/estimate/`) is the
+exec-model prototype's estimator ported to equal it node for node. It is not the memory model's
+estimate (*Batch sizing*), which prices a budget; this one counts rows, distinct values and NULLs
+for choosing among plans. Nothing plans by it yet: its callers are the parity target and the tests,
+and `clusters` (rule R reads its lookup) and `join-order` are its first readers.
+
+```
+  tree ──► Lookups::gather          every scan: rows of the row groups its mapping reads,
+     │       (footer cache, catalog)  each column's NDV (capped by the rows), NULLs, least and
+     │                               greatest over those groups, its table's mean length
+     ▼
+  pass 1 ──► equi-join edges between base columns ──► classes (union-find)
+  pass 2 ──► one Estimate per node, preorder: rows, a Column per output column, the marks
+     │
+     ▼
+  at(i), join_bytes() (C_out), key_ndv / resolution / asks (rule 3, for DPhyp)
+```
+
+- **A scan's figures** are its row groups' footers: NULLs summed where every group counts them,
+  bounds where every group records statistics, a group of no rows included, and every group
+  holding a non-NULL row records bounds. Its NDV is the sidecar's, capped by the rows.
+- **Two passes.** The first estimates every node with no class and keeps the equi-join edges
+  whose keys are both base columns; the second joins those into classes, so keys of one class
+  count once in a multi-key join's NDV and its domain.
+- **A filter** keeps the share DuckDB's rules give it: an equality one value of NDV and nothing
+  outside the bounds, a range the evenly spaced values it covers, bounds on one column merged
+  before anything multiplies, an OR of equalities on one column its distinct values. What the
+  statistics cannot speak to keeps 0.2 (0.8 negated), and its text joins the node's **default
+  mark**, carried up through every node above without repeats. A `LIKE` with a literal
+  pattern on a base column reads the column's sample instead, when the statistics carry samples
+  (*Table statistics*), and marks nothing. A filter's columns thin by Cardenas' formula.
+- **A join** spreads both sides over the larger of their key NDVs and the domain the two keys'
+  ranges share; a key set of one table is rule 3's (counted, a key within 0.98 of the rows, bounded
+  by the product, or unknown), keys of several tables the product capped by the side's rows. The
+  type then picks the rows: inner, semi, anti, outer with the unmatched rows padded with NULLs.
+- **Width and C_out.** A row is as wide as Arrow lays it out, a validity bit per column and a
+  string's mean length; C_out is every hash, nested-loop and cross join's whole rows times its
+  width, to whole bytes, summed. Every figure compares by `whole` (a half away from zero).
+- **What it refuses**: `new` a node only a fused plan holds and a footer it cannot read;
+  `join_bytes` and `row_width` a column type without a width. A table or column the catalog lacks
+  or refuses is no error; its column is `lacking`, its NDV its rows, which rule R reads.
+
 ### Table statistics
 
-`stats` is the component that counts a dataset's distinct values once, ahead of any plan, and
-serves them back with the footers' ranges (`stats/mod.rs`; the design is
-`tasks/optimizer-port-design.md`, section 3.5). Three parts:
+`stats` is the component that counts a dataset's distinct values and samples its string columns
+once, ahead of any plan, and serves them back with the footers' ranges (`stats/mod.rs`; the design
+is `tasks/optimizer-port-design.md`, section 3.5). Four parts:
 
 ```
   peacockdb analyze <dir> [--exact] [--composites L] [--asked LOG]
@@ -105,13 +149,16 @@ serves them back with the footers' ranges (`stats/mod.rs`; the design is
         ▼
   testdata/stats/<dataset>.json        exact         (sf1)
   testdata/stats/<dataset>.hll.json    estimated     (sf1, sf40)
+  testdata/stats/<dataset>.samples     string columns' samples (sf1)
         │
         ▼
   StatisticsCatalog::open(sidecar, dir) ── fingerprint per table, checks per entry
-  FooterCache::ranges(file, column)     ── rows, NULLs, min/max per row group
+  FooterCache::ranges(file, column)     ── rows, NULLs, min/max per row group;
+                                           a file's group rows and flat columns
+  Samples::open_beside(dir)             ── a LIKE's share of a column
         │
         ▼
-  planner::PlanStatistics { catalog, footers } → plan_optimized
+  planner::PlanStatistics { catalog, footers, samples } → Estimator, plan_optimized
 ```
 
 **`analyze`** reads each flat column of each table — a path without a dot, so list and struct
@@ -144,8 +191,26 @@ assert nothing listed.
 
 **The footer cache** decodes a file's footer once, keyed by path, through the same decoder as
 the planner's NULL counts (`planner/parquet_nulls.rs`), so an absent count stays unknown, and
-reads a flat column's range per row group by path, never by leaf name. No rule reads either
-yet; `PlanStatistics` carries them to `plan_optimized` for the rules that will.
+reads a flat column's range per row group by path, never by leaf name, a file's rows per row
+group, and its flat columns in schema order, which name the sets rule 3 is asked for. A range says
+whether its chunk records statistics at all: one that does not bounds nothing, even with no rows.
+
+**The samples** are `analyze`'s second file, `<dataset>.samples` beside the sidecar: per top-level
+string column of every table, tables by file and columns in footer order, a heading
+`== <table>.<column> null_ppm=<n>` and 1,024 values at row `floor(i × rows / 1024)` in file order
+(every row of a table under 1,024), `\`, newline, return and tab escaped, NULL as `\N`. A sample
+is positional, so the file is the same on every run over the same data, and a test recounts the
+committed sf1 files byte for byte. `analyze` counts and samples before it writes either file, so a
+table it cannot sample leaves the sidecar, the samples and the composite list as they were.
+`Samples` opens one beside the data or at a path; a missing or malformed file fails the opening. Its
+share of a `LIKE` is the sampled non-NULL values the pattern matches (`%` any run, `_` one
+character, case-sensitive), at least 1/2,048, `1 − s` for `NOT LIKE`, times one less the whole
+column's NULL share.
+
+`PlanStatistics` carries the three to the estimate (*The cardinality estimate*), which reads all
+of them; `plan_optimized` still drops them, since nothing plans by the estimate yet. A CPU opt
+cell passes its dataset's committed sidecar and samples, each opened once per test binary, and a
+footer cache of its own.
 
 ### Modes and knobs
 
@@ -363,7 +428,8 @@ Shortcuts: a one-lane single-batch input needs one `GpuAggregate` carrying both 
 one-lane input skips the merge and emit; a single-batch-per-lane input skips the first
 `GpuAggregateBatches`. The shuffle is skipped for one-lane inputs, for keyless aggregates, and
 for a stage already co-located on its keys, which is what the DISTINCT lowering's outer stage is —
-skipping on small key cardinality needs estimators that do not exist ([#141](tickets/optimizer.md#t141)).
+skipping on small key cardinality needs a rule that reads the aggregate's estimated rows, which
+the cardinality estimate counts and no rule reads yet ([#141](tickets/optimizer.md#t141)).
 
 **DataFusion's partial-aggregation probe must be off**, and structurally so: an `AggregateExec`
 in Partial mode stops grouping where the groups are nearly as numerous as the rows, which is

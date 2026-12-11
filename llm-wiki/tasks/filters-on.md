@@ -17,6 +17,9 @@ reference. It closes #16.
   F's ratio within the tolerance `prototype-widths` measured, or among stage F's named differences;
   and a floor on fired filters, so a rule that never fires is red.
 - Stage F's named-differences list filled, with the test that each listed one still differs.
+  `estimator` (9) found none in stage F's node lines, mark counts or OF's guard. From `estimator`:
+  stage F's survivors are compared without a build's estimated rows (`estimated=`), which print
+  with the order on (`join-order`).
 - The sf40 orders check's first files: written and opt sf40 plans and decision logs per dataset
   and mode, and the digest of the sf1 sections they were made beside (5.1).
 - The rule's fixes, if the opt cells show any.

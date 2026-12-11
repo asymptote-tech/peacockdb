@@ -144,7 +144,7 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.
 
-### 9. [`estimator.md`](estimator.md) — closes no ticket — state: new
+### 9. [`estimator.md`](estimator.md) — closes no ticket — state: completeness approved
 
 Cardinality and C_out in Rust, equal to stage F's node lines and mark counts at five modes and to
 OF's guard; the per-statistic lookup and the ask recorder; q20's sample from `analyze`. Nothing
@@ -158,16 +158,19 @@ The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `
 ### 11. [`clusters.md`](clusters.md) — outline — closes no ticket — state: blocked(new)
 
 Clusters, walls, conflicts and rule R, `unwire` and the re-wire check of every hash join, with the
-cluster text equal to the reference's. Needs 9 and 10.
+cluster text equal to the reference's less the `asked` lines; the statistics passed to `optimize`.
+Needs 9 and 10.
 
 ### 12. [`join-order.md`](join-order.md) — outline — closes no ticket — state: blocked(new)
 
 `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's
-condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark.
+condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark. From 9: the
+sizing without the budget, the `asked` lines and set walls, the log's estimate lines.
 
 ### 13. [`order-on.md`](order-on.md) — outline — closes [#20](../tickets/optimizer.md#t20) — state: blocked(new)
 
-`order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. Needs 7 and 12.
+`order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. From 9: the sf40
+samples. Needs 7 and 12.
 
 ### 14. [`multi-plan-runs.md`](multi-plan-runs.md) — closes no ticket — state: blocked(new)
 
@@ -177,12 +180,15 @@ with `plans=[…]` and the paired statistic.
 ### 15. [`gpu-session.md`](gpu-session.md) — closes no ticket — state: blocked(new)
 
 The production device session and its CPU twin, `plan_and_run` with no pre-run yet, the CLI on it
-with its switches. Needs 4, 8 and 14.
+with its switches. From 9: the door passes the dataset's samples into `PlanStatistics`; `None`
+silently drops q20's condition 1. Needs 4, 8 and 14.
 
 ### 16. [`probe-first.md`](probe-first.md) — outline — closes no ticket — state: blocked(new)
 
 The lost test, the pre-runs with their pruning, bound and failure rule, inside `plan_and_run`; the
-opt cells and the opt arm moved to it; dark. Needs 2c, 13 and 15.
+opt cells and the opt arm moved to it; dark. From 9: the conf weight and the overlay of measured
+builds; the CLI passes the dataset's samples into `PlanStatistics`, `None` silently dropping q20's
+condition 1. Needs 2c, 13 and 15.
 
 ### 17. [`probe-first-on.md`](probe-first-on.md) — outline — closes no ticket — state: blocked(new)
 

@@ -1,10 +1,11 @@
-//! Table statistics: `peacockdb analyze` counts a dataset into its sidecar, the catalog reads a
-//! sidecar back against the data's footers, and the footer cache serves rows, NULLs and bounds per
-//! row group.
+//! Table statistics: `peacockdb analyze` counts a dataset into its sidecar and samples its string
+//! columns, the catalog reads a sidecar back against the data's footers, the footer cache serves
+//! rows, NULLs and bounds per row group, and the samples answer a `LIKE`'s share.
 //!
-//! The planner takes the catalog and the cache through `planner::PlanStatistics`; no rule reads
-//! them yet, so their only callers are the corpus's opt cells, and each says so with a `cfg_attr`.
-//! The format, the estimate and its bounds are `llm-wiki/architecture.md`, *Table statistics*.
+//! The planner takes the catalog, the cache and the samples through `planner::PlanStatistics`; no
+//! rule reads them yet, so their callers are the corpus's opt cells and `optimizer::Estimator`'s
+//! tests, and each says so with a `cfg_attr`. The formats, the estimate and its bounds are
+//! `llm-wiki/architecture.md`, *Table statistics*.
 
 mod analyze;
 mod catalog;
@@ -15,6 +16,7 @@ mod encode;
 mod fingerprint;
 mod footer;
 mod hll;
+mod samples;
 mod sidecar;
 
 #[cfg(test)]
@@ -48,6 +50,44 @@ pub fn analyze(
     asked: Option<&Path>,
 ) -> Result<String, String> {
     analyze::analyze(dir, method, out, composites, asked)
+}
+
+/// A dataset's string columns sampled, as `analyze` writes them beside the sidecar: per column
+/// its NULL share and 1,024 values at fixed positions.
+#[cfg_attr(not(test), allow(dead_code))] // callers: the opt cells and the tests, until a rule
+pub(crate) struct Samples {
+    columns: HashMap<(String, String), samples::ColumnSample>,
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // callers: the opt cells and the tests, until a rule
+impl Samples {
+    /// The samples at `path`; a missing or unreadable file, or a line the format has not, is an
+    /// error.
+    pub(crate) fn open(path: &Path) -> Result<Self, String> {
+        samples::open(path)
+    }
+
+    /// [`Self::open`] over `<data>/../stats/<data name>.samples`.
+    pub(crate) fn open_beside(data: &Path) -> Result<Self, String> {
+        samples::open_beside(data)
+    }
+
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
+        samples::parse(text)
+    }
+
+    /// The share of `table.column`'s rows `LIKE pattern` keeps, `NOT LIKE` where `negated`: of the
+    /// sampled non-NULL values, those it matches, at least 1/2,048, times one less the column's
+    /// NULL share over the whole table. `None` where the column has no sample.
+    pub(crate) fn share(
+        &self,
+        table: &str,
+        column: &str,
+        pattern: &str,
+        negated: bool,
+    ) -> Option<f64> {
+        samples::share(self, table, column, pattern, negated)
+    }
 }
 
 /// A sidecar opened against its data: each table's entries, the dropped ones gone, and what was
@@ -113,6 +153,9 @@ impl StatisticsCatalog {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct GroupRange {
     pub(crate) rows: u64,
+    /// Whether the chunk records statistics at all: one that does not could hold any value, even
+    /// in a group of no rows.
+    pub(crate) statistics: bool,
     pub(crate) nulls: Option<u64>,
     pub(crate) min: Option<ScalarValue>,
     pub(crate) max: Option<ScalarValue>,
@@ -136,6 +179,16 @@ impl FooterCache {
     /// path. An unreadable footer, or no such column, is an error.
     pub(crate) fn ranges(&self, path: &Path, column: &str) -> Result<Vec<GroupRange>, String> {
         footer::cached_ranges(self, path, column)
+    }
+
+    /// The rows of each row group of the parquet file at `path`, in file order.
+    pub(crate) fn group_rows(&self, path: &Path) -> Result<Vec<u64>, String> {
+        footer::cached_group_rows(self, path)
+    }
+
+    /// The flat columns of the parquet file at `path`, by path, in schema order.
+    pub(crate) fn flat_columns(&self, path: &Path) -> Result<Vec<String>, String> {
+        footer::cached_flat_columns(self, path)
     }
 
     /// How many footers were decoded, and how many reads found one decoded already.

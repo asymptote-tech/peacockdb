@@ -120,10 +120,11 @@ fn a_group_with_no_statistics_is_not_an_all_null_group() {
         }
     });
     let read = FooterCache::new().ranges(&path, "a").expect("a footer");
-    assert_eq!(
-        read,
-        [group(2, None, None, None), group(2, Some(2), None, None)]
-    );
+    let unstated = GroupRange {
+        statistics: false,
+        ..group(2, None, None, None)
+    };
+    assert_eq!(read, [unstated, group(2, Some(2), None, None)]);
 }
 
 #[test]
@@ -222,6 +223,7 @@ fn group(
 ) -> GroupRange {
     GroupRange {
         rows,
+        statistics: true,
         nulls,
         min,
         max,

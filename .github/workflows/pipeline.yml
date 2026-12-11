@@ -199,8 +199,8 @@ jobs:
       # test_reference_corpus.py makes one cheap query per bench of the reference's written
       # stage at every mode and holds it to the committed files, a minute or two;
       # test_reference_stages.py does so for stages F, O and OF, orders every golden plan
-      # against their committed orders, OPF's plan-time lines too, and counts the samples
-      # again, a few minutes;
+      # against their committed orders, OPF's plan-time lines too, a few minutes (the samples
+      # they read are recounted by `analyze`'s tests in the cpu rung below);
       # test_reference_probe.py does so for stages OPF and stop, a minute or two;
       # test_rule_r_corpus.py holds rule R and q20's condition on their queries, a minute;
       # test_build_gate_corpus.py runs tpcds q66 through the engine's build gate, a minute.
@@ -290,6 +290,8 @@ jobs:
           # smaller link, while the default-feature one above carries the ffi rung as well. Each
           # shares its own line's already-built fingerprint, so neither costs an extra compile.
           scripts/build-test.sh -- cargo test --no-run --features rust-only -p peacockdb-core --lib
+          # The two sf1 targets the run step runs beside the cpu rung, on its feature set.
+          scripts/build-test.sh -- cargo test --no-run --features rust-only -p peacockdb-core --test test_cpu_corpus --test test_estimate_parity
           # The CLI and its own target, which builds it. It is the only caller of the planner
           # and the driver from outside the crate, so a signature change that the tests absorb
           # still breaks it — and unbuilt, it breaks at the merge gate of whoever notices next.
@@ -315,14 +317,21 @@ jobs:
           scripts/build-test.sh -- cargo test -p peacockdb-ffi --test test_ffi
           # The cpu rung, entire: every in-crate test module that needs neither the FFI
           # nor a device. It needs the sf1 dataset generated above: the plan goldens read
-          # row-group metadata off the parquet, and the end-to-end tier runs against it.
+          # row-group metadata off the parquet, the samples' recount (`stats::tests::samples`)
+          # reads its string columns, and the end-to-end tier runs against it.
           # test_source_formatting asserts this line exists.
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --lib
           # The corpus on the same path: every enabled query at every mode its line
           # declares, answers against DataFusion. Needs sf1, so it lives here and not
           # in the golden-only tier.
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --test test_cpu_corpus
-          # The CLI as a user runs it: a query, and `analyze` over pbench's committed tables.
+          # The cardinality estimate against the exec-model prototype's stages F and OF at five
+          # modes, the sweep over the three benches and the HyperLogLog counts beside the exact.
+          # It plans every sf1 query, so it lives here; under thirty seconds on eight threads, a
+          # minute and a quarter on one.
+          scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --test test_estimate_parity
+          # The CLI as a user runs it: a query, and `analyze` over pbench's committed tables, its
+          # sidecar and its samples.
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb --test cli
         env:
           # build-test.sh hands it to the image by name; the step's own, beside the job's two.

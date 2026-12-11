@@ -36,6 +36,7 @@ mod device_cases;
 mod device_schema;
 mod duckdb_oracle;
 mod duckdb_results;
+mod estimates;
 mod fingerprint;
 mod golden_text;
 #[cfg(not(feature = "rust-only"))]
@@ -1114,6 +1115,56 @@ impl CostModel {
     pub fn cost_text_from_sections(&self, cpu_text: &str, ctx: &str) -> String {
         cost_model::cost_text_from_sections(self, cpu_text, ctx)
     }
+}
+
+// --- the cardinality estimate ---------------------------------------------------
+
+/// Which of a dataset's committed sidecars an estimate reads: `<dataset>.json`, counted exactly,
+/// or `<dataset>.hll.json`, counted by HyperLogLog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counts {
+    Exact,
+    Estimated,
+}
+
+/// One query of a bench at one mode, estimated.
+pub enum EstimatedPlan {
+    /// DataFusion or the planner refused it; the reason.
+    Refused(String),
+    /// It planned, and the estimate failed; the reason.
+    Unestimated(String),
+    Estimated(EstimatedTree),
+}
+
+/// A planned tree's estimate as stage F prints it.
+pub struct EstimatedTree {
+    /// One per node in preorder: `node <i> <Kind> rows=<n> width=<n> ndv=<n,…|-> null_ppm=<n,…|->`.
+    pub lines: Vec<String>,
+    /// Each node's number of default marks, in the same order.
+    pub marks: Vec<usize>,
+    /// Each node's place in a post-order walk, children left to right, in the same order: what
+    /// `Kind@<n>` in a reference's `differences.txt` names.
+    pub posts: Vec<usize>,
+    /// C_out: every join's whole rows times its width, to whole bytes, summed.
+    pub join_bytes: u64,
+    /// Every figure, the width among them, that is not finite or is negative; an NDV over its
+    /// node's rows; a NULL share outside [0, 1].
+    pub problems: Vec<String>,
+    /// The time the estimate took.
+    pub micros: u128,
+}
+
+/// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names, any of the
+/// five (`tp1-single` to `tp4-sized`), with every optimizer switch off, and estimated over the
+/// committed `counts` sidecar, its footers and, with `samples`, its committed samples.
+pub async fn estimated_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+    samples: bool,
+) -> Vec<(String, EstimatedPlan)> {
+    estimates::estimated_plans(dataset, sf, mode, counts, samples).await
 }
 
 // --- what the device holds at a handle ---------------------------------------------

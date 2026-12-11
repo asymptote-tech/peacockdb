@@ -59,7 +59,8 @@ fn a_query_without_its_data_dir_is_refused() {
     assert!(said(&output).contains("--data-dir"), "{}", said(&output));
 }
 
-/// `analyze <dir>` needs no `--query`, and counts pbench to its committed sidecar.
+/// `analyze <dir>` needs no `--query`, and counts pbench to its committed sidecar and samples it
+/// to its committed samples, beside the sidecar.
 #[test]
 fn analyze_asks_for_no_query_and_counts_the_committed_sidecar() {
     let out = scratch("analyze").join("pbench.sf1.json");
@@ -74,6 +75,9 @@ fn analyze_asks_for_no_query_and_counts_the_committed_sidecar() {
     assert!(output.status.success(), "{}", said(&output));
     let committed = std::fs::read(testdata().join("stats/pbench.sf1.json")).expect("the sidecar");
     assert!(std::fs::read(&out).expect("the written sidecar") == committed);
+    let samples = std::fs::read(out.with_file_name("pbench.sf1.samples")).expect("the samples");
+    let committed = std::fs::read(testdata().join("stats/pbench.sf1.samples")).expect("committed");
+    assert!(samples == committed);
 }
 
 /// `--asked` inserts the set a decision log names into the list and counts it.

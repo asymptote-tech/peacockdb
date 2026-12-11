@@ -18,8 +18,13 @@ with `order` alone held to stage O. It closes #20.
 - Stages O and OF's named-differences lists filled, with their tests.
 - The HyperLogLog pass: one CI pass at sf1 that reads the HyperLogLog sidecars, opt over written
   only (3.5, 5.2).
+  `estimator` (9) lists each node whose figures differ between the exact and the HyperLogLog
+  sidecars in `llm-wiki/artifacts/estimator/`; the mark-count parity of stages O and OF holds by
+  the same naming of columns.
 - The sf40 orders check made again with the order on; ratios and orders that differ from sf1's
-  reported in `llm-wiki/artifacts/order-on/` (5.1).
+  reported in `llm-wiki/artifacts/order-on/` (5.1). From `estimator` (9): the sf40 samples,
+  `testdata/stats/<bench>.sf40.samples`, written by `peacockdb analyze` beside the sf40 sidecars
+  and committed with the first sf40 plans the order is on for.
 - q20's condition (1 or 3) on with the order, held within the bar (4.3).
 
 ## Needs

@@ -63,7 +63,8 @@ pub(crate) fn ranges(footer: &Decoded, column: &str) -> Result<Vec<GroupRange>, 
         .iter()
         .enumerate()
         .map(|(at, group)| {
-            let recorded = bounds(group.column(leaf).statistics()).is_some();
+            let statistics = group.column(leaf).statistics();
+            let recorded = bounds(statistics).is_some();
             let (min, max) = match recorded {
                 true => (scalar(&mins, at)?, scalar(&maxes, at)?),
                 false => (None, None),
@@ -74,6 +75,7 @@ pub(crate) fn ranges(footer: &Decoded, column: &str) -> Result<Vec<GroupRange>, 
             };
             Ok(GroupRange {
                 rows: group.num_rows() as u64,
+                statistics: statistics.is_some(),
                 nulls: footer.nulls[at][leaf],
                 min,
                 max,
@@ -118,22 +120,38 @@ pub(crate) fn cached_ranges(
     path: &Path,
     column: &str,
 ) -> Result<Vec<GroupRange>, String> {
-    let footer = {
-        let mut footers = cache.footers.lock().unwrap_or_else(PoisonError::into_inner);
-        match footers.get(path) {
-            Some(footer) => {
-                cache.hits.fetch_add(1, Ordering::Relaxed);
-                Arc::clone(footer)
-            }
-            None => {
-                let footer = Arc::new(decode(path)?);
-                cache.decodes.fetch_add(1, Ordering::Relaxed);
-                footers.insert(path.to_path_buf(), Arc::clone(&footer));
-                footer
-            }
+    ranges(cached(cache, path)?.as_ref(), column)
+}
+
+pub(crate) fn cached_group_rows(cache: &FooterCache, path: &Path) -> Result<Vec<u64>, String> {
+    let footer = cached(cache, path)?;
+    let groups = footer.metadata.row_groups();
+    Ok(groups.iter().map(|group| group.num_rows() as u64).collect())
+}
+
+pub(crate) fn cached_flat_columns(cache: &FooterCache, path: &Path) -> Result<Vec<String>, String> {
+    let footer = cached(cache, path)?;
+    let descriptors = footer.metadata.file_metadata().schema_descr();
+    let leaves = flat_leaves(descriptors).into_iter();
+    Ok(leaves
+        .map(|leaf| descriptors.column(leaf).path().string())
+        .collect())
+}
+
+fn cached(cache: &FooterCache, path: &Path) -> Result<Arc<Decoded>, String> {
+    let mut footers = cache.footers.lock().unwrap_or_else(PoisonError::into_inner);
+    match footers.get(path) {
+        Some(footer) => {
+            cache.hits.fetch_add(1, Ordering::Relaxed);
+            Ok(Arc::clone(footer))
         }
-    };
-    ranges(&footer, column)
+        None => {
+            let footer = Arc::new(decode(path)?);
+            cache.decodes.fetch_add(1, Ordering::Relaxed);
+            footers.insert(path.to_path_buf(), Arc::clone(&footer));
+            Ok(footer)
+        }
+    }
 }
 
 pub(crate) fn counts(cache: &FooterCache) -> (u64, u64) {
