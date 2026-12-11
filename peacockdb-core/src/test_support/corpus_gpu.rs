@@ -12,26 +12,31 @@
 use datafusion::arrow::array::RecordBatch;
 
 use crate::executor::{GpuBackend, PlanIndex, run_with_hook};
+use crate::optimizer;
 use crate::plan_text::render_run;
 use crate::wire::join_scratch_bytes;
 
-use super::corpus::{self, plan_at, run_cpu};
+use super::corpus::{self, plan_variant_at, run_planned};
 use super::device_answer::{
-    GpuResultMode, cudf_version, device_answer_matches, gpu_recording, gpu_result_mode,
+    GpuResultMode, cudf_version, device_answer_matches, golden_row_order, gpu_recording,
+    gpu_result_mode,
 };
 use super::gpu_session::Session;
 use super::{
-    GpuRecording, Mode, RowOrder, assert_results_match, corpus_golden, gpu_schema_validator,
-    is_validated_at, mode_named, section_holds_rows,
+    AnswerOrder, GpuRecording, Mode, RowOrder, Variant, WRITTEN, assert_results_match,
+    corpus_golden, gpu_schema_validator, is_validated_at, line_difference, mode_named,
+    section_holds_rows, variant_named,
 };
 
-/// The whole of a device corpus case: plan, run on the device with the schema validator
-/// installed where the declaration asks for it, record the answer, then the two read-only
-/// assertions it is recorded ahead of — the mode's `.cpu.txt` section, and the result the
-/// declaration names. The run's own accounting is asserted first: a report that held batches
-/// it never released is a broken run rather than an answer DuckDB can settle. The recording
-/// keeps the line's row order, as the cpu's section does (`corpus::line_row_order`).
+/// The whole of a device corpus case under `variant`: plan with its switches, run on the device
+/// with the schema validator installed where the declaration asks for it, record the answer,
+/// then the read-only assertions it is recorded ahead of — the variant's decision log, the
+/// mode's `.cpu.txt` section of the variant, and the result the declaration names. The run's
+/// own accounting is asserted first: a report that held batches it never released is a broken
+/// run rather than an answer DuckDB can settle. The recording keeps the line's row order, as the
+/// cpu's section does (`corpus::line_row_order`); a variant other than written records nothing.
 pub(crate) async fn gpu_case(
+    variant: &str,
     dataset: &str,
     sf: &str,
     query: &str,
@@ -40,16 +45,22 @@ pub(crate) async fn gpu_case(
     duckdb_oracle: &str,
     validation: &str,
 ) {
+    let variant = variant_named(variant);
     let mode = mode_named(mode);
-    let what = format!("{dataset}/{query} at {} on a device", mode.name);
+    let what = format!(
+        "{dataset}/{query} at {} under {} on a device",
+        mode.name, variant.name
+    );
     let validated = is_validated_at(validation, mode, &what);
-    let (_ctx, tree) = plan_at(dataset, sf, query, mode).await;
+    let (_ctx, tree, mut log) =
+        plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
     let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
     let join_scratch = join_scratch_bytes(&mode.knobs_for(dataset));
     let mut session = Session::open(tree.as_ref(), join_scratch, &what);
     let ctx = session.context();
-    let hook = validated.then(|| gpu_schema_validator(&index));
-    let report = run_with_hook::<GpuBackend>(tree.as_ref(), &ctx, None, hook)
+    let validator = validated.then(|| gpu_schema_validator(&index));
+    let hook = corpus::logging_hook::<GpuBackend>(&mut log, validator, optimizer::run_facts);
+    let report = run_with_hook::<GpuBackend>(tree.as_ref(), &ctx, None, Some(hook))
         .unwrap_or_else(|e| panic!("{what}: {e}"));
     assert_eq!(report.in_flight_bytes, 0, "{what} ended holding batches");
     assert_eq!(
@@ -62,38 +73,57 @@ pub(crate) async fn gpu_case(
         .iter()
         .map(|batch| batch.record_batch().clone())
         .collect();
-    // Ahead of BOTH comparisons against the cpu below, each of which panics. The divergence
-    // DuckDB exists to settle is the one that makes them panic — #243's lane split moves an
-    // aggregate's group count, which `.cpu.txt` carries — so an answer recorded after them is
-    // missing in exactly the case that needs it. Held by `write_order.rs`.
+    // Ahead of the three checks against the cpu's files below, each of which panics. The
+    // divergence DuckDB exists to settle is the one that makes them panic — #243's lane split
+    // moves an aggregate's group count, which `.cpu.txt` carries — so an answer recorded after
+    // them is missing in exactly the case that needs it. Held by `write_order.rs`.
     let order = corpus::line_row_order(duckdb_oracle, gpu_oracle);
-    record_gpu_result(dataset, sf, query, mode, order, &batches);
+    record_gpu_result(dataset, sf, query, mode, variant.name, order, &batches);
+    assert_decisions(dataset, sf, query, mode, variant.name, &log.text());
     corpus_golden::assert_section(
-        &corpus_golden::cpu_golden(dataset, sf, mode.name),
+        &corpus_golden::variant_golden(dataset, sf, mode.name, variant.name, "cpu"),
         query,
         &render_run(tree.as_ref(), &report),
     );
-    assert_result(dataset, sf, query, mode, gpu_oracle, &batches).await;
+    assert_result(dataset, sf, query, mode, variant, gpu_oracle, &batches).await;
 }
 
-/// The device's own answer, written beside the cpu's goldens when the cycle asks for it.
+/// A variant's decision log against its committed section, text for text: the device's log is
+/// the CPU's, byte for byte. The written plan has no log file. Read-only, as every device check.
+fn assert_decisions(dataset: &str, sf: &str, query: &str, mode: &Mode, variant: &str, log: &str) {
+    if variant == WRITTEN {
+        return;
+    }
+    let path = corpus_golden::variant_golden(dataset, sf, mode.name, variant, "decisions");
+    let committed = corpus_golden::section_of(&path, query);
+    assert!(
+        committed == log,
+        "{}: `{query}`'s decision log moved — {}",
+        path.display(),
+        line_difference(&committed, log)
+    );
+}
+
+/// The device's own answer, written beside the cpu's goldens when the cycle asks for it. A RECORD
+/// and never an authority: the device still asserts against `mini.result.txt`, and nothing
+/// compares this file with its previous version — GPU float reductions are not reproducible run
+/// to run. What reads it is the DuckDB comparison in the cpu binary.
 ///
-/// A RECORD and never an authority: the device still asserts against `mini.result.txt`, and
-/// nothing compares this file with its previous version — GPU float reductions are not
-/// reproducible run to run. What reads it is the DuckDB comparison in the cpu binary.
-///
-/// Which file, if any, is [`GpuRecording`]'s — never `UPDATE_CANONICAL` or
-/// `PCK_UPDATE_SECTIONS`, which own the cpu's goldens and which
-/// `a_device_run_under_a_regeneration_writes_no_golden` sets exactly. The benchmark records its
-/// chosen run's answer here too, at sf40.
+/// Which file, if any, is [`GpuRecording`]'s — never `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`,
+/// which own the cpu's goldens. The benchmark records its chosen run's answer here too, at sf40.
+/// A variant other than written records nothing: its sf40 answers are `time-session`'s.
 pub(crate) fn record_gpu_result(
     dataset: &str,
     sf: &str,
     query: &str,
     mode: &Mode,
+    variant: &str,
     order: RowOrder,
     batches: &[RecordBatch],
 ) {
+    if variant != WRITTEN {
+        return;
+    }
     let version = match gpu_recording() {
         GpuRecording::No => return,
         GpuRecording::Committed => None,
@@ -156,20 +186,40 @@ async fn assert_result(
     sf: &str,
     query: &str,
     mode: &Mode,
+    variant: &Variant,
     gpu_oracle: &str,
     batches: &[RecordBatch],
 ) {
-    let what = format!("{dataset}/{query} at {} on a device", mode.name);
+    let what = format!(
+        "{dataset}/{query} at {} under {} on a device",
+        mode.name, variant.name
+    );
     assert_oracle_suits_the_golden(dataset, sf, query, gpu_oracle, &what);
     // A live cpu run at the SAME mode, because where the SQL does not fix the row set,
     // another mode's answer is not an authority on this one's — which is the reason this
     // value exists rather than a frozen section serving all five.
     if gpu_result_mode(gpu_oracle) == GpuResultMode::LiveCpu {
-        let run = run_cpu(dataset, sf, query, mode).await;
+        let (ctx, tree, _log) =
+            plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
+        let run = run_planned(&ctx, tree, &what);
         assert_results_match(&run.batches, batches, None, &what);
         return;
     }
     let golden = corpus_golden::section_of(&corpus_golden::result_golden(dataset, sf), query);
-    device_answer_matches(&golden, gpu_oracle, batches)
-        .unwrap_or_else(|said| panic!("{what}: {said}"));
+    // A variant's plan may take other rows under an unordered `LIMIT`, so it is held by the
+    // answer rule on every golden line, as its cpu cell is; a written cell by its line's order.
+    let held = match variant.name {
+        WRITTEN => {
+            let order = match golden_row_order(gpu_oracle) {
+                Some(RowOrder::NoSort) => corpus::answer_rule_order(dataset, sf, query).await,
+                _ => AnswerOrder::Unordered,
+            };
+            device_answer_matches(&golden, gpu_oracle, &order, batches)
+        }
+        _ => {
+            let order = corpus::answer_rule_order(dataset, sf, query).await;
+            corpus::variant_answer_matches(&golden, gpu_oracle, &order, batches)
+        }
+    };
+    held.unwrap_or_else(|said| panic!("{what}: {said}"));
 }

@@ -11,7 +11,7 @@ use datafusion::arrow::util::display::array_value_to_string;
 
 use super::{compare_device_section, compare_scaled_section, tight};
 use crate::test_support::{
-    CellKind, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, RowOrder, Values, compare_sections,
+    AnswerOrder, CellKind, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, RowOrder, Values, compare_sections,
 };
 
 fn compare_on(order: RowOrder, values: Values) -> DuckdbOracle {
@@ -212,7 +212,7 @@ fn compare(
     duckdb: &str,
     kinds: &[CellKind],
 ) -> Result<(), String> {
-    compare_sections(oracle, ours, duckdb, kinds)
+    compare_sections(oracle, ours, duckdb, kinds, &AnswerOrder::Sequence)
 }
 
 /// A table with the header `a | b | d`, one row per `(a, b, d)`, its borders sized to the
@@ -456,6 +456,53 @@ fn no_sort_fails_on_two_swapped_rows() {
     assert_eq!(compare(&exact(), OURS, swapped, &KINDS), Ok(()));
 }
 
+/// #306: rows tied on every sort key meet in either order, and a run the cut can split is held
+/// by its keys and count. tpcds q73's two Hamilton rows, tied on `cnt` and `c_last_name`.
+#[test]
+fn no_sort_meets_rows_tied_on_their_keys_in_another_order() {
+    let ours = "+---+----------+----------+\n| c | last     | first    |\n+---+----------+----------+\n| 5 | Hamilton | Nicholas |\n| 5 | Hamilton | Harry    |\n| 4 | Jones    | Cynthia  |\n+---+----------+----------+";
+    let duck = "+---+----------+----------+\n| c | last     | first    |\n+---+----------+----------+\n| 5 | Hamilton | Harry    |\n| 5 | Hamilton | Nicholas |\n| 4 | Jones    | Cynthia  |\n+---+----------+----------+";
+    let kinds = [CellKind::Exact; 3];
+    let no_sort = compare_on(RowOrder::NoSort, Values::Exact);
+    let keyed = AnswerOrder::Keyed {
+        keys: vec![0, 1],
+        skip: 0,
+        fetch: None,
+    };
+    assert_eq!(
+        compare_sections(&no_sort, ours, duck, &kinds, &keyed),
+        Ok(())
+    );
+    for order in [
+        AnswerOrder::Sequence,
+        AnswerOrder::Keyed {
+            keys: vec![0, 2],
+            skip: 0,
+            fetch: None,
+        },
+    ] {
+        assert!(
+            compare_sections(&no_sort, ours, duck, &kinds, &order).is_err(),
+            "{order:?}"
+        );
+    }
+    let scaled = compare_scaled_section(&no_sort, ours, duck, &kinds, &keyed);
+    assert_eq!(scaled, Ok(()));
+    // The last run at a `fetch` the answer fills: the cut may take another tied row, so only
+    // the run's keys and count are held, and without the cut the same rows differ.
+    let cut = "+---+----------+----------+\n| c | last     | first    |\n+---+----------+----------+\n| 5 | Hamilton | Harry    |\n| 5 | Hamilton | Nicholas |\n| 4 | Jones    | Robert   |\n+---+----------+----------+";
+    let at = |fetch| AnswerOrder::Keyed {
+        keys: vec![0, 1],
+        skip: 0,
+        fetch,
+    };
+    assert_eq!(
+        compare_sections(&no_sort, ours, cut, &kinds, &at(Some(3))),
+        Ok(())
+    );
+    assert!(compare_sections(&no_sort, ours, cut, &kinds, &at(None)).is_err());
+}
+
 #[test]
 fn no_sort_passes_rows_in_the_same_order() {
     for values in [Values::Exact, Values::Approx] {
@@ -511,7 +558,7 @@ fn fp() -> String {
 #[test]
 fn a_fingerprinted_device_section_is_compared_under_gpu_fingerprint() {
     assert_eq!(
-        compare_device_section(&gpu_fp(), &fp(), OURS, &KINDS),
+        compare_device_section(&gpu_fp(), &fp(), OURS, &KINDS, &AnswerOrder::Sequence),
         Ok(())
     );
 }
@@ -521,20 +568,20 @@ fn a_fingerprinted_device_section_is_compared_under_gpu_fingerprint() {
 #[test]
 fn a_fingerprinted_device_section_that_differs_fails_under_gpu_fingerprint() {
     let off = OURS.replace("| 2 | 1.5 |", "| 3 | 1.5 |");
-    compare_device_section(&gpu_fp(), &fp(), &off, &KINDS)
+    compare_device_section(&gpu_fp(), &fp(), &off, &KINDS, &AnswerOrder::Sequence)
         .expect_err("a different answer behind the fingerprint");
 }
 
 #[test]
 fn a_fingerprinted_device_section_without_the_part_fails() {
-    let said = compare_device_section(&exact(), &fp(), OURS, &KINDS)
+    let said = compare_device_section(&exact(), &fp(), OURS, &KINDS, &AnswerOrder::Sequence)
         .expect_err("a fingerprinted device section under a line that compares rows");
     assert!(said.contains("declare `gpu: fingerprint`"), "{said}");
 }
 
 #[test]
 fn rows_on_the_device_under_gpu_fingerprint_fail() {
-    let said = compare_device_section(&gpu_fp(), OURS, DUCK, &KINDS)
+    let said = compare_device_section(&gpu_fp(), OURS, DUCK, &KINDS, &AnswerOrder::Sequence)
         .expect_err("rows on the device where the line says fingerprint");
     assert!(said.contains("drop `gpu: fingerprint`"), "{said}");
 }
@@ -549,16 +596,26 @@ fn a_fingerprinted_cpu_section_is_refused_under_a_gpu_fingerprint_line() {
 #[test]
 fn the_device_side_under_duckdb_fingerprint_is_unchanged() {
     assert_eq!(
-        compare_device_section(&DuckdbOracle::Fingerprint, &fp(), OURS, &KINDS),
+        compare_device_section(
+            &DuckdbOracle::Fingerprint,
+            &fp(),
+            OURS,
+            &KINDS,
+            &AnswerOrder::Sequence
+        ),
         Ok(())
     );
 }
 
 #[test]
 fn rows_on_the_device_without_the_part_are_compared_as_rows() {
-    assert_eq!(compare_device_section(&exact(), OURS, DUCK, &KINDS), Ok(()));
+    assert_eq!(
+        compare_device_section(&exact(), OURS, DUCK, &KINDS, &AnswerOrder::Sequence),
+        Ok(())
+    );
     let off = DUCK.replace("| 2 | 1.5 |", "| 3 | 1.5 |");
-    compare_device_section(&exact(), OURS, &off, &KINDS).expect_err("a wrong row");
+    compare_device_section(&exact(), OURS, &off, &KINDS, &AnswerOrder::Sequence)
+        .expect_err("a wrong row");
 }
 
 #[test]
@@ -651,11 +708,11 @@ fn an_enabled_device_cell_without_its_section_names_the_cycle_to_run() {
 #[test]
 fn an_sf40_section_over_the_cap_is_compared_by_its_fingerprint() {
     assert_eq!(
-        compare_scaled_section(&exact(), &fp(), OURS, &KINDS),
+        compare_scaled_section(&exact(), &fp(), OURS, &KINDS, &AnswerOrder::Sequence),
         Ok(())
     );
     let off = OURS.replace("| 2 | 1.5 |", "| 3 | 1.5 |");
-    compare_scaled_section(&exact(), &fp(), &off, &KINDS)
+    compare_scaled_section(&exact(), &fp(), &off, &KINDS, &AnswerOrder::Sequence)
         .expect_err("a different answer behind the fingerprint");
 }
 
@@ -664,21 +721,25 @@ fn an_sf40_section_over_the_cap_is_compared_by_its_fingerprint() {
 #[test]
 fn an_sf40_section_of_rows_meets_a_fingerprint_on_duckdb_s_side() {
     assert_eq!(
-        compare_scaled_section(&exact(), OURS, &fp(), &KINDS),
+        compare_scaled_section(&exact(), OURS, &fp(), &KINDS, &AnswerOrder::Sequence),
         Ok(())
     );
     let off = OURS.replace("| 2 | 1.5 |", "| 3 | 1.5 |");
-    compare_scaled_section(&exact(), &off, &fp(), &KINDS)
+    compare_scaled_section(&exact(), &off, &fp(), &KINDS, &AnswerOrder::Sequence)
         .expect_err("a different answer behind DuckDB's fingerprint");
 }
 
 #[test]
 fn an_sf40_section_of_rows_is_compared_as_rows_under_either_line() {
-    assert_eq!(compare_scaled_section(&exact(), OURS, DUCK, &KINDS), Ok(()));
     assert_eq!(
-        compare_scaled_section(&gpu_fp(), OURS, DUCK, &KINDS),
+        compare_scaled_section(&exact(), OURS, DUCK, &KINDS, &AnswerOrder::Sequence),
+        Ok(())
+    );
+    assert_eq!(
+        compare_scaled_section(&gpu_fp(), OURS, DUCK, &KINDS, &AnswerOrder::Sequence),
         Ok(())
     );
     let off = DUCK.replace("| 2 | 1.5 |", "| 3 | 1.5 |");
-    compare_scaled_section(&exact(), OURS, &off, &KINDS).expect_err("a different row");
+    compare_scaled_section(&exact(), OURS, &off, &KINDS, &AnswerOrder::Sequence)
+        .expect_err("a different row");
 }

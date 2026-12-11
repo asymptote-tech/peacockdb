@@ -11,19 +11,23 @@ use std::sync::{Arc, Mutex, OnceLock};
 use datafusion::arrow::array::RecordBatch;
 use datafusion::arrow::datatypes::DataType;
 use datafusion::execution::context::SessionContext;
+use datafusion::physical_plan::ExecutionPlan;
 
-use crate::executor::{CpuBackend, RunReport, run};
+use crate::executor::{Backend, Batch, CpuBackend, OutputHook, RunReport, run_with_hook};
+use crate::optimizer::{self, DecisionLog, Fact, knobs_named};
 use crate::plan::{GpuNode, validate};
 use crate::plan_text::render_run;
-use crate::planner;
+use crate::planner::{self, OptimizerKnobs, PlanStatistics};
+use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 use super::{
-    CellKind, CostModel, DuckdbOracle, MODES, Mode, Regeneration, ResultDigest, RowOrder,
-    assert_results_match, corpus_golden, data_dir_for, fingerprint, mode_named, queries_dir_for,
-    registry, result_text, tight, total_rows,
+    AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, MODES, Mode,
+    Regeneration, ResultDigest, RowOrder, assert_results_match, corpus_golden, data_dir_for,
+    fingerprint, mode_named, order_hazard, queries_dir_for, registry, result_text, testdata_root,
+    tight, total_rows, variant_named,
 };
 
-use super::device_answer::golden_row_order;
+use super::device_answer::{self, GpuResultMode, class, golden_row_order, gpu_result_mode};
 
 #[cfg(test)]
 mod tests;
@@ -51,28 +55,102 @@ pub(crate) async fn plan_at(
     query: &str,
     mode: &Mode,
 ) -> (SessionContext, Box<dyn GpuNode>) {
+    let (ctx, tree, _log) =
+        plan_variant_at(dataset, sf, query, mode, OptimizerKnobs::default(), None).await;
+    (ctx, tree)
+}
+
+/// [`plan_at`] with the optimizer's `switches` and `statistics`, and the log of what it decided.
+pub(crate) async fn plan_variant_at(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+    statistics: Option<PlanStatistics<'_>>,
+) -> (SessionContext, Box<dyn GpuNode>, DecisionLog) {
     let what = format!("{dataset}/{query} at {}", mode.name);
     let ctx = session_for(dataset, sf, mode.target_partitions).await;
-    let plan = ctx
-        .sql(&query_text(dataset, query))
-        .await
-        .unwrap_or_else(|e| panic!("{what}: the query does not plan: {e}"))
-        .create_physical_plan()
-        .await
-        .unwrap_or_else(|e| panic!("{what}: no physical plan: {e}"));
-    let (tree, _memory) = planner::plan(&plan, mode.knobs_for(dataset))
+    let plan = physical_plan(&ctx, dataset, query, &what).await;
+    let knobs = mode.knobs_for(dataset);
+    let (tree, _memory, log) = planner::plan_optimized(&plan, knobs, switches, statistics)
         .unwrap_or_else(|e| panic!("{what}: this mode refuses it: {e}"));
     // The planner's own check, made again: the driver asks only for canonical form, so a
     // tree that met neither would run and answer.
     validate(tree.as_ref()).unwrap_or_else(|e| panic!("{what} is not a plan: {e}"));
-    (ctx, tree)
+    (ctx, tree, log)
+}
+
+/// DataFusion's physical plan of `query` in `ctx`, panicking naming `what`.
+pub(crate) async fn physical_plan(
+    ctx: &SessionContext,
+    dataset: &str,
+    query: &str,
+    what: &str,
+) -> Arc<dyn ExecutionPlan> {
+    ctx.sql(&query_text(dataset, query))
+        .await
+        .unwrap_or_else(|e| panic!("{what}: the query does not plan: {e}"))
+        .create_physical_plan()
+        .await
+        .unwrap_or_else(|e| panic!("{what}: no physical plan: {e}"))
 }
 
 /// Plan and run on the CPU backend, with the two accounting assertions every run makes.
 pub(crate) async fn run_cpu(dataset: &str, sf: &str, query: &str, mode: &Mode) -> CpuRun {
     let what = format!("{dataset}/{query} at {}", mode.name);
     let (ctx, tree) = plan_at(dataset, sf, query, mode).await;
-    let report = run::<CpuBackend>(tree.as_ref(), &ctx.task_ctx(), None)
+    run_planned(&ctx, tree, &what)
+}
+
+/// Run a planned `tree` on the CPU backend in `ctx`, with the two accounting assertions every
+/// run makes.
+pub(crate) fn run_planned(ctx: &SessionContext, tree: Box<dyn GpuNode>, what: &str) -> CpuRun {
+    run_hooked(ctx, tree, what, None)
+}
+
+/// `tree` run as [`run_planned`] runs it, with `observe`'s facts on every batch a node emits
+/// recorded into `log`: the log planning returned, so the case writes one text for both.
+pub(crate) fn run_logged(
+    ctx: &SessionContext,
+    tree: Box<dyn GpuNode>,
+    what: &str,
+    log: &mut DecisionLog,
+    observe: impl FnMut(usize, usize, usize) -> Vec<Fact>,
+) -> CpuRun {
+    run_hooked(
+        ctx,
+        tree,
+        what,
+        Some(logging_hook::<CpuBackend>(log, None, observe)),
+    )
+}
+
+/// A hook that runs `inner` and then records into `log` the facts `observe` draws from the
+/// emitting node's index, the lane and the batch's rows.
+pub(crate) fn logging_hook<'a, B: Backend<Batch: 'a>>(
+    log: &'a mut DecisionLog,
+    mut inner: Option<OutputHook<'a, B>>,
+    mut observe: impl FnMut(usize, usize, usize) -> Vec<Fact> + 'a,
+) -> OutputHook<'a, B> {
+    Box::new(move |node, lane, batch| {
+        if let Some(inner) = inner.as_mut() {
+            inner(node, lane, batch)?;
+        }
+        for fact in observe(node, lane, batch.num_rows()) {
+            log.record(fact);
+        }
+        Ok(())
+    })
+}
+
+fn run_hooked(
+    ctx: &SessionContext,
+    tree: Box<dyn GpuNode>,
+    what: &str,
+    hook: Option<OutputHook<'_, CpuBackend>>,
+) -> CpuRun {
+    let report = run_with_hook::<CpuBackend>(tree.as_ref(), &ctx.task_ctx(), None, hook)
         .unwrap_or_else(|e| panic!("{what}: {e}"));
     let batches = report
         .batches
@@ -422,6 +500,214 @@ pub(crate) async fn cpu_case(
     }
 }
 
+/// The whole of a cpu case under a variant other than written: planned with its switches, run,
+/// its answer held to the written answer by the answer rule, then its three goldens — the run,
+/// its cost and the optimizer's log — in the sections the written `.cpu.txt` has.
+///
+/// Under `PCK_OPT_KNOBS` it is a dark run instead: those switches, no golden read or written, the
+/// cost held to the committed written one by the bytes rule, and the log held to name the
+/// switches it was given. `duckdb_oracle` and `gpu_oracle` are the line's spellings.
+pub(crate) async fn cpu_variant_case(
+    variant: &str,
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &str,
+    duckdb_oracle: &str,
+    gpu_oracle: &str,
+) {
+    let variant = variant_named(variant);
+    let mode = mode_named(mode);
+    let what = format!("{dataset}/{query} at {} under {}", mode.name, variant.name);
+    let dark = dark_switches(
+        std::env::var(OPT_KNOBS_ENV).ok().as_deref(),
+        corpus_golden::regeneration(),
+    )
+    .unwrap_or_else(|said| panic!("{what}: {said}"));
+    let switches = dark.unwrap_or(variant.knobs);
+    let catalog = committed_catalog(dataset, sf);
+    assert!(
+        catalog.listed().is_empty(),
+        "{what}: the committed sidecar lists {:?}",
+        catalog.listed()
+    );
+    let footers = FooterCache::new();
+    let statistics = PlanStatistics {
+        catalog,
+        footers: &footers,
+        samples: Some(committed_samples(dataset, sf)),
+    };
+    let (ctx, tree, mut log) =
+        plan_variant_at(dataset, sf, query, mode, switches, Some(statistics)).await;
+    let run = run_logged(&ctx, tree, &what, &mut log, optimizer::run_facts);
+
+    let written = written_answer(dataset, sf, query, duckdb_oracle, gpu_oracle).await;
+    let order = answer_rule_order(dataset, sf, query).await;
+    variant_answer_matches(&written, gpu_oracle, &order, &run.batches).unwrap_or_else(|said| {
+        panic!("{what}: the answer differs from the written plan's — {said}")
+    });
+
+    let cpu_text = render_run(run.tree.as_ref(), &run.report);
+    let cost = CostModel::load().cost_text_from_cpu(&cpu_text, &what);
+    let log = log.text();
+    if dark.is_some() {
+        rules_name_the_switches(&log, switches).unwrap_or_else(|said| panic!("{what}: {said}"));
+        let committed =
+            corpus_golden::section_of(&corpus_golden::cost_golden(dataset, sf, mode.name), query);
+        bytes_within(&cost, &committed).unwrap_or_else(|said| panic!("{what}: {said}"));
+        return;
+    }
+    let column = cpu_column(mode);
+    for (kind, body) in [("cpu", &cpu_text), ("cost", &cost), ("decisions", &log)] {
+        corpus_golden::assert_or_merge(
+            &corpus_golden::variant_golden(dataset, sf, mode.name, variant.name, kind),
+            dataset,
+            sf,
+            &[&column],
+            query,
+            body,
+        );
+    }
+}
+
+/// The dataset's committed exact sidecar opened against its data, once per test binary and
+/// shared by its threads.
+fn committed_catalog(dataset: &str, sf: &str) -> &'static StatisticsCatalog {
+    static CATALOGS: OnceLock<Mutex<HashMap<String, &'static StatisticsCatalog>>> = OnceLock::new();
+    let name = format!("{dataset}.sf{sf}");
+    let mut catalogs = CATALOGS
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    catalogs.entry(name.clone()).or_insert_with(|| {
+        let sidecar = testdata_root().join(format!("stats/{name}.json"));
+        let catalog = StatisticsCatalog::open(&sidecar, &data_dir_for(dataset, sf))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        Box::leak(Box::new(catalog))
+    })
+}
+
+/// The dataset's committed samples, once per test binary and shared by its threads.
+pub(crate) fn committed_samples(dataset: &str, sf: &str) -> &'static Samples {
+    static SAMPLES: OnceLock<Mutex<HashMap<String, &'static Samples>>> = OnceLock::new();
+    let name = format!("{dataset}.sf{sf}");
+    let mut opened = SAMPLES
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    opened.entry(name.clone()).or_insert_with(|| {
+        let samples = Samples::open_beside(&data_dir_for(dataset, sf))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        Box::leak(Box::new(samples))
+    })
+}
+
+/// The variable a dark run names its switches in.
+pub(crate) const OPT_KNOBS_ENV: &str = "PCK_OPT_KNOBS";
+
+/// The switches `PCK_OPT_KNOBS` names, `None` where it is unset. A dark run writes no golden, so
+/// the variable beside a regeneration is refused, as is a name that is no switch.
+pub(crate) fn dark_switches(
+    value: Option<&str>,
+    regeneration: Regeneration,
+) -> Result<Option<OptimizerKnobs>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    if regeneration != Regeneration::No {
+        return Err(format!(
+            "{OPT_KNOBS_ENV} runs the opt cells dark and writes no golden, so it is refused \
+             beside UPDATE_CANONICAL or PCK_UPDATE_SECTIONS: drop one"
+        ));
+    }
+    knobs_named(value)
+        .map(Some)
+        .map_err(|said| format!("{OPT_KNOBS_ENV}={value}: {said}"))
+}
+
+/// Whether the log's `rules=` header names exactly `switches`: knobs that never reached the
+/// planner would otherwise pass as a run with the rules on.
+pub(crate) fn rules_name_the_switches(log: &str, switches: OptimizerKnobs) -> Result<(), String> {
+    let read = DecisionLog::parse(log)?;
+    let given = DecisionLog::new(switches);
+    match read.rules() == given.rules() {
+        true => Ok(()),
+        false => Err(format!(
+            "the log says `{}` and the run was given `{}`",
+            log.lines().next().unwrap_or_default(),
+            given.text().trim_end()
+        )),
+    }
+}
+
+/// Bytes, opt over written (design section 1): a cost section's `peacockdb_cost` at most 1.10 of
+/// the written section's.
+pub(crate) fn bytes_within(opt: &str, written: &str) -> Result<(), String> {
+    let total = |text: &str| {
+        text.lines()
+            .find_map(|line| line.strip_prefix("peacockdb_cost="))
+            .and_then(|value| value.trim().parse::<u64>().ok())
+            .ok_or_else(|| format!("a cost section with no peacockdb_cost: {text}"))
+    };
+    let (opt, written) = (total(opt)?, total(written)?);
+    match u128::from(opt) * 100 <= u128::from(written) * 110 {
+        true => Ok(()),
+        false => Err(format!(
+            "the optimized plan costs {opt} bytes, above 1.10 of the written plan's {written}"
+        )),
+    }
+}
+
+/// The written answer an opt answer is held to: the committed result section, or, under a
+/// regeneration, the section the author cell rewrites in this same run, made again here from
+/// the written plan at the author mode.
+async fn written_answer(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    duckdb_oracle: &str,
+    gpu_oracle: &str,
+) -> String {
+    if corpus_golden::regeneration() == Regeneration::No {
+        return corpus_golden::section_of(&corpus_golden::result_golden(dataset, sf), query);
+    }
+    let author = authoritative_mode(dataset, sf, query)
+        .unwrap_or_else(|| panic!("{dataset}/{query}: an opt cell with no written author"));
+    let run = run_cpu(dataset, sf, query, author).await;
+    let order = line_row_order(duckdb_oracle, gpu_oracle);
+    result_section_body(&run.batches, author, order)
+}
+
+/// An answer against a written result section by the answer rule: its rows under `order` and
+/// the line's `golden(…)` class, or, for a section over the cap, by fingerprint.
+pub(crate) fn variant_answer_matches(
+    section: &str,
+    gpu_oracle: &str,
+    order: &AnswerOrder,
+    batches: &[RecordBatch],
+) -> Result<(), String> {
+    let body: String = section
+        .lines()
+        .filter(|line| !line.starts_with("mode="))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    if fingerprint::is_fingerprint(&body) {
+        let ours = fingerprint::fingerprint_of(batches);
+        return fingerprint::compare_over_cap(&ours, &body, DUCKDB_FLOAT_TOLERANCE);
+    }
+    match gpu_result_mode(gpu_oracle) {
+        GpuResultMode::Golden { approx_std, .. } => {
+            let answer = result_text::batches_to_str(batches, RowOrder::NoSort);
+            device_answer::rows_meet(body.trim_end(), answer.trim_end(), order, class(approx_std))
+        }
+        GpuResultMode::LiveCpu => Err(
+            "live_cpu names no class, and its written section holds rows rather than a \
+             fingerprint"
+                .to_string(),
+        ),
+    }
+}
+
 /// The one row order a line's result sections are written in, on the cpu and on the device:
 /// the DuckDB half's where it compares rows, else the golden half's — a `duckdb_none` line is
 /// still held to its section by the device — else `Sort`.
@@ -620,6 +906,25 @@ pub(crate) fn cpu_oracle_mode(keyword: &str) -> CpuOracle {
                 known.join("|")
             )
         })
+}
+
+/// What fixes the order of the query's answer, read off DataFusion's plan of it at one partition
+/// as the order hazard reads it ([`order_hazard::answer_order_of`]), and held per query as
+/// [`output_kinds`] is. An sf40 line's is planned at sf1, as its kinds are.
+pub(crate) async fn answer_rule_order(dataset: &str, sf: &str, query: &str) -> AnswerOrder {
+    static ORDERS: OnceLock<Mutex<HashMap<String, AnswerOrder>>> = OnceLock::new();
+    let held = ORDERS.get_or_init(|| Mutex::new(HashMap::new()));
+    let key = format!("{dataset}/{sf}/{query}");
+    if let Some(order) = held.lock().expect("the order cache").get(&key) {
+        return order.clone();
+    }
+    let ctx = session_for(dataset, sf, 1).await;
+    let plan = physical_plan(&ctx, dataset, query, &key).await;
+    let order = order_hazard::answer_order_of(&plan);
+    held.lock()
+        .expect("the order cache")
+        .insert(key, order.clone());
+    order
 }
 
 /// Our DECLARED output type per column, as the DuckDB comparison's cell kinds.

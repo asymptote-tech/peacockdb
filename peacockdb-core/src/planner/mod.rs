@@ -21,9 +21,12 @@ mod tests;
 use std::sync::Arc;
 
 use datafusion::datasource::file_format::parquet::ParquetFormat;
+use datafusion::parquet::file::metadata::ParquetMetaData;
 use datafusion::physical_plan::ExecutionPlan;
 
+use crate::optimizer::DecisionLog;
 use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
+use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
@@ -55,6 +58,27 @@ pub struct PlanKnobs {
     /// the data alone.
     pub budget: u64,
     pub small_table_bytes: u64,
+}
+
+/// The optimizer's switches, every one off by default, which plans the written tree. `pub(crate)`
+/// until the CLI is given its flags; `crate::optimizer` reads them by name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct OptimizerKnobs {
+    pub(crate) filters: bool,
+    pub(crate) order: bool,
+    pub(crate) probe_first: bool,
+    pub(crate) replan: bool,
+}
+
+/// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
+/// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
+/// is a default. No rule reads them yet; `optimizer::Estimator` does.
+#[allow(dead_code)] // read by the rules, which later tasks write
+#[derive(Clone, Copy)]
+pub(crate) struct PlanStatistics<'a> {
+    pub(crate) catalog: &'a StatisticsCatalog,
+    pub(crate) footers: &'a FooterCache,
+    pub(crate) samples: Option<&'a Samples>,
 }
 
 /// What a mode asks of the partitioner. The planner's half of [`Batching`]: `Budgeted` has
@@ -100,11 +124,44 @@ pub(crate) struct SourceEstimate {
 /// groups anyway, so the model would be pretending to a precision the plan cannot use.
 pub(crate) const MIN_TARGET_BATCH_BYTES: u64 = 1 << 20;
 
+/// The written plan: [`plan_optimized`] with every optimizer switch off.
 pub fn plan(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
-    pipeline::plan(root, knobs)
+    plan_optimized(root, knobs, OptimizerKnobs::default(), None)
+        .map(|(tree, model, _log)| (tree, model))
+}
+
+/// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
+/// cannot go together are refused here, before anything is planned, and never fall back.
+/// `_statistics` is what the rules will read; none reads it yet.
+pub(crate) fn plan_optimized(
+    root: &Arc<dyn ExecutionPlan>,
+    knobs: PlanKnobs,
+    switches: OptimizerKnobs,
+    _statistics: Option<PlanStatistics<'_>>,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
+    crate::optimizer::check_knobs(switches)
+        .and_then(|()| plan_with(root, knobs, switches, crate::optimizer::optimize))
+}
+
+/// [`plan_optimized`] through `optimize` in the optimizer's place, unchecked: the seam a test
+/// plants an optimizer that errs, or returns a tree that is refused or dearer, through.
+pub(crate) fn plan_with<F>(
+    root: &Arc<dyn ExecutionPlan>,
+    knobs: PlanKnobs,
+    switches: OptimizerKnobs,
+    optimize: F,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError>
+where
+    F: FnOnce(
+        &dyn GpuNode,
+        OptimizerKnobs,
+        &mut DecisionLog,
+    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+{
+    pipeline::plan(root, knobs, switches, optimize)
 }
 
 pub(crate) fn estimate(root: &dyn GpuNode, budget: u64) -> Result<MemoryModel, PlanError> {
@@ -131,6 +188,14 @@ pub(crate) fn row_group_metadata(
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
     translator::row_group_metadata(path, projected, keep)
+}
+
+/// The footer of the parquet at `path`, and per row group and column chunk its NULL count,
+/// `None` where it records none: the reader the statistics' footer cache decodes through.
+pub(crate) fn footer_null_counts(
+    path: &str,
+) -> Result<(ParquetMetaData, Vec<Vec<Option<u64>>>), PlanError> {
+    parquet_nulls::footer_null_counts(path)
 }
 
 /// Surviving row groups cut into `n_partitions` lanes and then into batches, as the translator

@@ -1,0 +1,352 @@
+//! The optimizer: a written tree in, a better one or none out, and a decision log saying why.
+//!
+//! It runs inside planning, on the tree that runs and before `checked` prices it
+//! (`planner::pipeline`); an error from it, or from `checked` on its tree, plans the written tree
+//! instead and is logged. It never panics. Its switches are `planner::OptimizerKnobs`, off by
+//! default. No rule is written yet, so every switch keeps the written tree. The design is
+//! `llm-wiki/tasks/optimizer-port-design.md`; the log's text is section 3.4 there.
+//!
+//! [`Estimator`] is the rules' cardinality and cost, `llm-wiki/architecture.md`, *The cardinality
+//! estimate*; nothing plans by it yet.
+
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
+mod estimate;
+mod knobs;
+mod log;
+
+#[cfg(test)]
+mod tests;
+
+use std::cell::RefCell;
+use std::sync::Arc;
+
+use datafusion::arrow::datatypes::FieldRef;
+use datafusion::common::JoinType;
+
+use crate::plan::{GpuNode, PlanError};
+use crate::planner::{OptimizerKnobs, PlanStatistics};
+
+/// A new tree for `written`, `None` to keep it, or the error that plans `written` instead.
+/// No rule is written yet, so it keeps the tree whatever `knobs` say, and writes nothing to
+/// `log` past the header the log was opened with.
+pub(crate) fn optimize(
+    _written: &dyn GpuNode,
+    _knobs: OptimizerKnobs,
+    _log: &mut DecisionLog,
+) -> Result<Option<Box<dyn GpuNode>>, PlanError> {
+    Ok(None)
+}
+
+/// The facts the rules record while the run goes, from each batch a node emits: its index in
+/// the plan, the lane and the batch's rows. The run records them into the log planning
+/// returned. No rule records any yet.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the corpus's opt cells
+pub(crate) fn run_facts(_node: usize, _lane: usize, _rows: usize) -> Vec<Fact> {
+    Vec::new()
+}
+
+/// `Err` naming what `knobs` lack: `probe_first` reads what `order` and `filters` make, so it is
+/// refused without them.
+pub(crate) fn check_knobs(knobs: OptimizerKnobs) -> Result<(), PlanError> {
+    knobs::check(knobs)
+}
+
+/// The switches a comma-separated list names, `filters,order` as `PCK_OPT_KNOBS` spells it. An
+/// unknown, empty or repeated name is refused.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the corpus's dark run
+pub(crate) fn knobs_named(list: &str) -> Result<OptimizerKnobs, String> {
+    knobs::named(list)
+}
+
+/// One optimized run's decisions, as text the same on every backend. The header names the
+/// switches that were on; each fact is a line `<kind> key=value …`, kept in the order the text
+/// prints them — by kind, then by the scan's loader ordinal, then by the line — never in the
+/// order they were made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DecisionLog {
+    rules: Vec<String>,
+    facts: Vec<Fact>,
+}
+
+/// One line of a [`DecisionLog`] past its header. A scan is named by a `scan=` field holding its
+/// loader ordinal, and a number is a rounded integer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Fact {
+    kind: String,
+    fields: Vec<(String, String)>,
+}
+
+// The CLI plans through `planner::plan`, which drops the log; its readers are the corpus's opt
+// cells until `gpu-session` gives the CLI its flags.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+impl DecisionLog {
+    /// A log holding only its header: the switches `knobs` turn on.
+    pub(crate) fn new(knobs: OptimizerKnobs) -> Self {
+        log::opened(knobs)
+    }
+
+    /// `fact`, at its place in the text's order.
+    pub(crate) fn record(&mut self, fact: Fact) {
+        log::record(self, fact)
+    }
+
+    /// `fallback error=<variant>`: the written tree was planned because of `error`.
+    pub(crate) fn record_fallback(&mut self, error: &PlanError) {
+        log::record_fallback(self, error)
+    }
+
+    /// The switches the header names, in its order.
+    pub(crate) fn rules(&self) -> &[String] {
+        &self.rules
+    }
+
+    pub(crate) fn text(&self) -> String {
+        log::text(self)
+    }
+
+    /// A text [`Self::text`] wrote, read back; `Err` names the first line it could not have.
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
+        log::parse(text)
+    }
+
+    /// The sets the `asked` lines name, each as its table and columns; `Err` names a line that
+    /// lacks either or names one column.
+    pub(crate) fn asked(&self) -> Result<Vec<(String, Vec<String>)>, String> {
+        log::asked_sets(self)
+    }
+}
+
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+impl Fact {
+    #[allow(dead_code)] // callers: the rules, which later tasks write
+    pub(crate) fn new(kind: &str) -> Self {
+        log::fact(kind)
+    }
+
+    /// `asked cluster=<its lowest ordinal> table=<t> columns=<a>,<b>,…`: a set of `table`'s
+    /// columns, in schema order, the estimator asked for and the sidecar lacks.
+    #[allow(dead_code)] // callers: `join-order`, from the estimator's asks around DPhyp
+    pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Self {
+        log::asked(cluster, table, columns)
+    }
+
+    /// The fact with `key=value` after its other fields.
+    pub(crate) fn with(self, key: &str, value: &str) -> Self {
+        log::with(self, key, value)
+    }
+}
+
+/// `x` to a whole number, a half away from zero: the one rounding every estimate and cost is
+/// compared by (design 3.4).
+pub(crate) fn whole(x: f64) -> f64 {
+    x.round()
+}
+
+/// What an [`Estimator`] reads beside the tree: the dataset's statistics, with or without its
+/// samples, which are two estimators.
+#[derive(Clone, Copy)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Inputs<'a> {
+    pub(crate) statistics: PlanStatistics<'a>,
+}
+
+/// Every node of one tree estimated in two passes, the first finding the equi-join edges between
+/// base columns so that the second counts keys of one class once; and what later estimates of
+/// other shapes over the same scans read: the classes, the lookups and the samples.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
+pub(crate) struct Estimator<'a> {
+    lookups: estimate::Lookups<'a>,
+    classes: estimate::Classes,
+    estimates: Vec<Estimate>,
+    /// Each join C_out prices, by preorder place, with its output's fields.
+    joins: Vec<(usize, Vec<FieldRef>)>,
+    /// While on, each set rule 3 is asked for, the first resolution kept, in the order asked.
+    asks: RefCell<Option<Vec<Ask>>>,
+}
+
+/// One node's rows and columns, and the predicates at and below it held at a default selectivity.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Estimate {
+    /// Never rounded here: a caller rounds with [`whole`] where it compares.
+    pub(crate) rows: f64,
+    /// One per output column, and more than the schema has where the node is an unload, which
+    /// carries its input's, or a scan of no column, which carries one for its rows.
+    pub(crate) columns: Vec<Column>,
+    /// The default mark: each predicate's text as the plan prints it, columns named as the
+    /// node's input names them; without repeats, children's first.
+    pub(crate) marks: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Column {
+    /// The base column this one is, where it is one.
+    pub(crate) lineage: Option<Arc<Lineage>>,
+    pub(crate) ndv: f64,
+    pub(crate) null_share: f64,
+    /// What it carries up from its base, which a filter above reads; kept past an aggregate's
+    /// key, which is no base column there.
+    pub(crate) figures: Option<Arc<Figures>>,
+    /// The base column a scan read without an NDV: a statistic rule R needs and lacks.
+    pub(crate) lacking: Option<Arc<Lineage>>,
+}
+
+/// A column of a loader's file, by its table and its path there.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Lineage {
+    pub(crate) file: String,
+    pub(crate) table: String,
+    pub(crate) column: String,
+}
+
+/// A base column's footer over the row groups its scan reads, and its sidecar's mean length.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Figures {
+    /// `None` where a group records no NULL count.
+    pub(crate) nulls: Option<u64>,
+    /// `None` where a group with a non-NULL row has no statistics or no bounds.
+    pub(crate) least: Option<Bound>,
+    pub(crate) greatest: Option<Bound>,
+    pub(crate) mean_length: Option<f64>,
+}
+
+/// A bound or a literal as the estimate compares it: a number on the line (a date as its day
+/// ordinal), a string, or something with no order the estimate reads.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) enum Bound {
+    Number(f64),
+    Text(String),
+    Unordered,
+}
+
+/// An equi-join's inner rows, the share of each side's rows that find a match, and both sides
+/// with each key's NDV cut to the values they share.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct EquiJoin {
+    pub(crate) rows: f64,
+    pub(crate) build_matched: f64,
+    pub(crate) probe_matched: f64,
+    pub(crate) build: Estimate,
+    pub(crate) probe: Estimate,
+}
+
+/// How rule 3 answers a set of one table's columns.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) enum Resolution {
+    /// The sidecar counts it.
+    Counted(u64),
+    /// It holds a key: the table's rows less the most NULLs among its columns.
+    Key(f64),
+    /// The product of its columns' NDVs is within that, and stands.
+    Bounded,
+    /// Nothing answers it: a wall.
+    Unknown,
+}
+
+/// A set rule 3 was asked for, its columns in the file's schema order.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+pub(crate) struct Ask {
+    pub(crate) table: String,
+    pub(crate) columns: Vec<String>,
+    pub(crate) resolution: Resolution,
+}
+
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
+impl<'a> Estimator<'a> {
+    /// `tree` estimated. A node kind only fused plans hold, or a footer that cannot be read, is an
+    /// error; a table or column the catalog lacks is not, its columns being lacking.
+    pub(crate) fn new(tree: &dyn GpuNode, inputs: Inputs<'a>) -> Result<Self, PlanError> {
+        estimate::estimator(tree, inputs)
+    }
+
+    /// The estimate of the node at `at` in a preorder walk of the tree, children left to right.
+    pub(crate) fn at(&self, at: usize) -> &Estimate {
+        &self.estimates[at]
+    }
+
+    /// Every node's estimate, in the order [`Self::at`] reads them.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn estimates(&self) -> &[Estimate] {
+        &self.estimates
+    }
+
+    /// `build` joined to `probe` on the `(build ordinal, probe ordinal)` key `pairs`, a residual
+    /// keeping `residual` of the matches.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn equi_join(
+        &self,
+        build: &Estimate,
+        probe: &Estimate,
+        pairs: &[(usize, usize)],
+        residual: f64,
+    ) -> EquiJoin {
+        estimate::equi_join(self, build, probe, pairs, residual)
+    }
+
+    /// A join's rows by its type, from its inner rows and the share of each side's rows that find
+    /// a match, and the columns of its own output before any projection.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn typed(
+        join_type: JoinType,
+        build: &Estimate,
+        probe: &Estimate,
+        inner: f64,
+        build_matched: f64,
+        probe_matched: f64,
+    ) -> (f64, Vec<Column>) {
+        estimate::typed(join_type, build, probe, inner, build_matched, probe_matched)
+    }
+
+    /// An estimate of `rows` whose columns hold no more values than it has rows; a `None` column is
+    /// a new one of `rows` values.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn shaped(rows: f64, columns: Vec<Option<Column>>) -> Estimate {
+        estimate::shaped(rows, columns)
+    }
+
+    /// Bytes per row of an output of `fields` whose columns are `columns`, paired up to the
+    /// shorter. A type without a width is `PlanError::Unsupported`.
+    pub(crate) fn row_width(fields: &[FieldRef], columns: &[Column]) -> Result<f64, PlanError> {
+        estimate::row_width(fields, columns)
+    }
+
+    /// C_out of the tree estimated: every hash, nested-loop and cross join's whole rows times its
+    /// width, each to whole bytes, summed. A join output of a type without a width is
+    /// `PlanError::Unsupported`.
+    pub(crate) fn join_bytes(&self) -> Result<u64, PlanError> {
+        estimate::join_bytes(self)
+    }
+
+    /// The NDV of `side`'s columns at `keys` taken together: keys of one class once, a set of one
+    /// table's by rule 3, else the product capped by its rows (rules 2 to 4).
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn key_ndv(&self, side: &Estimate, keys: &[usize]) -> f64 {
+        estimate::key_ndv(self, side, keys)
+    }
+
+    /// Rule 3 on a set of `table`'s columns a scan of the tree reads; not recorded.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn resolution(&self, table: &str, columns: &[&str]) -> Resolution {
+        estimate::resolution(self, table, columns)
+    }
+
+    /// Starts recording the sets rule 3 is asked for.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn record_asks(&self) {
+        *self.asks.borrow_mut() = Some(Vec::new())
+    }
+
+    /// The sets asked since [`Self::record_asks`], each once with its first resolution, in the
+    /// order first asked; and stops recording.
+    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    pub(crate) fn asks(&self) -> Vec<Ask> {
+        self.asks.borrow_mut().take().unwrap_or_default()
+    }
+}

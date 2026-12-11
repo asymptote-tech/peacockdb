@@ -9,6 +9,7 @@
 //! component's, so everything below is private with `pub(crate)` items, a type that crosses
 //! out is declared in this file, and no `pub` signature here names an engine type.
 
+mod answer_rule;
 // The prefill's pure half: the harness that calls it is not in a rust-only build, its tests are.
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
 mod benchmark_prefill;
@@ -35,6 +36,7 @@ mod device_cases;
 mod device_schema;
 mod duckdb_oracle;
 mod duckdb_results;
+mod estimates;
 mod fingerprint;
 mod golden_text;
 #[cfg(not(feature = "rust-only"))]
@@ -68,7 +70,7 @@ use crate::executor::{CpuBackend, OutputHook, PlanIndex};
 use crate::executor::{GpuBackend, GpuBatch};
 #[cfg(not(feature = "rust-only"))]
 use crate::plan::GpuNode;
-use crate::planner::{BatchSizing, PlanKnobs, SMALL_TABLE_BYTES};
+use crate::planner::{BatchSizing, OptimizerKnobs, PlanKnobs, SMALL_TABLE_BYTES};
 
 // --- where the testdata is ---------------------------------------------------
 //   data    = <root>/<dataset>.sf<sf>/        (parquet)
@@ -216,6 +218,55 @@ impl Mode {
             ..self.knobs()
         }
     }
+}
+
+/// A knob set a corpus cell is run under, by name: its cases are `<kind>_<variant>_<ds>_<q>_<mode>`
+/// and its goldens `<mode>-<tier>.<variant>.*.txt`, beside the written cell's, which keep their
+/// names. `written` is every optimizer switch off, the plan every comparison is against;
+/// `opt` is the opt cells' switches, and an enabling task turns its rule on there.
+pub struct Variant {
+    pub name: &'static str,
+    pub(crate) knobs: OptimizerKnobs,
+}
+
+const OFF: OptimizerKnobs = OptimizerKnobs {
+    filters: false,
+    order: false,
+    probe_first: false,
+    replan: false,
+};
+
+/// The written plan's name, which no case name or file name spells.
+pub const WRITTEN: &str = "written";
+
+/// Every variant the corpus knows. An opt cell exists exactly where its written cell is
+/// enabled, so the registry gains no column for it.
+pub const VARIANTS: [Variant; 2] = [
+    Variant {
+        name: WRITTEN,
+        knobs: OFF,
+    },
+    Variant {
+        name: "opt",
+        knobs: OFF,
+    },
+];
+
+/// The variant a case names. Exhaustive: an unknown name panics naming the set.
+pub fn variant_named(name: &str) -> &'static Variant {
+    VARIANTS
+        .iter()
+        .find(|variant| variant.name == name)
+        .unwrap_or_else(|| {
+            let known: Vec<&str> = VARIANTS.iter().map(|variant| variant.name).collect();
+            panic!("unknown variant '{name}' (expected one of {known:?})")
+        })
+}
+
+/// Whether `variant` runs with every optimizer switch off, so its answers and goldens are the
+/// written plan's.
+pub fn knobs_are_off(variant: &str) -> bool {
+    variant_named(variant).knobs == OFF
 }
 
 /// The datasets the corpus covers, each at the one scale factor its goldens are written for.
@@ -429,6 +480,9 @@ pub fn parse_benchmark_section(body: &str) -> Option<BenchSection<'_>> {
 pub struct RegistryEntry {
     /// "cpu" | "gpu" — which engine ran the case.
     pub kind: &'static str,
+    /// The [`Variant`] the case runs: `written` for the cell the registry's column describes,
+    /// another name for its twin under that variant's knobs.
+    pub variant: &'static str,
     pub dataset: &'static str,
     pub sf: &'static str,
     /// Underscore form, as written in the macro (`shuffle_stddev`, `q12`).
@@ -597,8 +651,31 @@ pub fn assert_results_match(
 pub enum RowOrder {
     /// Both sides sorted, then paired: the query's answer has no order to check.
     Sort,
-    /// Row for row, in the engine's order: the query's plan ends in a sort.
+    /// In the engine's order: the query's plan ends in a sort, so its key sequence is held row
+    /// by row and the rows tied on those keys as a multiset ([`AnswerOrder`], #306).
     NoSort,
+}
+
+/// What fixes the order of an answer's rows, read off DataFusion's plan of the query at one
+/// partition: the answer rule an opt answer meets the written one by
+/// (`optimizer-port-design.md`, section 1), and the keys a `no_sort` comparison pairs by (#306).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AnswerOrder {
+    /// No sort and no cut ends the plan: the rows are a multiset.
+    Unordered,
+    /// A sort ends the plan and each key is an output column, by position: the keys' sequence
+    /// row for row, the rows tied on them as a multiset. `skip` and `fetch` are the cut's, and a
+    /// run the cut can split is held by its keys and its count.
+    Keyed {
+        keys: Vec<usize>,
+        skip: usize,
+        fetch: Option<usize>,
+    },
+    /// A sort ends the plan and a key is no output column: row for row.
+    Sequence,
+    /// A fetch with no sort below it: its count, or a multiset where the answer is shorter than
+    /// `fetch` and nothing is skipped.
+    UnorderedLimit { skip: usize, fetch: usize },
 }
 
 /// How a `duckdb(…)` line compares a cell, its second argument.
@@ -770,8 +847,9 @@ pub fn compare_sections(
     ours: &str,
     duckdb: &str,
     kinds: &[CellKind],
+    order: &AnswerOrder,
 ) -> Result<(), String> {
-    duckdb_oracle::compare_sections(oracle, ours, duckdb, kinds)
+    duckdb_oracle::compare_sections(oracle, ours, duckdb, kinds, order)
 }
 
 /// The cpu's committed answer against DuckDB's, under the oracle the line names. One case
@@ -902,6 +980,17 @@ pub fn cost_golden(dataset: &str, sf: &str, mode: &str) -> PathBuf {
     corpus_golden::cost_golden(dataset, sf, mode)
 }
 
+/// `<mode>-<tier>.<variant>.<kind>.txt`, a variant's `cpu`, `cost` or `decisions` golden beside
+/// the written ones; the written plan's own `cpu` and `cost` for `written`.
+pub fn variant_golden(dataset: &str, sf: &str, mode: &str, variant: &str, kind: &str) -> PathBuf {
+    corpus_golden::variant_golden(dataset, sf, mode, variant, kind)
+}
+
+/// `gpu-result.<variant>.txt`, the device answers a variant would record; no cell records one.
+pub fn variant_gpu_result_golden(dataset: &str, sf: &str, variant: &str) -> PathBuf {
+    corpus_golden::variant_gpu_result_golden(dataset, sf, None, variant)
+}
+
 /// `<tier>.result.txt` — one entry per query, keyed by the query alone.
 pub fn result_golden(dataset: &str, sf: &str) -> PathBuf {
     corpus_golden::result_golden(dataset, sf)
@@ -1026,6 +1115,56 @@ impl CostModel {
     pub fn cost_text_from_sections(&self, cpu_text: &str, ctx: &str) -> String {
         cost_model::cost_text_from_sections(self, cpu_text, ctx)
     }
+}
+
+// --- the cardinality estimate ---------------------------------------------------
+
+/// Which of a dataset's committed sidecars an estimate reads: `<dataset>.json`, counted exactly,
+/// or `<dataset>.hll.json`, counted by HyperLogLog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counts {
+    Exact,
+    Estimated,
+}
+
+/// One query of a bench at one mode, estimated.
+pub enum EstimatedPlan {
+    /// DataFusion or the planner refused it; the reason.
+    Refused(String),
+    /// It planned, and the estimate failed; the reason.
+    Unestimated(String),
+    Estimated(EstimatedTree),
+}
+
+/// A planned tree's estimate as stage F prints it.
+pub struct EstimatedTree {
+    /// One per node in preorder: `node <i> <Kind> rows=<n> width=<n> ndv=<n,…|-> null_ppm=<n,…|->`.
+    pub lines: Vec<String>,
+    /// Each node's number of default marks, in the same order.
+    pub marks: Vec<usize>,
+    /// Each node's place in a post-order walk, children left to right, in the same order: what
+    /// `Kind@<n>` in a reference's `differences.txt` names.
+    pub posts: Vec<usize>,
+    /// C_out: every join's whole rows times its width, to whole bytes, summed.
+    pub join_bytes: u64,
+    /// Every figure, the width among them, that is not finite or is negative; an NDV over its
+    /// node's rows; a NULL share outside [0, 1].
+    pub problems: Vec<String>,
+    /// The time the estimate took.
+    pub micros: u128,
+}
+
+/// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names, any of the
+/// five (`tp1-single` to `tp4-sized`), with every optimizer switch off, and estimated over the
+/// committed `counts` sidecar, its footers and, with `samples`, its committed samples.
+pub async fn estimated_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+    samples: bool,
+) -> Vec<(String, EstimatedPlan)> {
+    estimates::estimated_plans(dataset, sf, mode, counts, samples).await
 }
 
 // --- what the device holds at a handle ---------------------------------------------
@@ -1174,15 +1313,41 @@ pub async fn cpu_case(
     duckdb_oracle: &str,
     gpu_oracle: &str,
 ) {
-    corpus::cpu_case(dataset, sf, query, mode, cpu_oracle, duckdb_oracle, gpu_oracle).await
+    corpus::cpu_case(
+        dataset,
+        sf,
+        query,
+        mode,
+        cpu_oracle,
+        duckdb_oracle,
+        gpu_oracle,
+    )
+    .await
 }
 
-/// The whole of a device corpus case: plan, run on the device — every batch held to its
-/// node's declared schema where `validation` says `schema_validation_enabled` — then the
-/// two read-only assertions: the mode's `.cpu.txt` section, and the result the declaration
-/// names. The recorded answer keeps the row order `duckdb_oracle` asks for.
+/// The cpu case of `variant`, one other than written: planned with its switches, its answer held
+/// to the written answer by the answer rule, and its three goldens. Under `PCK_OPT_KNOBS` a dark
+/// run instead, which writes nothing and holds the cost to the written one.
+pub async fn cpu_variant_case(
+    variant: &str,
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &str,
+    duckdb_oracle: &str,
+    gpu_oracle: &str,
+) {
+    corpus::cpu_variant_case(variant, dataset, sf, query, mode, duckdb_oracle, gpu_oracle).await
+}
+
+/// The whole of a device corpus case under `variant`: plan, run on the device — every batch held
+/// to its node's declared schema where `validation` says `schema_validation_enabled` — then the
+/// read-only assertions: the variant's log, the mode's `.cpu.txt` section of the variant, and the
+/// result the declaration names. A written cell's recorded answer keeps the row order
+/// `duckdb_oracle` asks for; another variant records none.
 #[cfg(not(feature = "rust-only"))]
 pub async fn gpu_case(
+    variant: &str,
     dataset: &str,
     sf: &str,
     query: &str,
@@ -1192,6 +1357,7 @@ pub async fn gpu_case(
     validation: &str,
 ) {
     corpus_gpu::gpu_case(
+        variant,
         dataset,
         sf,
         query,
@@ -1290,10 +1456,10 @@ pub fn declared_for(dataset: &str, sf: &str, mode: &str) -> Vec<(String, Option<
 
 /// `testdata/benchmark-results/<device>/<dataset>.sf<sf>/<mode>.benchmark.txt` — one file
 /// per (device, dataset, mode), holding a section per query it timed. `device` is a
-/// [`device_slug`].
+/// [`device_slug`]. A variant other than written has `<mode>.<variant>.benchmark.txt` beside it.
 #[cfg(not(feature = "rust-only"))]
-pub fn results_file(device: &str, dataset: &str, sf: &str, mode: &str) -> PathBuf {
-    corpus_benchmark::results_file(device, dataset, sf, mode)
+pub fn results_file(device: &str, dataset: &str, sf: &str, mode: &str, variant: &str) -> PathBuf {
+    corpus_benchmark::results_file(device, dataset, sf, mode, variant)
 }
 
 // --- the per-device case lists -------------------------------------------------
@@ -1631,8 +1797,16 @@ pub async fn measure_into<T>(
     case: impl Future<Output = (String, T)>,
     before_section: impl FnOnce(T),
 ) -> CaseOutcome {
-    benchmark_section::measure_into(path, declared, query, provenance, resume, case, before_section)
-        .await
+    benchmark_section::measure_into(
+        path,
+        declared,
+        query,
+        provenance,
+        resume,
+        case,
+        before_section,
+    )
+    .await
 }
 
 /// Refuse a run whose dataset is not there, before any case: every case of it would otherwise
@@ -1844,6 +2018,8 @@ pub struct RunMeta<'a> {
     /// The planning mode, `tp4-sized` and the like. The same query
     /// at two modes is a different plan and a different set of calls.
     pub mode: &'a str,
+    /// The [`Variant`] the plan was made under; a record heading names one other than `written`.
+    pub variant: &'a str,
     pub allocator: &'a str,
     pub capture: Capture,
     pub provenance: &'a Provenance,

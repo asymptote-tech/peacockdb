@@ -1,0 +1,96 @@
+== q1
+rules=none
+== q2
+rules=none
+== q3
+rules=none
+== q4
+rules=none
+== q5
+rules=none
+== q6
+rules=none
+== q7
+rules=none
+== q8
+rules=none
+== q9
+rules=none
+== q10
+rules=none
+== q11
+rules=none
+== q12
+rules=none
+== q13
+rules=none
+== q14
+rules=none
+== q15
+rules=none
+== q16
+rules=none
+== q17
+rules=none
+== q18
+rules=none
+== q19
+rules=none
+== q20
+rules=none
+== q21
+rules=none
+== q22
+rules=none
+== aggregate-groupby
+rules=none
+== anti-join
+rules=none
+== anti-join-reorder
+rules=none
+== cross-join
+rules=none
+== distinct-functions
+rules=none
+== filter-project
+rules=none
+== hash-join
+rules=none
+== join-int
+rules=none
+== left-join
+rules=none
+== left-join-fixed
+rules=none
+== left-join-reorder
+rules=none
+== mixed-join
+rules=none
+== nested-limits
+rules=none
+== nested-loop-join
+rules=none
+== nested-loop-left-join
+rules=none
+== rollup-distinct
+rules=none
+== rollup-grouping
+rules=none
+== rollup-over-join
+rules=none
+== scan-limit
+rules=none
+== semi-join
+rules=none
+== semi-join-reorder
+rules=none
+== shuffle-additive
+rules=none
+== shuffle-additive-avg
+rules=none
+== shuffle-stddev
+rules=none
+== rollup-stddev
+rules=none
+== global-stddev
+rules=none

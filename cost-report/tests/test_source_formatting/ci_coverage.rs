@@ -199,10 +199,11 @@ fn a_rung_line_wrapped_in_build_test_is_still_its_rung() {
 
 /// Does this workflow line BUILD the `peacockdb` CLI?
 ///
-/// The bin target is the same hole one level down again: it has no test target, so the
-/// `--test` sweep cannot see it, and it is the only caller of the planner and the driver
-/// from outside the crate. `cargo build` rather than `cargo test --no-run`, since the
-/// crate has no tests for the latter to name.
+/// The bin is the only caller of the planner and the driver from outside the crate. Building
+/// its `cli` target builds the bin, so `cargo test --no-run` naming the package counts as well
+/// as `cargo build`. The run line does not: it would build the bin too, but then deleting the
+/// build line leaves nothing red, and the build step stops being where a compile error shows. A
+/// line naming `peacockdb-core` does not either.
 fn line_builds_the_cli(line: &str) -> bool {
     let Some(i) = line.find("-p peacockdb") else {
         return false;
@@ -211,7 +212,9 @@ fn line_builds_the_cli(line: &str) -> bool {
         .chars()
         .next()
         .is_none_or(char::is_whitespace);
-    after_ok && line.contains("cargo build")
+    let builds =
+        line.contains("cargo build") || (line.contains("cargo test") && line.contains("--no-run"));
+    after_ok && builds
 }
 
 /// Does this workflow line RUN `generate_pbench.sh --check`?
@@ -269,29 +272,21 @@ fn the_pbench_check_matcher_rejects_a_commented_out_invocation() {
 
 pub(crate) const PIPELINE: &str = ".github/workflows/pipeline.yml";
 
-/// Does this workflow line actually RUN `--test <name>`?
-///
-/// Matching is line-wise and deliberately strict, because a coverage guard that
-/// reports FALSE coverage is worse than no guard at all. Two ways a naive
-/// `workflows.contains("--test {name}")` lies:
-///
-///   - PREFIX COLLISION. `--test test_corpus` is a substring of
-///     `--test test_corpus_goldens`, so the shorter name reads as covered by the
-///     longer one's step. No two targets are a prefix pair today — the pair that made
-///     this concrete went with the legacy tiers — so this is the guard holding a
-///     property rather than fixing a live hole, and the next such pair inherits it.
-///     Fixed by requiring a word boundary (whitespace or end-of-line) after the name.
-///   - `--no-run` BLINDNESS. `cargo test --no-run ... --test X` BUILDS X without
-///     running it. A target named only in such a step is "wired" while never
-///     executing — precisely the built-but-never-run hole (peacock_tpchv_tests) that
-///     this guard exists to close. Fixed by skipping those lines entirely.
-///
-/// `--no-run` is detected per LINE, so callers MUST pass lines that have already been
-/// through [`fold_continuations`]. A build invocation split across `\` continuations
-/// carries `--no-run` only on its first physical line, and the continuation lines then
-/// read as genuine run steps — which is exactly how this guard silently weakened once
-/// (five targets were counted as run by a build continuation).
+/// Whether this workflow line runs `--test <name>`, read strictly: false coverage is worse than
+/// none. A longer name that starts with `name` (`test_corpus_goldens` for `test_corpus`) is not it,
+/// so the name ends at whitespace or the line's end; a `--no-run` line builds and runs nothing; a
+/// shell comment, the whole line or its tail from a `#` that starts a word, runs nothing.
+/// `--no-run` is read per line, so callers pass lines through [`fold_continuations`] first: a build
+/// split across `\` carries it on its first physical line only, and the rest would read as runs.
 fn line_runs_target(line: &str, name: &str) -> bool {
+    let comment = line.char_indices().find(|&(i, c)| {
+        c == '#'
+            && line[..i]
+                .chars()
+                .next_back()
+                .is_none_or(char::is_whitespace)
+    });
+    let line = comment.map_or(line, |(i, _)| &line[..i]);
     if line.contains("--no-run") {
         return false;
     }
@@ -333,6 +328,22 @@ fn line_matcher_rejects_both_false_coverage_modes() {
         "--no-run builds without running; it must not count as CI coverage"
     );
 
+    // A comment names a target without running it, in a `run:` block or around one.
+    assert!(
+        !line_runs_target(
+            "          # cargo test -p x --test test_corpus",
+            "test_corpus"
+        ),
+        "a commented-out line runs nothing"
+    );
+    assert!(
+        !line_runs_target(
+            "          cargo test -p x --lib  # --test test_corpus",
+            "test_corpus"
+        ),
+        "a comment after the command runs nothing"
+    );
+
     // A genuine run step still counts, including at end-of-line and mid-line.
     assert!(line_runs_target(
         "cargo test -p x --test test_corpus",
@@ -362,18 +373,28 @@ fn line_matcher_rejects_both_false_coverage_modes() {
             "{t} is BUILT, not run — a continuation must not count as coverage"
         );
     }
-    // CLI detection: the package name needs a word boundary, and a test invocation
-    // naming the core crate is not a build of the bin.
+    // CLI detection: the package name needs a word boundary, so a line naming the core
+    // crate is not a build of the bin; building the bin's test target builds the bin, and
+    // running it is not the build line.
     assert!(line_builds_the_cli(
         "          cargo build --features rust-only -p peacockdb"
+    ));
+    assert!(line_builds_the_cli(
+        "          cargo test --no-run --features rust-only -p peacockdb --test cli"
     ));
     assert!(
         !line_builds_the_cli("          cargo build --features rust-only -p peacockdb-core"),
         "`-p peacockdb-core` must not read as a build of the `peacockdb` bin"
     );
     assert!(
-        !line_builds_the_cli("          cargo test --no-run -p peacockdb"),
-        "a test invocation is not the bin build; the crate has no test target"
+        !line_builds_the_cli("          cargo test --no-run -p peacockdb-core --lib"),
+        "a test invocation of the core crate is not the bin build"
+    );
+    assert!(
+        !line_builds_the_cli(
+            "          scripts/build-test.sh -- cargo test --features rust-only -p peacockdb --test cli"
+        ),
+        "the `cli` target's run line is not the build line"
     );
 
     // The rust GPU runner reader: it must find the line that runs the binary however that
@@ -751,8 +772,8 @@ fn each_rung_has_its_ci_line_and_the_cli_is_built() {
     assert!(
         lines.iter().any(|l| line_builds_the_cli(l)),
         "no workflow line builds the peacockdb CLI. It is the only caller of the planner \
-         and the driver from outside the crate, and it has no test target, so nothing \
-         else compiles it. Add `cargo build --features rust-only -p peacockdb` to \
+         and the driver from outside the crate, and nothing in peacockdb-core compiles it. \
+         Add `cargo test --no-run --features rust-only -p peacockdb --test cli` to \
          dataset-matrix."
     );
 }
@@ -795,5 +816,54 @@ fn the_batching_report_check_is_named_by_a_ci_step() {
          llm-wiki/reports/query-batching.md --check`. The page's tables are generated from \
          committed results, and without that step an input can move under them with nothing \
          red. Add it to dataset-matrix, beside `generate_pbench.sh --check`."
+    );
+}
+
+/// The step of `workflow` whose lines run the cpu rung, or `None`.
+fn cpu_rung_step(workflow: &str) -> Option<Vec<String>> {
+    let steps = workflow.split("\n      - name: ").map(fold_continuations);
+    steps
+        .into_iter()
+        .find(|lines| lines.iter().any(|l| line_runs_cpu_rung(l)))
+}
+
+/// `Err` naming what is missing unless `workflow`'s cpu rung step also runs the estimate's
+/// parity target: both read the generated sf1 tables, which that step's job has.
+fn the_parity_beside_the_cpu_rung(workflow: &str) -> Result<(), String> {
+    let step = cpu_rung_step(workflow).ok_or("no step runs the cpu rung")?;
+    match step
+        .iter()
+        .any(|l| line_runs_target(l, "test_estimate_parity"))
+    {
+        true => Ok(()),
+        false => Err("the cpu rung's step does not run `--test test_estimate_parity`".to_string()),
+    }
+}
+
+/// The samples' recount (`stats::tests::samples`) rides in the cpu rung, and the estimate's
+/// parity plans every sf1 query: both need the generated sf1 tables, so the parity target runs in
+/// the cpu rung's step, not merely somewhere.
+#[test]
+fn the_estimate_parity_runs_in_the_cpu_rung_step() {
+    let pipeline = std::fs::read_to_string(repo_root().join(".github/workflows/pipeline.yml"))
+        .expect("read pipeline.yml");
+    the_parity_beside_the_cpu_rung(&pipeline).unwrap_or_else(|why| panic!("{why}"));
+    let rung = "scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --lib";
+    let parity = "cargo test --features rust-only -p peacockdb-core --test test_estimate_parity";
+    let apart = format!(
+        "x\n      - name: a\n        run: |\n          {rung}\n      - name: b\n        run: |\n          {parity}\n"
+    );
+    assert!(
+        the_parity_beside_the_cpu_rung(&apart).is_err(),
+        "a step apart"
+    );
+    let together =
+        format!("x\n      - name: a\n        run: |\n          {rung}\n          {parity}\n");
+    assert_eq!(the_parity_beside_the_cpu_rung(&together), Ok(()));
+    let commented =
+        format!("x\n      - name: a\n        run: |\n          {rung}\n          # {parity}\n");
+    assert!(
+        the_parity_beside_the_cpu_rung(&commented).is_err(),
+        "commented out"
     );
 }

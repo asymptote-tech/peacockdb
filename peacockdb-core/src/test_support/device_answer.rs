@@ -10,8 +10,9 @@ use std::collections::HashMap;
 
 use datafusion::arrow::array::RecordBatch;
 
+use super::answer_rule::{self, CellClass};
 use super::result_text::batches_to_str;
-use super::{GpuRecording, RowOrder, result_text, tight};
+use super::{AnswerOrder, GpuRecording, RowOrder, result_text, tight};
 
 #[cfg(test)]
 mod tests;
@@ -100,7 +101,7 @@ pub(crate) enum GpuResultMode {
     /// The committed section, one serving every mode: text for text, or within
     /// [`STDDEV_TOLERANCE`] on every numeric cell under `approx_std` — for stddev and var, and
     /// for a float `round` to `p > 0` places. `order` says whether both sides' rows are sorted
-    /// first or compared row for row.
+    /// first or held in the engine's order by the query's sort keys, ties as a multiset.
     Golden { order: RowOrder, approx_std: bool },
     /// A cpu run at the SAME mode, for a query whose section cannot serve five modes.
     LiveCpu,
@@ -193,10 +194,12 @@ pub(crate) fn gpu_recording() -> GpuRecording {
 
 /// The device's answer against `section` under `gpu_oracle`. `section` is a
 /// `mini.result.txt` body, its `mode=` line included — the author is part of what is
-/// compared, since the frozen section is one mode's answer serving every mode's run.
+/// compared, since the frozen section is one mode's answer serving every mode's run. A `no_sort`
+/// line pairs its rows by the query's `order` (#306).
 pub(crate) fn device_answer_matches(
     section: &str,
     gpu_oracle: &str,
+    order: &AnswerOrder,
     batches: &[RecordBatch],
 ) -> Result<(), String> {
     let (author, rows) = section
@@ -205,21 +208,25 @@ pub(crate) fn device_answer_matches(
     let author = author
         .strip_prefix("mode=")
         .ok_or("a result section opens with `mode=`")?;
-    let GpuResultMode::Golden { order, approx_std } = gpu_result_mode(gpu_oracle) else {
+    let GpuResultMode::Golden {
+        order: row_order,
+        approx_std,
+    } = gpu_result_mode(gpu_oracle)
+    else {
         return Err(
             "live_cpu compares against a cpu run at the same mode, not against a section"
                 .to_string(),
         );
     };
-    let actual = batches_to_str(batches, order);
+    let actual = batches_to_str(batches, row_order);
     let actual = actual.trim_end();
     // A `no_sort` line's section is written in engine order, so a `sort` comparison sorts
     // the section's rows as it sorts the device's.
-    let golden = match order {
+    let golden = match row_order {
         RowOrder::Sort => result_text::sorted_rendering(rows.trim_end()),
         RowOrder::NoSort => rows.trim_end().to_string(),
     };
-    match (order, approx_std) {
+    match (row_order, approx_std) {
         (RowOrder::Sort, false) => match actual == golden {
             true => Ok(()),
             false => Err(format!(
@@ -227,12 +234,39 @@ pub(crate) fn device_answer_matches(
             )),
         },
         (RowOrder::Sort, true) => sorted_str_approx(&golden, actual, STDDEV_TOLERANCE),
-        (RowOrder::NoSort, approx_std) => {
-            let tol = approx_std.then_some(STDDEV_TOLERANCE);
-            same_sequence(&golden, actual, tol)
-                .map_err(|said| format!("{said}, written at {author}"))
-        }
+        (RowOrder::NoSort, approx_std) => rows_meet(&golden, actual, order, class(approx_std))
+            .map_err(|said| format!("{said}, written at {author}")),
     }
+}
+
+/// The class `golden(…)`'s second argument names.
+pub(crate) fn class(approx_std: bool) -> CellClass {
+    match approx_std {
+        true => CellClass::Within(STDDEV_TOLERANCE),
+        false => CellClass::Exact,
+    }
+}
+
+/// Two renderings' rows held to each other under `order`, by position: every cell as text, or
+/// a numeric one within the class's tolerance.
+pub(crate) fn rows_meet(
+    golden: &str,
+    actual: &str,
+    order: &AnswerOrder,
+    class: CellClass,
+) -> Result<(), String> {
+    let (golden_header, golden_rows) = table_cells(golden);
+    let (actual_header, actual_rows) = table_cells(actual);
+    if golden_header != actual_header {
+        return Err("the result header differs from the golden's".to_string());
+    }
+    answer_rule::rows_meet(
+        order,
+        &golden_rows,
+        &actual_rows,
+        ["the golden", "the answer"],
+        class,
+    )
 }
 
 /// The header's names and the data rows as cells.
@@ -253,38 +287,6 @@ fn table_cells(text: &str) -> (Vec<String>, Vec<Vec<String>>) {
         .map(|line| result_text::split_cells(line))
         .collect();
     (header, data)
-}
-
-/// Two renderings row for row, by position: every cell as text, or under `tol` a numeric one
-/// within it. Row for row with no tie rule: on 2026-10-20 no corpus answer compared this way
-/// had rows tying on its sort keys (tpch q11 does, and is a fingerprint).
-fn same_sequence(golden: &str, actual: &str, tol: Option<f64>) -> Result<(), String> {
-    let (golden_header, golden_rows) = table_cells(golden);
-    let (actual_header, actual_rows) = table_cells(actual);
-    if golden_header != actual_header {
-        return Err("the result header differs from the golden's".to_string());
-    }
-    if golden_rows.len() != actual_rows.len() {
-        return Err(format!(
-            "the device answers {} rows and the golden holds {}",
-            actual_rows.len(),
-            golden_rows.len()
-        ));
-    }
-    for (at, (want, got)) in golden_rows.iter().zip(&actual_rows).enumerate() {
-        for (column, (w, g)) in want.iter().zip(got).enumerate() {
-            let numbers = (w.parse::<f64>(), g.parse::<f64>());
-            let held = match (tol, numbers) {
-                _ if w == g => Ok(()),
-                (Some(tol), (Ok(w), Ok(g))) => number_within(w, g, tol),
-                _ => Err(String::new()),
-            };
-            held.map_err(|why| {
-                format!("row {at}, column {column}: the golden `{w}`, the device `{g}` {why}")
-            })?;
-        }
-    }
-    Ok(())
 }
 
 /// One numeric cell against the golden's within `tol` relative, NaN settled first.

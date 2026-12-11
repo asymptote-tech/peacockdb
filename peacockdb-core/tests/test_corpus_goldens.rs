@@ -25,9 +25,10 @@ mod benchmark_run;
 use std::path::{Path, PathBuf};
 
 use peacockdb_core::test_support::{
-    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, assert_section, cost_golden, cpu_golden,
-    fingerprint_of, load_csv, merge_section, merged_text, mode_named, ordered_sections,
-    parse_node_line, parse_run_section, result_golden, section_holds_rows, stem,
+    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, VARIANTS, WRITTEN, assert_section, cost_golden,
+    cpu_golden, fingerprint_of, knobs_are_off, load_csv, merge_section, merged_text, mode_named,
+    ordered_sections, parse_node_line, parse_run_section, result_golden, section_holds_rows, stem,
+    variant_golden,
 };
 
 // --- the write path ------------------------------------------------------------
@@ -190,19 +191,49 @@ fn an_over_cap_result_is_a_fingerprint_and_not_a_deletion() {
 
 // --- the committed goldens, against their own redundancy ------------------------
 
-fn corpus_files() -> Vec<(String, String, &'static str, PathBuf)> {
+/// Every variant's `.cpu.txt` at every mode, each with the mode and, past the written plan's, the
+/// variant that the checks below name it by.
+fn corpus_files() -> Vec<(String, String, String, PathBuf)> {
     let mut files = Vec::new();
     for &(dataset, sf) in CORPUS_DATASETS {
         for mode in &MODES {
-            files.push((
-                dataset.to_string(),
-                sf.to_string(),
-                mode.name,
-                cpu_golden(dataset, sf, mode.name),
-            ));
+            for variant in &VARIANTS {
+                files.push((
+                    dataset.to_string(),
+                    sf.to_string(),
+                    at_variant(mode.name, variant.name),
+                    variant_golden(dataset, sf, mode.name, variant.name, "cpu"),
+                ));
+            }
         }
     }
     files
+}
+
+fn at_variant(mode: &str, variant: &str) -> String {
+    match variant {
+        WRITTEN => mode.to_string(),
+        _ => format!("{mode} {variant}"),
+    }
+}
+
+/// The checks over the cpu goldens read every variant's file, not the written one alone: a rule
+/// turned on moves its variant's file away from the written one, and only these hold it then.
+#[test]
+fn the_checks_read_every_variants_cpu_golden() {
+    let files = corpus_files();
+    assert_eq!(
+        files.len(),
+        CORPUS_DATASETS.len() * MODES.len() * VARIANTS.len()
+    );
+    for (_, _, at, path) in &files {
+        assert!(path.is_file(), "{at}: {} is missing", path.display());
+    }
+    assert!(
+        files
+            .iter()
+            .any(|(_, _, _, path)| path.to_string_lossy().contains(".opt.cpu.txt"))
+    );
 }
 
 fn sections_with_content(path: &Path) -> Vec<(String, String)> {
@@ -382,18 +413,24 @@ fn the_root_emitted_the_rows_the_result_golden_holds() {
                 .and_then(|line| line.strip_prefix("mode="))
                 .expect("a result section names the mode that wrote it")
                 .to_string();
-            let body = sections_with_content(&cpu_golden(dataset, sf, &mode))
-                .into_iter()
-                .find(|(name, _)| *name == query)
-                .map(|(_, body)| body)
-                .unwrap_or_else(|| panic!("{mode}: no run for {query}, which authored its result"));
-            let (_, nodes) = parse_run_section(&body);
-            assert_eq!(
-                nodes[0].line.count("output_rows"),
-                Some(rendered_rows(&result) as u64),
-                "{dataset}/{query} at {mode}: the root's rows and the result's disagree"
-            );
-            checked += 1;
+            for variant in &VARIANTS {
+                let at = at_variant(&mode, variant.name);
+                let path = variant_golden(dataset, sf, &mode, variant.name, "cpu");
+                let body = sections_with_content(&path)
+                    .into_iter()
+                    .find(|(name, _)| *name == query)
+                    .map(|(_, body)| body)
+                    .unwrap_or_else(|| {
+                        panic!("{at}: no run for {query}, which authored its result")
+                    });
+                let (_, nodes) = parse_run_section(&body);
+                assert_eq!(
+                    nodes[0].line.count("output_rows"),
+                    Some(rendered_rows(&result) as u64),
+                    "{dataset}/{query} at {at}: the root's rows and the result's disagree"
+                );
+                checked += 1;
+            }
         }
     }
     assert!(checked > 0, "no result section was checked");
@@ -409,26 +446,74 @@ fn rendered_rows(result: &str) -> usize {
 }
 
 /// Every cost section is derived from a `.cpu.txt` section that exists, and a skipped query
-/// is skipped in both. The two files are written by different calls, so nothing else holds
-/// them to the same set of queries.
+/// is skipped in both, a variant's `.cost.txt` against its own `.cpu.txt`. The two files are
+/// written by different calls, so nothing else holds them to the same set of queries.
 #[test]
 fn the_cost_golden_holds_the_same_queries_as_its_cpu_golden() {
+    let read = |path: PathBuf| {
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    };
     for &(dataset, sf) in CORPUS_DATASETS {
         for mode in &MODES {
-            let cpu = std::fs::read_to_string(cpu_golden(dataset, sf, mode.name)).expect("cpu");
-            let cost = std::fs::read_to_string(cost_golden(dataset, sf, mode.name)).expect("cost");
-            let names = |text: &str| -> Vec<(String, bool)> {
-                ordered_sections(text)
-                    .into_iter()
-                    .map(|(name, body)| (name, body.starts_with(SKIPPED)))
-                    .collect()
-            };
-            assert_eq!(
-                names(&cpu),
-                names(&cost),
-                "{dataset} {}: the two goldens disagree about which queries ran",
-                mode.name
-            );
+            for variant in &VARIANTS {
+                let cpu = read(variant_golden(dataset, sf, mode.name, variant.name, "cpu"));
+                let cost = read(variant_golden(dataset, sf, mode.name, variant.name, "cost"));
+                let names = |text: &str| -> Vec<(String, bool)> {
+                    ordered_sections(text)
+                        .into_iter()
+                        .map(|(name, body)| (name, body.starts_with(SKIPPED)))
+                        .collect()
+                };
+                assert_eq!(
+                    names(&cpu),
+                    names(&cost),
+                    "{dataset} {}: the two goldens disagree about which queries ran",
+                    at_variant(mode.name, variant.name)
+                );
+            }
+        }
+    }
+}
+
+/// While every `opt` knob is off an opt cell plans the written tree, so each of its files is the
+/// written one section for section, the decision log aside since the written cell keeps none. The
+/// first task that turns a knob on ends this, and the bytes rule holds the files from then on.
+#[test]
+fn every_opt_file_is_its_written_one_while_the_opt_knobs_are_off() {
+    if !knobs_are_off("opt") {
+        return;
+    }
+    let read = |path: &Path| {
+        let text =
+            std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        ordered_sections(&text)
+    };
+    for &(dataset, sf) in CORPUS_DATASETS {
+        for mode in &MODES {
+            for (kind, written) in [
+                ("cpu", cpu_golden(dataset, sf, mode.name)),
+                ("cost", cost_golden(dataset, sf, mode.name)),
+            ] {
+                let opt = variant_golden(dataset, sf, mode.name, "opt", kind);
+                let (written, opt) = (read(&written), read(&opt));
+                let names = |sections: &[(String, String)]| -> Vec<String> {
+                    sections.iter().map(|(name, _)| name.clone()).collect()
+                };
+                assert_eq!(
+                    names(&opt),
+                    names(&written),
+                    "{dataset} {} {kind}: the opt file holds other sections than the written one",
+                    mode.name
+                );
+                for ((query, opt), (_, written)) in opt.iter().zip(&written) {
+                    assert_eq!(
+                        opt, written,
+                        "{dataset} {} {kind} {query}: the opt section differs from the written \
+                         one with every opt knob off",
+                        mode.name
+                    );
+                }
+            }
         }
     }
 }
@@ -541,16 +626,29 @@ fn every_enabled_cell_has_a_section_with_content_and_every_disabled_one_a_marker
     let mut wrong: Vec<String> = Vec::new();
     let mut checked = 0;
     for &(dataset, sf) in CORPUS_DATASETS {
-        for mode in &MODES {
+        for (mode, variant) in MODES
+            .iter()
+            .flat_map(|mode| VARIANTS.iter().map(move |v| (mode, v)))
+        {
             let column = format!("cpu_{}", mode.ident());
-            let text = std::fs::read_to_string(cpu_golden(dataset, sf, mode.name))
-                .expect("the mode's golden");
+            let text = std::fs::read_to_string(variant_golden(
+                dataset,
+                sf,
+                mode.name,
+                variant.name,
+                "cpu",
+            ))
+            .expect("the mode's golden");
             let sections: std::collections::BTreeMap<String, String> =
                 ordered_sections(&text).into_iter().collect();
             for row in rows.iter().filter(|r| r.dataset == dataset && r.sf == sf) {
                 let state = row.states.get(&column).map(String::as_str).unwrap_or("na");
                 let held = sections.get(&stem(&row.query));
-                let at = format!("{dataset} {} {}", mode.name, stem(&row.query));
+                let at = format!(
+                    "{dataset} {} {}",
+                    at_variant(mode.name, variant.name),
+                    stem(&row.query)
+                );
                 match (state, held) {
                     ("enabled", None) => wrong.push(format!("{at}: enabled and has no section")),
                     ("enabled", Some(body)) if body.starts_with(SKIPPED) => {

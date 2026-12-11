@@ -144,29 +144,28 @@ Kernighan's rules, written down after the fact rather than followed from the sta
   is where a later reader will look anyway.
 
 ## Visibility
-
-Four boundaries, each one thing. **The crate** exposes what the CLI calls: 47 bare `pub` items in
-five files, listed by file and name — fields included — in `SURFACE`
-(cost-report's `test_source_formatting/visibility.rs`). **A
-component** — `plan`, `planner`, `executor`, `wire`, `plan_text` — is a directory whose `mod.rs`
-declares its whole API `pub(crate)`, reachable by sibling components and by nothing outside the
-crate; `common.rs` is a file rather than a directory, what the components share, declared in one
-place. **A subcomponent** — `executor/cpu_backend`, `executor/driver`, `planner/translator` and
-the rest — is declared `mod`, reachable only from inside its parent, its API its own `mod.rs`.
-**`test_support`** is a component-shaped child of the crate root whose API is bare `pub` behind a
-feature, with signatures free of engine types. **`prototypes`** sits behind the same feature under
-the same rules, and may name the harness's types.
+Four boundaries, each one thing. **The crate** exposes what the CLI calls: 49 bare `pub` items in
+six files, listed by file and name — fields included — in `SURFACE` (cost-report's
+`test_source_formatting/visibility.rs`). **A component** — `plan`, `planner`, `optimizer`,
+`executor`, `wire`, `plan_text`, `stats` — is a directory whose `mod.rs` declares its whole API
+`pub(crate)`, reachable by sibling components and by nothing outside the crate; `common.rs` is a
+file rather than a directory, what the components share, declared in one place. **A subcomponent** —
+`executor/cpu_backend`, `executor/driver`, `planner/translator` and the rest — is declared `mod`,
+reachable only from inside its parent, its API its own `mod.rs`. **`test_support`** is a
+component-shaped child of the crate root whose API is bare `pub` behind a feature, with signatures
+free of engine types. **`prototypes`** sits behind the same feature under the same rules, and may
+name the harness's types.
 
 - **The crate's API is the CLI's.** Bare `pub` in `src/` means "the binary calls this", and
   everything a component exposes to its siblings is `pub(crate)`. The surface is `run`,
-  `CpuBackend`, `plan`, `PlanKnobs`, `BatchSizing`, `SMALL_TABLE_BYTES`, `build_session_state`
-  and `register_tables_for`, plus what their signatures close over — a `pub` trait makes its
-  associated-type bounds and its methods' types as public as itself, an enum variant's fields
-  are always public, and the `impl Backend for CpuBackend` makes the eight `Cpu*` executor types
-  a hard error at anything less — so `run<B: Backend>` closes over 30 of the 47 and `plan` over
-  eight, `GpuNode`'s supertrait `IntoAnyBox` among them, beside the nine the CLI names. A new
-  row in `SURFACE` needs the receipt: `cargo build -p peacockdb` failing without it, or
-  `private_interfaces` (or `private_bounds`) on a row already listed.
+  `CpuBackend`, `plan`, `PlanKnobs`, `BatchSizing`, `SMALL_TABLE_BYTES`, `build_session_state`,
+  `register_tables_for` and `stats`' `analyze` with its `Method`, plus what their signatures close
+  over — a `pub` trait makes its associated-type bounds and its methods' types as public as itself,
+  an enum variant's fields are always public, and the `impl Backend for CpuBackend` makes the eight
+  `Cpu*` executor types a hard error at anything less — so `run<B: Backend>` closes over 30 of the
+  49 and `plan` over eight, `GpuNode`'s supertrait `IntoAnyBox` among them, beside the eleven the
+  CLI names. A new row in `SURFACE` needs the receipt: `cargo build -p peacockdb` failing without
+  it, or `private_interfaces` (or `private_bounds`) on a row already listed.
 - **`SURFACE` is the gate; `#![warn(unreachable_pub)]` is the signal.** A `pub` item written
   anywhere in `src/` outside `test_support`, `prototypes/mod.rs` and the table fails
   `bare_pub_is_the_surface_and_nothing_else` in the layout test, which CI runs; a `pub` field
@@ -176,7 +175,7 @@ the same rules, and may name the harness's types.
   privacy is the wall — so the distinction is for the reader, for the blast radius when a
   module is ever opened, and for `private_interfaces`, which passes silently over a `pub` type
   nothing can name and fires on the `pub(crate)` one.
-- **`pub mod` appears in `lib.rs` and nowhere else**: six components unconditionally, and
+- **`pub mod` appears in `lib.rs` and nowhere else**: eight components unconditionally, and
   `test_support` and `prototypes` behind `test-support`, the second under the first's rules.
   `pub_mod_declares_a_component_and_nothing_else` pins both lists. No exemption, no register; a
   `pub mod` below `lib.rs` is a violation with no sanctioned form.
@@ -219,7 +218,11 @@ the same rules, and may name the harness's types.
   `run::<CpuBackend>` and prints results, so `wire`, `plan_text` and `executor/gpu_backend` are
   reached only by the device test rung, the corpus harness and the goldens; each says so with a
   `cfg_attr` on its `mod.rs` or its declaration that allows `dead_code` where those callers are
-  absent, and the attribute leaves with the first production caller.
+  absent, and the attribute leaves with the first production caller. `stats`' catalog and footer
+  cache are the same case item by item: the CLI calls only `analyze`, and until a planner rule
+  reads them their callers are the opt cells and the tests, so each carries
+  `cfg_attr(not(test), allow(dead_code))`; `planner::PlanStatistics`, which carries them to the
+  rules, has a plain `allow(dead_code)` with its reason.
 - **Why the backend types were not hoisted into `executor/mod.rs`.** Task 2 of the layout chain
   could not put them behind a `mod` wall while `test_gpu_executors` was a separate crate, and
   listed three answers to how a separate crate reaches them. Task 4 answered it a fourth way by

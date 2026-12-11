@@ -80,7 +80,8 @@ ORACLE_HOW = {
     "data_fusion": "Plain DataFusion at target_partitions = 1, run live.",
     "golden": "The committed .result.txt section the cpu wrote.",
     "sort": "Both answers' rows sorted before comparing.",
-    "no_sort": "Row for row, in the engine's order: the query ends in ORDER BY.",
+    "no_sort": "In the engine's order: the query ends in ORDER BY, so the sort keys are compared "
+               "row for row and the rows tied on them as a multiset.",
     "duckdb exact": "Every cell equal as rendered.",
     "duckdb approx": "A decimal within one unit in our last place, a float within 1e-11 relative.",
     "duckdb rel": "The named columns within the tolerance, relative to the larger magnitude; every "

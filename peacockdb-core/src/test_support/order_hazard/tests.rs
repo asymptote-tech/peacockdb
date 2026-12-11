@@ -10,8 +10,8 @@ use datafusion::physical_plan::ExecutionPlan;
 use datafusion::physical_plan::limit::GlobalLimitExec;
 use datafusion::physical_plan::projection::ProjectionExec;
 
-use super::{hazard_in, line_order_is_right, plan_ends_in_sort};
-use crate::test_support::RowOrder;
+use super::{answer_order_of, hazard_in, line_order_is_right, plan_ends_in_sort};
+use crate::test_support::{AnswerOrder, RowOrder};
 
 /// `a(k, v)` and `b(k, w)`, joined one to one on `k`. `w` ties on its first two rows, so
 /// `ORDER BY w` cuts between two rows whose `v` differ after one row, and not after two.
@@ -207,4 +207,82 @@ fn a_line_declaring_sort_over_a_sorted_plan_fails() {
     assert!(line_order_is_right(RowOrder::NoSort, false).is_err());
     assert_eq!(line_order_is_right(RowOrder::NoSort, true), Ok(()));
     assert_eq!(line_order_is_right(RowOrder::Sort, false), Ok(()));
+}
+
+/// The answer order of `sql` over the two tables, as the answer rule reads it.
+async fn answer_order(sql: &str) -> AnswerOrder {
+    let plan = tables()
+        .sql(sql)
+        .await
+        .expect("the query plans")
+        .create_physical_plan()
+        .await
+        .expect("a physical plan");
+    answer_order_of(&plan)
+}
+
+fn keyed(keys: &[usize], skip: usize, fetch: Option<usize>) -> AnswerOrder {
+    AnswerOrder::Keyed {
+        keys: keys.to_vec(),
+        skip,
+        fetch,
+    }
+}
+
+/// The sort's keys found as output columns by position, through the projection above it.
+#[tokio::test]
+async fn a_sorts_keys_are_the_output_columns_they_project_to() {
+    let join = "FROM a JOIN b ON a.k = b.k";
+    for (sql, expected) in [
+        (
+            format!("SELECT v, w {join} ORDER BY w"),
+            keyed(&[1], 0, None),
+        ),
+        (
+            format!("SELECT w, v {join} ORDER BY w DESC, v"),
+            keyed(&[0, 1], 0, None),
+        ),
+        (
+            format!("SELECT v, w {join} ORDER BY w LIMIT 2"),
+            keyed(&[1], 0, Some(2)),
+        ),
+        (
+            format!("SELECT v, w {join} ORDER BY w LIMIT 2 OFFSET 1"),
+            keyed(&[1], 1, Some(2)),
+        ),
+    ] {
+        assert_eq!(answer_order(&sql).await, expected, "{sql}");
+    }
+}
+
+/// `ORDER BY w` with `w` left out of the output cannot tell a tie from an order: row for row.
+#[tokio::test]
+async fn a_sort_key_outside_the_output_is_a_sequence() {
+    let sql = "SELECT v FROM a JOIN b ON a.k = b.k ORDER BY w";
+    assert_eq!(answer_order(sql).await, AnswerOrder::Sequence);
+}
+
+/// No sort: a multiset, or a count where a limit cuts it, whatever is below the limit.
+#[tokio::test]
+async fn a_limit_with_no_sort_below_is_held_by_its_count() {
+    for (sql, expected) in [
+        ("SELECT v FROM a", AnswerOrder::Unordered),
+        (
+            "SELECT v FROM a LIMIT 2",
+            AnswerOrder::UnorderedLimit { skip: 0, fetch: 2 },
+        ),
+        (
+            "SELECT count(*) FROM a JOIN b ON a.k = b.k LIMIT 100",
+            AnswerOrder::UnorderedLimit {
+                skip: 0,
+                fetch: 100,
+            },
+        ),
+        (
+            "SELECT v FROM a LIMIT 2 OFFSET 1",
+            AnswerOrder::UnorderedLimit { skip: 1, fetch: 2 },
+        ),
+    ] {
+        assert_eq!(answer_order(sql).await, expected, "{sql}");
+    }
 }

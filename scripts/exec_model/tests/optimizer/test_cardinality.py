@@ -37,7 +37,7 @@ TABLES = {
                        "ld": [(i // 10) % 10 for i in range(1000)]}),
     "returns": pa.table({"ri": [i % 50 for i in range(0, 1000, 10)], "ro": [i // 50 for i in range(0, 1000, 10)]}),
 }
-#: the key sets counted whole, as `testdata/gen_stats.py` counts them
+#: the key sets counted whole, as `peacockdb analyze` counts them
 COMPOSITE = {"lines": [["li", "lo"]], "returns": [["ri", "ro"]]}
 
 
@@ -57,7 +57,7 @@ def dataset(row_group_size: int | dict | None = None, tables=None) -> Statistics
                          "composite": [{"columns": k, "ndv": len(frame[k].drop_duplicates()), "method": "exact"}
                                        for k in COMPOSITE.get(name, [])]}
     (root / "stats").mkdir()
-    (root / "stats" / "toy.sf1.json").write_text(json.dumps({"format": FORMAT, "tables": sidecar}))
+    (root / "stats" / "toy.sf1.json").write_text(json.dumps({"format": FORMAT, "method": "exact", "tables": sidecar}))
     return Statistics(directory)
 
 

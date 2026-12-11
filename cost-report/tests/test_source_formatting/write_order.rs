@@ -1,5 +1,5 @@
 //! One order a golden's writer cannot have wrong: the device corpus tier records its answer
-//! before it compares that answer with the cpu's.
+//! before it compares that answer, its render or its decision log with the cpu's.
 
 use std::path::Path;
 
@@ -27,15 +27,14 @@ fn device_case_body() -> String {
     from[..end].to_string()
 }
 
-/// The device tier records `gpu-result.txt` BEFORE either comparison against the cpu, both of
-/// which panic. The divergence DuckDB exists to settle is the one that makes them panic —
-/// #243's lane split moves an aggregate's group count, which `.cpu.txt` carries — so an answer
-/// recorded after them is missing in exactly the case that needs it.
+/// The device tier records `gpu-result.txt` BEFORE the checks that panic against the cpu's files:
+/// the decision log, `.cpu.txt` and the result. The divergence DuckDB exists to settle is the one
+/// that makes them panic — #243's lane split moves an aggregate's group count, which `.cpu.txt`
+/// carries — so an answer recorded after them is missing in exactly the case that needs it.
 ///
-/// What this reads is the order of three calls in one function body, comments dropped. It
+/// What this reads is the order of four calls in one function body, comments dropped. It
 /// cannot see a panic reached through something called earlier, and no test here can run the
-/// device: the end-to-end proof is the first recording cycle, where a cell whose `.cpu.txt`
-/// section moved must still have its section in the file that comes home.
+/// device: the end-to-end proof is the first recording cycle.
 #[test]
 fn the_device_case_records_its_answer_before_it_compares_with_the_cpu() {
     let body = device_case_body();
@@ -50,7 +49,11 @@ fn the_device_case_records_its_answer_before_it_compares_with_the_cpu() {
         found[0]
     };
     let record = at("record_gpu_result(");
-    for compared in ["corpus_golden::assert_section(", "assert_result("] {
+    for compared in [
+        "assert_decisions(",
+        "corpus_golden::assert_section(",
+        "assert_result(",
+    ] {
         assert!(
             record < at(compared),
             "gpu_case calls `{compared}` before `record_gpu_result(`, so a device answer the \

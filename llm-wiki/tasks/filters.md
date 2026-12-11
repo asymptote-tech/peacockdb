@@ -23,6 +23,8 @@ every rule off, and only this task's tests turn it on.
   that reached it (design section 3.4); the run output's observer total.
 - The observer plugged into every door that runs with it: the opt cell's entry, the benchmark's opt
   arm, `plan_and_run`'s observer input.
+- From `estimator` (9): stage F's survivors are compared without a build's estimated rows
+  (`estimated=`), which print with the order on (`join-order`).
 
 ## Needs
 

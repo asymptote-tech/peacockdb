@@ -27,6 +27,9 @@ over GpuNodes, with the cluster text equal to the reference's. No order changes 
   `__rowmarker__`, a limited scan, mark joins, interleaves, grouping sets and DISTINCT, empty sides;
   each states what it does to the cluster and to the lift.
 - The decision log's cluster lines: relations, the wall and its first lacking statistic.
+- From `estimator` (9): the statistics reach `optimize` here, which `plan_optimized` drops until
+  then. The cluster text holds without the `asked` lines and rule R's set walls, which come with
+  `join-order` (12).
 
 ## Needs
 

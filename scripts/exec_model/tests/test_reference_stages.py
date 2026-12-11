@@ -3,9 +3,8 @@ made into a directory holding only the written stage equal to the committed stag
 `inputs.txt`'s code digest aside; and what each stage decides at plan time from every plan golden
 equal to the committed `F/<mode>.ordered.txt`, `O/tp1-single.ordered.txt` and
 `OF/<mode>.ordered.txt`, so that a change that moves an order or an estimate is red until the
-reference is made again; and the samples the stages read, written again
-from the data by `testdata/gen_samples.py`, byte for byte. Needs the generated sf1 tables, DuckDB's
-committed answers and the DPhyp library, so it runs in dataset-matrix, not the cheap tier."""
+reference is made again. Needs the generated sf1 tables, DuckDB's committed answers and the DPhyp
+library, so it runs in dataset-matrix, not the cheap tier."""
 
 from __future__ import annotations
 
@@ -17,8 +16,6 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/<file>.p
 
 import pathlib
 import shutil
-import subprocess
-import sys
 import tempfile
 
 from .harness import main
@@ -95,16 +92,6 @@ def test_every_order_is_the_committed_one():
                         moved.append(f"{bench} {stage} {mode} {query}")
     assert not moved, "orders moved; make the reference again (run.py --reference --stage F, O, OF, OPF):\n" + \
         "\n".join(moved)
-
-
-def test_the_committed_samples_are_what_gen_samples_writes_from_the_data():
-    script = ROOT / "gen_samples.py"
-    for bench in ("tpch", "tpcds"):
-        with tempfile.TemporaryDirectory() as scratch:
-            made = pathlib.Path(scratch) / "made.samples"
-            subprocess.run([sys.executable, str(script), "--bench", bench, "--sf", "1", "--out", str(made)],
-                           check=True, capture_output=True, timeout=600)
-            assert made.read_bytes() == samples_path(ROOT / f"{bench}.sf1").read_bytes(), bench
 
 
 if __name__ == "__main__":

@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use peacockdb_core::test_support::{
-    Capture, CaseOutcome, FAILED, Provenance, RESUME_ENV, Resume, RunMeta, assert_dataset_present,
-    measure_into, ordered_sections, record_header, record_heading_mismatch,
+    Capture, CaseOutcome, FAILED, Provenance, RESUME_ENV, Resume, RunMeta, WRITTEN,
+    assert_dataset_present, measure_into, ordered_sections, record_header, record_heading_mismatch,
 };
 
 use super::benchmark::device_tree_problem;
@@ -351,6 +351,7 @@ fn a_record_another_run_wrote_is_refused_before_any_case() {
         sf: "40",
         query: "q1",
         mode: "tp1-single",
+        variant: WRITTEN,
         allocator,
         capture: Capture::None,
         provenance: &run,

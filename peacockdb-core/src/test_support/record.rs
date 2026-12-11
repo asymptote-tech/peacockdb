@@ -20,7 +20,7 @@ use crate::executor::{AbiCall, Measured, Measurements, RunReport};
 use crate::wire::{RecipePlan, Seq};
 
 use super::provenance::fields;
-use super::{BUILD, COLUMNS, RECORD_PATH_ENV, RunMeta, TIMING_MODE};
+use super::{BUILD, COLUMNS, RECORD_PATH_ENV, RunMeta, TIMING_MODE, WRITTEN};
 
 // The row builder and the plan reader serve the harness, which a rust-only build has not;
 // the checker and the heading below serve `test_corpus_goldens` in every shape.
@@ -237,6 +237,10 @@ fn run_conditions(meta: &RunMeta<'_>) -> Vec<String> {
         format!("{RUN_PREFIX}allocator={}", meta.allocator),
         format!("{RUN_PREFIX}capture={}", meta.capture.name()),
     ];
+    // Only another variant's: a written heading stays as the joiners compare it.
+    if meta.variant != WRITTEN {
+        conditions.push(format!("{RUN_PREFIX}variant={}", meta.variant));
+    }
     for (key, value) in fields(meta.provenance) {
         conditions.push(format!("{RUN_PREFIX}{key}={value}"));
     }

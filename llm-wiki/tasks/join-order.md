@@ -26,6 +26,11 @@ one prices dearer. `planner::plan_optimized` runs it with `order` on; the opt ce
   sf40 plans (section 6).
 - `test_conflicts` ported: every order the TES admits, on every shape, against the written answer.
 - The decision log's order lines: the order chosen, the guard's verdict, estimated rows per build.
+- From `estimator` (9): the seed tree sized for ordering without the budget (3.2); DPhyp run with
+  the estimate's ask recorder on, which brings the `asked` lines and rule R's set walls, tpch q5's
+  the reference's one; which of the per-node figures and marks the decision log carries (3.4),
+  this being the first task that estimates while planning; a build's estimated rows (`estimated=`),
+  printed with the order on; the mark-count parity of stage O by the estimate's naming of columns.
 
 ## Needs
 
