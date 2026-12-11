@@ -1771,6 +1771,9 @@ the `opt` registrations to the written ones one for one, state included.
   `rules=` line to the switches given. An unknown or empty switch is refused, and so is the
   variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`. `build-test.sh` forwards it:
   `PCK_OPT_KNOBS=filters PCK_TEST_FILTER=cpu_opt_ scripts/build-test.sh --rust-only --run`.
+- **Time.** The opt cells double both corpus tiers. `test_cpu_corpus` went from 2527 cases in
+  241–282 s to 3574 in 342–350 s, over the two dataset-matrix legs. `test_gpu_corpus` went from 1039
+  cases in 800 s to 2077 in 1590 s, which takes `gpu-tests` from 17 to 30 minutes of its 150.
 
 ### Benchmark data flow
 
