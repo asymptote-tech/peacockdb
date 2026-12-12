@@ -11,6 +11,8 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
     _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[4]))
     __package__ = "scripts.exec_model.tests.optimizer"
 
+import math
+
 import pyarrow as pa
 
 from ..corpus import ParquetTables, execute, execute_lanes
@@ -21,6 +23,7 @@ from ...engine.adaptive import BuildDone
 from ...plans.engine_nodes import build
 from ...plans.engine_plan import parse_plans
 from ...engine.node import CpuBackendSelector
+from ...fidelity import Fidelity
 from ...optimizer.disassembly import reassembled
 from ...optimizer.join_order import ordered
 from ...optimizer.multijoin import clusters, named, replaced
@@ -140,6 +143,20 @@ GpuUnload
     second = execute_lanes(build(sold, WithMaterialized(tables, {"p0": first})))
     estimates = kept_estimates({"p0": (dates, first), "p1": (sold, second)}, stats)
     assert [estimates[name].rows for name in ("p0", "p1")] == [100, sum(len(frame) for frame in second)]
+
+
+def test_a_replan_refuses_the_engine_s_frames_and_an_observer():
+    # A replan keeps neither: lanes held as None, nor the mappings an observer swapped.
+    stats = dataset()
+    plan = named(parse_plans(f"== q\n{SEMI}", "test")["q"])
+    for asked in ({"fidelity": Fidelity.ENGINE}, {"observer": lambda driver, event, frames: None}):
+        try:
+            run_adaptive(plan, stats, ParquetTables(stats.directory), 1, CpuBackendSelector(), **asked)
+        except ValueError:
+            continue
+        raise AssertionError(f"{asked} ran with a finite threshold")
+    run_adaptive(plan, stats, ParquetTables(stats.directory), 1, CpuBackendSelector(), threshold=math.inf,
+                 fidelity=Fidelity.ENGINE, observer=lambda driver, event, frames: None)
 
 
 def test_a_replanned_one_row_side_is_a_wall_again():

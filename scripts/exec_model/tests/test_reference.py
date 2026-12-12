@@ -28,6 +28,7 @@ from ..reference import (
 from ..run import Task, main as run_main, tasks
 
 CPU = "early_exit=none\nGpuUnload: output_rows=1, output_bytes=8\n  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[8]]\n"
+FIRED = "fired filters=1 pruned=1 reordered=0 walled=0 reverts=0\n"
 PANDAS = CPU.replace("output_bytes=8", "output_bytes=140").replace("[[8]]", "[[140]]")
 
 
@@ -35,10 +36,10 @@ class Worker:
     """A stand-in for the stage's runs: each task's canned run, the tasks it ran, and the ones it
     fails or answers wrongly."""
 
-    def __init__(self, out: pathlib.Path, fail=(), wrong=()):
+    def __init__(self, out: pathlib.Path, fail=(), wrong=(), files=None, cpu=CPU):
         self.log = out / f"ran-{len(list(out.glob('ran-*')))}"
         self.log.touch()
-        self.fail, self.wrong = set(fail), set(wrong)
+        self.fail, self.wrong, self.files, self.cpu = set(fail), set(wrong), files, cpu
 
     @property
     def ran(self) -> list[str]:
@@ -50,7 +51,8 @@ class Worker:
             log.write(task.query + "\n")
         if task.query in self.fail:
             raise RuntimeError(f"{task.query} stopped")
-        return StageRun(task, 0.0, CPU, PANDAS, "col 1 differs" if task.query in self.wrong else None)
+        return StageRun(task, 0.0, self.cpu, PANDAS, "col 1 differs" if task.query in self.wrong else None,
+                        self.files, None if self.files is None else FIRED)
 
 
 def selection(*queries):
@@ -156,26 +158,38 @@ def test_a_whole_run_that_makes_no_section_still_drops_the_orphans_from_every_fi
         assert stale(out) == []
 
 def test_a_section_over_a_stage_is_made_again_when_its_upstream_section_moved():
-    reference_module.STAGES["over"] = "written"
-    try:
-        with tempfile.TemporaryDirectory() as scratch:
-            out = pathlib.Path(scratch)
-            generate_reference(selection("q1", "q6"), 1, out, "written", Regeneration.WHOLE, Worker(out))
-            first = Worker(out)
-            generate_reference(selection("q1", "q6"), 1, out, "over", Regeneration.WHOLE, first)
-            assert first.ran == ["q1", "q6"], first.ran
-            assert "written" in read_inputs(out / "tpch" / "over" / "inputs.txt")["tp1-single", "q6"]
-            unmoved = Worker(out)
-            generate_reference(selection("q1", "q6"), 1, out, "over", Regeneration.WHOLE, unmoved)
-            assert unmoved.ran == [], unmoved.ran
-            upstream = out / "tpch" / "written" / "tp1-single.cpu.txt"
-            upstream.write_text(upstream.read_text().replace("== q6\nearly_exit=none", "== q6\nearly_exit=moved"))
-            moved = Worker(out)
-            generate_reference(selection("q1", "q6"), 1, out, "over", Regeneration.WHOLE, moved)
-            assert moved.ran == ["q6"], moved.ran
-            assert stale(out) == []
-    finally:
-        del reference_module.STAGES["over"]
+    with tempfile.TemporaryDirectory() as scratch:
+        out = pathlib.Path(scratch)
+        generate_reference(selection("q1", "q6"), 1, out, "written", Regeneration.WHOLE, Worker(out))
+        files = {"ordered.txt": "node 0 GpuUnload\n", "survivors.txt": "no build\n"}
+        first = Worker(out, files=files)
+        generate_reference(selection("q1", "q6"), 1, out, "F", Regeneration.WHOLE, first)
+        assert first.ran == ["q1", "q6"], first.ran
+        assert "written" in read_inputs(out / "tpch" / "F" / "inputs.txt")["tp1-single", "q6"]
+        unmoved = Worker(out, files=files)
+        generate_reference(selection("q1", "q6"), 1, out, "F", Regeneration.WHOLE, unmoved)
+        assert unmoved.ran == [], unmoved.ran
+        upstream = out / "tpch" / "written" / "tp1-single.cpu.txt"
+        upstream.write_text(upstream.read_text().replace("== q6\nearly_exit=none", "== q6\nearly_exit=moved"))
+        moved = Worker(out, files=files)
+        generate_reference(selection("q1", "q6"), 1, out, "F", Regeneration.WHOLE, moved)
+        assert moved.ran == ["q6"], moved.ran
+        assert stale(out) == []
+
+
+def test_a_stage_over_written_prices_the_written_run_as_planned_and_writes_its_own_fired_line():
+    with tempfile.TemporaryDirectory() as scratch:
+        out = pathlib.Path(scratch)
+        generate_reference(selection("q1"), 1, out, "written", Regeneration.WHOLE, Worker(out))
+        cheaper = Worker(out, files={"survivors.txt": "no build\n"}, cpu=CPU.replace("output_bytes=8", "output_bytes=4"))
+        generate_reference(selection("q1"), 1, out, "F", Regeneration.WHOLE, cheaper)
+        body = dict(sections((out / "tpch" / "F" / "tp1-single.costs.txt").read_text()))["q1"]
+        lines = dict(line.split(" ", 1) for line in body.splitlines())
+        assert list(lines) == ["planned", "optimized", "probes", "stopped", "fired", "pandas"]
+        assert lines["planned"] != lines["optimized"] and "fired " + lines["fired"] + "\n" == FIRED
+        assert dict(sections((out / "tpch" / "F" / "tp1-single.survivors.txt").read_text())) == {"q1": "no build\n"}
+        assert not (out / "tpch" / "F" / "tp1-single.cpu.txt").exists()
+
 
 def test_a_conf_s_comments_and_spacing_move_nothing_and_its_numbers_do():
     text = CONF.read_text()
@@ -229,16 +243,17 @@ def test_only_reference_takes_a_stage():
 
 
 def stale(reference: pathlib.Path) -> list[str]:
-    """The written stage's sections under `reference` that no query accounts for, or made over
+    """The sections of every stage under `reference` that no query accounts for, or made over
     inputs that moved since."""
     found = []
     for bench, stage, mode in itertools.product(BENCHES, reference_module.STAGES, MODES):
         directory = reference / bench / stage
-        if not (directory / f"{mode}.cpu.txt").exists():
+        costs = directory / f"{mode}.costs.txt"
+        if not costs.exists():
             continue
         recorded = read_inputs(directory / "inputs.txt")
         planned = dict(sections((ROOT / "goldens" / f"{bench}.sf1" / f"{mode}.plans.txt").read_text()))
-        for query, body in sections((directory / f"{mode}.cpu.txt").read_text()):
+        for query, body in sections(costs.read_text()):
             if query not in planned:
                 found.append(f"no query accounts for {bench} {stage} {mode} {query}")
             elif body.startswith("skipped: "):

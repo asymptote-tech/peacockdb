@@ -236,11 +236,12 @@ def scan(
 
 
 @_records_its_recipe
-def parquet_scan(name, frame, row_counts, partition_groups) -> PandasNode:
+def parquet_scan(name, frame, row_counts, partition_groups, exact_groups=False) -> PandasNode:
     """An engine scan: a parquet file's own row groups, read as the planner mapped them.
 
     `frame` is the file's projected columns, every row in file order; `row_counts` its row
-    groups' sizes; `partition_groups` the engine's lanes → batches → row groups, verbatim.
+    groups' sizes; `partition_groups` the engine's lanes → batches → row groups, verbatim, each
+    batch read as its groups alone where `exact_groups` (`TableSource`).
     """
     if sum(row_counts) != len(frame):
         raise ValueError(f"{name}: row groups hold {sum(row_counts)} rows, the frame {len(frame)}")
@@ -251,7 +252,7 @@ def parquet_scan(name, frame, row_counts, partition_groups) -> PandasNode:
         _layout(len(partition_groups)),
         ExecutorCategory.SOURCE,
         factory=lambda lane: source.TableSource(
-            frame, row_groups, partition_groups[lane], name, lane
+            frame, row_groups, partition_groups[lane], name, lane, exact_groups=exact_groups
         ),
     )
     node.partition_groups = partition_groups

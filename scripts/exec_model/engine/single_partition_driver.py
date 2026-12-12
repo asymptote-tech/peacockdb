@@ -77,6 +77,10 @@ class SinglePartitionDriver:
             self._executor = self._make_executor()
         return self._executor
 
+    @property
+    def has_executor(self) -> bool:
+        return self._executor is not None
+
     def resident_bytes(self) -> int:
         """What the lane's executor holds; nothing before its first step."""
         return 0 if self._executor is None else self._executor.resident_bytes()

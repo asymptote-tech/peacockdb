@@ -23,17 +23,11 @@ from ...plans.answers import UNORDERED_LIMIT
 from ...optimizer.disassembly import reassembled
 from ...plans.engine_nodes import build
 from ...optimizer.pipeline import mode_shape
-from ...plans.engine_plan import EngineNode, read_plans
+from ...plans.engine_plan import EngineNode, preorder, read_plans
 from ...optimizer.multijoin import clusters
 
 JOINS = ("GpuHashJoin", "GpuNestedLoopJoin", "GpuCrossJoin")
 LANES = mode_shape(MODE).lanes
-
-
-def _preorder(node):
-    yield node
-    for child in node.children:
-        yield from _preorder(child)
 
 
 def join_rows(plan: EngineNode, driver) -> list[int]:
@@ -64,7 +58,7 @@ def _reassembled_test(bench: str, query: str, plan: EngineNode, truth):
             positions = order_positions(rebuilt)
             order_by = None if positions is None else [want.columns[at] for at in positions]
             corpus.matches_oracle(got, want, label, order_by=order_by)
-        if truth is not None and [n.kind for n in _preorder(plan)] == [kind for kind, _ in truth]:
+        if truth is not None and [n.kind for n in preorder(plan)] == [kind for kind, _ in truth]:
             engine = [rows for kind, rows in truth if kind in JOINS]
             assert join_rows(rebuilt, driver) == engine, (label, join_rows(rebuilt, driver), engine)
 

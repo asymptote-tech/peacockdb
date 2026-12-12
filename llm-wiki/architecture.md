@@ -942,7 +942,9 @@ calls `set_build(None)`; where its type owes nothing over an empty build, it dra
 uncalled. The scatter lanes rows by the engine's hash. By default the model runs the init as an
 `Exec` instead, per batch, a zero-row one included. One rule differs either way: the model still
 judges a mid-plan limit by its input (`partitioned_driver.py`), where the driver now reads what the
-limit emitted (#234).
+limit emitted (#234). Behind `Fidelity.ENGINE` a second rule differs: a join's lanes take their
+build only once every build lane has a batch or is done (`PartitionedDriver.build_gate_open`),
+where the engine's driver sets each lane's build as its batch arrives.
 
 The unit that becomes ready is not always an output lane: a `PartitionAccumulator` has one
 output lane and becomes ready one *input* lane at a time, and an emitter reads a single input

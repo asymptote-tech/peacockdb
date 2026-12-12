@@ -57,8 +57,8 @@ matches nothing fails.
 
 | tier | files | needs | where it runs |
 |---|---|---|---|
-| cheap | every `tests/**/test_*.py` but the eleven below | pandas, pyarrow, `PEACOCK_DPHYP_LIB`; committed files only | `pipeline.yml`, cost-report job |
-| dataset | `optimizer/test_stats_sidecar.py`, `optimizer/test_cardinality_corpus.py`, `optimizer/test_ordered_corpus.py`, `test_run_corpus.py`, `test_reference_corpus.py` | + the sf1 tables and DuckDB; `PEACOCK_DPHYP_LIB` for the last three | `pipeline.yml`, dataset-matrix (cuDF 25.02 leg) |
+| cheap | every `tests/**/test_*.py` but the fourteen below | pandas, pyarrow, `PEACOCK_DPHYP_LIB`; committed files only | `pipeline.yml`, cost-report job |
+| dataset | `optimizer/test_stats_sidecar.py`, `optimizer/test_cardinality_corpus.py`, `engine/test_build_gate_corpus.py`, `optimizer/test_ordered_corpus.py`, `optimizer/test_rule_r_corpus.py`, `test_run_corpus.py`, `test_reference_corpus.py`, `test_reference_stages.py` | + the sf1 tables and DuckDB; `PEACOCK_DPHYP_LIB` for the last five | `pipeline.yml`, dataset-matrix (cuDF 25.02 leg) |
 | corpus | `plans/test_engine_answers.py`, `optimizer/test_engine_dynamic_filters.py`, `optimizer/test_engine_reassembled.py`, `optimizer/test_engine_optimized.py` | + the sf1 tables, DuckDB, `PEACOCK_DPHYP_LIB` | `exec-model-corpus.yml`, manual dispatch; whole files on shad-gpu |
 | manual | `optimizer/test_stats_embeddings.py`; `optimizer/test_call_cost_measured.py` | the embeddings cache and DuckDB; the fetched sf40 record | by hand; the record check also in `exec-model-corpus.yml`'s call-cost job |
 
@@ -67,7 +67,7 @@ matches nothing fails.
 ```
 py scripts/exec_model/tests/engine/test_determinism.py
 shopt -s globstar 2>/dev/null  # bash; zsh globs ** without it
-heavy='test_engine_answers|test_engine_dynamic_filters|test_engine_reassembled|test_engine_optimized|test_stats_sidecar|test_cardinality_corpus|test_ordered_corpus|test_run_corpus|test_reference_corpus|test_stats_embeddings|test_call_cost_measured'
+heavy='test_engine_answers|test_engine_dynamic_filters|test_engine_reassembled|test_engine_optimized|test_stats_sidecar|test_cardinality_corpus|test_build_gate_corpus|test_ordered_corpus|test_rule_r_corpus|test_run_corpus|test_reference_corpus|test_reference_stages|test_stats_embeddings|test_call_cost_measured'
 for f in scripts/exec_model/tests/**/test_*.py; do
   [[ $(basename "$f" .py) =~ ^($heavy)$ ]] || py "$f" || break
 done
@@ -84,20 +84,28 @@ py scripts/exec_model/tests/engine/test_plan.py test_height_is_distance_to_root
 **Dataset.** Seconds to a minute or two each. `test_stats_sidecar` recounts the committed sidecars
 (`testdata/stats/`) with `gen_stats.py` and compares byte for byte; `test_cardinality_corpus`
 compares every join's estimate with the golden `testdata/goldens/<bench>/tp1-single.cardinality.txt`
-here, and `UPDATE_CANONICAL=1` rewrites it; `test_ordered_corpus` orders every tpch and tpcds golden
+here, and `UPDATE_CANONICAL=1` rewrites it; `test_build_gate_corpus` runs tpcds q66 at
+`tp4-single` under `Fidelity.ENGINE` to a `BuildDone` per join; `test_ordered_corpus` orders every tpch and tpcds golden
 plan at every mode without running it (pbench has no sidecar), the plan built and no final
-aggregate's groups split across lanes; `test_run_corpus` runs `run.py` over three queries into a
+aggregate's groups split across lanes; `test_rule_r_corpus` holds rule R's guard and wall and
+q20's conditions on their queries; `test_run_corpus` runs `run.py` over three queries into a
 temp directory; `test_reference_corpus` makes one query per bench of the reference's written stage
 again at every mode and compares it with the committed files byte for byte, resumes a stage
-stopped short, and holds a default run to the committed goldens.
+stopped short, and holds a default run to the committed goldens; `test_reference_stages` does the
+same for one query per bench of stages F, O and OF, makes every plan golden's `.ordered.txt`
+section again at plan time against the committed one, and counts the samples again with
+`gen_samples.py`, a few minutes.
 
 ```
 py scripts/exec_model/tests/optimizer/test_stats_sidecar.py
 py scripts/exec_model/tests/optimizer/test_cardinality_corpus.py
 UPDATE_CANONICAL=1 py scripts/exec_model/tests/optimizer/test_cardinality_corpus.py
+py scripts/exec_model/tests/engine/test_build_gate_corpus.py
 py scripts/exec_model/tests/optimizer/test_ordered_corpus.py
+py scripts/exec_model/tests/optimizer/test_rule_r_corpus.py
 py scripts/exec_model/tests/test_run_corpus.py
 py scripts/exec_model/tests/test_reference_corpus.py
+py scripts/exec_model/tests/test_reference_stages.py
 ```
 
 **Corpus.** Each file runs the planned queries it applies to, from one mode's plan golden,
@@ -238,6 +246,7 @@ A worker peaks at about 8 GB (7.7 GiB in the committed run); size `--jobs` to fr
 ```
 py scripts/exec_model/run.py --reference --stage written --bench tpch --jobs 2
 py scripts/exec_model/run.py --reference --bench tpch --query q3 q9      # their sections again
+py scripts/exec_model/run.py --reference --stage OF --bench tpcds --jobs 1
 ```
 
 `--reference` writes `testdata/reference/<bench>/<stage>/` here (or under `--out`) and nothing
@@ -246,16 +255,33 @@ batch priced in the engine's widths (`plans/widths.py`), rows laned by the engin
 (`operators/murmur3.py`), and the empty cases as the engine's driver has them. The optimizer's
 rounding and numbering (`optimizer/join_order.py`) sit behind the same switch, reached from an
 `ordered(…, fidelity=)` call; the written stage orders nothing. `--stage` names one stage and
-runs only it; `written`, the default and the only one today, is the plan as written run to its
-answer. Per mode, `<mode>.cpu.txt` is the run in
-the engine's format and widths; `<mode>.costs.txt` has the goldens' five lines (the written stage
-runs no probe and stops nothing) and `pandas`, the same run in pandas' bytes. Each answer is held
+runs only it; `written`, the default, is the plan as written run to its answer. Per mode,
+`<mode>.cpu.txt` is the run in the engine's format and widths; `<mode>.costs.txt` has the goldens'
+five lines (the written stage runs no probe and stops nothing) and `pandas`, the same run in
+pandas' bytes.
+
+Stages F, O and OF are made over `written`, which must be there (`optimizer/stages.py`,
+`optimizer.md`, "The reference's stages"): F runs the written plan with filters in flight, O the
+plan ordered under rule R, q20's condition and the guard, at `tp1-single` only, and OF that order
+with filters in flight. None replans. Their `.costs.txt` prices the written stage's run as
+`planned` and theirs as `optimized`, and its `fired` line counts filters fired, scans pruned,
+clusters reordered, clusters walled and guard reverts. In place of a `.cpu.txt` they write what
+they decided: `.ordered.txt`, per cluster its relations by loader ordinal, rule R's verdict
+(`written` for F, which orders nothing), the sets asked and not counted, their columns in schema
+order, the condition, the order over the ordinals, then the guard's costs (O, OF), each node's
+estimate (rows, width, NDV and NULL share per column, its default predicates) and the plan where
+it is not the written one; `.survivors.txt`, per `BuildDone` its build, key, estimated and true
+rows, whether anything outside the builds had started, and each scan of its probe region, started
+or not, with its survivors or why it was not swapped (`untouched` for O, which filters nothing).
+`.ordered.txt` is made at plan time, so `test_reference_stages.py` makes it again from every plan
+golden and compares. Each answer is held
 to DuckDB's committed one (`plans/answers.py`, `held_to_duckdb`); one that differs is a `failed:`
 section unless `differences.txt` names it.
 
 `inputs.txt` records, per section, the digests of what it was made over — its plan golden's
 section, the statistics sidecar's counts (not its footers' hash or how a count was made),
-`cost_model.conf`'s categories and, for a stage made over another, that stage's section — and the
+`cost_model.conf`'s categories, the columns' samples where a stage reads them, and, for a stage
+made over another, that stage's section — and the
 code's beside them, which is not an input. A run resumes: each section is written as its run ends,
 and one whose recorded inputs equal the present ones is kept, so a stopped run started again does
 only what is left; `--query` makes its sections again whatever they record. `differences.txt`, kept
@@ -286,9 +312,9 @@ driver tests' mock executors.
 | `engine/limit.py` | `RowInterval`, `RowRange`, and the per-batch decision behind the two lowerings |
 | `engine/runtime.py` | per-node queue state and one lane's view of its inputs |
 | `engine/single_partition_driver.py` | one lane of one lane-scoped node |
-| `engine/partitioned_driver.py` | everything cross-partition, and the events it tells the scheduler: a readiness index, a join lane leaving build, a limit satisfied |
+| `engine/partitioned_driver.py` | everything cross-partition, and the events it tells the scheduler: a readiness index, a join lane leaving build, a limit satisfied; under `Fidelity.ENGINE` the build gate (`build_gate_open`: a join's lanes take their build only once every build lane has a batch or is done) and `remap`, a scan's executors rebuilt over a new mapping |
 | `engine/scheduler.py` | which node runs next — `executor/driver/scheduler.rs`'s interface: events in, `pick() -> Pick{run, prefetch}` out, holds as counters; with the `prefetch` policy the pick also names unheld source lanes to fetch ahead |
-| `engine/adaptive.py` | the adaptive loop's events: a driver that reports each join's `BuildDone` before it sets a build (true rows, bytes, key NDV) — and `BuildExceeds` where a build passes its cap — to a hook that may stop the run with the build left queued; a stopped run's `extraction` — the build just done and those set but not probed, where nothing else has started |
+| `engine/adaptive.py` | the adaptive loop's events: a driver that reports each join's `BuildDone` before it sets a build (true rows, bytes, key NDV) — and `BuildExceeds` where a build passes its cap — to a hook that may stop the run with the build left queued; a stopped run's `extraction` — the build just done and those set but not probed, where nothing else has started; the observer, handed each `BuildDone` and the build's frames by lane, and `swap`, an unstarted scan of the join's probe region given a new mapping on every lane |
 | `errors.py` | `PlanError`, `DriverError`, `ResidentBudgetExceeded`, `EnginePlanFormatError`, `StatsError` — what each failure class means |
 | `operators/frame.py` | the pandas batch, and the rules that keep pandas inside cuDF's vocabulary |
 | `operators/expressions.py` | the expression IR — what `cudf::ast` accepts, plus a LIKE against a column, which DataFusion answers and the device refuses |
@@ -321,6 +347,10 @@ driver tests' mock executors.
 | `optimizer/cardinality.py` | every node's row estimate over an engine plan — column lineage and NDV carried up, a join over containment and the key domain its sides share, semi / anti / outer by the share of rows that match; a memory source is `known`, `measured` from its frames — true rows, NDV clamped into what the lanes' counts bound; `certainty`, whether a node's rows are counted, measured or estimated |
 | `optimizer/cost.py` | C_out in bytes — each join's estimated rows times the width of what it passes on, a string by its mean length from the sidecar |
 | `optimizer/join_order.py` | what DPhyp is asked of a set of a cluster's relations — its rows by `cardinality`'s formulas in one canonical order, a non-inner join's by its type, a one-row relation's as a product, and its C_out bytes, infinite for a cross product of two larger relations — the orientation pass: each inner join's cheaper build, a cross join's one-row side, a non-inner join's the plan's, the build priced at 1 + `copies` × the probe's batches, which no longer prices a copy and stays because pricing the build as the session holds it measured worse (tpch q9; #294), a probe shuffled onto the join's lanes cut once per lane — and `optimize`: every cluster of a plan reordered by DPhyp on C_out, oriented and disassembled |
+| `optimizer/rule_r.py` | the order behind the reference's switch: each cluster ordered by DPhyp unless rule R walls it for a statistic the sidecar lacks, the key sets asked and not counted, q20's condition, and the guard keeping the written plan where the ordered one prices dearer |
+| `optimizer/in_flight.py` | dynamic filters in flight: the `AdaptiveDriver` observer that reduces a build's keys at its `BuildDone`, keeps the row groups each candidate's scan can meet and swaps its mapping, recording every build and the fate of each scan of its region |
+| `optimizer/samples.py` | the string columns' samples (`testdata/stats/<bench>.sf<N>.samples`, `gen_samples.py`): a `LIKE`'s share of a column's rows read from its sample, and the samples' digest |
+| `optimizer/stages.py` | the reference's stages F, O and OF: each run under `Fidelity.ENGINE` with no replan, what it decides at plan time (`.ordered.txt`), its builds (`.survivors.txt`) and its `fired` line |
 | `optimizer/replan.py` | the adaptive loop: a build further than `threshold` times off its estimate stops the run, every build made so far becomes a memory source, the plan is optimized again with their sizes known and run by a new driver; a replan that would run started work again is refused. `WithMaterialized`, the tables such a plan reads its memory sources from |
 | `optimizer/call_cost.py` | the cost of one device call by kind, `fixed + slope × volume`, fitted from the benchmark's calibration record — what lanes and batch size would be chosen by where C_out sees no difference; no rule reads it yet. The record is fetched into `RECORD` (above) |
 | `optimizer/dphyp.py` | DPhyp from the `peacockdb-dphyp` crate through its C ABI (`ctypes`): the library by `PEACOCK_DPHYP_LIB`, refused without it; the tree as disassembly takes it |

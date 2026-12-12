@@ -584,7 +584,7 @@ should price — the probe's own per-batch cost beside the build's, or something
 ### #295 (flat residual estimate) a residual inside a cluster is estimated at a flat 0.2, where the plan's estimator reads its predicate
 DPhyp's cost model keeps DuckDB's default share, 0.2, of a join's rows for every residual edge
 (`join_order.py`, `estimator.DEFAULT`); the plan's cardinality estimate reads the same predicate
-through `estimator.selectivity` (`cardinality._joined_selectivity`). Since a non-inner join with a
+through `estimator.marked` (`cardinality._joined_selectivity`). Since a non-inner join with a
 residual enters a cluster, the flat share decides orders.
 
 tpch q21: the semi join on `l_orderkey` with the residual `l_suppkey <> l_suppkey` is estimated at

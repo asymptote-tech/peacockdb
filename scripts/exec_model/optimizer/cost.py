@@ -11,8 +11,11 @@ two orders: this cost needs no calibration, only estimates.
 
 from __future__ import annotations
 
-from .cardinality import Column, estimate
-from ..plans.engine_plan import EngineNode
+import math
+
+from .cardinality import Column, estimator
+from ..plans.engine_plan import EngineNode, preorder
+from .samples import Samples
 from .stats import Statistics
 
 JOINS = ("GpuHashJoin", "GpuNestedLoopJoin", "GpuCrossJoin")
@@ -22,6 +25,16 @@ _FIXED = {
     "Float32": 4, "Date32": 4, "Int64": 8, "UInt64": 8, "Float64": 8, "Date64": 8, "Timestamp": 8,
     "Utf8": 4, "Binary": 4, "LargeUtf8": 8, "LargeBinary": 8, "Decimal128": 16, "Decimal256": 32,
 }
+
+
+def whole(x: float) -> float:
+    """`x` to a whole number, a half away from zero, as Rust's `f64::round`; an infinity as it is,
+    which `round` would raise on."""
+    if math.isinf(x):
+        return x
+    magnitude = abs(x)
+    floor = math.floor(magnitude)
+    return math.copysign(floor + (magnitude - floor >= 0.5), x)
 
 
 def row_width(schema, columns: tuple[Column, ...]) -> float:
@@ -34,22 +47,20 @@ def row_width(schema, columns: tuple[Column, ...]) -> float:
     return width
 
 
-def join_bytes(plan: EngineNode, stats: Statistics) -> dict[int, float]:
-    """Each join's estimated output bytes, by `id(node)`."""
-    estimates = estimate(plan, stats)
+def join_bytes(plan: EngineNode, stats: Statistics, samples: Samples | None = None,
+               rounded: bool = False) -> dict[int, float]:
+    """Each join's estimated output bytes, by `id(node)`; `rounded`, as the engine rounds: its whole
+    rows times its row's width, to whole bytes."""
+    estimates = estimator(plan, stats, samples=samples).estimates
     found = {}
-
-    def walk(node):
+    for node in preorder(plan):
         if node.kind in JOINS:
             here = estimates[id(node)]
-            found[id(node)] = here.rows * row_width(node.schema, here.columns)
-        for child in node.children:
-            walk(child)
-
-    walk(plan)
+            width = row_width(node.schema, here.columns)
+            found[id(node)] = int(whole(whole(here.rows) * width)) if rounded else here.rows * width
     return found
 
 
-def plan_cost(plan: EngineNode, stats: Statistics) -> float:
+def plan_cost(plan: EngineNode, stats: Statistics, samples: Samples | None = None, rounded: bool = False) -> float:
     """C_out in bytes: what the plan's joins emit, together."""
-    return sum(join_bytes(plan, stats).values())
+    return sum(join_bytes(plan, stats, samples, rounded).values())

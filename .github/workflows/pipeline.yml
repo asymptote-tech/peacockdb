@@ -197,7 +197,11 @@ jobs:
       # golden plan without running it, a minute or two, and test_run_corpus.py runs run.py
       # over two small queries, twenty seconds; both call DPhyp, so the library is built here.
       # test_reference_corpus.py makes one cheap query per bench of the reference's written
-      # stage at every mode and holds it to the committed files, a minute or two.
+      # stage at every mode and holds it to the committed files, a minute or two;
+      # test_reference_stages.py does so for stages F, O and OF, orders every golden plan
+      # against their committed orders and counts the samples again, a few minutes;
+      # test_rule_r_corpus.py holds rule R and q20's condition on their queries, a minute;
+      # test_build_gate_corpus.py runs tpcds q66 through the engine's build gate, a minute.
       - name: Exec-model statistics, row estimates and run.py (Python)
         if: matrix.cudf == '25.02'
         run: |
@@ -209,8 +213,11 @@ jobs:
           for f in scripts/exec_model/tests/optimizer/test_stats_sidecar.py \
                    scripts/exec_model/tests/optimizer/test_cardinality_corpus.py \
                    scripts/exec_model/tests/optimizer/test_ordered_corpus.py \
+                   scripts/exec_model/tests/optimizer/test_rule_r_corpus.py \
                    scripts/exec_model/tests/test_run_corpus.py \
-                   scripts/exec_model/tests/test_reference_corpus.py; do
+                   scripts/exec_model/tests/test_reference_corpus.py \
+                   scripts/exec_model/tests/test_reference_stages.py \
+                   scripts/exec_model/tests/engine/test_build_gate_corpus.py; do
             echo "== $f"
             scripts/build-test.sh --pass-env PEACOCK_DPHYP_LIB -- python3 "$f" || status=1
           done
@@ -620,9 +627,10 @@ jobs:
           # globstar: the tests sit in one folder per component, and `**` also matches
           # tests/ itself.
           shopt -s nullglob globstar
-          # Nine of these need the generated sf1 tables, which this job does not have.
+          # Twelve of these need the generated sf1 tables, which this job does not have.
           # test_stats_sidecar.py, test_cardinality_corpus.py, test_ordered_corpus.py,
-          # test_run_corpus.py and test_reference_corpus.py run in dataset-matrix; the four
+          # test_rule_r_corpus.py, test_run_corpus.py, test_reference_corpus.py,
+          # test_reference_stages.py and test_build_gate_corpus.py run in dataset-matrix; the four
           # engine-plan files run in exec-model-corpus.yml on manual dispatch.
           # test_stats_embeddings.py generates its own tables from the embeddings cache,
           # which no CI host may fetch, so it is run by hand. test_call_cost_measured.py
@@ -636,11 +644,14 @@ jobs:
                      scripts/exec_model/tests/optimizer/test_stats_embeddings.py
                      scripts/exec_model/tests/optimizer/test_cardinality_corpus.py
                      scripts/exec_model/tests/optimizer/test_ordered_corpus.py
+                     scripts/exec_model/tests/optimizer/test_rule_r_corpus.py
                      scripts/exec_model/tests/optimizer/test_engine_reassembled.py
                      scripts/exec_model/tests/optimizer/test_engine_optimized.py
                      scripts/exec_model/tests/optimizer/test_call_cost_measured.py
                      scripts/exec_model/tests/test_run_corpus.py
-                     scripts/exec_model/tests/test_reference_corpus.py)
+                     scripts/exec_model/tests/test_reference_corpus.py
+                     scripts/exec_model/tests/test_reference_stages.py
+                     scripts/exec_model/tests/engine/test_build_gate_corpus.py)
           for e in "${elsewhere[@]}"; do
             [ -f "$e" ] || { echo "$e is missing; is it still run elsewhere?"; exit 1; }
           done

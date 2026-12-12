@@ -11,11 +11,13 @@ once per scan or join that no memory source covers when it starts.
 from __future__ import annotations
 
 import itertools
+import math
 from dataclasses import dataclass, field
 
 import pandas as pd
 
-from ..engine.adaptive import AdaptiveDriver, BuildDone, Extraction, hashed_names
+from ..engine.adaptive import AdaptiveDriver, BuildDone, Extraction, Observer, hashed_names
+from ..fidelity import Fidelity
 from .cardinality import Estimate, Estimator, estimator, measured
 from ..plans.engine_nodes import build
 from ..plans.engine_plan import EngineNode
@@ -59,11 +61,16 @@ class AdaptiveRun:
 
 def run_adaptive(plan: EngineNode, stats: Statistics, tables, lanes: int, selector: BackendSelector,
                  budget: int | None = None, threshold: float = DEFAULT_THRESHOLD,
-                 prefetch: bool = False, kept: dict | None = None, taken: set[str] | None = None) -> AdaptiveRun:
+                 prefetch: bool = False, kept: dict | None = None, taken: set[str] | None = None,
+                 fidelity: Fidelity = Fidelity.PANDAS, observer: Observer | None = None) -> AdaptiveRun:
     """`plan` run to its answer, replanned where a build is off by more than `threshold`; `lanes`
     is the mode's, for the joins a replan makes anew. `kept` are the memory sources `plan` may
     read — the builds dynamic filters' probe plans made — by name: (side, frames). `taken` are the
-    names other runs of the query gave their memory sources; this run's join them."""
+    names other runs of the query gave their memory sources; this run's join them. Each driver
+    runs at `fidelity` and hands its `BuildDone`s to `observer`, both only where nothing replans:
+    a replan keeps neither the engine's lanes held as None nor the mappings an observer swapped."""
+    if threshold != math.inf and (fidelity is not Fidelity.PANDAS or observer is not None):
+        raise ValueError("a replan runs under Fidelity.PANDAS and without an observer")
     run, frames = AdaptiveRun(), {name: lanes for name, (_, lanes) in (kept or {}).items()}
     known = run.known
     known.update(kept_estimates(kept or {}, stats))
@@ -81,8 +88,8 @@ def run_adaptive(plan: EngineNode, stats: Statistics, tables, lanes: int, select
                 return False
             return True
 
-        driver = AdaptiveDriver(plan, build(plan, WithMaterialized(tables, frames)), selector, budget, stops,
-                                prefetch=prefetch)
+        driver = AdaptiveDriver(plan, build(plan, WithMaterialized(tables, frames), fidelity=fidelity), selector,
+                                budget, stops, prefetch=prefetch, fidelity=fidelity, observer=observer)
         run.plans.append(plan)
         run.drivers.append(driver)
         run.results = driver.run()
