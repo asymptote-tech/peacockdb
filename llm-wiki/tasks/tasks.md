@@ -207,3 +207,17 @@ The H100 session of design section 5.4, measurement only. Needs 17 (20 if it run
 ### 22. [`port-close.md`](port-close.md) — outline — closes [#301](../tickets/optimizer.md#t301) — state: blocked(new)
 
 Cures of what the session found, the end default, pages, the reference's fate, the tickets' ends.
+
+## Chain R (base: master)
+
+Chain R makes a batch read each column once. A batch planner groups and orders the queries by the
+data they share. A column cache keeps decoded columns in device memory after a plan ends. A load
+manager reads the next step while the current step runs. The chain runs beside chain Q. The report
+and the design come first, and each step of the design gets its own spec after them.
+
+### 1. [`batch-loading.md`](batch-loading.md) — closes no ticket — state: approved to build
+
+The report [`batch-loading.md`](../reports/batch-loading.md) and the design
+[`batch-loading.md`](../designs/batch-loading.md). They give the evidence from the committed sf40
+results, the experiments, the prior art, and the approach with its reasons. The scripts behind
+every figure go to `artifacts/batch-loading/`. The work runs on a CPU and changes no engine code.
