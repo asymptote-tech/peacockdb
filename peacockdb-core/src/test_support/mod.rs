@@ -66,7 +66,7 @@ use datafusion::execution::context::SessionContext;
 
 use crate::executor::{CpuBackend, OutputHook, PlanIndex};
 #[cfg(not(feature = "rust-only"))]
-use crate::executor::{GpuBackend, GpuBatch};
+use crate::executor::{GpuBackend, GpuBatch, RunObserver, RunReport};
 #[cfg(not(feature = "rust-only"))]
 use crate::plan::GpuNode;
 use crate::planner::{BatchSizing, OptimizerKnobs, PlanKnobs, SMALL_TABLE_BYTES};
@@ -376,6 +376,8 @@ pub struct RunNode<'a> {
     pub batch_bytes: Vec<Vec<u64>>,
     pub abandoned: Vec<u64>,
     pub rows_skipped: u64,
+    /// A load's mapping as it ran, where it differs from the `partition_groups` its line keeps.
+    pub executed_groups: Option<Vec<Vec<Vec<u32>>>>,
     /// Indices into the same vector. Depth is the tree, so the parent of a node is the
     /// nearest one above it at one less.
     pub children: Vec<usize>,
@@ -401,6 +403,12 @@ pub fn line_difference(expected: &str, actual: &str) -> String {
     golden_text::line_difference(expected, actual)
 }
 
+/// `[[[0,1],[2]],[]]`, a mapping as the run and benchmark texts print one: lanes, then
+/// batches, then row groups.
+pub fn nested_groups(text: &str) -> Vec<Vec<Vec<u32>>> {
+    golden_text::nested_groups(text)
+}
+
 /// One `.cpu.txt` section: the early-exit marker and every node under it, in file order.
 pub fn parse_run_section(body: &str) -> (String, Vec<RunNode<'_>>) {
     golden_text::parse_run_section(body)
@@ -416,6 +424,8 @@ pub struct BenchNode<'a> {
     pub total_us: u64,
     pub batch_rows: Option<Vec<Vec<u64>>>,
     pub batch_bytes: Option<Vec<Vec<u64>>>,
+    /// As `RunNode`'s.
+    pub executed_groups: Option<Vec<Vec<Vec<u32>>>>,
     /// Indices into the same vector, as `RunNode`'s.
     pub children: Vec<usize>,
 }
@@ -1207,6 +1217,19 @@ pub(crate) fn answer_on_the_device(
     gpu_session::answer_alone(tree, join_scratch, what)
 }
 
+/// `tree` run on the device watched by `observer`, through a session over it: its report, which
+/// a measured run fills with each scan call's row groups.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+pub(crate) fn observed_on_the_device(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: &mut dyn RunObserver<GpuBackend>,
+    what: &str,
+) -> RunReport {
+    gpu_session::observed_alone(tree, join_scratch, observer, what)
+}
+
 /// Each root's answer on the device, in root order, the roots run as one plan through one
 /// session over all of them.
 #[cfg(not(feature = "rust-only"))]
@@ -1344,6 +1367,21 @@ pub(crate) fn result_matches(
     corpus::result_matches(section, mode, order, batches)
 }
 
+/// Two answers of `query` held to each other by the answer rule (`optimizer-port-design.md`,
+/// section 1), every cell as text: what a run reading a pruned mapping answers against the
+/// unpruned run. Its callers are `tests::end_to_end::prune` and `tests::gpu_tests::prune_cases`,
+/// so a `test-support` build without `test` sees it as dead.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) async fn answers_meet(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    want: &[RecordBatch],
+    got: &[RecordBatch],
+) -> Result<(), String> {
+    corpus::answers_meet(dataset, sf, query, want, got).await
+}
+
 /// `max(0, min(n, |unlimited| - m))` for `LIMIT n OFFSET m`.
 pub fn wanted_rows(available: u64, skip: u64, fetch: Option<u64>) -> u64 {
     corpus::wanted_rows(available, skip, fetch)
@@ -1409,6 +1447,18 @@ pub fn declared_for(dataset: &str, sf: &str, mode: &str) -> Vec<(String, Option<
 #[cfg(not(feature = "rust-only"))]
 pub fn results_file(device: &str, dataset: &str, sf: &str, mode: &str, variant: &str) -> PathBuf {
     corpus_benchmark::results_file(device, dataset, sf, mode, variant)
+}
+
+/// What the tree's loads read, compressed, and emitted in one run, the benchmark's `[load-bytes]`
+/// line. It names engine types, so it stays `pub(crate)`; a rust-only build calls it from tests
+/// alone.
+#[cfg_attr(all(feature = "rust-only", not(test)), allow(dead_code))]
+pub(crate) fn load_bytes(
+    tree: &dyn crate::plan::GpuNode,
+    report: &crate::executor::RunReport,
+    what: &str,
+) -> (u64, u64) {
+    benchmark_trailer::load_bytes(tree, report, what)
 }
 
 // --- the per-device case lists -------------------------------------------------

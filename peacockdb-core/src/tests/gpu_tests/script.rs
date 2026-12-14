@@ -230,7 +230,9 @@ fn drive<B: Backend, T>(
         1 + node.children().into_iter().map(size).sum::<usize>()
     }
     let post_order = size(node) - 1;
-    let executors = B::executors_for(ctx, node, post_order, script.lane())
+    let lane = script.lane();
+    let groups = crate::tests::plans::planned_groups(node, lane);
+    let executors = B::executors_for(ctx, node, post_order, lane, groups)
         .map_err(|why| BackendError::new(format!("executors_for: {why}")))?;
     let lower = |batches: Vec<B::Batch>| {
         batches

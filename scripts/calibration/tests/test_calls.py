@@ -7,6 +7,7 @@ It is self-consistent, it has the right number of columns, and nothing downstrea
 """
 
 import pathlib
+import re
 import sys
 import tempfile
 
@@ -221,6 +222,114 @@ def test_a_join_s_three_calls_are_its_cudfjoin():
             JOIN_PLANS.replace("join_build(#2 CudfJoin)", "join_build(#2 CudfFilter)"))
         with raises(SystemExit, match="#2 is CudfFilter in the plan and CudfJoin in the capture"):
             calls_of(path, tmp / "calls2.tsv", "--plans-dir", str(goldens))
+
+
+Q13 = "tpcds.sf40 q13 tp1-single"
+
+PRUNED_PLANS = """peacockdb plan goldens
+
+== q13
+--- plan ---
+  (not read by this check)
+--- recipes ---
+GpuUnload: calling_lanes=1, per handle: result_from_handle(batch, row range)
+  GpuAggregateBatches: calling_lanes=1, at done: execute_node(#2 CudfAggregate, lane batches)
+    GpuFilter: calling_lanes=1, per batch: execute_node(#1 CudfFilter, batch)
+      GpuLoadParquet: calling_lanes=1, per batch: execute_scan_rowgroups(#0 CudfScan, row groups)
+--- memory ---
+"""
+
+PRUNED_TREE = """== q13
+GpuUnload
+  time_us=[[5]] total_us=5 batch_rows=[[1]] batch_bytes=[[8]]
+  GpuAggregateBatches: group_by=[], lanes=1, batches=single
+    time_us=[[7]] total_us=7 batch_rows=[[1]] batch_bytes=[[8]]
+    GpuFilter: predicate=x@0 > 1, lanes=1, batches=multiple
+      time_us=[[]] total_us=0 batch_rows=[[]] batch_bytes=[[]]
+      GpuLoadParquet: table=store_sales, partition_groups=[[[0,1]]], lanes=1, batches=multiple
+        time_us=[[]] total_us=0 batch_rows=[[]] batch_bytes=[[]] executed_groups=[[]]
+--- run ---
+run_us=12
+"""
+
+
+def pruned_case(tmp):
+    """q13 with its load pruned to nothing: only the aggregate above the filter is driven."""
+    goldens = tmp / "goldens"
+    (goldens / "tpcds.sf1").mkdir(parents=True)
+    (goldens / "tpcds.sf1" / "tp1-single.plans.txt").write_text(PRUNED_PLANS)
+    trees = tmp / "trees"
+    (trees / "tpcds.sf40").mkdir(parents=True)
+    (trees / "tpcds.sf40" / "tp1_single.benchmark.txt").write_text(PRUNED_TREE)
+    path = tmp / "capture.sqlite"
+    cap = Capture(path)
+    cap.case(Q13, [(2, 0, "CudfAggregate", ["reduce"])])
+    cap.close()
+    return path, goldens, trees
+
+
+def test_a_pruned_load_and_the_filter_over_it_are_not_missing():
+    """A load pruned to nothing drives no call, and neither does a per-batch node above it.
+
+    The plan declares both, so without the tree the capture is refused as "declared but never
+    driven". The tree shows that the two nodes emitted no batch on any lane, which exempts them.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        path, goldens, trees = pruned_case(tmp)
+        with raises(SystemExit, match=r"declared but never driven: \[0, 1\]"):
+            calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens))
+        rows = calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens),
+                        "--trees-dir", str(trees))
+    assert {r["recipe_seq"] for r in rows} == {"2"}, rows
+
+
+def test_the_tree_exempts_only_a_node_with_no_batch():
+    """A load whose batches all have zero rows emitted a batch, so it is not exempt."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        path, goldens, trees = pruned_case(tmp)
+        tree = trees / "tpcds.sf40" / "tp1_single.benchmark.txt"
+        tree.write_text(PRUNED_TREE.replace(
+            "batch_rows=[[]] batch_bytes=[[]] executed",
+            "batch_rows=[[0]] batch_bytes=[[0]] executed"))
+        with raises(SystemExit, match=r"declared but never driven: \[0\]"):
+            calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens),
+                     "--trees-dir", str(trees))
+
+
+def test_a_tree_without_batch_rows_is_refused():
+    """An h200 tree carries only `time_us` and `total_us`, so it cannot say which node ran on no
+    batch. It is refused with the file and the query, not with a traceback."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        path, goldens, trees = pruned_case(tmp)
+        tree = trees / "tpcds.sf40" / "tp1_single.benchmark.txt"
+        tree.write_text(re.sub(r" batch_rows=\S* batch_bytes=\S*", "", PRUNED_TREE))
+        with raises(SystemExit, match="benchmark.txt: q13 has a node with no batch_rows"):
+            calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens),
+                     "--trees-dir", str(trees))
+
+
+def test_a_tree_that_does_not_line_up_with_the_recipes_is_refused():
+    """The match is by post-order position, so a tree of another shape names other nodes.
+
+    A missing tree is refused, and so is a tree directory without the goldens.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        path, goldens, trees = pruned_case(tmp)
+        tree = trees / "tpcds.sf40" / "tp1_single.benchmark.txt"
+        tree.write_text(PRUNED_TREE.replace("GpuFilter: predicate", "GpuProject: exprs"))
+        with raises(SystemExit, match="GpuFilter.*GpuProject"):
+            calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens),
+                     "--trees-dir", str(trees))
+        tree.unlink()
+        with raises(SystemExit, match="tp1_single.benchmark.txt"):
+            calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens),
+                     "--trees-dir", str(trees))
+        with raises(SystemExit, match="--plans-dir"):
+            calls_of(path, tmp / "calls.tsv", "--trees-dir", str(trees))
 
 
 def test_the_golden_s_first_section_is_found():

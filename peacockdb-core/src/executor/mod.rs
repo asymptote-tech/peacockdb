@@ -43,7 +43,7 @@ use datafusion::arrow::array::RecordBatch;
 
 use crate::plan::ExecutorCategory;
 use crate::plan::PlanError;
-use crate::plan::{GpuNode, Reader, RowInterval};
+use crate::plan::{GpuLoadParquet, GpuNode, Reader, RowGroupMapping, RowInterval};
 use crate::wire::{AbiSymbol, FbKind, Seq};
 
 #[cfg(not(feature = "rust-only"))]
@@ -231,7 +231,15 @@ pub(crate) struct AbiCall {
 /// carries one null pointer rather than a vector's three words, which is the shape the C++
 /// side uses for the same reason.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct AbiCalls(Option<Box<Vec<AbiCall>>>);
+pub(crate) struct AbiCalls(Option<Box<Journal>>);
+
+/// The calls, and beside each the row groups it read: a scan's, `None` for every other
+/// symbol. Beside rather than inside, so an [`AbiCall`] stays `Copy`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Journal {
+    calls: Vec<AbiCall>,
+    row_groups: Vec<Option<Vec<u32>>>,
+}
 
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
 impl AbiCalls {
@@ -241,20 +249,40 @@ impl AbiCalls {
     }
 
     pub(crate) fn record(&mut self, call: AbiCall) {
-        if let Some(calls) = &mut self.0 {
-            calls.push(call);
+        if let Some(journal) = &mut self.0 {
+            journal.calls.push(call);
+            journal.row_groups.push(None);
+        }
+    }
+
+    /// [`record`](Self::record) for a scan, with the row groups it was handed.
+    pub(crate) fn record_scan(&mut self, call: AbiCall, groups: &[u32]) {
+        if let Some(journal) = &mut self.0 {
+            journal.calls.push(call);
+            journal.row_groups.push(Some(groups.to_vec()));
         }
     }
 
     /// `None` where the run was not measured, which is what keeps an unmeasured node from
     /// rendering as one that made no calls.
     pub(crate) fn recorded(&self) -> Option<&[AbiCall]> {
-        self.0.as_deref().map(Vec::as_slice)
+        self.0.as_deref().map(|journal| journal.calls.as_slice())
+    }
+
+    /// Per call [`recorded`](Self::recorded) holds, the row groups it read. Its reader is
+    /// `tests::gpu_tests::prune_cases`, so every other build sees it as dead.
+    #[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+    pub(crate) fn row_groups(&self) -> Option<&[Option<Vec<u32>>]> {
+        self.0
+            .as_deref()
+            .map(|journal| journal.row_groups.as_slice())
     }
 
     /// For the driver alone, to stamp `call_index` — see the field.
     pub(crate) fn recorded_mut(&mut self) -> Option<&mut [AbiCall]> {
-        self.0.as_deref_mut().map(Vec::as_mut_slice)
+        self.0
+            .as_deref_mut()
+            .map(|journal| journal.calls.as_mut_slice())
     }
 }
 
@@ -411,21 +439,22 @@ pub trait Backend: Sized {
     type Join: JoinExecutor<Self>;
     type Unload: UnloadExecutor<Self>;
 
-    /// A fresh instance set per call, so the driver instantiates per lane; `lane` is
-    /// needed because a loader's lane picks its own row groups out of the partitioner's
-    /// mapping. Construction lives here rather than on the node so that a node describes
-    /// what it computes and stops knowing that backends exist.
+    /// A fresh instance set per call, so the driver instantiates per lane. Construction lives
+    /// here rather than on the node, so a node describes what it computes, not the backends.
     ///
-    /// `post_order` is the node's position in a children-first walk, which is the address
-    /// `RecipePlan` indexes by. It rides in from `PlanIndex`, which computes it in the
-    /// walk it already makes: the schedule needs pre-order and the recipes are addressed
-    /// post-order, and a backend deriving the second from the first would be a third walk
-    /// that agrees with the other two by coincidence.
+    /// `post_order`, the node's position in a children-first walk, is the address `RecipePlan`
+    /// indexes by. `PlanIndex` computes it in the walk it already makes; a backend deriving it
+    /// from pre-order would be a third walk agreeing with the other two by coincidence.
+    ///
+    /// `groups` is a load's lane mapping, the lane's batches each a list of row groups, and
+    /// empty for every other node. The driver hands it in, not `partition_groups`, because it
+    /// may replace a mapping before the load's first run.
     fn executors_for(
         ctx: &Self::Context,
         node: &dyn GpuNode,
         post_order: usize,
         lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError>;
 }
 
@@ -698,6 +727,13 @@ pub struct RunReport {
     /// marker names, and the reason a lane can be short of what its plan called for: not a
     /// bool, because a reader of a smaller number needs to know which limit produced it.
     pub(crate) satisfied: Vec<usize>,
+    /// Per node, the mapping a load read where it differs from its planned
+    /// `partition_groups`: an [`ObserverDecision::Prune`] replaced it. `None` everywhere else.
+    pub(crate) executed_groups: Vec<Option<RowGroupMapping>>,
+    /// Per [`BuildDone`] delivered, in order, the ABI calls its observer made: apart from the
+    /// plan's nodes, so the device time an observer spends is reported apart.
+    pub(crate) observer_calls: Vec<ObserverCalls>,
+    pub(crate) observed: ObserverCounts,
 }
 
 /// One measured region, as C++ reports it: which call it belonged to and what that call
@@ -1211,6 +1247,89 @@ pub fn run<B: Backend>(
 pub(crate) type OutputHook<'a, B> =
     Box<dyn FnMut(usize, usize, &<B as Backend>::Batch) -> Result<(), String> + 'a>;
 
+/// One lane of a join's build at its [`BuildDone`]: the batch in its build slot, or none where
+/// the build side ended without one, and that batch's rows.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct BuildLane<'r, B: Backend> {
+    pub(crate) batch: Option<&'r B::Batch>,
+    pub(crate) rows: u64,
+}
+
+/// What a run has started at a [`BuildDone`], read off the driver's record of calls. A run may
+/// stop there and hand `builds` to a new plan only where `elsewhere` is false, else the new
+/// plan runs a started node again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StopPoint {
+    /// The joins whose `BuildDone` has fired and that have called nothing but `SetBuild`, this
+    /// join among them, ascending.
+    pub(crate) builds: Vec<usize>,
+    /// Those joins and the subtrees under their build edges, ascending.
+    pub(crate) covered: Vec<usize>,
+    /// Whether a node outside `covered` has made a call.
+    pub(crate) elsewhere: bool,
+}
+
+/// A join's whole build, at the step its gate opens and before any lane's `SetBuild`. Nodes are
+/// the driver's pre-order indices, as [`RunReport`] names them. No load of the probe region
+/// has started.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct BuildDone<'r, B: Backend> {
+    pub(crate) join: usize,
+    /// One per lane, borrowed from the build slots.
+    pub(crate) lanes: Vec<BuildLane<'r, B>>,
+    /// Every load of the join's probe region, ascending.
+    pub(crate) loads: Vec<(usize, &'r GpuLoadParquet)>,
+    pub(crate) stop_point: StopPoint,
+}
+
+/// What a [`RunObserver`] asks of the driver at a [`BuildDone`]. An enum, so a later decision
+/// can stop the run.
+// The event's readers and the decisions' makers are test observers until the engine has one.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ObserverDecision {
+    /// `load` reads only `row_groups` of its planned mapping, cut into batches by
+    /// `plan::batch_shape`. Refused where a pruned load could change the answer.
+    Prune { load: usize, row_groups: Vec<u32> },
+}
+
+/// A [`RunObserver`]'s answer: its decisions, and the ABI calls it made reading the batches.
+/// The driver numbers those calls with every other call and reports them apart from the plan's
+/// nodes, in [`RunReport::observer_calls`].
+#[derive(Debug, Default)]
+pub(crate) struct ObserverAnswer {
+    pub(crate) decisions: Vec<ObserverDecision>,
+    /// One entry per lane, as [`BuildDone::lanes`], or none where the observer made no call.
+    pub(crate) calls: Vec<AbiCalls>,
+}
+
+/// The ABI calls an observer made at one [`BuildDone`]: the event's join, and per lane of it
+/// the calls made on that lane's batch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ObserverCalls {
+    pub(crate) join: usize,
+    pub(crate) lanes: Vec<AbiCalls>,
+}
+
+/// Sees each join's [`BuildDone`] in the run it watches, with the run's context. An `Err`
+/// fails the run and names the join.
+pub(crate) trait RunObserver<B: Backend> {
+    fn build_done(
+        &mut self,
+        event: &BuildDone<'_, B>,
+        ctx: &B::Context,
+    ) -> Result<ObserverAnswer, String>;
+}
+
+/// What the observers of a run did. All zero in a run with no observer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ObserverCounts {
+    pub(crate) build_dones: usize,
+    pub(crate) prunes: usize,
+    /// Over every load: the planned mapping's row groups less the executed mapping's.
+    pub(crate) row_groups_dropped: usize,
+}
+
 /// What a run over several roots answers.
 // Its producer is `run_roots`, whose callers are tests until the fuser runs a fused plan.
 #[cfg_attr(not(test), allow(dead_code))]
@@ -1261,5 +1380,18 @@ pub(crate) fn run_with_hook<B: Backend>(
     budget: Option<usize>,
     hook: Option<OutputHook<'_, B>>,
 ) -> Result<RunReport, RunError> {
-    driver::run_with_hook::<B>(root, ctx, budget, hook)
+    run_observed::<B>(root, ctx, budget, hook, None)
+}
+
+/// [`run`] with an optional [`OutputHook`] and an optional [`RunObserver`]. With no observer,
+/// no [`BuildDone`] is built. Production and every corpus case pass none.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn run_observed<'a, B: Backend>(
+    root: &'a dyn GpuNode,
+    ctx: &'a B::Context,
+    budget: Option<usize>,
+    hook: Option<OutputHook<'a, B>>,
+    observer: Option<&'a mut dyn RunObserver<B>>,
+) -> Result<RunReport, RunError> {
+    driver::run_observed::<B>(root, ctx, budget, hook, observer)
 }

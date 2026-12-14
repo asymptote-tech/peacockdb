@@ -807,6 +807,7 @@ fn filter_over_scan(predicate: impl FnOnce(Expr) -> Expr) -> GpuFilter {
         vec![vec![vec![0]]],
         &scan,
         columns_of(&["o_orderdate"]),
+        crate::plan::Batching::Off,
     );
     GpuFilter::new(
         Box::new(load),

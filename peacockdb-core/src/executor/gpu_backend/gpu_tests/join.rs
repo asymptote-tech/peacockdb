@@ -124,7 +124,7 @@ fn backend_join(session: &Session, tree: &dyn GpuNode) -> GpuJoinExec {
         recipes: attach_recipes(tree, DEFAULT_CHUNK_BYTES)
             .expect("every node's payload is writable"),
     };
-    match GpuBackend::executors_for(&ctx, tree, 2, 0) {
+    match GpuBackend::executors_for(&ctx, tree, 2, 0, &[]) {
         Ok(NodeExecutors::Join(join)) => join,
         Ok(other) => panic!("a join built a {:?} executor", other.category()),
         Err(error) => panic!("the join did not build: {error}"),

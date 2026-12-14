@@ -11,10 +11,11 @@ use datafusion::arrow::datatypes::{DataType, Field, Schema as ArrowSchema};
 use datafusion::common::{JoinType, ScalarValue};
 use datafusion::parquet::arrow::arrow_reader::{ArrowReaderMetadata, ArrowReaderOptions};
 
+use crate::plan::partition;
 use crate::plan::{AggCall, AggregateBody, Batching, BinaryOp, Expr, PlanAgg, Schema};
 use crate::plan::{GpuAggregate, GpuCoalesceAllBatches, GpuFilter, GpuHashJoin, GpuLoadParquet};
 use crate::plan::{GpuNode, GpuUnload};
-use crate::planner::{partition, row_group_metadata};
+use crate::planner::row_group_metadata;
 use crate::test_support::data_dir_for;
 
 use super::{Baseline, Choice, Fused, HeldReader, HoldDecision, LoadTimes, Query, QueryTimes};
@@ -80,6 +81,7 @@ pub(crate) fn load(path: &Path, projection: &[u32], keep: &[u32]) -> Box<dyn Gpu
         groups,
         &scan,
         schema,
+        Batching::Off,
     ))
 }
 

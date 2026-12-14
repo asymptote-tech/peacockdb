@@ -154,6 +154,11 @@ pub(crate) struct Script {
     /// rather than a name, because a plan holds several nodes of a kind and a name would
     /// pair a build with the wrong one of them.
     pub built_at: Arc<Mutex<Vec<(usize, usize)>>>,
+    /// Every load's build, as its table, its lane and the mapping the driver handed it.
+    pub mappings_given: Arc<Mutex<Vec<(String, usize, Vec<Vec<u32>>)>>>,
+    /// Per table, the rows of one row group, for a source that emits one batch per batch of
+    /// the mapping it is handed rather than the batches `sources` lists.
+    pub rows_per_group: Vec<(String, usize)>,
     /// Build an exec executor for every node, whatever its category — a backend wired to
     /// the wrong trait, which the driver has to catch where the set was built.
     pub miswired: bool,
@@ -179,6 +184,8 @@ impl Default for Script {
             miswired: false,
             built: Arc::new(AtomicUsize::new(0)),
             built_at: Arc::new(Mutex::new(Vec::new())),
+            mappings_given: Arc::new(Mutex::new(Vec::new())),
+            rows_per_group: Vec::new(),
         }
     }
 }
@@ -186,6 +193,12 @@ impl Default for Script {
 impl Script {
     pub(crate) fn source(mut self, table: &str, lanes: Vec<Vec<Spec>>) -> Self {
         self.sources.push((table.to_string(), lanes));
+        self
+    }
+
+    /// `table`'s source emits one batch per batch of its mapping, of `rows` per row group.
+    pub(crate) fn mapped(mut self, table: &str, rows: usize) -> Self {
+        self.rows_per_group.push((table.to_string(), rows));
         self
     }
 
@@ -241,6 +254,16 @@ impl Script {
     pub(crate) fn modelling(mut self, per_byte: usize) -> Self {
         self.scratch_per_byte = per_byte;
         self
+    }
+
+    fn batches_of(&self, table: &str, lane: usize, groups: &[Vec<u32>]) -> Vec<Spec> {
+        match self.rows_per_group.iter().find(|(name, _)| name == table) {
+            Some((_, rows)) => groups
+                .iter()
+                .map(|batch| spec(batch.len() * rows, batch.len() * rows * 8))
+                .collect(),
+            None => self.batches_for(table, lane),
+        }
     }
 
     fn batches_for(&self, table: &str, lane: usize) -> Vec<Spec> {
@@ -685,6 +708,7 @@ impl Backend for Mock {
         node: &dyn GpuNode,
         post_order: usize,
         lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError> {
         script.built.fetch_add(1, Ordering::Relaxed);
         script
@@ -703,8 +727,13 @@ impl Backend for Mock {
                         "a source that is not a load".to_string(),
                     ));
                 };
+                script
+                    .mappings_given
+                    .lock()
+                    .expect("the recording mutex")
+                    .push((load.table.clone(), lane, groups.to_vec()));
                 NodeExecutors::Source(MockSource {
-                    remaining: script.batches_for(&load.table, lane),
+                    remaining: script.batches_of(&load.table, lane, groups),
                     script,
                 })
             }

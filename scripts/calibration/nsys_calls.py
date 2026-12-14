@@ -102,6 +102,29 @@ def ranges(conn, domain_id):
     ))
 
 
+# `execute_node(#4 CudfAggregate{Merge}, prior output)` -> 4, CudfAggregate. The brace
+# payload is the recipe's own annotation and is not what a capture's range carries.
+# A join is declared once, `join_build(#10 CudfJoin)`; its probe and finish name no seq.
+RECIPE_CALL = r"(?:execute_\w+|join_build)\(#(\d+) (\w+)"
+
+
+def _section(path, query):
+    """The text of `query`'s section of a plans golden or a benchmark tree file."""
+    # A newline before the text, so the first section, which opens the file, has one too.
+    text = "\n" + pathlib.Path(path).read_text()
+    marker = f"\n== {query}\n"
+    if marker not in text:
+        sys.exit(f"{path} has no `== {query}` section")
+    return text.split(marker, 1)[1].split("\n== ", 1)[0]
+
+
+def _recipes(plans_path, query):
+    section = _section(plans_path, query)
+    if "--- recipes ---" not in section:
+        sys.exit(f"{plans_path}: `{query}` has no recipes section")
+    return section.split("--- recipes ---", 1)[1].split("--- memory ---", 1)[0]
+
+
 def recipe_seqs(plans_path, query):
     """The seqs a query's `--- recipes ---` section names, as {seq: kind}.
 
@@ -110,31 +133,74 @@ def recipe_seqs(plans_path, query):
     regions in it are the ones this plan was supposed to produce. A capture of a different
     query, or of a plan that has since moved, looks perfectly self-consistent.
     """
-    # A newline before the text, so the first section, which opens the file, has one too.
-    text = "\n" + pathlib.Path(plans_path).read_text()
-    marker = f"\n== {query}\n"
-    if marker not in text:
-        sys.exit(f"{plans_path} has no `== {query}` section")
-    section = text.split(marker, 1)[1].split("\n== ", 1)[0]
-    if "--- recipes ---" not in section:
-        sys.exit(f"{plans_path}: `{query}` has no recipes section")
-    recipes = section.split("--- recipes ---", 1)[1].split("--- memory ---", 1)[0]
-    # `execute_node(#4 CudfAggregate{Merge}, prior output)` -> 4, CudfAggregate. The brace
-    # payload is the recipe's own annotation and is not what a capture's range carries.
-    # A join is declared once, `join_build(#10 CudfJoin)`; its probe and finish name no seq.
-    found = {}
-    for seq, kind in re.findall(r"(?:execute_\w+|join_build)\(#(\d+) (\w+)", recipes):
-        found[int(seq)] = kind
-    return found
+    return {int(seq): kind for seq, kind in re.findall(RECIPE_CALL, _recipes(plans_path, query))}
 
 
-def check_against_recipes(regs, plans_path):
+def _post_order(nodes):
+    """Pre-order `(depth, payload)` pairs -> the payloads in post-order."""
+    out, open_nodes = [], []
+    for depth, payload in nodes:
+        while open_nodes and open_nodes[-1][0] >= depth:
+            out.append(open_nodes.pop()[1])
+        open_nodes.append((depth, payload))
+    out.extend(payload for _, payload in reversed(open_nodes))
+    return out
+
+
+def _node(line):
+    """`    GpuFilter: predicate=..` -> (2, "GpuFilter"). The trees indent by two spaces."""
+    body = line.lstrip(" ")
+    return (len(line) - len(body)) // 2, body.split(":", 1)[0]
+
+
+def exempt_seqs(plans_path, tree_path, query):
+    """The seqs whose node emitted no batch on any lane, by the tree's `batch_rows`.
+
+    A load pruned to nothing drives no call, and a per-batch node above it drives none too.
+    The recipes and the tree print one plan in pre-order. Thus a recipe line and a tree node
+    at the same post-order position are the same node.
+    """
+    recipes = []
+    for line in _recipes(plans_path, query).split("\n"):
+        if line.strip():
+            depth, name = _node(line)
+            recipes.append((depth, (name, line)))
+    tree = []
+    for line in _section(tree_path, query).split("\n--- ", 1)[0].split("\n"):
+        if line.lstrip(" ").startswith("time_us="):
+            rows = re.search(r" batch_rows=(\S*)", line)
+            if rows is None:
+                sys.exit(f"{tree_path}: {query} has a node with no batch_rows, so the calls "
+                         "that ran on no batch cannot be told apart")
+            tree[-1][1][1] = rows.group(1)
+        elif line.strip():
+            depth, name = _node(line)
+            tree.append((depth, [name, None]))
+    recipes, tree = _post_order(recipes), _post_order(tree)
+    if len(recipes) != len(tree):
+        sys.exit(f"{query} has {len(recipes)} nodes in {plans_path} and {len(tree)} in "
+                 f"{tree_path}")
+    exempt = set()
+    for at, ((name, line), (tree_name, batch_rows)) in enumerate(zip(recipes, tree)):
+        if name != tree_name:
+            sys.exit(f"{query}: post-order node {at} is {name} in {plans_path} and "
+                     f"{tree_name} in {tree_path}")
+        # `[[],[]]`: every lane is empty. `[[0]]` is one batch of no rows.
+        if batch_rows is not None and re.fullmatch(r"\[(\[\],?)*\]", batch_rows):
+            exempt |= {int(seq) for seq, _ in re.findall(RECIPE_CALL, line)}
+    return exempt
+
+
+def check_against_recipes(regs, plans_path, trees_dir=None):
     """Every seq the recipes name was driven, with the kind they name, and no others.
 
     Which query is read off the capture, not off the command line. A plans golden holds
     every query of one dataset at one mode, so the capture's own cases select their
     sections — and a case of another dataset or mode is skipped rather than checked against
     a plan it never ran from.
+
+    With `trees_dir`, the same device's committed benchmark trees, a call whose node emitted
+    no batch is exempt from "declared but never driven".
     """
     # `tpcds.sf1/tp1-single.plans.txt` -> `tpcds`, `tp1-single`: the goldens' layout.
     path = pathlib.Path(plans_path)
@@ -155,13 +221,22 @@ def check_against_recipes(regs, plans_path):
             f"{sorted({(c[0], c[3]) for c in by_case})} -- nothing to check it against."
         )
     for case in checked:
-        _check_one(by_case[case], plans_path, case[2])
+        exempt = set()
+        if trees_dir is not None:
+            # `tpcds.sf40/tp1_single.benchmark.txt`: the benchmark results' layout.
+            tree = (pathlib.Path(trees_dir) / f"{case[0]}.sf{case[1]}"
+                    / f"{case[3].replace('-', '_')}.benchmark.txt")
+            if not tree.exists():
+                sys.exit(f"{tree} does not exist, so the calls of {case[2]} that ran on no "
+                         "batch cannot be told from the calls the run failed to drive.")
+            exempt = exempt_seqs(plans_path, tree, case[2])
+        _check_one(by_case[case], plans_path, case[2], exempt)
 
 
-def _check_one(seen, plans_path, query):
+def _check_one(seen, plans_path, query, exempt=frozenset()):
     declared = recipe_seqs(plans_path, query)
 
-    missing = sorted(set(declared) - set(seen))
+    missing = sorted(set(declared) - set(seen) - exempt)
     extra = sorted(set(seen) - set(declared))
     wrong = sorted((seq, declared[seq], seen[seq]) for seq in set(declared) & set(seen)
                    if declared[seq] != seen[seq])
@@ -301,9 +376,17 @@ def main():
                     help="the goldens root; each case's <dataset>.sf1/<mode>.plans.txt is "
                          "found under it, so a capture spanning several datasets and modes "
                          "checks against all of them without the caller listing which")
+    ap.add_argument("--trees-dir",
+                    help="the same device's committed benchmark results, "
+                         "testdata/benchmark-results/<device>; a declared call whose node "
+                         "emitted no batch on any lane in its tree, e.g. "
+                         "tpcds.sf40/tp1_single.benchmark.txt, is then not refused as never "
+                         "driven. Needs --plans-dir")
     ap.add_argument("--top", type=int, default=12,
                     help="how many calls per node to print in the summary")
     args = ap.parse_args()
+    if args.trees_dir and not args.plans_dir:
+        sys.exit("--trees-dir needs --plans-dir: the trees exempt calls from the recipe check")
     call_domains = args.domain or ["libcudf"]
 
     conn = sqlite3.connect(args.capture)
@@ -417,7 +500,7 @@ def main():
             if not path.exists():
                 sys.exit(f"{path} does not exist, so the {dataset} {mode} cases in this "
                          "capture would go unchecked against the plan they claim to be.")
-            check_against_recipes(regs, str(path))
+            check_against_recipes(regs, str(path), args.trees_dir)
 
     calls_per_exec = {len(v) for v in by_call.values()}
     print(f"call indices per region: {sorted(calls_per_exec)} "

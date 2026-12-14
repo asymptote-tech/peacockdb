@@ -22,7 +22,8 @@ mod tests;
 use std::num::NonZeroUsize;
 
 use crate::executor::{
-    Backend, FusedRun, Measured, Measurements, OutputHook, PlanIndex, Region, RunError, RunReport,
+    Backend, FusedRun, Measured, Measurements, OutputHook, PlanIndex, Region, RunError,
+    RunObserver, RunReport,
 };
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
@@ -37,14 +38,15 @@ pub(crate) fn run<B: Backend>(
     partitioned::run::<B>(root, ctx, budget)
 }
 
-/// [`run`] with an output hook — see [`OutputHook`].
-pub(crate) fn run_with_hook<B: Backend>(
-    root: &dyn GpuNode,
-    ctx: &B::Context,
+/// [`run`] with an optional output hook and an optional observer.
+pub(crate) fn run_observed<'a, B: Backend>(
+    root: &'a dyn GpuNode,
+    ctx: &'a B::Context,
     budget: Option<usize>,
-    hook: Option<OutputHook<'_, B>>,
+    hook: Option<OutputHook<'a, B>>,
+    observer: Option<&'a mut dyn RunObserver<B>>,
 ) -> Result<RunReport, RunError> {
-    partitioned::run_with_hook::<B>(root, ctx, budget, hook)
+    partitioned::run_observed::<B>(root, ctx, budget, hook, observer)
 }
 
 /// Several roots run as one plan, once `validate_dag` has accepted it. A single tree never

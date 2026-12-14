@@ -24,7 +24,7 @@ use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::physical_plan::ExecutionPlan;
 
 use crate::optimizer::DecisionLog;
-use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
+use crate::plan::{GpuNode, PlanError, ScanMetadata};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
@@ -174,17 +174,6 @@ pub(crate) fn row_group_metadata(
     translator::row_group_metadata(path, projected, keep)
 }
 
-/// Surviving row groups cut into `n_partitions` lanes and then into batches, as the translator
-/// cuts a scan's.
-#[allow(dead_code)] // callers: prototypes::fuser and its tests, both outside a release build
-pub(crate) fn partition(
-    survivors: &[RowGroupMeta],
-    n_partitions: usize,
-    batching: Batching,
-) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
-    translator::partition(survivors, n_partitions, batching)
-}
-
 /// DataFusion's `NOT IN` is two-valued and so wrong wherever a key can be NULL (#80). This
 /// rule rewrites it where the rewrite is exact and refuses it where it is not; `not_in.rs`
 /// implements `OptimizerRule` for it and `build_session_state` registers it ahead of
@@ -218,7 +207,7 @@ pub(crate) struct NullCountParquet(pub(crate) ParquetFormat);
 #[cfg(test)]
 pub(crate) fn translate(
     target_partitions: usize,
-    batching: Batching,
+    batching: crate::plan::Batching,
     plan: &Arc<dyn ExecutionPlan>,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
     translator::Translator::new(target_partitions, batching).translate(plan)

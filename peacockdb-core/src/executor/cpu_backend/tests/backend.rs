@@ -19,6 +19,7 @@ use crate::plan::{
     GpuProject, GpuSort, GpuUnion, GpuUnload, NodeRef, as_node_ref, category_of,
 };
 use crate::plan::{JoinFilterColumn, JoinSide};
+use crate::tests::plans::planned_groups;
 use datafusion::common::JoinType;
 
 /// A stub input with a layout stated, since a join's two sides differ in exactly that.
@@ -228,7 +229,7 @@ const LOAD_PARQUET: u8 = 0;
 const NODE_KINDS: u8 = 20;
 
 fn category_built(node: &dyn GpuNode) -> ExecutorCategory {
-    CpuBackend::executors_for(&ctx(), node, 0, 0)
+    CpuBackend::executors_for(&ctx(), node, 0, 0, planned_groups(node, 0))
         .expect("this backend implements every node kind")
         .category()
 }

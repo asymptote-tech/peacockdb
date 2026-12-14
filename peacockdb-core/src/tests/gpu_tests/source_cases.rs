@@ -69,6 +69,7 @@ pub(crate) fn scan(path: &Path, schema: SchemaRef) -> GpuLoadParquet {
         vec![per_group],
         &scan,
         Schema::new(schema),
+        crate::plan::Batching::Off,
     )
 }
 
@@ -87,6 +88,7 @@ fn rows_only_scan(path: &Path, schema: SchemaRef) -> GpuLoadParquet {
         columns.partition_groups.clone(),
         &groups,
         Schema::rowmarker(),
+        crate::plan::Batching::Off,
     )
 }
 

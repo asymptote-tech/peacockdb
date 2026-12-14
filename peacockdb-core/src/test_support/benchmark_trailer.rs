@@ -9,7 +9,8 @@ mod tests;
 
 use super::provenance::fields;
 use super::{BUILD, Provenance, RunTotals};
-use crate::executor::{PinnedCache, PrefillStats};
+use crate::executor::{PinnedCache, PlanIndex, PrefillStats, RunReport};
+use crate::plan::{GpuLoadParquet, GpuNode};
 
 /// The keys `run_section` writes, in order, the five provenance keys last. A resumed run keeps a
 /// section only when its trailer is exactly these.
@@ -78,4 +79,26 @@ pub(crate) fn run_section(
         trailer.push_str(&format!("{key}={value}\n"));
     }
     trailer
+}
+
+/// What the tree's loads read and produced in one run: the compressed parquet bytes of the row
+/// groups each read over its projected columns, and the bytes of the batches they emitted. A
+/// load reads its executed mapping where the run replaced its planned one.
+pub(crate) fn load_bytes(tree: &dyn GpuNode, report: &RunReport, what: &str) -> (u64, u64) {
+    let index = PlanIndex::build(tree).unwrap_or_else(|e| panic!("{what}: {e}"));
+    let loads = index.nodes.iter().enumerate().filter_map(|(at, indexed)| {
+        let load = indexed.node.as_any().downcast_ref::<GpuLoadParquet>()?;
+        let read = report.executed_groups[at]
+            .as_deref()
+            .unwrap_or(&load.partition_groups);
+        let emitted: usize = report.emitted[at]
+            .iter()
+            .flatten()
+            .map(|batch| batch.bytes)
+            .sum();
+        Some((load.compressed_bytes_read(read), emitted as u64))
+    });
+    loads.fold((0, 0), |(compressed, decoded), (read, out)| {
+        (compressed + read, decoded + out)
+    })
 }

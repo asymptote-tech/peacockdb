@@ -172,11 +172,13 @@ this ticket removes.
 
 The loader declares `MultipleBatches` unconditionally
 ([architecture.md](architecture.md#modes-and-knobs)), so no downstream node may assume one
-batch per partition. That was incremental simplicity rather than a missing fact: `scan_mapping/partition.rs`
+batch per partition. That was incremental simplicity rather than a missing fact: `plan/partition.rs`
 computes the row-group → (partition, batch) mapping once at plan time and everything downstream
 consumes it verbatim, so the batch count per lane is `partition_groups[lane].len()` — known in all
 three batching forms, `Sized` included, since the planner cuts by bytes and the loader only
-executes what it was handed.
+executes what it was handed. A prune at a join's `BuildDone` recomputes the mapping through
+`plan::batch_shape`. Under `Off` and `Sized` it adds no batch to a lane but can empty one, so a
+`SingleBatch` declaration must hold for an empty lane too.
 
 The condition is that every lane holds exactly one batch, `SingleBatch` being a property of the
 node rather than of a lane: a source with lanes of one and two batches stays `MultipleBatches`.

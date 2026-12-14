@@ -14,10 +14,11 @@ mod end_to_end;
 pub(crate) mod executor_cases;
 pub(crate) mod given;
 #[cfg(all(test, feature = "gpu"))]
-mod gpu_tests;
+pub(crate) mod gpu_tests;
 pub(crate) mod injection;
 pub(crate) mod join_fixture;
 pub(crate) mod plans;
+pub(crate) mod prune;
 pub(crate) mod rebuild;
 pub(crate) mod share;
 pub(crate) mod synthetic;

@@ -144,7 +144,7 @@ to look for the difference.
 ### The row-group mapping
 
 The row-group → (lane, batch) mapping is computed once, at plan time, by a pure policy function
-(`planner/translator/scan_mapping/`), and everything else consumes its output: the loader
+(`plan/partition.rs`, `plan::partition`), and everything else consumes its output: the loader
 stores it verbatim, the plan golden renders it verbatim as `partition_groups=[…]`, validation
 checks the declared lane count against it. One fact, one owner. The one mapping the policy
 never sees is a scan with no surviving row group: the loader writes `[[]]` itself.
@@ -157,6 +157,14 @@ is still its own batch, so the minimum granularity is one row group, and the pla
 plan for any non-empty survivor list. An empty one — a file with no row group, or a filter that
 prunes every group — maps to one lane holding no batch, `[[]]`, never `[]`, which the validator
 refuses as no lanes.
+
+**A run can read less than the planned mapping.** A `RunObserver` can prune a load at a join's
+`BuildDone` (*The scheduling rule*). The driver then cuts the surviving row groups into batches
+with `plan::batch_shape`, from the planned mapping and the load's `Batching`. `Off` and
+`PerRowGroup` partition the survivors again over the same lane count. `Sized` keeps each planned
+batch less its dropped row groups, and drops a batch that becomes empty. With no survivor, every
+lane is empty. The load's `partition_groups` stays the planned mapping. `RunReport` holds the
+executed mapping where it differs, and run and benchmark text print it as `executed_groups=`.
 
 **The balance bound holds for uniform row groups, and contiguity is why it is not universal.**
 Max−min lane rows ≤ one row group is true of what a parquet writer emits — one group size per
@@ -215,7 +223,7 @@ Four limits on the number it produces.
 
 | Node | Category | Semantics |
 |---|---|---|
-| `GpuLoadParquet` | Source | reads survivor row groups per the mapping; `next_batch()`. Carries no limit: one DataFusion pushed into the scan is a `GpuLimit` above it, or the unload's interval, and the survivors are cut to the row groups it needs |
+| `GpuLoadParquet` | Source | reads survivor row groups per the mapping the driver hands it, the planned one or a pruned one; `next_batch()`. Carries no limit: one DataFusion pushed into the scan is a `GpuLimit` above it, or the unload's interval, and the survivors are cut to the row groups it needs |
 | `GpuEmpty` | Source | one lane, no batch, no call: what DataFusion folded to an `EmptyExec` |
 | `GpuFilter`, `GpuProject` | Exec | 1:1 per batch. A filter also projects, and carries that projection |
 | `GpuSort` | Exec | sorts each batch independently, optional per-batch `fetch`; output `BatchSorted` |
@@ -816,11 +824,15 @@ instead of a figure has nothing to do with it: zero stops the check enforcing an
 kills a query over a reporting hiccup, and skipping the check disables the guard silently.
 
 **Executor construction is the backend's**, as `Backend::executors_for(ctx, node, post_order,
-lane)`. It cannot be a generic method on `GpuNode`, which is a trait object, and it is the
+lane, groups)`. It cannot be a generic method on `GpuNode`, which is a trait object, and it is the
 better placement anyway, since a node describes what it computes and stops knowing backends
 exist. It returns a `Result` because this match is where "does this backend implement this
 node" is answered, and that question has a no. `post_order` is how a GPU executor finds its
-node's recipe, keyed that way because the FFI addresses nodes that way.
+node's recipe, keyed that way because the FFI addresses nodes that way. `groups` is a load's
+lane mapping, `&[Vec<u32>]`: the lane's batches, each a list of row groups. It is empty for
+every other node. The driver hands it in; the backend does not read the node's
+`partition_groups`. A prune at a join's `BuildDone` replaces the mapping before the load runs.
+The driver refuses a load lane that its mapping does not have, as `RunError::Backend`.
 
 Lane-scoped categories get one instance per (node, lane); `PartitionAccumulator` and
 `PartitionEmitter` get one per node, since they are the cross-lane points. A `BatchForwarder` is
@@ -843,21 +855,52 @@ the query as a failed call does, the refused batch released where it was refused
 passes `None`; the device corpus installs
 `test_support`'s schema validator through it.
 
+`run_observed` takes an optional `RunObserver` beside the hook. The driver calls its
+`build_done` once per join, when the join's build gate opens (*A join in build*), with a
+`BuildDone`:
+- the join, and each lane's batch in its build slot with that batch's rows;
+- every load of the join's probe region;
+- `StopPoint`, from the driver's record of calls: the joins that have called only `SetBuild`, their
+  build subtrees, and whether another node has made a call.
+
+The observer answers with its decisions and the ABI calls it made, one entry per lane of the event.
+The driver numbers those calls with every other call. It reports them in `RunReport.observer_calls`
+with the event's join, per lane, apart from the plan's nodes. Calls for another lane count are
+refused as `RunError::Protocol`.
+An `Err` fails the run as a failed call does, and names the join. The one decision is
+`ObserverDecision::Prune { load, row_groups }`. The load then reads the planned row groups that every
+decision on it keeps, cut by `plan::batch_shape` (*The row-group mapping*). No load of the probe
+region has started at `BuildDone`, and a device scan takes its row groups as call arguments. Thus
+a prune needs no device call. The driver refuses a prune as `RunError::Protocol` where:
+- the node is not a load, or more than one node reads the load;
+- the load is not in the join's probe region;
+- the join is `Right`, `Full` or `RightAnti`, which keep unmatched probe rows;
+- the join is a nested loop join or a cross join, which has no build key;
+- the join's keys are NULL-equal;
+- a row group is not in the load's planned mapping.
+
+`RunReport.observed` counts the events, the prunes and the row groups dropped. Production and
+every corpus case pass no observer. Each CPU corpus run asserts that the counts are zero.
+
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents
 read is numbered once. A node is **runnable** when any of its lanes can make progress: a source
-always can, another node once that lane's inputs hold a batch or are known finished. Among runnable nodes the driver
+always can, another node once that lane's inputs hold a batch or are known finished. A join lane
+in build is the exception: it is not runnable while its build gate is closed. Among runnable nodes the driver
 takes the smallest height, breaks ties leftmost, and runs **every lane** of that node.
 
 The push behaviour falls out rather than being programmed. The moment a node produces a batch
 its parent is runnable at a strictly lower height (every reader of a node is lower than it,
 since a height is the longest path), so the batch is carried up before anything below produces
-again; it stops only at an accumulator or the sink. With N lanes the unit that
+again; it stops only at an accumulator, the sink, or a join whose build gate is closed. With N
+lanes the unit that
 moves is one batch per lane — running every lane of the chosen node is what keeps lanes
 progressing together.
 
 **Queues need no cap.** A producer's out-queue is drained by its readers before the producer
-runs again, so queues are self-bounding at one batch per lane. A queue has a cursor per edge
+runs again, so queues are self-bounding at one batch per lane. A build edge under a closed gate
+keeps its batch queued. It still holds at most one batch per lane, because the build side
+declares `SingleBatch`. A queue has a cursor per edge
 into its producer, `driver/queue.rs`'s `OutQueue`: each reader takes every batch once, in
 order, and an entry leaves when the last live reader has taken it. A reader that is not the
 last takes a `Batch::share`; the last takes the original. Still one batch per lane per reader,
@@ -869,6 +912,14 @@ tree it is the whole probe subtree. A node also read from outside the region is 
 hold is answered by a buffer, never by a growing queue: a reader's cursor never blocks its
 producer, so an unbuffered edge into a hold would not deadlock, its queue would grow, and that
 is what validation refuses.
+
+**A join in build** sets no lane's build until every lane has its build. The **build gate** stays
+closed while a lane that has not set its build has an empty build slot and an unfinished build
+side. While the gate is closed, no lane of the join takes a step. When the gate
+opens, the driver delivers `BuildDone` to the observer, if there is one, and then each lane calls
+`SetBuild`. The build side declares `SingleBatch`, so the gate holds at most one batch per lane.
+The hold on the probe region stays until the builds are set, so no load in it has started when
+`BuildDone` fires.
 
 **No deadlock across roots.** A hold that lifts covers only a region, the nodes all of whose
 paths to a root pass through the held edge, and it stops at a hold buffer, which is held while
@@ -904,9 +955,11 @@ buffer. In `validate_dag`'s wait-for graph a waiting root waits only on the root
 finishing, never on its own region, and a join inside it never waits on its cap, which lifted
 before any of its steps.
 
-Livelock has the same answer: the one thing that can block a batch is a join waiting on its
-other side, and orienting the tree so the build side is the left child removes the wait, because
-at equal heights the leftmost node wins and the build subtree drains first.
+Livelock has the same answer. Only a join can block a batch, in two ways. It can wait on its
+other side: orienting the tree so the build side is the left child removes that wait, because at
+equal heights the leftmost node wins and the build subtree drains first. At its build gate, it
+waits on the other lanes of its own build side. That wait ends, because each build lane fills or
+ends, and no build waits on its own join.
 
 **A hold that lifts stops at a `GpuHoldBuffer`.** The buffer is held and nothing below it is, so
 its subtree runs during the build, and what waits is the buffer's input, after the filters and
@@ -937,7 +990,8 @@ Hash skew needs one decision and no mechanism. Empty scatter outputs are dropped
 emitter, so nothing empty traverses a chain, and a lane that receives nothing runs only to learn
 its inputs are finished and make its `MarkDone`, where only an aggregate's init answers anything:
 its identity row, keyless. A join
-whose build lane got nothing still answers it, through `set_build(None)` ([Joins](#joins)).
+whose build lane got nothing still answers it, through `set_build(None)` ([Joins](#joins)). Its
+build gate counts that lane as ready when the lane's build side is done.
 
 The schedule is maintained incrementally: a rank order from (height, order) computed once, a
 ready bitset over it, per-node ready-lane counters, and hold counters — counters rather than
@@ -946,17 +1000,20 @@ the index computes once (`PlanShape.regions`, `JoinShape.probe`, `PlanShape.cap_
 building join holds its probe edge's, a satisfied limit its own node's, the cap a waiting root's. A pick is the lowest set bit. A step re-checks the node
 that ran and every node that reads it; a join's hold lifting or a root's admission under the cap
 also re-checks the hold buffers it covered (`hold_lifted`, `report_root`). Nothing else can have
-changed. A naive rescan survives as a test-only oracle compared pick by pick, since an
-incremental schedule that disagrees with it is wrong by definition. A Python model of the
+changed. A join lane's readiness reads the build gate, which reads every lane's build slot. The
+re-check of a reader covers all its lanes, so the gate needs no counter. A naive rescan survives
+as a test-only oracle compared pick by pick, since an incremental schedule that disagrees with it is wrong by definition. A Python model of the
 single-tree rules (no shared source, reader queue, region, hold buffer, cap or retirement) — the scheduler, both drivers, the accountant, operators over pandas — is
 `scripts/exec_model/`, which is where a rule is cheapest to argue with; build-test.md says what
 it runs. Two things differ at the empty case. Its driver answers nothing where the sink received
 nothing (`partitioned_driver.py`, `results`); the engine's answers one zero-row batch under the
 sink's input columns (`Driver::answers`, one answer per root). Its accumulators emit one empty batch even over no
 arrival (`operators/accumulators.py`); the engine's lane that received nothing answers nothing,
-but for a keyless init, which answers its identity row. Two rules differ. The model runs the init
-as an `Exec`, per batch, a zero-row one included. And it still judges a mid-plan limit by its
-input (`partitioned_driver.py`), where the driver now reads what the limit emitted (#234).
+but for a keyless init, which answers its identity row. Three rules differ. The model runs the init
+as an `Exec`, per batch, a zero-row one included. It judges a mid-plan limit by its
+input (`partitioned_driver.py`), where the driver reads what the limit emitted (#234). And its
+join sets each lane's build when that lane's batch arrives (`single_partition_driver.py`), where
+the engine's waits for the build gate.
 
 The unit that becomes ready is not always an output lane: a `PartitionAccumulator` has one
 output lane and becomes ready one *input* lane at a time, and an emitter reads a single input
@@ -1069,7 +1126,8 @@ the cases are in [`archive/designs.md`](archive/designs.md).
 
 ### Determinism rules
 
-Batch boundaries are a pure function of the plan: the loader's come from the committed mapping,
+Batch boundaries are a pure function of the plan and the observer's decisions: the loader's come
+from the committed mapping, or from `plan::batch_shape` over it after a prune,
 Exec ops are 1:1, accumulators emit at defined points. The remaining scheduling freedoms are
 pinned.
 
@@ -1637,6 +1695,9 @@ wherever it lives. A source renders its whole mapping as one nested structure �
 `partition_groups=[[[0,1],[2,3]],[[4],[5,6,7]]]`, lanes outermost, batches within them, row
 groups innermost — verbatim what the loader stored, because which batch sits in which
 lane is the property worth reading and a lane count beside a batch count does not carry it.
+Run and benchmark text add `executed_groups=[…]`, in the same shape, to a load's figure line
+where a prune made the executed mapping differ from the plan. The node line keeps
+`partition_groups`, so it still matches the plan golden.
 
 **Types are a plan fact.** The declared schema per node is what makes the explicit casts
 legible: a `Decimal128(38, 6)` in a finalize means nothing without the state column's declared

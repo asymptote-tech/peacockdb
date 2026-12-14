@@ -7,7 +7,7 @@ use datafusion::arrow::array::RecordBatch;
 
 use super::Driver;
 use crate::executor::driver::queue::OutQueue;
-use crate::executor::{Backend, CpuBatch, FusedRun, RunReport};
+use crate::executor::{Backend, CpuBatch, FusedRun, ObserverCounts, RunReport};
 
 impl<B: Backend> Driver<'_, B> {
     /// Each root's unload batches, or one of zero rows under that sink's input columns where
@@ -35,6 +35,11 @@ impl<B: Backend> Driver<'_, B> {
 
     pub(crate) fn fused(mut self) -> FusedRun {
         let answers = self.answers();
+        let executed_groups = self.executed_groups();
+        let (observer_calls, observed) = match self.observing.take() {
+            Some(observing) => (observing.calls, observing.counts),
+            None => (Vec::new(), ObserverCounts::default()),
+        };
         let report = RunReport {
             batches: Vec::new(),
             peak_bytes: self.acct.peak(),
@@ -59,6 +64,9 @@ impl<B: Backend> Driver<'_, B> {
             satisfied: (0..self.index.len())
                 .filter(|node| self.scheduler.is_satisfied(*node))
                 .collect(),
+            executed_groups,
+            observer_calls,
+            observed,
         };
         FusedRun { answers, report }
     }

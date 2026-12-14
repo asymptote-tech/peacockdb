@@ -37,6 +37,7 @@ pub(crate) fn rebuild(node: &dyn GpuNode, children: Vec<Box<dyn GpuNode>>) -> Bo
                 load.partition_groups.clone(),
                 &scan,
                 schema_of(node),
+                load.batching,
             ))
         }
         NodeRef::Empty(_) => Box::new(GpuEmpty::new(schema_of(node))),

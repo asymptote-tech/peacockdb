@@ -36,14 +36,14 @@ use super::Translator;
 use super::aggregate::aggregate;
 use super::common::*;
 use super::expr::translate_expr;
-use super::scan_mapping::{parquet_table_name, partition, survivor_metadata};
+use super::scan_mapping::{parquet_table_name, survivor_metadata};
 use crate::plan::BatchLayout;
 use crate::plan::JoinFilterColumn;
 use crate::plan::PlanError;
 use crate::plan::ROWMARKER;
 use crate::plan::Schema;
 use crate::plan::null_key_droppable;
-use crate::plan::{Batching, RowGroupMeta};
+use crate::plan::{Batching, RowGroupMeta, partition};
 use crate::plan::{BinaryOp, UnaryOp};
 use crate::plan::{Expr, NamedExpr};
 use crate::plan::{
@@ -596,6 +596,7 @@ fn loader(t: &Translator, parquet: &ParquetExec) -> Result<Box<dyn GpuNode>, Pla
         partition_groups,
         &scan,
         schema,
+        batching,
     )))
 }
 

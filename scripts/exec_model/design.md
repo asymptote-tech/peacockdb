@@ -9,7 +9,7 @@ its own runs. How to run it is [`README.md`](README.md); the DPhyp crate it call
 
 Where the Rust engine and this model disagree and the model is the one that is wrong, the Rust
 is right: the synthetic scan's chunking (`source.partition_row_groups`) overshoots a lane's
-share by a whole group, where `scan_mapping/partition.rs::balanced_chunks` stops where stopping
+share by a whole group, where `plan/partition.rs::balanced_chunks` stops where stopping
 is closer. That class is not a defect against the engine, and the engine is not changed to match
 a model it has outgrown.
 

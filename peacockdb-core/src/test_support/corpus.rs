@@ -13,7 +13,9 @@ use datafusion::arrow::datatypes::DataType;
 use datafusion::execution::context::SessionContext;
 use datafusion::physical_plan::ExecutionPlan;
 
-use crate::executor::{Backend, Batch, CpuBackend, OutputHook, RunReport, run_with_hook};
+use crate::executor::{
+    Backend, Batch, CpuBackend, ObserverCounts, OutputHook, RunReport, run_with_hook,
+};
 use crate::optimizer::{self, DecisionLog, Fact, knobs_named};
 use crate::plan::{GpuNode, validate};
 use crate::plan_text::render_run;
@@ -160,10 +162,23 @@ fn run_hooked(
         "{what} held {} batches and released {}",
         report.holds, report.releases
     );
+    observed_nothing(&report).unwrap_or_else(|said| panic!("{what}: {said}"));
     CpuRun {
         tree,
         report,
         batches,
+    }
+}
+
+/// `Err` where `report` counts an event, a prune or a dropped row group. No observer runs in
+/// the corpus, so a count that is not zero is one that turned itself on.
+pub(crate) fn observed_nothing(report: &RunReport) -> Result<(), String> {
+    match report.observed == ObserverCounts::default() {
+        true => Ok(()),
+        false => Err(format!(
+            "the run observed its builds: {:?}",
+            report.observed
+        )),
     }
 }
 
@@ -877,6 +892,20 @@ pub(crate) async fn answer_rule_order(dataset: &str, sf: &str, query: &str) -> A
         .expect("the order cache")
         .insert(key, order.clone());
     order
+}
+
+/// `got` against `want` under [`answer_rule_order`], every cell exact.
+pub(crate) async fn answers_meet(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    want: &[RecordBatch],
+    got: &[RecordBatch],
+) -> Result<(), String> {
+    let order = answer_rule_order(dataset, sf, query).await;
+    let want = result_text::batches_to_str(want, RowOrder::NoSort);
+    let got = result_text::batches_to_str(got, RowOrder::NoSort);
+    device_answer::rows_meet(want.trim_end(), got.trim_end(), &order, class(false))
 }
 
 /// Our DECLARED output type per column, as the DuckDB comparison's cell kinds.

@@ -122,7 +122,7 @@ and stop.
 `OptimizerKnobs`, the empty optimizer component, variant identity, the decision log's type, the
 answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
 
-### 4. [`build-gate.md`](build-gate.md) — closes no ticket — state: blocked(new)
+### 4. [`build-gate.md`](build-gate.md) — closes no ticket — state: completeness approved
 
 First the swap of an unstarted scan on a device; then the build gate, `BuildDone`, the observer,
 the override and the executed mapping, mock-tested. Nothing is turned on.

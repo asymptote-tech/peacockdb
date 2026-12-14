@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 
 use crate::plan::{GpuNode, NodeRef, PlanDag, as_node_ref};
 use crate::prototypes::FusedSection;
-use crate::test_support::{BenchNode, FAILED, NodeLine, SKIPPED, parse_node_line};
+use crate::test_support::{BenchNode, FAILED, NodeLine, SKIPPED, nested_groups, parse_node_line};
 
 use super::{CapDecision, Choice, Fused, HoldRecord, MergeHint, Outcome, PipelineHint};
 
@@ -278,6 +278,7 @@ impl Tree {
             total_us: 0,
             batch_rows: None,
             batch_bytes: None,
+            executed_groups: None,
             children: Vec::new(),
         });
         self.timed.push(false);
@@ -301,7 +302,8 @@ fn split_label(text: &str) -> (Option<usize>, Option<&str>) {
     }
 }
 
-/// `time_us=… total_us=… batch_rows=… batch_bytes=…`, each token `key=value`.
+/// `time_us=… total_us=… batch_rows=… batch_bytes=… [executed_groups=…]`, each token
+/// `key=value`.
 fn read_time_line(node: &mut BenchNode<'_>, line: &str) {
     for token in line.split_whitespace() {
         let (key, value) = token
@@ -312,6 +314,7 @@ fn read_time_line(node: &mut BenchNode<'_>, line: &str) {
             "total_us" => node.total_us = value.parse().expect("total_us is a number"),
             "batch_rows" => node.batch_rows = Some(nested(value)),
             "batch_bytes" => node.batch_bytes = Some(nested(value)),
+            "executed_groups" => node.executed_groups = Some(nested_groups(value)),
             other => panic!("unknown key `{other}` beneath a node, in: {line}"),
         }
     }

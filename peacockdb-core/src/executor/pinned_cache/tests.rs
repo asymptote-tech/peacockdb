@@ -204,6 +204,7 @@ fn plan_files_skips_a_rows_only_load() {
         vec![vec![vec![0]]],
         &scan,
         Schema::rowmarker(),
+        crate::plan::Batching::Off,
     );
     assert!(load.rows_only());
     assert_eq!(plan_files(&[&load]), BTreeSet::new());
