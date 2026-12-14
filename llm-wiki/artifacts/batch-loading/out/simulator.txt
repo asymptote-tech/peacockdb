@@ -1,0 +1,107 @@
+### TPC-H: today's policy simulated against the measured batches
+| batch | reads sim / measured | re-reads sim / measured | cap sim / measured | decoded GB sim / measured | load ms sim | load ms measured | error |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| first3 | 9 / 9 | 1 / 1 | 3 / 3 | 24.3 / 24.3 | 626 | 585 | +7.0% |
+| first10 | 24 / 31 | 16 / 23 | 1 / 1 | 64.0 / 76.2 | 1,599 | 2,105 | -24.1% |
+| first20 | 42 / 43 | 34 / 35 | 1 / 1 | 124.5 / 114.0 | 3,312 | 3,418 | -3.1% |
+| all | 45 / 46 | 37 / 38 | 1 / 1 | 129.4 / 118.9 | 3,554 | 3,703 | -4.0% |
+
+all, reads per file that differ (sim/measured): customer 5/6, lineitem 10/8, orders 5/6, supplier 9/10
+
+### TPC-H: load ms per policy
+| batch | limit GiB | P | today sim | grouping (groups) | grouping + order + cache, Belady | same, LRU | one query per step + cache, Belady | lower bound | fixed share of lower bound |
+|---|--:|---|--:|--:|--:|--:|--:|--:|--:|
+| first3 | 40 | low | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 40 | high | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 50 | low | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 50 | high | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 62.1 | low | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 62.1 | high | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 69 | low | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first3 | 69 | high | 626 | 575 (2) | 575 | 575 | 649 | 575 | 60% |
+| first10 | 40 | low | 2,110 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 40 | high | 2,110 | 1,123 (3) | 928 | 950 | 1,604 | 667 | 51% |
+| first10 | 50 | low | 1,888 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 50 | high | 1,888 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 62.1 | low | 1,599 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 62.1 | high | 1,599 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 69 | low | 1,335 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first10 | 69 | high | 1,335 | 667 (1) | 667 | 667 | 1,599 | 667 | 51% |
+| first20 | 40 | low | 3,627 | 1,115 (3) | 908 | 908 | 2,085 | 784 | 44% |
+| first20 | 40 | high | 3,627 | 1,575 (4) | 1,186 | 1,220 | 2,437 | 784 | 44% |
+| first20 | 50 | low | 3,768 | 784 (1) | 784 | 784 | 2,085 | 784 | 44% |
+| first20 | 50 | high | 3,768 | 1,139 (2) | 908 | 908 | 2,085 | 784 | 44% |
+| first20 | 62.1 | low | 3,312 | 784 (1) | 784 | 784 | 2,085 | 784 | 44% |
+| first20 | 62.1 | high | 3,312 | 784 (1) | 784 | 784 | 2,085 | 784 | 44% |
+| first20 | 69 | low | 3,117 | 784 (1) | 784 | 784 | 2,085 | 784 | 44% |
+| first20 | 69 | high | 3,117 | 784 (1) | 784 | 784 | 2,085 | 784 | 44% |
+| all | 40 | low | 3,869 | 1,117 (3) | 910 | 910 | 2,200 | 786 | 44% |
+| all | 40 | high | 3,869 | 1,787 (5) | 1,281 | 1,372 | 2,643 | 786 | 44% |
+| all | 50 | low | 4,066 | 786 (1) | 786 | 786 | 2,200 | 786 | 44% |
+| all | 50 | high | 4,066 | 1,229 (2) | 910 | 910 | 2,200 | 786 | 44% |
+| all | 62.1 | low | 3,554 | 786 (1) | 786 | 786 | 2,200 | 786 | 44% |
+| all | 62.1 | high | 3,554 | 786 (1) | 786 | 786 | 2,200 | 786 | 44% |
+| all | 69 | low | 3,359 | 786 (1) | 786 | 786 | 2,200 | 786 | 44% |
+| all | 69 | high | 3,359 | 786 (1) | 786 | 786 | 2,200 | 786 | 44% |
+
+### TPC-H: all, at 62.1 GiB
+P low: distinct GiB = 39.5; largest P GiB = 7.8; groups = 1; reads = 8; decoded GB = 42.4; load ms = 786
+  step 1: 22 queries, union GiB = 39.5, largest P GiB = 7.8
+P high: distinct GiB = 39.5; largest P GiB = 20.9; groups = 1; reads = 8; decoded GB = 42.4; load ms = 786
+  step 1: 22 queries, union GiB = 39.5, largest P GiB = 20.9
+one-a model: today sim ms = 3,531; lower bound ms = 866
+
+### TPC-DS: today's policy simulated against the measured batches
+| batch | reads sim / measured | re-reads sim / measured | cap sim / measured | decoded GB sim / measured | load ms sim | load ms measured | error |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| first3 | 9 / 9 | 1 / 1 | 3 / 3 | 6.8 / 6.8 | 315 | 281 | +12.3% |
+| first10 | 29 / 40 | 13 / 24 | 2 / 2 | 63.5 / 61.4 | 1,355 | 1,489 | -9.0% |
+| first20 | 113 / 121 | 88 / 101 | 1 / 2 | 177.6 / 182.1 | 5,094 | 5,297 | -3.8% |
+| all | 417 / 426 | 352 / 402 | 2 / 1 | 583.1 / 546.6 | 16,827 | 17,196 | -2.1% |
+
+all, reads per file that differ (sim/measured): catalog_sales 44/42, customer 35/44, customer_address 25/28, date_dim 32/27, item 39/44, store 11/16, store_returns 14/15, store_sales 83/77, web_page 3/4, web_sales 51/50, web_site 5/4
+
+### TPC-DS: load ms per policy
+| batch | limit GiB | P | today sim | grouping (groups) | grouping + order + cache, Belady | same, LRU | one query per step + cache, Belady | lower bound | fixed share of lower bound |
+|---|--:|---|--:|--:|--:|--:|--:|--:|--:|
+| first3 | 40 | low | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 40 | high | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 50 | low | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 50 | high | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 62.1 | low | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 62.1 | high | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 69 | low | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first3 | 69 | high | 315 | 281 (1) | 281 | 281 | 314 | 281 | 80% |
+| first10 | 40 | low | 1,875 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 40 | high | 1,875 | 805 (2) | 720 | 720 | 1,186 | 661 | 54% |
+| first10 | 50 | low | 1,723 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 50 | high | 1,723 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 62.1 | low | 1,355 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 62.1 | high | 1,355 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 69 | low | 1,619 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first10 | 69 | high | 1,619 | 661 (1) | 661 | 661 | 1,186 | 661 | 54% |
+| first20 | 40 | low | 5,930 | 912 (2) | 848 | 848 | 1,569 | 765 | 48% |
+| first20 | 40 | high | 5,930 | 1,389 (4) | 1,098 | 1,107 | 1,569 | 765 | 48% |
+| first20 | 50 | low | 5,210 | 765 (1) | 765 | 765 | 1,569 | 765 | 48% |
+| first20 | 50 | high | 5,210 | 1,027 (2) | 920 | 920 | 1,569 | 765 | 48% |
+| first20 | 62.1 | low | 5,094 | 765 (1) | 765 | 765 | 1,569 | 765 | 48% |
+| first20 | 62.1 | high | 5,094 | 765 (1) | 765 | 765 | 1,569 | 765 | 48% |
+| first20 | 69 | low | 4,966 | 765 (1) | 765 | 765 | 1,569 | 765 | 48% |
+| first20 | 69 | high | 4,966 | 765 (1) | 765 | 765 | 1,569 | 765 | 48% |
+| all | 40 | low | 18,430 | 1,601 (3) | 1,261 | 1,262 | 2,937 | 915 | 43% |
+| all | 40 | high | 18,430 | 2,573 (5) | 1,746 | 1,763 | 4,073 | 915 | 43% |
+| all | 50 | low | 17,306 | 1,266 (2) | 1,009 | 1,009 | 2,937 | 915 | 43% |
+| all | 50 | high | 17,306 | 1,663 (3) | 1,254 | 1,256 | 3,034 | 915 | 43% |
+| all | 62.1 | low | 16,827 | 915 (1) | 915 | 915 | 2,937 | 915 | 43% |
+| all | 62.1 | high | 16,827 | 1,455 (2) | 1,214 | 1,214 | 2,937 | 915 | 43% |
+| all | 69 | low | 16,638 | 915 (1) | 915 | 915 | 2,937 | 915 | 43% |
+| all | 69 | high | 16,638 | 1,194 (2) | 974 | 974 | 2,937 | 915 | 43% |
+
+### TPC-DS: all, at 62.1 GiB
+P low: distinct GiB = 55.1; largest P GiB = 1.9; groups = 1; reads = 24; decoded GB = 59.2; load ms = 915
+  step 1: 79 queries, union GiB = 55.1, largest P GiB = 1.9
+P high: distinct GiB = 55.1; largest P GiB = 17.0; groups = 2; reads = 37; decoded GB = 59.2; load ms = 1,214
+  step 1: 52 queries, union GiB = 45.1, largest P GiB = 17.0
+  step 2: 27 queries, union GiB = 29.7, largest P GiB = 7.7
+one-a model: today sim ms = 16,416; lower bound ms = 1,213
+

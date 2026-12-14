@@ -5,6 +5,8 @@ query-fuser's detail file when the task was archived. The spec is query-fuser's 
 `llm-wiki/archive/archived-tasks.md`; "spec 1a" and "spec 4" are its items, and the review
 rounds cited are in `git show d290698f:llm-wiki/tasks/query-fuser-detail.md`.
 
+[`reports/batch-loading.md`](../reports/batch-loading.md) shows where the fused batch's load time goes, and how a batch can read each column once.
+
 ## The hold rule (spec 1a)
 
 All numbers are the sf40-baseline tree's, per origin node: Σ `batch_bytes` and Σ `batch_rows`

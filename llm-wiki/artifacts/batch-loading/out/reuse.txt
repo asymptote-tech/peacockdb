@@ -1,0 +1,74 @@
+## TPC-H
+fused all reads = 46
+fused all re-reads = 38
+fused all cap = 1
+fused all decoded GB = 118.9
+largest error of a read's bytes under the fitted widths = 0.0%
+distinct GB = [42.4-42.4]
+decoded / distinct = [2.8-2.8]x
+distinct GiB = [39.5-39.5]
+fused all compressed bytes copied GB (profiled) = 34.9
+pinned host cache prefill GB = 42.4
+largest accountant peak GiB = 20.9 (q18)
+largest peak beyond own reads GiB = 7.8 (q18)
+pool GiB = 69.0; cap budget GiB = 62.1
+distinct + largest P low GiB = [47.3-47.3]
+distinct + largest P high GiB = [60.3-60.3]
+largest one query, own reads + P high GiB = 37.6 (q9)
+
+| file | reads | decoded GB | distinct GB | decoded / distinct |
+|---|--:|--:|--:|--:|
+| lineitem | 8 | 98.7 | 32.6 | 3.0x |
+| orders | 6 | 11.3 | 6.4 | 1.8x |
+| partsupp | 6 | 5.7 | 1.3 | 4.4x |
+| customer | 6 | 1.8 | 1.1 | 1.6x |
+| part | 2 | 1.2 | 0.9 | 1.3x |
+| supplier | 10 | 0.2 | 0.1 | 2.9x |
+| nation | 7 | 0.0 | 0.0 | 5.8x |
+| region | 1 | 0.0 | 0.0 | 1.0x |
+
+## TPC-DS
+fused all reads = 426
+fused all re-reads = 402
+fused all cap = 1
+fused all decoded GB = 546.6
+largest error of a read's bytes under the fitted widths = 0.0%
+distinct GB = [59.2-62.4]
+decoded / distinct = [8.8-9.2]x
+distinct GiB = [55.1-58.1]
+fused all compressed bytes copied GB (profiled) = 101.1
+pinned host cache prefill GB = 15.8
+largest accountant peak GiB = 17.0 (q4)
+largest peak beyond own reads GiB = 1.9 (q66)
+pool GiB = 69.0; cap budget GiB = 62.1
+distinct + largest P low GiB = [56.9-60.0]
+distinct + largest P high GiB = [72.1-75.1]
+largest one query, own reads + P high GiB = 48.2 (q14)
+
+| file | reads | decoded GB | distinct GB | decoded / distinct |
+|---|--:|--:|--:|--:|
+| store_sales | 77 | 376.0 | 30.7 | 12.2x |
+| catalog_sales | 42 | 98.9 | [16.3-19.1] | 5.2x |
+| web_sales | 50 | 54.8 | 8.4 | 6.5x |
+| inventory | 5 | 5.1 | 1.2 | 4.4x |
+| store_returns | 15 | 5.1 | [1.0-1.2] | 4.2x |
+| catalog_returns | 14 | 3.2 | [0.8-1.1] | 3.0x |
+| web_returns | 12 | 1.3 | 0.4 | 2.9x |
+| customer | 44 | 1.1 | 0.1 | 10.5x |
+| customer_demographics | 11 | 0.6 | 0.1 | 4.2x |
+| customer_address | 28 | 0.3 | 0.0 | 6.2x |
+| item | 44 | 0.1 | 0.0 | 5.4x |
+| date_dim | 27 | 0.0 | 0.0 | 6.1x |
+| time_dim | 1 | 0.0 | 0.0 | 1.0x |
+| household_demographics | 6 | 0.0 | 0.0 | 2.8x |
+| catalog_page | 2 | 0.0 | 0.0 | 2.0x |
+| store | 16 | 0.0 | 0.0 | 3.1x |
+| web_page | 4 | 0.0 | 0.0 | 2.5x |
+| promotion | 3 | 0.0 | 0.0 | 1.6x |
+| web_site | 4 | 0.0 | 0.0 | 1.4x |
+| reason | 2 | 0.0 | 0.0 | 2.0x |
+| warehouse | 8 | 0.0 | 0.0 | 3.6x |
+| ship_mode | 3 | 0.0 | 0.0 | 1.5x |
+| income_band | 5 | 0.0 | 0.0 | 2.6x |
+| call_center | 3 | 0.0 | 0.0 | 1.3x |
+

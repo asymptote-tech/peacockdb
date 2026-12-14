@@ -1,0 +1,42 @@
+## TPC-H
+| run | reads | load ms | copy | decompression | decode | other device | host | copied GB | copy GB/s |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| unfused | 87 | 6,334 | 17% | 49% | 14% | 2% | 20% | 48.5 | 44 |
+| fused all | 46 | 3,875 | 19% | 51% | 17% | 2% | 12% | 34.9 | 46 |
+
+### unfused
+small reads = 25 of 87
+small reads compressed GB = 0.02
+small reads share of load time = 5%
+median small read ms = 1.3
+small reads decompression GB/s = 0.07
+large reads decompression GB/s = 16.8
+### fused all
+small reads = 14 of 46
+small reads compressed GB = 0.01
+small reads share of load time = 6%
+median small read ms = 1.4
+small reads decompression GB/s = 0.08
+large reads decompression GB/s = 19.2
+
+## TPC-DS
+| run | reads | load ms | copy | decompression | decode | other device | host | copied GB | copy GB/s |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| unfused | 755 | 27,331 | 12% | 52% | 15% | 1% | 23% | 112.6 | 36 |
+| fused all | 426 | 19,861 | 14% | 46% | 15% | 1% | 26% | 101.1 | 36 |
+
+### unfused
+small reads = 495 of 755
+small reads compressed GB = 0.55
+small reads share of load time = 35%
+median small read ms = 17.5
+small reads decompression GB/s = 0.07
+large reads decompression GB/s = 17.3
+### fused all
+small reads = 201 of 426
+small reads compressed GB = 0.37
+small reads share of load time = 22%
+median small read ms = 19.1
+small reads decompression GB/s = 0.11
+large reads decompression GB/s = 17.8
+

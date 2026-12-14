@@ -1,0 +1,128 @@
+## TPC-H
+largest measured read GB = 32.7 (lineitem)
+### one a
+reads = 216
+R2 = 0.69
+b ms per GB = 12.3
+a ms = 43.2
+median absolute error of one read = 37%
+fixed share of modelled time = 60%
+
+| decoded bytes of a read | reads | measured ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| < 50 MB | 80 | 1,858 | 3,459 | +86% |
+| 50 MB - 1 GB | 65 | 3,692 | 3,104 | -16% |
+| 1 - 10 GB | 53 | 5,206 | 4,250 | -18% |
+| >= 10 GB | 18 | 4,763 | 4,706 | -1% |
+
+| fused batch | reads | measured load ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| first3 | 9 | 585 | 687 | +17.3% |
+| first10 | 31 | 2,105 | 2,274 | +8.0% |
+| first20 | 43 | 3,418 | 3,255 | -4.8% |
+| all | 46 | 3,703 | 3,445 | -7.0% |
+
+### a per file
+reads = 216
+R2 = 0.79
+b ms per GB = 10.4
+median absolute error of one read = 21%
+fixed share of modelled time = 66%
+
+| file | a ms |
+|---|--:|
+| lineitem | 73.7 |
+| supplier | 66.7 |
+| customer | 62.6 |
+| part | 58.7 |
+| orders | 50.6 |
+| partsupp | 29.3 |
+| nation | 0.9 |
+| region | 0.9 |
+
+| decoded bytes of a read | reads | measured ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| < 50 MB | 80 | 1,858 | 2,433 | +31% |
+| 50 MB - 1 GB | 65 | 3,692 | 3,920 | +6% |
+| 1 - 10 GB | 53 | 5,206 | 4,499 | -14% |
+| >= 10 GB | 18 | 4,763 | 4,666 | -2% |
+
+| fused batch | reads | measured load ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| first3 | 9 | 585 | 626 | +7.0% |
+| first10 | 31 | 2,105 | 2,110 | +0.2% |
+| first20 | 43 | 3,418 | 3,235 | -5.4% |
+| all | 46 | 3,703 | 3,477 | -6.1% |
+
+## TPC-DS
+largest measured read GB = 23.3 (store_sales)
+### one a
+reads = 1351
+R2 = 0.46
+b ms per GB = 10.5
+a ms = 24.7
+median absolute error of one read = 34%
+fixed share of modelled time = 69%
+
+| decoded bytes of a read | reads | measured ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| < 50 MB | 767 | 15,052 | 19,008 | +26% |
+| 50 MB - 1 GB | 238 | 10,362 | 7,035 | -32% |
+| 1 - 10 GB | 332 | 20,696 | 19,988 | -3% |
+| >= 10 GB | 14 | 2,218 | 2,297 | +4% |
+
+| fused batch | reads | measured load ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| first3 | 9 | 281 | 294 | +4.5% |
+| first10 | 40 | 1,489 | 1,632 | +9.6% |
+| first20 | 121 | 5,297 | 4,898 | -7.5% |
+| all | 426 | 17,196 | 16,257 | -5.5% |
+
+### a per file
+reads = 1351
+R2 = 0.68
+b ms per GB = 8.8
+median absolute error of one read = 13%
+fixed share of modelled time = 74%
+
+| file | a ms |
+|---|--:|
+| customer | 63.0 |
+| store_sales | 35.5 |
+| customer_demographics | 34.9 |
+| customer_address | 34.6 |
+| catalog_sales | 33.9 |
+| store_returns | 30.3 |
+| web_returns | 27.6 |
+| catalog_returns | 25.8 |
+| item | 23.0 |
+| web_sales | 21.9 |
+| time_dim | 21.1 |
+| date_dim | 16.5 |
+| inventory | 8.5 |
+| catalog_page | 6.0 |
+| household_demographics | 2.4 |
+| promotion | 1.0 |
+| store | 1.0 |
+| warehouse | 0.9 |
+| call_center | 0.9 |
+| web_page | 0.9 |
+| web_site | 0.8 |
+| ship_mode | 0.8 |
+| reason | 0.8 |
+| income_band | 0.7 |
+
+| decoded bytes of a read | reads | measured ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| < 50 MB | 767 | 15,052 | 17,284 | +15% |
+| 50 MB - 1 GB | 238 | 10,362 | 8,246 | -20% |
+| 1 - 10 GB | 332 | 20,696 | 20,654 | -0% |
+| >= 10 GB | 14 | 2,218 | 2,144 | -3% |
+
+| fused batch | reads | measured load ms | modelled ms | error |
+|---|--:|--:|--:|--:|
+| first3 | 9 | 281 | 315 | +12.3% |
+| first10 | 40 | 1,489 | 1,645 | +10.5% |
+| first20 | 121 | 5,297 | 5,276 | -0.4% |
+| all | 426 | 17,196 | 16,939 | -1.5% |
+

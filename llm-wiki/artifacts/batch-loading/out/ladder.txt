@@ -1,0 +1,60 @@
+## TPC-H
+bar ms = 13,401; 10x needs a total of ms = 1,340
+chain Q factors: load x1.00, execution x0.63
+| rung | chain Q | load ms | execution ms | total ms | bar / total |
+|---|---|--:|--:|--:|--:|
+| unfused (measured) | without | 5,707 | 1,760 | 7,467 | 1.79x |
+| shared reads, today (measured) | without | 3,703 | 1,821 | 5,524 | 2.43x |
+| + grouping and order (simulated) | without | 819 | 1,821 | 2,639 | 5.08x |
+| + the cache (simulated) | without | 819 | 1,821 | 2,639 | 5.08x |
+| + prefetch (best case) | without | 819 | 1,821 | 1,821 | 7.36x |
+| + residency: full-cache time | without | 0 | 1,821 | 1,821 | 7.36x |
+| + execution 1.5x faster (assumed) | without | 0 | 1,214 | 1,214 | 11.04x |
+| + execution 2x faster (assumed) | without | 0 | 910 | 910 | 14.72x |
+| the device's limit (modelled) | without | 0 | 504 | 504 | 26.57x |
+| unfused (measured) | with | 5,707 | 1,111 | 6,818 | 1.97x |
+| shared reads, today (measured) | with | 3,703 | 1,150 | 4,853 | 2.76x |
+| + grouping and order (simulated) | with | 819 | 1,150 | 1,968 | 6.81x |
+| + the cache (simulated) | with | 819 | 1,150 | 1,968 | 6.81x |
+| + prefetch (best case) | with | 819 | 1,150 | 1,150 | 11.66x |
+| + residency: full-cache time | with | 0 | 1,150 | 1,150 | 11.66x |
+| + execution 1.5x faster (assumed) | with | 0 | 766 | 766 | 17.49x |
+| + execution 2x faster (assumed) | with | 0 | 575 | 575 | 23.31x |
+| the device's limit (modelled) | with | 0 | 318 | 318 | 42.09x |
+a_file share of the modelled load time: unfused = 0.71; shared reads, today = 0.64; + grouping and order = 0.44; + the cache = 0.44
+with chain Q and no filter cut on a group's reads: + grouping and order = 6.81x; + the cache = 6.81x
+with no load time, 10x needs execution faster by, without chain Q = 1.36x
+with no load time, 10x needs execution faster by, with chain Q = 0.86x
+with half the bar: full-cache rung with chain Q, bar / total = 5.83x
+with half the bar and no load time, 10x needs execution faster by, with chain Q = 1.72x
+
+## TPC-DS
+bar ms = 25,602; 10x needs a total of ms = 2,560
+chain Q factors: load x0.67, execution x0.46
+| rung | chain Q | load ms | execution ms | total ms | bar / total |
+|---|---|--:|--:|--:|--:|
+| unfused (measured) | without | 24,066 | 14,455 | 38,521 | 0.66x |
+| shared reads, today (measured) | without | 17,196 | 14,530 | 31,726 | 0.81x |
+| + grouping and order (simulated) | without | [935-1,487] | 14,530 | [15,465-16,017] | [1.60-1.66]x |
+| + the cache (simulated) | without | [935-1,241] | 14,530 | [15,465-15,771] | [1.62-1.66]x |
+| + prefetch (best case) | without | [935-1,241] | 14,530 | 14,530 | 1.76x |
+| + residency: full-cache time | without | 0 | 14,530 | 14,530 | 1.76x |
+| + execution 1.5x faster (assumed) | without | 0 | 9,687 | 9,687 | 2.64x |
+| + execution 2x faster (assumed) | without | 0 | 7,265 | 7,265 | 3.52x |
+| the device's limit (modelled) | without | 0 | 2,145 | 2,145 | 11.94x |
+| unfused (measured) | with | [16,220-22,263] | 6,591 | [22,812-28,854] | [0.89-1.12]x |
+| shared reads, today (measured) | with | [11,590-15,598] | 6,626 | [18,216-22,223] | [1.15-1.41]x |
+| + grouping and order (simulated) | with | [631-1,251] | 6,626 | [7,256-7,876] | [3.25-3.53]x |
+| + the cache (simulated) | with | [631-1,067] | 6,626 | [7,256-7,693] | [3.33-3.53]x |
+| + prefetch (best case) | with | [631-1,067] | 6,626 | 6,626 | 3.86x |
+| + residency: full-cache time | with | 0 | 6,626 | 6,626 | 3.86x |
+| + execution 1.5x faster (assumed) | with | 0 | 4,417 | 4,417 | 5.80x |
+| + execution 2x faster (assumed) | with | 0 | 3,313 | 3,313 | 7.73x |
+| the device's limit (modelled) | with | 0 | 978 | 978 | 26.18x |
+a_file share of the modelled load time: unfused = 0.77; shared reads, today = 0.71; + grouping and order = [0.43-0.51]; + the cache = [0.43-0.57]
+with chain Q and no filter cut on a group's reads: + grouping and order = [3.16-3.39]x; + the cache = [3.25-3.39]x
+with no load time, 10x needs execution faster by, without chain Q = 5.68x
+with no load time, 10x needs execution faster by, with chain Q = 2.59x
+with half the bar: full-cache rung with chain Q, bar / total = 1.93x
+with half the bar and no load time, 10x needs execution faster by, with chain Q = 5.18x
+
