@@ -215,7 +215,7 @@ data they share. A column cache keeps decoded columns in device memory after a p
 manager reads the next step while the current step runs. The chain runs beside chain Q. The report
 and the design come first, and each step of the design gets its own spec after them.
 
-### 1. [`batch-loading.md`](batch-loading.md) — closes no ticket — state: approved to build
+### 1. [`batch-loading.md`](batch-loading.md) — closes no ticket — state: completeness approved
 
 The report [`batch-loading.md`](../reports/batch-loading.md) and the design
 [`batch-loading.md`](../designs/batch-loading.md). They give the evidence from the committed sf40

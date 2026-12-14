@@ -1,0 +1,46 @@
+## TPC-H
+queries = 22; without a golden = none
+load ms = 5,707 -> 5,707 (x1.00)
+execution ms = 1,760 -> 1,111 (x0.63)
+total = x0.91
+load factor = 1.0000
+execution factor = 0.6313
+
+| query | r_load | r_exec | ms saved |
+|---|--:|--:|--:|
+| q18 | 1.00 | 0.09 | 219 |
+| q21 | 1.00 | 0.41 | 190 |
+| q7 | 1.00 | 0.22 | 89 |
+| q2 | 1.00 | 0.09 | 35 |
+| q11 | 1.00 | 0.05 | 29 |
+| q9 | 1.00 | 0.75 | 26 |
+| q8 | 1.00 | 0.48 | 25 |
+| q10 | 1.00 | 0.76 | 17 |
+| q5 | 1.00 | 0.90 | 7 |
+| q17 | 1.00 | 0.96 | 4 |
+
+worse on one side (r_load/r_exec): none
+
+## TPC-DS
+queries = 79; without a golden = none
+load ms = 24,066 -> 16,220 (x0.67)
+execution ms = 14,455 -> 6,591 (x0.46)
+total = x0.59
+load factor = 0.6740
+execution factor = 0.4560
+
+| query | r_load | r_exec | ms saved |
+|---|--:|--:|--:|
+| q64 | 0.82 | 0.39 | 2,475 |
+| q4 | 0.43 | 0.38 | 1,616 |
+| q11 | 0.48 | 0.36 | 1,051 |
+| q14 | 0.67 | 0.39 | 891 |
+| q6 | 0.49 | 0.02 | 824 |
+| q23 | 0.67 | 0.60 | 821 |
+| q74 | 0.45 | 0.38 | 609 |
+| q75 | 0.40 | 0.49 | 583 |
+| q80 | 0.42 | 0.03 | 407 |
+| q58 | 0.48 | 0.00 | 342 |
+
+worse on one side (r_load/r_exec): q16 1.00/1.01, q33 0.64/1.02
+

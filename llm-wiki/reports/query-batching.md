@@ -7,6 +7,8 @@ side is the same queries run one at a time (sf40-baseline). The tp4_sized column
 queries one at a time in the engine's multi-lane mode, four lanes with sized batches (tp4-sized),
 from the same build as the unfused side. DuckDB is the same queries on 128 cores.
 
+[`batch-loading.md`](batch-loading.md) shows where the fused batch's load time goes, and how a batch can read each column once. Its section 10 gives the build order: grouping before pipelining.
+
 ## Reading the comparison honestly
 
 - Every peacockdb total is **device-side**: `load + execute`, the summed node times of the run's

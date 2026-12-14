@@ -1,0 +1,22 @@
+duckdb = v1.5.4
+host cores = 12; cpu = AMD Ryzen 5 4600H with Radeon Graphics
+## TPC-H sf1, 22 queries
+a ms = 1,739; floor ms = 19; a without floors ms = 1,325
+| mode | batch ms | / a | / a without floors | rows as b |
+|---|--:|--:|--:|---|
+| b, in sequence | 922 | 0.53 | 0.70 | yes |
+| c, 2 connections | 715 | 0.41 | 0.54 | yes |
+| c, 4 connections | 685 | 0.39 | 0.52 | yes |
+| c, 8 connections | 650 | 0.37 | 0.49 | yes |
+median a per query ms = 69
+
+## TPC-DS sf1, 79 queries
+a ms = 6,452; floor ms = 25; a without floors ms = 4,496
+| mode | batch ms | / a | / a without floors | rows as b |
+|---|--:|--:|--:|---|
+| b, in sequence | 3,664 | 0.57 | 0.81 | yes |
+| c, 2 connections | 2,686 | 0.42 | 0.60 | yes |
+| c, 4 connections | 2,355 | 0.36 | 0.52 | yes |
+| c, 8 connections | 2,238 | 0.35 | 0.50 | yes |
+median a per query ms = 62
+

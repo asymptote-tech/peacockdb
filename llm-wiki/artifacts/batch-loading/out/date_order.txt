@@ -1,0 +1,25 @@
+A row is one variant. Row groups are fact row groups summed over the queries' reads; MB are compressed MB read.
+## TPC-H sf1
+| variant | queries | row groups read, static | of | MB, static | MB, with filters | queries with a static cut | queries with a filter cut |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| base-rg122880 | 22 | 1,234 | 1,234 | 1,359 | 1,359 | 0 | 0 |
+| sorted-rg122880 | 22 | 840 | 1,234 | 1,088 | 1,088 | 12 | 0 |
+| base-rg3072 | 22 | 36,656 | 36,656 | 1,673 | 1,673 | 0 | 1 |
+| sorted-rg3072 | 22 | 24,598 | 36,656 | 1,152 | 1,152 | 13 | 0 |
+rg122880 static: base / sorted bytes = 1.25x; queries that read 5% less sorted = 9
+rg122880 with filters: base / sorted bytes = 1.25x; queries that read 5% less sorted = 9
+rg3072 static: base / sorted bytes = 1.45x; queries that read 5% less sorted = 10
+rg3072 with filters: base / sorted bytes = 1.45x; queries that read 5% less sorted = 10
+
+## TPC-DS sf1
+| variant | queries | row groups read, static | of | MB, static | MB, with filters | queries with a static cut | queries with a filter cut |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| base-rg122880 | 79 | 3,910 | 3,910 | 2,784 | 2,306 | 0 | 35 |
+| sorted-rg122880 | 79 | 3,910 | 3,910 | 3,091 | 1,598 | 0 | 60 |
+| base-rg3072 | 79 | 114,219 | 114,280 | 3,541 | 2,750 | 1 | 33 |
+| sorted-rg3072 | 79 | 114,173 | 114,280 | 3,590 | 1,663 | 1 | 61 |
+rg122880 static: base / sorted bytes = 0.90x; queries that read 5% less sorted = 18
+rg122880 with filters: base / sorted bytes = 1.44x; queries that read 5% less sorted = 51
+rg3072 static: base / sorted bytes = 0.99x; queries that read 5% less sorted = 19
+rg3072 with filters: base / sorted bytes = 1.65x; queries that read 5% less sorted = 56
+

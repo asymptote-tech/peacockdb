@@ -1,0 +1,50 @@
+## TPC-H
+execution ms = 1,760
+| operator | share of execution time |
+|---|--:|
+| hash join | 57% |
+| aggregate | 28% |
+| filter | 13% |
+| other | 3% |
+| other join | 0% |
+profiled queries = 22 of 22
+execution HBM traffic GB = 1,689
+achieved GB/s = 960 (29% of the peak)
+execution at the peak ms = 504
+
+| query | execution ms | share of execution | GB/s |
+|---|--:|--:|--:|
+| q21 | 320 | 18% | 950 |
+| q1 | 250 | 14% | 1,099 |
+| q18 | 239 | 14% | 1,284 |
+| q7 | 114 | 6% | 990 |
+| q17 | 111 | 6% | 1,336 |
+| q9 | 105 | 6% | 606 |
+| q13 | 90 | 5% | 820 |
+| q10 | 70 | 4% | 751 |
+
+## TPC-DS
+execution ms = 14,455
+| operator | share of execution time |
+|---|--:|
+| hash join | 71% |
+| aggregate | 24% |
+| filter | 4% |
+| other | 2% |
+| other join | 0% |
+profiled queries = 79 of 79
+execution HBM traffic GB = 7,185
+achieved GB/s = 497 (15% of the peak)
+execution at the peak ms = 2,145
+
+| query | execution ms | share of execution | GB/s |
+|---|--:|--:|--:|
+| q64 | 3,740 | 26% | 109 |
+| q4 | 1,275 | 9% | 835 |
+| q23 | 1,164 | 8% | 1,249 |
+| q11 | 892 | 6% | 817 |
+| q6 | 747 | 5% | 119 |
+| q14 | 632 | 4% | 580 |
+| q74 | 506 | 4% | 745 |
+| q78 | 446 | 3% | 1,125 |
+
