@@ -265,7 +265,7 @@ The run on the tree before the last fixes (the renames, the refusals and the gua
   warning, and `--list tests::gpu_tests::prune_cases` lists 5.
 - GPU, on the L40S, on the tree before the last fixes: `tests::gpu_tests::prune_cases`, 5 passed
   in 12.42 s (see "GPU run").
-- Not yet run: the pipeline's `gpu-tests`, by a dispatch, on the final commit.
+- The pipeline's `gpu-tests`, by a dispatch, on the final commit: see "Final device run".
 - `cost-report`: 57 and 61 passed; `test_crate_privacy`: 1 passed.
 - `scripts/calibration/tests/test_calls.py`: 14 passed.
 - rustfmt (edition 2024) over the changed files that are not `mod.rs`. The two files whose
@@ -274,3 +274,12 @@ The run on the tree before the last fixes (the renames, the refusals and the gua
   has unformatted.
 - The carried-over build cache once failed with `flatc_fork`'s rlib holding another worktree's
   `OUT_DIR`. `scripts/build-test.sh -- cargo clean -p flatc-fork` fixed it.
+
+## Final device run
+
+- `pipeline.yml` run 49390714254 on `a45ae2fa`: every job green but `GPU Tests (nebius-gpu)`, which
+  never ran a test: the VM reached RUNNING and gave no ssh in 900 s. The branch did not have
+  `nebius.sh`'s keyscan fix.
+- 2026-12-15, run 49478318770 on `97f82144`, the merge of that fix: every job green, `GPU Tests
+  (nebius-gpu)` among them. In it, the device lib tests 753 passed, `prune_cases` 5 of them, and
+  `test_gpu_corpus` 2077 passed. The VM was stopped at the end of the job.
