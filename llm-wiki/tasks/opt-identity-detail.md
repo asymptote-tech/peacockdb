@@ -148,3 +148,12 @@
   - `test_source_formatting` 61.
   - The device type check again (`cargo check -p peacockdb-core --tests --features gpu`,
     peacockdb-ffi's cmake stood in, scratch dir deleted): no error, no warning.
+
+## Final device run
+
+- `pipeline.yml` run 48273457633 on `254d7652`: every job green but `GPU Tests (nebius-gpu)`, which
+  never ran a test: the VM reached RUNNING and gave no ssh in 900 s, and was stopped (exit 1). The
+  device opt cells and the tiers' added minutes wait on the host.
+- 2026-12-11, run 48781365903 on `3fe550ba`, after `nebius.sh`'s keyscan fix: every job green,
+  `GPU Tests (nebius-gpu)` among them, the device opt cells included (`test_gpu_corpus` 2077
+  passed). The tiers' added minutes are in `build-test.md`, *Opt cells*.

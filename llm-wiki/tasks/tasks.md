@@ -117,7 +117,7 @@ condition 1 or 3; stages F, O and OF.
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.
 
-### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../archive/archived-tickets.md#t306) — state: completeness approved
+### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../archive/archived-tickets.md#t306) — state: done
 
 `OptimizerKnobs`, the empty optimizer component, variant identity, the decision log's type, the
 answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
