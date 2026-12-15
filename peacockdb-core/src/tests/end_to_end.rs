@@ -33,6 +33,7 @@ mod accounting;
 mod dag;
 mod dimensions;
 mod limits;
+mod prune;
 mod schema_validation;
 
 /// Where a Welford merge is the only divergence: the engine decomposes the aggregate into

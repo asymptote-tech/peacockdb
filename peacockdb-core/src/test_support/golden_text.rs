@@ -10,6 +10,9 @@
 
 use super::{NodeLine, RunNode};
 
+#[cfg(test)]
+mod tests;
+
 /// Parse one line of a golden as a node line, or `None` for a line of any other kind.
 ///
 /// A node line is an indented name — the leading identifier, capitalized as every node kind
@@ -220,6 +223,7 @@ pub(crate) fn parse_run_section(body: &str) -> (String, Vec<RunNode<'_>>) {
                 batch_bytes: Vec::new(),
                 abandoned: Vec::new(),
                 rows_skipped: 0,
+                executed_groups: None,
                 children: Vec::new(),
             });
             continue;
@@ -235,6 +239,7 @@ pub(crate) fn parse_run_section(body: &str) -> (String, Vec<RunNode<'_>>) {
                 "batch_bytes" => node.batch_bytes = nested_numbers(value),
                 "abandoned" => node.abandoned = flat_numbers(value),
                 "rows_skipped" => node.rows_skipped = value.parse().expect("a row count"),
+                "executed_groups" => node.executed_groups = Some(nested_groups(value)),
                 other => panic!("unknown per-batch field `{other}` in: {line}"),
             }
         }
@@ -254,6 +259,42 @@ pub(crate) fn nested_numbers(text: &str) -> Vec<Vec<u64>> {
     inner
         .split_inclusive(']')
         .map(|lane| flat_numbers(lane.trim_start_matches(',')))
+        .collect()
+}
+
+/// `[[[0,1],[2]],[]]`: a list of [`nested_numbers`]-shaped lists, split at the brackets that
+/// close each outer entry.
+pub(crate) fn nested_groups(text: &str) -> Vec<Vec<Vec<u32>>> {
+    let inner = text
+        .strip_prefix('[')
+        .and_then(|text| text.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("not a list of mappings: {text}"));
+    let mut lanes = Vec::new();
+    let (mut depth, mut start) = (0, 0);
+    for (at, c) in inner.char_indices() {
+        match c {
+            '[' if depth == 0 => {
+                start = at;
+                depth = 1;
+            }
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    let lane = nested_numbers(&inner[start..=at]);
+                    lanes.push(lane.into_iter().map(as_groups).collect());
+                }
+            }
+            _ => {}
+        }
+    }
+    lanes
+}
+
+fn as_groups(batch: Vec<u64>) -> Vec<u32> {
+    batch
+        .into_iter()
+        .map(|group| u32::try_from(group).expect("a row group index"))
         .collect()
 }
 

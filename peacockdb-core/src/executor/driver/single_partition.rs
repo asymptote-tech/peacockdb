@@ -88,6 +88,8 @@ pub(crate) struct LaneSite<'a, B: Backend> {
     /// The node's children-first position, which is what a recipe is addressed by.
     pub post_order: usize,
     pub lane: usize,
+    /// The lane's mapping where the node is a load, empty otherwise.
+    pub groups: &'a [Vec<u32>],
     pub slot: Slot,
 }
 
@@ -149,6 +151,11 @@ impl<B: Backend> Default for LaneDriver<B> {
 impl<B: Backend> LaneDriver<B> {
     pub(crate) fn is_finished(&self) -> bool {
         matches!(self.state, LaneState::Finished)
+    }
+
+    /// Whether the lane has been entered: its executor is built on its first run.
+    pub(crate) fn has_started(&self) -> bool {
+        !matches!(self.state, LaneState::Unbuilt)
     }
 
     /// True while this lane of a join has yet to leave its build phase. A lane never
@@ -420,8 +427,9 @@ impl<B: Backend> LaneDriver<B> {
     }
 
     fn build(&mut self, site: &LaneSite<'_, B>) -> Result<(), RunError> {
-        let executors = B::executors_for(site.ctx, site.node, site.post_order, site.lane)
-            .map_err(RunError::Backend)?;
+        let executors =
+            B::executors_for(site.ctx, site.node, site.post_order, site.lane, site.groups)
+                .map_err(RunError::Backend)?;
         if executors.category() != site.category {
             return Err(RunError::Backend(PlanError::Invalid(format!(
                 "{}: the backend built a {:?} executor for a {:?} node",

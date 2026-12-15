@@ -19,6 +19,7 @@ mod hold_buffer;
 mod interval;
 mod join;
 mod layout;
+mod partition;
 mod partition_ops;
 mod rebuild;
 mod shared;
@@ -48,7 +49,7 @@ use common::{
 use exec_ops::{new_filter, new_project, new_sort};
 use join::{joined_layout, new_hash_join};
 use partition_ops::{new_emit_partitions, new_merge_partitions, new_merge_sorted_partitions};
-use source::{largest_batch_bytes, new_empty, new_load_parquet};
+use source::{compressed_bytes_read, largest_batch_bytes, new_empty, new_load_parquet};
 use union::{new_interleave, new_union};
 
 /// What planning and validation return. Both are plan-time: a shape the engine cannot run
@@ -913,9 +914,12 @@ impl GpuMergeSortedPartitions {
     }
 }
 
-/// Reads its lane's row groups out of the partitioner's mapping. The mapping is stored
-/// verbatim — partitions outermost, batches within, row groups innermost — because the
-/// loader executes it, the golden prints it and validation counts lanes off it.
+/// Per lane, per batch, the row groups the batch reads.
+pub(crate) type RowGroupMapping = Vec<Vec<Vec<u32>>>;
+
+/// Carries the partitioner's mapping verbatim — partitions outermost, batches within, row
+/// groups innermost — because the golden prints it and validation counts lanes off it. The
+/// driver hands each lane its part, or the executed mapping after a prune at `BuildDone`.
 #[derive(Debug)]
 pub(crate) struct GpuLoadParquet {
     kind: NodeKind,
@@ -935,6 +939,9 @@ pub(crate) struct GpuLoadParquet {
     /// computed — see `covering_prefix`. The leaf of the null analysis, and a statistic
     /// rather than a declaration.
     pub(crate) can_be_null: Vec<bool>,
+    /// How `partition_groups` was cut into batches, which the mapping of a pruned load is cut
+    /// by again. Neither printed nor carried by the plan buffer.
+    pub(crate) batching: Batching,
 }
 
 impl GpuLoadParquet {
@@ -944,8 +951,9 @@ impl GpuLoadParquet {
         partition_groups: Vec<Vec<Vec<u32>>>,
         scan: &ScanMetadata,
         schema: Schema,
+        batching: Batching,
     ) -> Self {
-        new_load_parquet(table, projection, partition_groups, scan, schema)
+        new_load_parquet(table, projection, partition_groups, scan, schema, batching)
     }
 }
 
@@ -963,10 +971,11 @@ impl GpuLoadParquet {
         self.survivors.iter().map(|group| group.bytes).sum()
     }
 
-    /// Read by the GPU benchmark's `[load-bytes]` line alone.
-    #[cfg_attr(any(not(feature = "test-support"), feature = "rust-only"), allow(dead_code))]
-    pub(crate) fn compressed_bytes(&self) -> u64 {
-        self.survivors.iter().map(|group| group.compressed_bytes).sum()
+    /// The compressed bytes of the row groups `mapping` reads: this load's planned mapping, or
+    /// one a run replaced it by. Read by the GPU benchmark's `[load-bytes]` line alone.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))]
+    pub(crate) fn compressed_bytes_read(&self, mapping: &[Vec<Vec<u32>>]) -> u64 {
+        compressed_bytes_read(self, mapping)
     }
 
     /// The largest batch the mapping produces. One batch per lane, one per row group and a
@@ -1037,6 +1046,27 @@ pub(crate) fn rebuild(node: &dyn GpuNode, children: Vec<Box<dyn GpuNode>>) -> Bo
 #[allow(dead_code)] // callers: src/tests and prototypes::fuser, both outside a release build
 pub(crate) fn scan_of(load: &GpuLoadParquet) -> ScanMetadata {
     rebuild::scan_of(load)
+}
+
+/// Surviving row groups cut into `n_partitions` lanes, then into batches: lane-major, and whole
+/// row groups throughout, which is the granularity a scan can address.
+pub(crate) fn partition(
+    survivors: &[RowGroupMeta],
+    n_partitions: usize,
+    batching: Batching,
+) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
+    partition::partition(survivors, n_partitions, batching)
+}
+
+/// The mapping a load reads once only `kept` of its row groups survive, made from its planned
+/// mapping: see `plan/partition.rs`.
+pub(crate) fn batch_shape(
+    planned: &[Vec<Vec<u32>>],
+    survivors: &[RowGroupMeta],
+    batching: Batching,
+    kept: &[u32],
+) -> Result<RowGroupMapping, PlanError> {
+    partition::batch_shape(planned, survivors, batching, kept)
 }
 
 /// Output lanes are the sum of its branches', and output lane k is served by exactly one

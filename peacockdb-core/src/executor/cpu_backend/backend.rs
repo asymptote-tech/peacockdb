@@ -47,7 +47,8 @@ impl Backend for CpuBackend {
         ctx: &Arc<TaskContext>,
         node: &dyn GpuNode,
         _post_order: usize,
-        lane: usize,
+        _lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError> {
         // No recipe is read here: this backend asks DataFusion for the operator a node
         // describes, and the recipe is what the other one needs to address a seq.
@@ -65,7 +66,7 @@ impl Backend for CpuBackend {
         Ok(match as_node_ref(node) {
             NodeRef::LoadParquet(load) => NodeExecutors::Source(CpuSource::new(
                 load,
-                lane,
+                groups,
                 &node.kind().schema().expect("a source is not a sink").fields,
             )?),
             NodeRef::Empty(_) => NodeExecutors::Source(CpuSource::empty()),

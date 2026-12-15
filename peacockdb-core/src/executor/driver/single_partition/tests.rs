@@ -30,6 +30,7 @@ fn site<'a>(script: &'a Script, node: &'a dyn GpuNode) -> LaneSite<'a, Mock> {
         category: crate::plan::category_of(node),
         node,
         lane: 0,
+        groups: &[],
         slot: slot(),
     }
 }

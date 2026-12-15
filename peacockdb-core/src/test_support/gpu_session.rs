@@ -9,7 +9,7 @@ use datafusion::arrow::array::RecordBatch;
 
 use crate::executor::{
     CpuBatch, FusedRun, GpuBackend, GpuContext, PrefillError, PrefillStats, Region, RunError,
-    RunReport, collect_regions, prefill_on, run, run_roots,
+    RunObserver, RunReport, collect_regions, prefill_on, run, run_observed, run_roots,
 };
 use crate::plan::GpuNode;
 use crate::wire::{RecipePlan, attach_recipes_for_roots};
@@ -96,6 +96,21 @@ pub(crate) fn answer_alone(tree: &dyn GpuNode, join_scratch: u64, what: &str) ->
         .unwrap_or_else(|e| panic!("{what}, alone: {e}"));
     assert_closed(&report, what);
     record_batches(&report.batches)
+}
+
+/// `tree` run alone in a session over it, watched by `observer`, its accounting closed: its
+/// report.
+pub(crate) fn observed_alone(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: &mut dyn RunObserver<GpuBackend>,
+    what: &str,
+) -> RunReport {
+    let mut session = Session::open(tree, join_scratch, what);
+    let report = run_observed::<GpuBackend>(tree, &session.context(), None, None, Some(observer))
+        .unwrap_or_else(|e| panic!("{what}, observed: {e}"));
+    assert_closed(&report, what);
+    report
 }
 
 /// `roots` run as one plan in one session over all of them, its accounting closed: each

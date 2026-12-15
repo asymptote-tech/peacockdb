@@ -7,13 +7,25 @@
 //! reaches them without `partitioned` exposing anything else.
 
 use super::Driver;
+use super::builds::Observing;
 use crate::executor::driver::StepError;
-use crate::executor::{Backend, CallKind, OutputHook};
+use crate::executor::{Backend, CallKind, ObserverCounts, OutputHook, RunObserver};
 
 impl<'a, B: Backend> Driver<'a, B> {
     pub(crate) fn with_hook(mut self, hook: OutputHook<'a, B>) -> Self {
         self.hook = Some(hook);
         self
+    }
+
+    pub(crate) fn with_observer(mut self, observer: &'a mut dyn RunObserver<B>) -> Self {
+        self.observing = Some(Observing::new(observer, self.index.len()));
+        self
+    }
+
+    pub(crate) fn observed_counts(&self) -> ObserverCounts {
+        self.observing
+            .as_ref()
+            .map_or_else(ObserverCounts::default, |observing| observing.counts)
     }
 
     pub(crate) fn hops(&self) -> (usize, usize) {

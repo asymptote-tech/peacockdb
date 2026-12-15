@@ -15,6 +15,7 @@ use crate::plan::{
     ExecutorCategory, GpuAccumulateBatchesAndSort, GpuEmitPartitions, GpuHashJoin, GpuUnload,
     category_of,
 };
+use crate::tests::plans::planned_groups;
 use crate::wire::{DEFAULT_CHUNK_BYTES, attach_recipes};
 use datafusion::common::JoinType;
 
@@ -97,7 +98,7 @@ fn each_node_builds_the_executor_its_category_names() {
     );
 
     for (post_order, node) in nodes.iter().enumerate() {
-        let built = GpuBackend::executors_for(&ctx, *node, post_order, 0)
+        let built = GpuBackend::executors_for(&ctx, *node, post_order, 0, planned_groups(*node, 0))
             .unwrap_or_else(|error| panic!("{}: {error}", node.name()))
             .category();
         assert_eq!(
@@ -130,7 +131,7 @@ fn a_node_built_at_another_nodes_post_order_is_refused() {
         .find(|node| category_of(**node) == ExecutorCategory::BatchAccumulator)
         .expect("the tree carries an accumulator");
     assert!(
-        GpuBackend::executors_for(&ctx, *sort, 0, 0).is_err(),
+        GpuBackend::executors_for(&ctx, *sort, 0, 0, &[]).is_err(),
         "the scan's recipe built an accumulator without complaint"
     );
 }

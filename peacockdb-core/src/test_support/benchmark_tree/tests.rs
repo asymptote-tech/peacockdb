@@ -130,3 +130,14 @@ fn a_trailer_key_read_twice_is_refused() {
         .expect("timed")
         .field("device_us");
 }
+
+#[test]
+fn a_loads_executed_mapping_is_read_beneath_it() {
+    let pruned = TIMED.replace(
+        "batch_rows=[[6,4]] batch_bytes=[[48,32]]",
+        "batch_rows=[[4]] batch_bytes=[[32]] executed_groups=[[[1]]]",
+    );
+    let s = parse_benchmark_section(&pruned).expect("timed");
+    assert_eq!(s.nodes[3].executed_groups, Some(vec![vec![vec![1]]]));
+    assert_eq!(s.nodes[2].executed_groups, None);
+}

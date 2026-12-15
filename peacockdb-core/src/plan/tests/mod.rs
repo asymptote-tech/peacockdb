@@ -278,6 +278,7 @@ fn a_scan_the_partitioner_gave_no_lanes_is_caught_at_plan_time() {
         Vec::new(),
         &scan,
         columns(&["n_nationkey"]),
+        crate::plan::Batching::Off,
     );
     invalid(
         load.validate_schemas_and_partitions(),
@@ -663,6 +664,7 @@ fn loading(partition_groups: Vec<Vec<Vec<u32>>>, survivors: Vec<u32>) -> GpuLoad
         partition_groups,
         &scan,
         columns(&["n_nationkey"]),
+        crate::plan::Batching::Off,
     )
 }
 

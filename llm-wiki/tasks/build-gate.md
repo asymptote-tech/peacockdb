@@ -234,3 +234,12 @@ With no observer nothing differs from the plan, so every golden and tree stays a
 - `llm-wiki/artifacts/build-gate/`: the first step's answers and calls per case; the peak moves,
   as `RunReport.peak_bytes` per query and mode over the CPU corpus, base against the gate, each
   rise named with its query and cause (design section 1).
+
+Solved under its constraints. No golden moved, and no peak of the 2,094 CPU corpus runs moved. The
+five observer cases ran green on the L40S. Departures, none of them a shortcut or bandaid:
+- No planted case: prune gives groups and the driver lays out lanes. q13 at `tp4-sized` empties
+  three lanes, and q85 at `tp4-single` empties two. The sized case runs at `tp4-sized`.
+- `plan/partition.rs` and its tests equal those of `wiring-split`, plus `batch_shape`. Until both
+  merge, the module text names the remap of the loaders, which only `wiring-split` has.
+- `Decision` is `ObserverDecision`, and `Started` is `StopPoint`. A prune under a nested loop or
+  cross join is also refused. Observer calls carry their join and their lanes.

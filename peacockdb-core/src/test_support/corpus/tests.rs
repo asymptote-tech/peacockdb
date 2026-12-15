@@ -6,10 +6,11 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{
-    CpuOracle, bytes_within, cpu_oracle_mode, dark_switches, line_row_order, physical_plan,
-    result_matches, result_section_body, rules_name_the_switches, run_logged, run_planned,
-    session_for, variant_answer_matches,
+    CpuOracle, bytes_within, cpu_oracle_mode, dark_switches, line_row_order, observed_nothing,
+    physical_plan, result_matches, result_section_body, rules_name_the_switches, run_cpu,
+    run_logged, run_planned, session_for, variant_answer_matches,
 };
+use crate::executor::ObserverCounts;
 use crate::optimizer::{DecisionLog, Fact};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs};
@@ -357,4 +358,31 @@ async fn a_run_time_fact_lands_in_the_log_at_its_place() {
         log.text(),
         "rules=none\nemitted node=1 rows=1\norder scan=2\n"
     );
+}
+
+/// A corpus run asserts its report observed nothing. The same run's report with one count set
+/// by hand is refused, naming the count.
+#[tokio::test]
+async fn a_report_that_observed_a_build_is_refused() {
+    let mut run = run_cpu("tpch", "1", "q6", mode_named("tp1_single")).await;
+    assert_eq!(observed_nothing(&run.report), Ok(()));
+    for counts in [
+        ObserverCounts {
+            build_dones: 1,
+            ..ObserverCounts::default()
+        },
+        ObserverCounts {
+            prunes: 1,
+            ..ObserverCounts::default()
+        },
+        ObserverCounts {
+            row_groups_dropped: 2,
+            ..ObserverCounts::default()
+        },
+    ] {
+        run.report.observed = counts;
+        let said = observed_nothing(&run.report).expect_err("a count is not zero");
+        assert!(said.contains("observed its builds"), "{said}");
+        assert!(said.contains(&format!("{counts:?}")), "{said}");
+    }
 }

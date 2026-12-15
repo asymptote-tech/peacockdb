@@ -6,9 +6,11 @@
 //! Balancing is by row count and batching is by bytes, and the bytes are the parquet
 //! column-chunk totals over the projected columns: a varchar's width is a property of
 //! the data, and the file metadata already holds the answer.
+//!
+//! The translator maps a scan through it, and the remap of the loaders maps one again.
 
-use crate::plan::PlanError;
-use crate::plan::{Batching, RowGroupMeta};
+use super::PlanError;
+use super::{Batching, RowGroupMapping, RowGroupMeta};
 
 /// Survivors → partitions → batches → row-group indices.
 ///
@@ -103,6 +105,53 @@ fn batches_of(chunk: &[RowGroupMeta], batching: Batching) -> Vec<Vec<u32>> {
         batches.push(current);
     }
     batches
+}
+
+/// The mapping a load reads once only the row groups in `kept` survive, made from its
+/// `planned` mapping each time. The single and row-group modes partition the survivors again
+/// over the same lane count; the sized mode keeps each batch less its dropped groups and drops
+/// a batch left empty. With no survivor, every lane is empty: [`partition`] refuses an empty
+/// list, and a lane with no batch is valid. A kept group outside `planned` is not read, and a
+/// planned group to read that is not in `survivors` is refused.
+pub(crate) fn batch_shape(
+    planned: &[Vec<Vec<u32>>],
+    survivors: &[RowGroupMeta],
+    batching: Batching,
+    kept: &[u32],
+) -> Result<RowGroupMapping, PlanError> {
+    let keeps = |group: &u32| kept.contains(group);
+    if let Batching::Sized { .. } = batching {
+        return Ok(planned
+            .iter()
+            .map(|lane| {
+                lane.iter()
+                    .map(|batch| batch.iter().copied().filter(keeps).collect::<Vec<u32>>())
+                    .filter(|batch| !batch.is_empty())
+                    .collect()
+            })
+            .collect());
+    }
+    let read: Vec<RowGroupMeta> = planned
+        .iter()
+        .flatten()
+        .flatten()
+        .filter(|group| keeps(group))
+        .map(|group| {
+            survivors
+                .iter()
+                .find(|meta| meta.index == *group)
+                .copied()
+                .ok_or_else(|| {
+                    PlanError::Invalid(format!(
+                        "the planned mapping reads row group {group}, which is not a survivor"
+                    ))
+                })
+        })
+        .collect::<Result<_, _>>()?;
+    match read.is_empty() {
+        true => Ok(vec![Vec::new(); planned.len()]),
+        false => partition(&read, planned.len(), batching),
+    }
 }
 
 #[cfg(test)]

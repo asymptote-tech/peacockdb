@@ -4,7 +4,7 @@ use super::GpuNode;
 use super::PlanError;
 use super::Schema;
 use super::{BatchLayout, KeyDistribution, NodeKind, PartitionLayout, SortOrder};
-use super::{GpuEmpty, GpuLoadParquet, ScanMetadata};
+use super::{Batching, GpuEmpty, GpuLoadParquet, ScanMetadata};
 use std::any::Any;
 
 impl GpuNode for GpuLoadParquet {
@@ -67,6 +67,7 @@ pub(crate) fn new_load_parquet(
     partition_groups: Vec<Vec<Vec<u32>>>,
     scan: &ScanMetadata,
     schema: Schema,
+    batching: Batching,
 ) -> GpuLoadParquet {
     // Batching off still declares MultipleBatches: no downstream phase may assume a
     // lane is one batch, and only an accumulator may make that declaration.
@@ -89,7 +90,23 @@ pub(crate) fn new_load_parquet(
         partition_groups,
         survivors: scan.groups.clone(),
         can_be_null,
+        batching,
     }
+}
+
+pub(crate) fn compressed_bytes_read(node: &GpuLoadParquet, mapping: &[Vec<Vec<u32>>]) -> u64 {
+    mapping
+        .iter()
+        .flatten()
+        .flatten()
+        .map(|index| {
+            node.survivors
+                .iter()
+                .find(|group| group.index == *index)
+                .expect("a mapping addresses a surviving row group")
+                .compressed_bytes
+        })
+        .sum()
 }
 
 pub(crate) fn largest_batch_bytes(node: &GpuLoadParquet) -> u64 {

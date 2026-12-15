@@ -210,3 +210,26 @@ fn a_rendered_measured_section_reads_back() {
     assert_eq!((section.roots.clone(), section.nodes.len()), (vec![0], 1));
     assert_eq!(section.count("run_us"), Some(9));
 }
+
+#[test]
+fn a_loads_executed_mapping_reads_back() {
+    let pruned = MEASURED.replace(
+        "time_us=[[60]] total_us=60 batch_rows=[[5]] batch_bytes=[[40]]",
+        "time_us=[[60]] total_us=60 batch_rows=[[5]] batch_bytes=[[40]] executed_groups=[[[2]]]",
+    );
+    let section = parse_fused_section(&pruned).expect("a measured batch");
+    let orders = section
+        .nodes
+        .iter()
+        .find(|node| node.line.field("table") == Some("orders"))
+        .expect("the orders load");
+    assert_eq!(orders.executed_groups, Some(vec![vec![vec![2]]]));
+    assert!(
+        section
+            .nodes
+            .iter()
+            .filter(|node| node.executed_groups.is_some())
+            .count()
+            == 1
+    );
+}

@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 
 use super::LOAD_NODE;
 use super::dag_walk;
-use super::node_text::{join_parts, lanes_of, node_line_parts};
+use super::node_text::{join_parts, lanes_of, nested, node_line_parts};
 use crate::executor::PlanIndex;
 use crate::executor::{Measured, Measurements, RunReport};
 use crate::plan::{GpuNode, PlanDag};
@@ -52,7 +52,7 @@ pub(crate) fn render_timings_of_roots(
         // use. `time_us` is by driving lane and call, the batches by output lane and batch:
         // an accumulator makes many calls and emits one batch.
         let batches = &report.emitted[at];
-        let _ = writeln!(
+        let _ = write!(
             text,
             "{indent}  time_us={} total_us={} batch_rows={} batch_bytes={}",
             time_lanes(times, at),
@@ -60,6 +60,10 @@ pub(crate) fn render_timings_of_roots(
             lanes_of(batches, |batch| batch.rows),
             lanes_of(batches, |batch| batch.bytes as u64),
         );
+        if let Some(executed) = &report.executed_groups[at] {
+            let _ = write!(text, " executed_groups={}", nested(executed));
+        }
+        text.push('\n');
     })
 }
 
