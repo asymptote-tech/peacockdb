@@ -805,7 +805,7 @@ buffers, it answers as q95 alone, on the CPU and on the device (`tests/end_to_en
 ### Traits
 
 The types are declared in `plan/mod.rs` and `executor/mod.rs` — the node vocabulary in the
-first, the batch and executor traits in the second — and the code is what they are; what follows
+first, the batch and executor traits and `KeyReader` in the second — and the code is what they are; what follows
 is why they have the shape they do.
 
 **Layout and schema live inside `NodeKind`** rather than as two `Option`s that must be `None`
@@ -922,7 +922,9 @@ passes `None`; the device corpus installs
 
 The observer answers with its decisions and the ABI calls it made, one entry per lane of the event.
 The driver numbers those calls with every other call. It reports them in `RunReport.observer_calls`
-with the event's join, per lane, apart from the plan's nodes. Calls for another lane count are
+with the event's join, per lane, apart from the plan's nodes. `join_regions` puts their regions in
+`Measurements::observer`, a total apart from every node's. A region has no symbol, so this
+slot alone keeps an observer's call apart from its batch's producer. Calls for another lane count are
 refused as `RunError::Protocol`.
 An `Err` fails the run as a failed call does, and names the join. The one decision is
 `ObserverDecision::Prune { load, row_groups }`. The load then reads the planned row groups that every
@@ -1372,6 +1374,10 @@ batch a second owner:
 
 The two limit symbols are not interchangeable: one produces a result, the other a handle.
 
+`peacock_key_summary` is no node's call. An observer calls it on a resident build batch. It
+returns the range, the NULL count and at most 50 distinct values of one key column, and it does
+not consume the handle.
+
 ### From flat buffer to cuDF call
 
 One row per wire node kind: what the plan hands the C++ side, and the cuDF it turns into.
@@ -1449,12 +1455,13 @@ other code is written against them, so changing one breaks a caller that never n
 Rust side's own traits — `Backend`, the executor families, `GpuNode` — are in
 [Execution](#traits) above, beside the reasons for their shape.
 
-The ABI is thirty symbols in seven groups: lifecycle (`peacock_gpu_version`,
+The ABI is thirty-one symbols in seven groups: lifecycle (`peacock_gpu_version`,
 `peacock_executor_create` / `_destroy`, `peacock_last_error`, `peacock_result_free`); the
 node-by-node session (`begin_plan`, `execute_node`, `handle_release`, `handle_duplicate`, a second
 handle over one table for a second consumer, `end_plan`); the per-call
-entry points (`execute_scan_rowgroups`, `slice_handle`, `result_from_handle`, and
-`handle_schema`, a handle's schema without its rows, read by the test harness alone); the join
+entry points (`execute_scan_rowgroups`, `slice_handle`, `result_from_handle`,
+`handle_schema`, a handle's schema without its rows, read by the test harness alone, and
+`key_summary`, what one key column of a handle holds); the join
 session (`peacock_join_build`, `_probe`, `_finish`, `_release`, below);
 instrumentation (`install_rmm_pool`, `set_node_timing`, `set_nvtx_ranges`, `nvtx_push_range`,
 `nvtx_pop_range`, `executor_collect_node_regions`, and `device_info`, the card's name and CUDA
@@ -1491,12 +1498,15 @@ Three conventions the signatures do not carry:
   `test_node_timing`, two `gpu_tests` cases in the GPU backend, and the gtest fixtures on both C++ tiers. Without
   the pool every cuDF intermediate is a `cudaMalloc`/`cudaFree` round trip
   ([#148](tickets/performance.md#t148)); the gtest binaries install it from their own `main()`, and this
-  symbol exists for a Rust caller that cannot include the C++ header. Under `set_node_timing` every per-call entry point opens one region per output
+  symbol exists for a Rust caller that cannot include the C++ header. Under `set_node_timing` every per-call entry point a node calls opens one region per output
   partition: a CUDA event recorded on the default stream at open and at close, the host clock
   around the whole call, and no sync inside — so a measured run is not a serialized one,
-  which is what lets its numbers stand for the unmeasured run. The one sync a call pays in
-  either mode is the string case of `varlen_content_bytes`, which reads an offset back from
-  the device. Device times do not exist when a node returns and are drained afterwards by
+  which is what lets its numbers stand for the unmeasured run. A node's call pays one sync in
+  either mode: the string case of `varlen_content_bytes`, which reads an offset back from
+  the device. `key_summary` returns its answer to the host, so it waits for the stream. It
+  copies the answer in one copy. `cudf::distinct_count` waits inside cuDF for the count, and
+  `cudf::distinct` waits inside cuDF for its output size. Its one region is filed in
+  `Measurements::observer`, so its waits reach no node's time. Device times do not exist when a node returns and are drained afterwards by
   `peacock_executor_collect_node_regions`. NVTX ranges are a separate switch, so a capture
   can name what it traced without timing it.
 - **`peacock_executor_create` takes a byte limit it does not enforce.** Residency is the
@@ -1620,7 +1630,8 @@ hash repartition, 1:1 map — the join-session map and its four entry points, an
 regions, the NVTX domain and the harness range),
 `expr.cpp` (expression and AST building), `pinned_host_cache.cpp` (the process's pinned
 host file cache: leases, eviction, reload on a changed file, the prefill, its size), `interval.cpp` (a date or timestamp ± an interval
-literal, the column path's one interval arm),
+literal, the column path's one interval arm), `key_summary.cpp` (the summary of a key column
+that `peacock_key_summary` returns),
 `table_result.cpp` (the handle's five constructors), `column_refs.cpp` (`column_ordinal` and
 `column_at`),
 `spark_hash_partition.cu` (the murmur3 kernel), and `operators/` (one `execute_*` per wire
@@ -1688,6 +1699,7 @@ the parquet source are set for speed, and every reader and source gives the same
 | `cudf::null_equality` | [`join_session.cpp`](../cpp/src/operators/join_session.cpp), [`join_columns.cpp`](../cpp/src/operators/join_columns.cpp) | `CudfJoin.null_equals_null`, for every type ([Joins](#joins)) | `EQUAL` — NULL keys match, inventing rows SQL excludes |
 | `cudf::out_of_bounds_policy` | [`join_session.cpp`](../cpp/src/operators/join_session.cpp), [`join_columns.cpp`](../cpp/src/operators/join_columns.cpp) | `NULLIFY` on the side that can be unmatched, `DONT_CHECK` otherwise | `DONT_CHECK` reads the `JoinNoneValue` sentinel (`INT32_MIN`) as an index and faults with `cudaErrorIllegalAddress` |
 | `cudf::null_policy` (groupby) | [`aggregate.cpp`](../cpp/src/operators/aggregate.cpp), [grouping sets](../cpp/src/operators/aggregate.cpp) | `INCLUDE` | `EXCLUDE` silently drops the NULL group — tpcds q15's NULL `ca_zip` row disappears |
+| `cudf::null_policy` (key summary) | [`key_summary.cpp`](../cpp/src/key_summary.cpp) | `EXCLUDE` for `distinct_count`. `cudf::distinct` keeps the NULLs as one row, and the null mask skips it | `INCLUDE` counts NULL as a value, so 50 values and a NULL lose their list |
 | `cudf::null_policy` (rolling count) | [`window.cpp`](../cpp/src/operators/window.cpp) | `EXCLUDE` for `COUNT(col)`, `INCLUDE` for `COUNT(*)` | one of the two is always wrong: `COUNT(*)` counts rows, `COUNT(col)` counts non-nulls |
 | decimal scale | [`window.cpp`](../cpp/src/operators/window.cpp) | `data_type{id, -out_decimal_scale}` from the flat buffers | cuDF would re-derive a scale per operation and drift from DataFusion's |
 | binary-op output type | [`expr.cpp`](../cpp/src/expr.cpp) | boolean for predicates; a decimal operand gives `DECIMAL128` at the scale cuDF computes (min for add and subtract, the sum for multiply, the difference for divide); otherwise the left operand's type; division pre-scales the numerator to hit the flat buffers's `out_decimal_precision/scale` | cuDF promotes by its own rule, which is not SQL's decimal arithmetic |

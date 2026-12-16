@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use datafusion::arrow::array::RecordBatch;
-use datafusion::arrow::datatypes::Schema as ArrowSchema;
+use datafusion::arrow::datatypes::{DataType, Schema as ArrowSchema};
 use datafusion::execution::TaskContext;
 
 use super::accumulate::State;
@@ -18,6 +18,7 @@ use super::{CpuJoin, CpuProbingJoin, CpuSource};
 use crate::executor::CpuBackend;
 use crate::executor::CpuBatch;
 use crate::executor::forwarder_for;
+use crate::executor::{AbiCalls, KeyReader, KeySummary, reduce_key};
 use crate::executor::{Backend, NodeExecutors};
 use crate::executor::{
     BackendError, BatchAccumulatorExecutor, CallResult, ExecExecutor, Executor, JoinExecutor,
@@ -311,5 +312,23 @@ impl HeldBytes for CpuAccumulator {
 impl HeldBytes for CpuPartitionAccumulator {
     fn held_bytes(&self) -> usize {
         self.per_lane().map(bytes_of).sum()
+    }
+}
+
+/// The reduction over the batch's own column: no ABI call, so nothing is recorded.
+impl KeyReader for CpuBackend {
+    fn read_key(
+        batch: &CpuBatch,
+        column: usize,
+        declared: &DataType,
+    ) -> Result<(Option<KeySummary>, AbiCalls), String> {
+        let batch = batch.record_batch();
+        let array = batch.columns().get(column).ok_or_else(|| {
+            format!(
+                "column {column} of a batch of {} columns",
+                batch.num_columns()
+            )
+        })?;
+        Ok((reduce_key(array.as_ref(), declared)?, AbiCalls::default()))
     }
 }

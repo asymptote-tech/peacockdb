@@ -11,6 +11,7 @@ mod accumulate;
 mod backend;
 mod emit;
 mod join;
+mod key_reader;
 mod source;
 
 #[cfg(all(test, feature = "gpu"))]

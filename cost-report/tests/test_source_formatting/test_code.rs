@@ -80,6 +80,16 @@ const TEST_ONLY_ITEMS: &[TestOnlyItem] = &[
     },
     TestOnlyItem {
         file: "test_support/mod.rs",
+        item: "rewrite_artifact",
+        called_by: &["tests/key_stats.rs"],
+    },
+    TestOnlyItem {
+        file: "test_support/testdata.rs",
+        item: "rewrite_artifact",
+        called_by: &["test_support/mod.rs"],
+    },
+    TestOnlyItem {
+        file: "test_support/mod.rs",
         item: "line_row_order",
         called_by: &["prototypes/fuser/tests/end_to_end.rs"],
     },

@@ -61,13 +61,11 @@ use std::path::{Path, PathBuf};
 
 use datafusion::arrow::array::RecordBatch;
 use datafusion::arrow::datatypes::{DataType, Schema as ArrowSchema};
-#[cfg(not(feature = "rust-only"))]
 use datafusion::execution::context::SessionContext;
 
 use crate::executor::{CpuBackend, OutputHook, PlanIndex};
 #[cfg(not(feature = "rust-only"))]
 use crate::executor::{GpuBackend, GpuBatch, RunObserver, RunReport};
-#[cfg(not(feature = "rust-only"))]
 use crate::plan::GpuNode;
 use crate::planner::{BatchSizing, OptimizerKnobs, PlanKnobs, SMALL_TABLE_BYTES};
 
@@ -87,6 +85,14 @@ pub fn testdata_root() -> PathBuf {
 /// rewrite of a compiled-in list. Write-only: no path into the checkout is handed out.
 pub fn rewrite_source_file(rel: &str, text: &str) {
     testdata::rewrite_source_file(rel, text)
+}
+
+/// Replaces an artifact under `llm-wiki/artifacts/` with `text`, for an `UPDATE_CANONICAL`
+/// rewrite of a compiled-in artifact. Write-only, as [`rewrite_source_file`]. Kept for
+/// `tests/key_stats.rs`, which writes `key-stats/builds.tsv`.
+#[cfg(test)]
+pub(crate) fn rewrite_artifact(rel: &str, text: &str) {
+    testdata::rewrite_artifact(rel, text)
 }
 
 pub fn data_dir_for(dataset: &str, sf: &str) -> PathBuf {
@@ -1217,6 +1223,19 @@ pub(crate) fn answer_on_the_device(
     gpu_session::answer_alone(tree, join_scratch, what)
 }
 
+/// `tree` run on the device, watched by `observer` where one is given, through a session over
+/// it: its report and the regions the device recorded. Node timing is the caller's to turn on.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+pub(crate) fn measured_on_the_device(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: Option<&mut dyn RunObserver<GpuBackend>>,
+    what: &str,
+) -> (RunReport, Vec<crate::executor::Region>) {
+    gpu_session::measured_alone(tree, join_scratch, observer, what)
+}
+
 /// `tree` run on the device watched by `observer`, through a session over it: its report, which
 /// a measured run fills with each scan call's row groups.
 #[cfg(not(feature = "rust-only"))]
@@ -1861,7 +1880,7 @@ pub(crate) fn assert_fit_to_measure(what: &str) {
 }
 
 /// `query` planned at `mode` over `dataset` at `sf`: the session and the tree.
-#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(feature = "rust-only", allow(dead_code))]
 pub(crate) async fn plan_at(
     dataset: &str,
     sf: &str,

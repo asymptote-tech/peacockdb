@@ -186,10 +186,9 @@ the driver for hash, nested-loop and cross joins; not run on a device.
 test-only hook. It holds when a list of queries the spec fixes, at `tp1-single` and `tp4-single`,
 gives the unpruned answer and the recorded loads show only the survivors read. If it does not hold,
 the task stops as `blocked(building)`, and the in-flight design and tasks 4–7 and 16 are redrawn
-before the chain goes on. `key-stats`' first step measures `KeySummary` made by a device call and by
-an export of the build batch to the host (no export selects columns), over the written plan's
-builds; the export is taken unless the call is faster by a share its spec states. That choice
-changes only `key-stats`' scope.
+before the chain goes on. On the device, `key-stats` makes `KeySummary` by one call,
+`peacock_key_summary`, on the build batch where it is resident. The call reads the build key
+column on the device and moves the range, the NULL count and at most 50 values to the host.
 
 - **The build gate.** Today each lane sets its build as soon as its batch arrives. Over a
   `GpuInterleave`, or an empty lane, lane 0's batch is gone before lane 3 finishes, and whole-build
@@ -570,7 +569,7 @@ readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
 | 2c | `prototype-probe` | lost builds first, the bound, q20's condition 2 if chosen; stages OPF and stop | 2b |
 | 3 | `opt-identity` | `OptimizerKnobs`, the empty component, variant identity, the decision log's type, the answer rule, the bytes and coverage checks, the base-SHA gate without `.opt` | 1 |
 | 4 | `build-gate` | first, the swap of an unstarted scan on a device; the build gate, `BuildDone`, the observer, the override, the executed mapping, mock-tested; nothing on | 3 |
-| 5 | `key-stats` | first, the device call against the export; `KeySummary` on both backends | 4 |
+| 5 | `key-stats` | `KeySummary` on both backends, by a device call on the device | 4 |
 | 6 | `filters` | the candidate, lift and NULL rules in flight on the written plan; dark | 2b, 5, 8 |
 | 7 | `filters-on` | `filters` on in the opt cells, held to stage F | 6 |
 | 8 | `table-stats` | `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40, pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3 | 3 |
@@ -619,8 +618,8 @@ results in their artifacts and in section 2: lost builds first, with the pre-run
 the whole corpus at five modes, and the bound of 4.2 set from it; q20's three conditions (4.3), with
 their effect on every other query, q2 and q16 by name, and the one chosen.
 
-The device questions (the swap, the summary) are the first steps of `build-gate` and `key-stats`
-(3.3); the sf40 plans are made in the enabling tasks (5.1).
+The device question (the swap) is the first step of `build-gate` (3.3); the sf40 plans are made in
+the enabling tasks (5.1).
 
 ## 11. What can go silently wrong
 
