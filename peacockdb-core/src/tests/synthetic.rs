@@ -4,16 +4,18 @@
 //! decimal only when it says so.
 //!
 //! `key_types` is a third: one column per hashable key type, for the cases that are about
-//! which lane a key lands in rather than about an operator's arithmetic.
+//! which lane a key lands in rather than about an operator's arithmetic. `key_stats` is
+//! `key_types` with a `Date64` and a zoned timestamp beside it, for what a build's key holds.
 
 use std::sync::Arc;
 
 use datafusion::arrow::array::{
-    Array, ArrayRef, AsArray, BooleanArray, Date32Array, Decimal128Array, Float32Array,
-    Float64Array, Int8Array, Int16Array, Int32Array, Int64Array, StringArray,
+    Array, ArrayRef, AsArray, BooleanArray, Date32Array, Date64Array, Decimal128Array,
+    Float32Array, Float64Array, Int8Array, Int16Array, Int32Array, Int64Array, StringArray,
     TimestampMicrosecondArray, TimestampMillisecondArray, TimestampNanosecondArray,
     TimestampSecondArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
 };
+use datafusion::arrow::compute::{nullif, take};
 use datafusion::arrow::datatypes::{
     DataType, Decimal128Type, Field, Float64Type, Schema as ArrowSchema, TimeUnit, UInt32Type,
     UInt64Type,
@@ -278,6 +280,67 @@ pub(crate) fn key_types(rows: usize, seed: u64) -> RecordBatch {
     .expect("twenty arrays of one length under the schema that declares them")
 }
 
+/// `key_types_schema` with a `Date64` and a zoned timestamp after it: the two types the device
+/// exports as other types, which the emit and join-key cases over `key_types` cannot hold.
+pub(crate) fn key_stats_schema() -> Arc<ArrowSchema> {
+    let mut fields: Vec<Field> = key_types_schema()
+        .fields()
+        .iter()
+        .map(|field| field.as_ref().clone())
+        .collect();
+    fields.push(Field::new("d64", DataType::Date64, true));
+    fields.push(Field::new(
+        "ts_tz",
+        DataType::Timestamp(TimeUnit::Microsecond, Some(Arc::from("+02:00"))),
+        true,
+    ));
+    Arc::new(ArrowSchema::new(fields))
+}
+
+/// [`key_types`] and the two columns [`key_stats_schema`] adds, each null at a stride of its
+/// own. Most columns hold more than 50 distinct values from about 200 rows.
+pub(crate) fn key_stats(rows: usize, seed: u64) -> RecordBatch {
+    let at = |row: usize| mix(seed ^ 0x6b65_7973, row as u64);
+    let null_at = |row: usize, stride: usize| row % stride == stride - 1;
+    let d64: ArrayRef =
+        Arc::new(Date64Array::from_iter((0..rows).map(|r| {
+            (!null_at(r, 73)).then(|| ((at(r) % 40_000) as i64 - 20_000) * 86_400_000)
+        })));
+    let ts_tz: ArrayRef = Arc::new(
+        TimestampMicrosecondArray::from_iter(
+            (0..rows)
+                .map(|r| (!null_at(r, 79)).then(|| (at(r) % 4_000_000_000) as i64 - 2_000_000_000)),
+        )
+        .with_timezone("+02:00"),
+    );
+    let mut columns = key_types(rows, seed).columns().to_vec();
+    columns.extend([d64, ts_tz]);
+    RecordBatch::try_new(key_stats_schema(), columns)
+        .expect("twenty-two arrays of one length under the schema that declares them")
+}
+
+/// `batch` with row `r` taken from row `r % distinct`, so no column holds more than
+/// `distinct` values, and every column but `id` NULL on every thirteenth row.
+pub(crate) fn cut_to_distinct(batch: &RecordBatch, distinct: usize) -> RecordBatch {
+    let rows = batch.num_rows();
+    let from = UInt64Array::from_iter_values((0..rows).map(|r| (r % distinct) as u64));
+    let nulled = BooleanArray::from_iter((0..rows).map(|r| Some(r % 13 == 12)));
+    let columns: Vec<ArrayRef> = batch
+        .schema()
+        .fields()
+        .iter()
+        .zip(batch.columns())
+        .map(|(field, column)| {
+            let taken = take(column.as_ref(), &from, None).expect("indices within the batch");
+            match field.is_nullable() {
+                true => nullif(taken.as_ref(), &nulled).expect("a mask of the batch's length"),
+                false => taken,
+            }
+        })
+        .collect();
+    RecordBatch::try_new(batch.schema(), columns).expect("a cut keeps every column's type")
+}
+
 /// The same columns under `prefix`-ed names — a join's two sides over one batch shape
 /// need distinct names, and a join's declared output cannot carry `id` twice.
 pub(crate) fn prefixed(batch: &RecordBatch, prefix: &str) -> RecordBatch {
@@ -403,4 +466,30 @@ fn prefixing_renames_every_column_and_touches_no_value() {
     let renamed = prefixed(&batch, "r_");
     assert_eq!(renamed.schema().field(0).name(), "r_id");
     assert_eq!(renamed.columns(), batch.columns());
+}
+
+#[test]
+fn key_stats_carries_a_null_in_every_column_and_its_cut_holds_few_values() {
+    let batch = key_stats(400, 3);
+    assert_eq!(batch.schema().fields().len(), 22);
+    let cut = cut_to_distinct(&batch, 45);
+    for (index, field) in batch.schema().fields().iter().enumerate() {
+        if field.name() == "id" {
+            continue;
+        }
+        assert!(
+            batch.column(index).null_count() > 0,
+            "{} has no null",
+            field.name()
+        );
+        assert!(
+            cut.column(index).null_count() > 0,
+            "{} cut has no null",
+            field.name()
+        );
+    }
+    let ids = cut
+        .column(0)
+        .as_primitive::<datafusion::arrow::datatypes::Int64Type>();
+    assert_eq!(ids.values().iter().max(), Some(&44));
 }

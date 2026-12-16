@@ -412,6 +412,39 @@ TEST(NodeSession, RefusesBothRootAndRoots) {
   }
 }
 
+// A key reading refuses before it reads anything: with no plan there is no registry, and a
+// handle the registry does not hold names no table.
+TEST(KeySummary, WithNoPlanIsRefused) {
+  peacock_executor_t* ex = nullptr;
+  ASSERT_EQ(peacock_executor_create(0, &ex), 0);
+  uint64_t values[2] = {0, 0};
+  PeacockKeySummary out{};
+  EXPECT_NE(peacock_key_summary(nullptr, 1, 0, 1, values, &out), 0);
+  EXPECT_NE(peacock_key_summary(ex, 1, 0, 1, values, nullptr), 0);
+  EXPECT_NE(peacock_key_summary(ex, 1, 0, 1, values, &out), 0);
+  EXPECT_STREQ(peacock_last_error(ex), "no plan loaded (call peacock_executor_begin_plan first)");
+  peacock_executor_destroy(ex);
+}
+
+// A refusal leaves the session standing, so a second call is refused for the handle again
+// rather than for a missing plan.
+TEST(KeySummary, ABadHandleIsRefusedAndTheSessionStands) {
+  flatbuffers::FlatBufferBuilder b;
+  b.Finish(fb::CreateGpuPlan(b, scan(b)));
+  peacock_executor_t* ex = nullptr;
+  ASSERT_EQ(peacock_executor_create(0, &ex), 0);
+  uint64_t nodes = 0;
+  ASSERT_EQ(peacock_executor_begin_plan(ex, b.GetBufferPointer(), b.GetSize(), &nodes), 0);
+  uint64_t values[2] = {0, 0};
+  PeacockKeySummary out{};
+  for (int call = 0; call < 2; ++call) {
+    EXPECT_NE(peacock_key_summary(ex, 42, 0, 1, values, &out), 0);
+    EXPECT_NE(std::string(peacock_last_error(ex)).find("unknown handle"), std::string::npos)
+        << "call " << call << ": " << peacock_last_error(ex);
+  }
+  peacock_executor_destroy(ex);
+}
+
 TEST(NodeTiming, DefaultsOff) {
   EXPECT_EQ(peacock::node_timing(), peacock::NodeTiming::Off);
   EXPECT_FALSE(peacock::node_timing_enabled());

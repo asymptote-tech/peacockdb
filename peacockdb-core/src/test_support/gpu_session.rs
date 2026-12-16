@@ -113,6 +113,27 @@ pub(crate) fn observed_alone(
     report
 }
 
+/// `tree` run alone in a session over it, watched by `observer` where one is given, its
+/// accounting closed: its report, and the regions the device recorded before the session
+/// closed. Node timing is the caller's to turn on.
+pub(crate) fn measured_alone(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: Option<&mut dyn RunObserver<GpuBackend>>,
+    what: &str,
+) -> (RunReport, Vec<Region>) {
+    let mut session = Session::open(tree, join_scratch, what);
+    let ctx = session.context();
+    // `Some(observer)` is a coercion site: the borrow shortens to the run's.
+    let ran = match observer {
+        Some(observer) => run_observed::<GpuBackend>(tree, &ctx, None, None, Some(observer)),
+        None => run_observed::<GpuBackend>(tree, &ctx, None, None, None),
+    };
+    let report = ran.unwrap_or_else(|e| panic!("{what}, measured: {e}"));
+    assert_closed(&report, what);
+    (report, session.regions(what))
+}
+
 /// `roots` run as one plan in one session over all of them, its accounting closed: each
 /// root's answer, in root order.
 pub(crate) fn answers_of_roots(

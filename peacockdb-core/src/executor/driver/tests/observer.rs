@@ -5,11 +5,11 @@ use datafusion::common::JoinType;
 
 use super::mock::{AccRule, EmitRule, Script, address_of, spec};
 use super::*;
-use crate::executor::join_regions;
 use crate::executor::{
     AbiCall, AbiCalls, AbiTarget, BuildDone, ObserverAnswer, ObserverCounts, ObserverDecision,
     RunObserver, StopPoint, run_observed,
 };
+use crate::executor::{Region, join_regions, node_measured};
 use crate::plan::{
     Batching, Expr, GpuCrossJoin, GpuHashJoin, GpuLoadParquet, GpuNestedLoopJoin, JoinFilterColumn,
     JoinSide, PlanError,
@@ -323,6 +323,73 @@ fn an_observers_calls_share_the_seq_counter_with_the_plans_and_are_reported_apar
         every, expected,
         "one counter numbers the plan's and the observer's calls on a seq: {observers:?}"
     );
+}
+
+/// Every call the run journalled, the plan's and the observer's, answered by one region each:
+/// a plan's at 1 µs on the device, an observer's at 100.
+fn regions_for_every_call(report: &RunReport) -> Vec<Region> {
+    let region = |call: &AbiCall, device_us: u64| Region {
+        seq: call.seq,
+        partition: 0,
+        call_index: call.call_index,
+        host_us: device_us,
+        device_us,
+    };
+    let plans = report.abi_calls.iter().flatten().flatten();
+    let observers = report.observer_calls.iter().flat_map(|calls| &calls.lanes);
+    plans
+        .flat_map(|made| {
+            made.recorded()
+                .unwrap_or_default()
+                .iter()
+                .map(|c| region(c, 1))
+        })
+        .chain(observers.flat_map(|made| {
+            made.recorded()
+                .unwrap_or_default()
+                .iter()
+                .map(|c| region(c, 100))
+        }))
+        .collect()
+}
+
+#[test]
+fn the_join_of_regions_claims_the_observers_calls_into_a_total_apart_from_the_nodes() {
+    let plan = nested_joins();
+    let script = Script::default()
+        .source("build", vec![vec![spec(1, 8)]; 4])
+        .source("inner", vec![vec![spec(2, 16)]; 4])
+        .source("probe", vec![vec![spec(10, 80)]; 4])
+        .with_accumulator(AccRule::Init { keyless: true });
+    let mut watching = Watching {
+        calls_on: Some(0),
+        ..Watching::default()
+    };
+    let report = observed(plan.as_ref(), &script, &mut watching).expect("the plan runs");
+    let regions = regions_for_every_call(&report);
+    let times = join_regions(&report, &regions).expect("every region is claimed");
+    let observer = times.observer().expect("the observer made calls");
+    assert_eq!(observer.regions, 4, "two calls at each of two events");
+    assert_eq!(observer.device_us, 400);
+    let nodes: u64 = (0..times.nodes())
+        .filter_map(|node| node_measured(&times, node))
+        .map(|measured| measured.device_us)
+        .sum();
+    assert_eq!(
+        nodes as usize,
+        regions.len() - 4,
+        "no node is charged for the observer's calls"
+    );
+}
+
+#[test]
+fn the_join_of_regions_of_a_run_whose_observer_made_no_call_has_no_observer_total() {
+    let plan = nested_joins();
+    let mut watching = Watching::default();
+    let report = observed(plan.as_ref(), &nested_script(), &mut watching).expect("the run");
+    assert_eq!(report.observed.build_dones, 2);
+    let times = join_regions(&report, &[]).expect("nothing was journalled and nothing measured");
+    assert_eq!(times.observer(), None);
 }
 
 #[test]

@@ -1,0 +1,11 @@
+dataset	mode	queries	builds	keys
+tpch	tp1-single	48	78	82
+tpch	tp1-rowgroup	48	78	82
+tpch	tp4-single	48	78	82
+tpch	tp4-rowgroup	48	78	82
+tpch	tp4-sized	48	78	82
+tpcds	tp1-single	82	589	649
+tpcds	tp1-rowgroup	82	589	649
+tpcds	tp4-single	82	589	649
+tpcds	tp4-rowgroup	82	589	649
+tpcds	tp4-sized	82	589	649

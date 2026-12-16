@@ -95,6 +95,27 @@ def test_a_bare_call_is_not_checked_against_the_kind_of_the_seq_it_was_handed():
     assert {r["recipe_seq"] for r in exported} == {"1"}, exported
 
 
+def test_a_key_summary_is_a_bare_call_of_the_seq_that_produced_its_handle():
+    """A key reading is handed a build batch's handle, as the export is, and is named by the
+    seq of the node that produced it: not a disagreement with the plan's kind at that seq."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        goldens = tmp / "goldens"
+        (goldens / "tpch.sf1").mkdir(parents=True)
+        (goldens / "tpch.sf1" / "tp1-single.plans.txt").write_text(PLANS)
+        path = tmp / "capture.sqlite"
+        cap = Capture(path)
+        cap.case(Q6, [(0, 0, "CudfScan", ["read_parquet"]),
+                      (0, 1, "key_summary", ["minmax"]),
+                      (1, 0, "CudfProject", ["compute_column"]),
+                      (1, 1, "result_from_handle", ["to_arrow"])])
+        cap.close()
+        rows = calls_of(path, tmp / "calls.tsv", "--plans-dir", str(goldens))
+
+    read = [r for r in rows if r["recipe_kind"] == "key_summary"]
+    assert {r["recipe_seq"] for r in read} == {"0"}, read
+
+
 Q37 = "tpcds.sf40 q37 tp1-single"
 
 TPCDS_PLANS = """peacockdb plan goldens

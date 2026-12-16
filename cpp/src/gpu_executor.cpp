@@ -52,6 +52,16 @@ static_assert(sizeof(PeacockNodeStats) == sizeof(peacock::NodeStats));
 PCK_SAME_OFFSET(PeacockNodeStats, peacock::NodeStats, rows);
 PCK_SAME_OFFSET(PeacockNodeStats, peacock::NodeStats, varlen_content_bytes);
 
+static_assert(sizeof(PeacockKeySummary) == sizeof(peacock::KeySummary));
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, rows);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, null_count);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, distinct_count);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, has_range);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, value_bytes);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, min);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, max);
+PCK_SAME_OFFSET(PeacockKeySummary, peacock::KeySummary, values_written);
+
 static_assert(sizeof(PeacockNodeRegion) == sizeof(peacock::NodeRegion));
 PCK_SAME_OFFSET(PeacockNodeRegion, peacock::NodeRegion, seq);
 PCK_SAME_OFFSET(PeacockNodeRegion, peacock::NodeRegion, partition);
@@ -604,6 +614,26 @@ int peacock_handle_schema(peacock_executor_t* executor, uint64_t handle, uint8_t
     auto st = writer->Close();
     if (!st.ok()) throw std::runtime_error("IPC close: " + st.ToString());
     hand_over(*sink->Finish().ValueOrDie(), out_ipc, out_len);
+    return 0;
+  } catch (const std::exception& e) {
+    executor->last_error = e.what();
+    return 1;
+  } catch (...) {
+    executor->last_error = "unknown exception";
+    return 1;
+  }
+}
+
+int peacock_key_summary(peacock_executor_t* executor, uint64_t handle, uint64_t column,
+                        uint64_t values_cap, uint64_t* out_values, PeacockKeySummary* out) {
+  if (!executor || !out || (!out_values && values_cap != 0)) return 1;
+  if (!executor->session) {
+    executor->last_error = "no plan loaded (call peacock_executor_begin_plan first)";
+    return 1;
+  }
+  try {
+    auto summary = executor->session->key_summary(handle, column, values_cap, out_values);
+    std::memcpy(out, &summary, sizeof(PeacockKeySummary));
     return 0;
   } catch (const std::exception& e) {
     executor->last_error = e.what();

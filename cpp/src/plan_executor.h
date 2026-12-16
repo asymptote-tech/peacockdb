@@ -133,6 +133,27 @@ struct NodeRegion {
   uint64_t device_us = 0;
 };
 
+/// What `NodeSession::key_summary` answers, laid out as `PeacockKeySummary` (which
+/// gpu_executor.cpp asserts field by field).
+struct KeySummary {
+  uint64_t rows = 0;
+  uint64_t null_count = 0;
+  uint64_t distinct_count = 0;
+  uint32_t has_range = 0;
+  uint32_t value_bytes = 0;
+  uint64_t min[2] = {0, 0};
+  uint64_t max[2] = {0, 0};
+  uint64_t values_written = 0;
+};
+
+/// The summary of `column`: cudf::distinct_count without NULLs, then cudf::minmax above `cap`
+/// or cudf::distinct at `cap` or fewer, the answer copied to the host once. The values go to
+/// `out_values` (`cap` values of two words each). The column is one `refuse_unread_key` passes.
+KeySummary summarize_key(cudf::column_view const& column, uint64_t cap, uint64_t* out_values);
+
+/// Throws, naming the type, for a column other than an integer, a timestamp or DECIMAL128.
+void refuse_unread_key(cudf::column_view const& column);
+
 /// Σ var-length content bytes over a table's columns (see `NodeStats`).
 uint64_t varlen_content_bytes(const cudf::table_view& table);
 
@@ -233,6 +254,12 @@ class NodeSession {
   /// translation unit and the region machinery lives here, and this is the seam that
   /// keeps both where they are. `body` runs exactly once whatever the mode.
   void time_export(uint64_t handle, const std::function<void()>& body);
+
+  /// The summary of column `column` of `handle` (`summarize_key`), inside a region of the
+  /// node that produced the handle, as the export's. Reads the handle and keeps it. Throws,
+  /// before the region opens, for an unknown handle, a column past the table's width and a
+  /// column whose type `refuse_unread_key` refuses.
+  KeySummary key_summary(uint64_t handle, uint64_t column, uint64_t cap, uint64_t* out_values);
 
   /// Register a table the caller built and return its handle — the operator harness's
   /// upload, and nothing on the production path. Test-only by contract, not by build.
