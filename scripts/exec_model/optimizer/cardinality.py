@@ -1,13 +1,12 @@
 """Row counts for every node of an engine plan, estimated bottom-up from base-table statistics.
-
-Each output column carries its lineage — the base column it is, unchanged — and an NDV no larger
-than its node's rows: a filter leaves a column it pins the values it can still hold and thins the
-rest (Cardenas), a join leaves its keys the values both sides hold, an aggregate's keys start a
-new relation. An equi-join is |build|·|probe| over the largest of each side's key NDV
-(containment) and the domain the two can share — DuckDB's total domain cut to where the key
-ranges overlap (`Estimator._domain`). A side's rows match in the share the other's key NDV is of
-that divisor: a semi join keeps that share, an anti join the rest, an outer join adds the rest,
-NULL on the other side. A `GpuMemorySource` is measured: its estimate is in `known`, by name.
+Each output column carries its lineage and an NDV no larger than its node's rows: a filter thins
+(Cardenas) or pins a column, a join leaves its keys the values both sides hold, an aggregate's keys
+start a new relation. An equi-join is |build|·|probe| over the larger key NDV and the domain both
+share (`Estimator._domain`); a semi or anti join keeps its side's matched or unmatched share, an
+outer join adds its preserved side's unmatched rows (`typed`). A `GpuMemorySource` is measured, in
+`known`, and so is a node a pre-run measured, in `overlay` by `id`. An estimate carries the default
+mark (`estimator.marked`), a measured one none; `samples` and `scaled` change those defaults behind
+the reference's switch (`stages.py`).
 """
 
 from __future__ import annotations
@@ -24,10 +23,11 @@ from ..plans.engine_expr import ColumnRef, parse_columns, parse_exprs, parse_gro
 from ..plans.engine_plan import EngineNode
 from .dynamic_filters import as_number
 from ..errors import StatsError
-from .estimator import restricted_ndv, selectivity
+from .estimator import marked, restricted_ndv
 from .observed import observed_ndv
 from ..operators.join_types import JoinType
 from ..operators.joins import own_output
+from .samples import Samples
 from .stats import ColumnStats, Statistics
 
 _PASS = frozenset({"GpuCoalesceAllBatches", "GpuEmitPartitions", "GpuMergePartitions", "GpuSort",
@@ -45,12 +45,18 @@ class Column:
     ndv: float
     stats: ColumnStats | None = None
     null_share: float = 0.0
+    #: the base `(table, column)` a scan read without its sidecar NDV, which rule R walls on
+    lacking: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)
 class Estimate:
     rows: float
     columns: tuple[Column, ...]
+    #: the predicates at and below this node held at a default selectivity
+    defaults: tuple[str, ...] = ()
+    #: measured NDVs of sets of this node's columns, by their ordinals ascending
+    key_sets: tuple[tuple[tuple[int, ...], float], ...] = ()
 
 
 class Certainty(Enum):
@@ -86,27 +92,36 @@ def estimate(plan: EngineNode, stats: Statistics,
     return estimator(plan, stats, known).estimates
 
 
-def estimator(plan: EngineNode, stats: Statistics,
-              known: dict[str, Estimate] | None = None) -> Estimator:
+#: the nodes, by `id`, whose defaults are scaled, and by what
+Scaled = tuple[frozenset[int], float]
+
+
+def estimator(plan: EngineNode, stats: Statistics, known: dict[str, Estimate] | None = None,
+              samples: Samples | None = None, scaled: Scaled | None = None,
+              overlay: dict[int, Estimate] | None = None) -> Estimator:
     """The estimator of `plan`, its nodes estimated. Two passes: the first finds the equi-join
     edges between base columns, so that the second counts two keys of one class once."""
-    first = Estimator(stats, None, known or {})
+    first = Estimator(stats, None, known or {}, samples, scaled, overlay)
     first.node(plan)
-    second = Estimator(stats, _Classes(first.edges), known or {})
+    second = Estimator(stats, _Classes(first.edges), known or {}, samples, scaled, overlay)
     second.node(plan)
     return second
 
 
-def measured(estimated: Estimate, lanes: list[pd.DataFrame], hashed_on: list[str] | None) -> Estimate:
+def measured(estimated: Estimate, lanes: list[pd.DataFrame | None], hashed_on: list[str] | None) -> Estimate:
     """A materialization's estimate: `estimated`'s lineage with the true rows and NULL shares, and
-    each column's NDV clamped into what the lanes' counts bound it to."""
+    each column's NDV clamped into what the lanes' counts bound it to. A lane held as None got
+    nothing (`BuildDone`)."""
+    lanes = [lane for lane in lanes if lane is not None]
+    if not lanes:
+        return shaped(0.0, estimated.columns)
     rows = sum(len(lane) for lane in lanes)
     columns = []
     for name, column in zip(lanes[0].columns, estimated.columns):
         bounds = observed_ndv(lanes, [name], hashed_on)
         nulls = sum(int(lane[name].isna().sum()) for lane in lanes)
         columns.append(replace(column, ndv=float(min(max(column.ndv, bounds.low), bounds.high)),
-                               null_share=nulls / rows if rows else 0.0))
+                               null_share=nulls / rows if rows else 0.0, lacking=None))
     return Estimate(float(rows), tuple(columns))
 
 
@@ -139,11 +154,27 @@ class _Classes:
 
 
 class Estimator:
-    def __init__(self, stats: Statistics, classes: _Classes | None, known: dict[str, Estimate]):
-        self.stats, self.classes, self.known = stats, classes, known
+    def __init__(self, stats: Statistics, classes: _Classes | None, known: dict[str, Estimate],
+                 samples: Samples | None = None, scaled: Scaled | None = None,
+                 overlay: dict[int, Estimate] | None = None):
+        self.stats, self.classes, self.known, self.samples = stats, classes, known, samples
+        self.scaled = scaled or (frozenset(), 1.0)
+        self.overlay = overlay or {}
         self.edges, self.estimates = [], {}
+        #: per node, by `id`, the predicates its own selectivity held at a default
+        self._marks: dict[int, tuple[str, ...]] = {}
 
     def node(self, node: EngineNode) -> Estimate:
+        found = self._estimated(node)
+        if id(node) in self.overlay:
+            found = self.overlay[id(node)]
+        elif node.kind != "GpuMemorySource":
+            marks = [mark for child in node.children for mark in self.estimates[id(child)].defaults]
+            found = replace(found, defaults=tuple(dict.fromkeys(marks + list(self._marks.get(id(node), ())))))
+        self.estimates[id(node)] = found
+        return found
+
+    def _estimated(self, node: EngineNode) -> Estimate:
         children = [self.node(child) for child in node.children]
         if node.kind == "GpuLoadParquet":
             found = self._scan(node)
@@ -173,7 +204,6 @@ class Estimator:
             found = _aggregate(node, children[0])
         else:
             raise ValueError(f"no estimate for {node.kind}")
-        self.estimates[id(node)] = found
         return found
 
     def _scan(self, node) -> Estimate:
@@ -184,8 +214,8 @@ class Estimator:
         for ref in parse_columns(node.fields["projections"]):
             try:
                 found = self.stats.column(table, ref.name, groups)
-            except StatsError:  # a vector column: nothing a filter or key can use
-                columns.append(Column(None, rows))
+            except StatsError:  # a vector column, or one the sidecar lacks: nothing a filter or key can use
+                columns.append(Column(None, rows, lacking=(table, ref.name)))
                 continue
             share = found.nulls / rows if found.nulls is not None and rows else 0.0
             columns.append(Column((table, ref.name), min(found.ndv, rows), found, share))
@@ -197,7 +227,7 @@ class Estimator:
         predicate = engine_ir.lower_field(node, "predicate")
         frames = [c.frame for c in engine_ir.columns(node.children[0].schema)]
         lookup = _lookup(frames, child.columns, child.rows)
-        rows = child.rows * selectivity(predicate, lookup, child.rows)
+        rows = child.rows * self._selectivity(node, predicate, lookup, child.rows, frames, child.columns)
         pinned = restricted_ndv(predicate, lookup, child.rows)
         columns = [replace(c, ndv=pinned[f]) if f in pinned else _thinned(c, child.rows, rows)
                    for f, c in zip(frames, child.columns)]
@@ -304,6 +334,8 @@ class Estimator:
         bases = [side.columns[at].base for at in keys]
         if whole and None in bases:
             return None
+        if not whole and (counted := dict(side.key_sets).get(tuple(sorted(set(keys))))) is not None:
+            return counted
         per_class = {}
         for at, base in zip(keys, bases):
             ndv = self.stats.column(*base).ndv if whole else side.columns[at].ndv
@@ -320,8 +352,23 @@ class Estimator:
 
     def _joined_selectivity(self, node, build: Estimate, probe: Estimate) -> float:
         frames = [c.frame for c in engine_ir.columns(node.children[0].schema + node.children[1].schema)]
-        rows = max(build.rows, probe.rows)
-        return selectivity(engine_ir.lower_field(node, "filter"), _lookup(frames, build.columns + probe.columns, rows), rows)
+        rows, columns = max(build.rows, probe.rows), build.columns + probe.columns
+        return self._selectivity(node, engine_ir.lower_field(node, "filter"), _lookup(frames, columns, rows), rows,
+                                 frames, columns)
+
+    def _selectivity(self, node, predicate, lookup, rows, frames, columns) -> float:
+        """The predicate's share, a `LIKE` on a sampled base column read from its sample; the
+        defaults it took are `node`'s mark."""
+        bases = dict(zip(frames, (column.base for column in columns)))
+
+        def like(name: str, pattern: str, negated: bool) -> float | None:
+            base = bases.get(name)
+            return None if base is None else self.samples.share(*base, pattern, negated)
+
+        nodes, factor = self.scaled
+        share, self._marks[id(node)] = marked(predicate, lookup, rows, like if self.samples else None,
+                                              factor if id(node) in nodes else 1.0)
+        return share
 
 
 def typed(join_type: JoinType, build: Estimate, probe: Estimate, inner: float, build_matched: float,
@@ -395,8 +442,7 @@ def _padded(side: Estimate, unmatched: float, rows: float) -> Estimate:
 
 def shaped(rows: float, columns) -> Estimate:
     """An estimate whose columns hold no more values than it has rows."""
-    capped = tuple(Column(None, rows) if c is None else Column(c.base, min(c.ndv, rows), c.stats, c.null_share)
-                   for c in columns)
+    capped = tuple(Column(None, rows) if c is None else replace(c, ndv=min(c.ndv, rows)) for c in columns)
     return Estimate(rows, capped)
 
 

@@ -158,3 +158,14 @@ so a prototype change that moves an order is red until the reference is made aga
 - q20 within 1.10 of written under the chosen condition; no query of any stage over 1.10.
 - The figures above in the artifacts.
 - The prototype's tests and the pipeline's dataset-matrix and cost-report jobs green.
+
+## Signoff
+
+Solved under its constraints: FULL and the written stage byte for byte; no query of any stage over
+1.10 of written, the most tpcds q24 under OF at `tp4-single`, 1.060; q20 at 1.000 under condition 1,
+the narrower. Departures, none of them a shortcut or bandaid:
+- The samples are `testdata/gen_samples.py`'s, recounted byte for byte in dataset-matrix.
+- The gate's interleave case is tpcds q66 at `tp4-single` run whole; its failure is an empty lane.
+- The observer reduces a build's frames to its `KeySummary`; the guard prints once per query; the
+  samples are an input of their own; F reads them; no stage writes a `.cpu.txt`.
+- `run_adaptive` refuses ENGINE or an observer at a finite threshold; `prototype-probe` lifts it.

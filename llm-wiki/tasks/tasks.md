@@ -102,17 +102,17 @@ No code: the design, the first batch of specs, tickets #322 and #323, and this c
 The sort barrier that keeps DataFusion from pushing a sort below a join (#322) and the direct
 reading of a chunk's NULL count (#323), with their corpus lines and upstream checks.
 
-### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: blocked(new)
+### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: completeness approved
 
 The prototype prices the written plan in the engine's widths, lanes, rounding and scan names; the
 reference's mechanics; the written stage.
 
-### 2b. [`prototype-stages.md`](prototype-stages.md) — closes no ticket — state: blocked(new)
+### 2b. [`prototype-stages.md`](prototype-stages.md) — closes no ticket — state: completeness approved
 
 The prototype's driver runs filters in flight, rule R, the guard and the default mark; q20's
 condition 1 or 3; stages F, O and OF.
 
-### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: blocked(new)
+### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: done
 
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.

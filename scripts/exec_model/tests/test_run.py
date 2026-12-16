@@ -22,9 +22,8 @@ from ..optimizer.report import FilterPass, OptimizerReport, fired
 from ..optimizer.report_md import preamble
 from ..plans import goldens
 from ..plans.cost_model import parse
-from ..run import (
-    QueryRun, Regeneration, Selection, Task, corpus_order, generate, merged, preflight, priced, sections, tasks,
-)
+from ..plans.goldens import Regeneration, merged, sections
+from ..run import QueryRun, Selection, Task, corpus_order, generate, preflight, priced, tasks
 
 FILE = "== a\nold a\n== gone\nold gone\n== b\nold b\n"
 

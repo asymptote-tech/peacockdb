@@ -540,6 +540,11 @@ Until then, read a prototype figure next to its query's engine ÷ prototype fact
 16 B, where DuckDB materialises it as int32, 4 B (24 B/row against the engine's 48.5 for q5's
 store_sales). Part of every decimal-heavy ratio is that choice in the engine, not the plan.
 
+Behind `Fidelity.ENGINE` the prototype prices a run in the engine's widths (`plans/widths.py`), and
+the reference's written stage matches the engine in its costs, node for node, to the byte
+(`run.py --reference`, `test_reference_cost.py`). A default run, its goldens, `cost_report.html`,
+the budget and every decision above are still in pandas bytes, so the ticket stays open.
+
 <a id="t304"></a>
 ### #304 (outer/anti join key NDV) an outer or anti join's key NDV is cut to the other side's, though its rows are not
 `_matched_keys` (`scripts/exec_model/optimizer/cardinality.py`) cuts both sides' key NDV to the
@@ -581,7 +586,7 @@ should price — the probe's own per-batch cost beside the build's, or something
 ### #295 (flat residual estimate) a residual inside a cluster is estimated at a flat 0.2, where the plan's estimator reads its predicate
 DPhyp's cost model keeps DuckDB's default share, 0.2, of a join's rows for every residual edge
 (`join_order.py`, `estimator.DEFAULT`); the plan's cardinality estimate reads the same predicate
-through `estimator.selectivity` (`cardinality._joined_selectivity`). Since a non-inner join with a
+through `estimator.marked` (`cardinality._joined_selectivity`). Since a non-inner join with a
 residual enters a cluster, the flat share decides orders.
 
 tpch q21: the semi join on `l_orderkey` with the residual `l_suppkey <> l_suppkey` is estimated at

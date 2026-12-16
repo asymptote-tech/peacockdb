@@ -10,6 +10,7 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/optimize
     __package__ = "scripts.exec_model.tests.optimizer"
 
 import json
+from dataclasses import replace
 import pathlib
 import tempfile
 
@@ -17,7 +18,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from ..harness import main
-from ...optimizer.cardinality import Certainty, certainty, estimate
+from ...optimizer.cardinality import Certainty, certainty, estimate, estimator
 from ...plans.engine_plan import parse_plans
 from ...optimizer.stats import FORMAT, Statistics, fingerprint
 
@@ -187,6 +188,24 @@ def test_a_right_anti_join_keeps_the_probe_s_unmatched_share_where_the_domain_is
     # The probe side's share, which Right, RightSemi, RightAnti and Full read.
     estimates, anti, _ = wide_domain_join("RightAnti")
     assert abs(estimates[id(anti)].rows - 86) < 2
+
+
+def test_a_measured_key_set_ndv_is_the_set_s_ndv_on_the_side_that_carries_it():
+    # A day of the lines, 100 of them, against the returns on (item, order): the counted pair gives
+    # the side's 100 rows; measured at 7 pairs, 7 of the table's 1000 keys meet the returns' 100.
+    plan = parse_plans(f"""== q
+GpuUnload
+  GpuHashJoin: join_type=RightSemi, on=[(li@0, ri@0), (lo@1, ro@1)], lanes=1, batches=multiple, schema=[ri:Int64, ro:Int64]
+    GpuFilter: predicate=ld@2 = 0, projection=[li@0, lo@1], lanes=1, batches=multiple, schema=[li:Int64, lo:Int64]
+      {scan('lines', ['li', 'lo', 'ld'])}
+    {scan('returns', ['ri', 'ro'])}
+""", "test")["q"]
+    join = plan.children[0]
+    side = join.children[0]
+    planned = estimator(plan, dataset()).estimates
+    assert planned[id(join)].rows == 100 * 100 / 1000
+    overlay = {id(side): replace(planned[id(side)], key_sets=(((0, 1), 7.0),))}
+    assert abs(estimator(plan, dataset(), overlay=overlay).estimates[id(join)].rows - 100 * 7 / 1000) < 1e-9
 
 
 def test_rows_are_counted_at_a_scan_and_a_memory_source_and_estimated_past_a_filter_or_a_join():

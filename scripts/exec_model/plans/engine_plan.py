@@ -60,6 +60,19 @@ class EngineNode:
     #: a memory source's columns that are an aggregate's values in the side it holds
     #: (`optimizer/names.sourced`), which the report marks as such; not in the plan text either
     aggregate_columns: tuple[int, ...] = ()
+    #: a loader's position among the seed tree's loaders as its plan text prints them
+    #: (`optimizer/multijoin.numbered`), its identity across rebuilds; not in the plan text, and
+    #: no part of a node's equality, since a seed and its numbered copy are one plan
+    ordinal: int | None = field(default=None, compare=False)
+
+
+def preorder(node: EngineNode):
+    """`node` and the nodes under it, each before its children, the children in plan order."""
+    stack = [node]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(reversed(node.children))
 
 
 @dataclass(frozen=True)
