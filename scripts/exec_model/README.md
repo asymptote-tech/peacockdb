@@ -22,8 +22,8 @@ it.
   ```
 
 - **shad-gpu**, which has no Docker, is the one host that runs them with its own `python3`:
-  3.13.15 with pandas 3.0.6 and pyarrow 25.0.1. There the corpus oracle and `gen_stats.py` find
-  DuckDB 1.5.4 by `DUCKDB`, else `duckdb` on the PATH.
+  3.13.15 with pandas 3.0.6 and pyarrow 25.0.1. There the corpus oracle finds DuckDB 1.5.4 by
+  `DUCKDB`, else `duckdb` on the PATH.
 
 - **The sf1 tables**, `testdata/{tpch,tpcds}.sf1`, from `testdata/generate_testdata.sh`
   ([`build-test.md`](../../llm-wiki/build-test.md) has the recipe). Only the dataset and corpus
@@ -60,7 +60,7 @@ matches nothing fails.
 | cheap | every `tests/**/test_*.py` but the ten below | pandas, pyarrow, `PEACOCK_DPHYP_LIB`; committed files only | `pipeline.yml`, cost-report job |
 | dataset | `optimizer/test_stats_sidecar.py`, `optimizer/test_cardinality_corpus.py`, `optimizer/test_ordered_corpus.py`, `test_run_corpus.py` | + the sf1 tables and DuckDB; `PEACOCK_DPHYP_LIB` for the last two | `pipeline.yml`, dataset-matrix (cuDF 25.02 leg) |
 | corpus | `plans/test_engine_answers.py`, `optimizer/test_engine_dynamic_filters.py`, `optimizer/test_engine_reassembled.py`, `optimizer/test_engine_optimized.py` | + the sf1 tables, DuckDB, `PEACOCK_DPHYP_LIB` | `exec-model-corpus.yml`, manual dispatch; whole files on shad-gpu |
-| manual | `optimizer/test_stats_embeddings.py`; `optimizer/test_call_cost_measured.py` | the embeddings cache and DuckDB; the fetched sf40 record | by hand; the record check also in `exec-model-corpus.yml`'s call-cost job |
+| manual | `optimizer/test_stats_embeddings.py`; `optimizer/test_call_cost_measured.py` | the embeddings cache, DuckDB and the built CLI (`PEACOCK_CLI`); the fetched sf40 record | by hand; the record check also in `exec-model-corpus.yml`'s call-cost job |
 
 **Cheap.** One file, then the tier as CI selects it, in bash or zsh:
 
@@ -81,13 +81,13 @@ run the corpus files, every query of them.
 py scripts/exec_model/tests/engine/test_plan.py test_height_is_distance_to_root
 ```
 
-**Dataset.** Seconds to a minute or two each. `test_stats_sidecar` recounts the committed sidecars
-(`testdata/stats/`) with `gen_stats.py` and compares byte for byte; `test_cardinality_corpus`
-compares every join's estimate with the golden `testdata/goldens/<bench>/tp1-single.cardinality.txt`
-here, and `UPDATE_CANONICAL=1` rewrites it; `test_ordered_corpus` orders every tpch and tpcds golden
-plan at every mode without running it (pbench has no sidecar), the plan built and no final
-aggregate's groups split across lanes; `test_run_corpus` runs `run.py` over three queries into a
-temp directory.
+**Dataset.** Seconds to a minute or two each. `test_stats_sidecar` reads every column the committed
+sidecars (`testdata/stats/`) list through the reader, their recount being `peacockdb analyze`'s
+(`stats::tests::recount`); `test_cardinality_corpus` compares every join's estimate with the golden
+`testdata/goldens/<bench>/tp1-single.cardinality.txt` here, and `UPDATE_CANONICAL=1` rewrites it;
+`test_ordered_corpus` orders every tpch and tpcds golden plan at every mode without running it, the
+plan built and no final aggregate's groups split across lanes; `test_run_corpus` runs `run.py` over
+three queries into a temp directory.
 
 ```
 py scripts/exec_model/tests/optimizer/test_stats_sidecar.py
@@ -114,13 +114,17 @@ the selecting argument. The other modes run by hand: tpch q8 and q9 at `tp4-rowg
 eight to fifteen minutes each.
 
 **Manual.** `test_stats_embeddings` generates tpch sf1 with external embeddings in a temp
-directory — a minute or two and about 1.5 GB — and checks it gives the committed sidecar. It
-needs the embeddings cache (`testdata/fetch_embeddings.sh`), which no CI host may fetch. The image
-sees the tree alone, so the cache is the tree's own `embeddings-cache/`; shad-gpu names one kept
-elsewhere with `PEACOCK_EMBEDDINGS_CACHE`:
+directory — a minute or two and about 1.5 GB — and checks that `peacockdb analyze --exact` gives
+the committed sidecar from it. It needs the embeddings cache (`testdata/fetch_embeddings.sh`),
+which no CI host may fetch, and the built CLI, named by `PEACOCK_CLI`. The image sees the tree
+alone, so the cache is the tree's own `embeddings-cache/`; shad-gpu names one kept elsewhere with
+`PEACOCK_EMBEDDINGS_CACHE`:
 
 ```
-py scripts/exec_model/tests/optimizer/test_stats_embeddings.py
+scripts/build-test.sh -- cargo build --features rust-only -p peacockdb
+export PEACOCK_CLI=$PWD/target-img-25.02/debug/peacockdb
+scripts/build-test.sh --pass-env PEACOCK_CLI -- \
+  python3 scripts/exec_model/tests/optimizer/test_stats_embeddings.py
 ```
 
 `test_call_cost_measured` fits `optimizer/call_cost.py` to tpch sf40's calibration record and
@@ -278,7 +282,7 @@ driver tests' mock executors.
 | `plans/answers.py` | two answers to one query compared as strictly as SQL allows — a multiset, the ORDER BY columns by position, money within a tolerance — and the queries whose LIMIT leaves which rows open |
 | `optimizer.md` | every rule the optimizer applies and when — dynamic filters, clusters and TES, the cost DPhyp is given and the selectivities in it, orientation, disassembly, replanning — each with the function that applies it, and its constants |
 | `optimizer/dynamic_filters.py` | dynamic filters: which joins can prune a fact scan's row groups (on the engine's plan a build with a filter and no join, on DPhyp's order one with a filter, a join or both; the key lifted through hash joins of any type and every branch of a union to an ordered scan column; a join that equates NULLs pruning nothing by a build key holding one), the probe plan — the build side itself, whose lanes the main plan then reads as a memory source, so the side is read once — nested builds probed innermost first, the host reducer, and the replan that re-maps each pruned scan as the engine's partitioner would |
-| `optimizer/stats.py` | table statistics for the estimator — NDV and strings' mean length from the committed sidecar (`testdata/gen_stats.py`), rows, min/max and nulls from the footer over the row groups a scan reads; a sidecar that is missing or no longer matches its file is refused |
+| `optimizer/stats.py` | table statistics for the estimator — NDV and strings' mean length from the committed sidecar (`peacockdb analyze`), rows, min/max and nulls from the footer over the row groups a scan reads; a sidecar that is missing or no longer matches its file is refused |
 | `optimizer/observed.py` | the NDV of an intermediate result: a materialized build side's from per-lane counts — exact where the lanes are hashed on the counted columns, bounds otherwise — and a stream's cap |
 | `optimizer/estimator.py` | filter selectivity from NDV, min/max and nulls — equality as 1/NDV, a range as the share of evenly spaced values, bounds on one column merged, DuckDB's 20% where statistics cannot speak |
 | `optimizer/cardinality.py` | every node's row estimate over an engine plan — column lineage and NDV carried up, a join over containment and the key domain its sides share, semi / anti / outer by the share of rows that match; a memory source is `known`, `measured` from its frames — true rows, NDV clamped into what the lanes' counts bound; `certainty`, whether a node's rows are counted, measured or estimated |

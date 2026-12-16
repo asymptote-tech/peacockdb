@@ -100,6 +100,23 @@ pub(crate) fn read_footer(path: &str) -> Result<Footer, PlanError> {
     })
 }
 
+/// The footer of the parquet at `path` as parquet decodes it, and per row group and column
+/// chunk its NULL count, `None` where the footer records none.
+pub(crate) fn footer_null_counts(
+    path: &str,
+) -> Result<(ParquetMetaData, Vec<Vec<Option<u64>>>), PlanError> {
+    let footer = read_footer(path)?;
+    let counts = (0..footer.metadata.num_row_groups())
+        .map(|group| {
+            let columns = footer.metadata.row_group(group).num_columns();
+            (0..columns)
+                .map(|column| footer.null_count(group, column))
+                .collect()
+        })
+        .collect();
+    Ok((footer.metadata, counts))
+}
+
 /// Whether `column` of the parquet at `path` holds a NULL in any row group.
 ///
 /// Every group is read: pruning belongs to the partitioner, which has a predicate, and this

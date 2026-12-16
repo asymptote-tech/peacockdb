@@ -543,20 +543,22 @@ tables sampled independently join to nothing.
 ## Statistics
 
 `optimizer/stats.py` takes NDV, composite NDV and a string's mean length from the dataset's
-sidecar (`testdata/stats/<dataset>.json`, written by `testdata/gen_stats.py` with DuckDB) and
+sidecar (`testdata/stats/<dataset>.json`, counted by `peacockdb analyze --exact`) and
 everything else — rows, min/max, null counts — from the parquet footer over the row groups a
 scan reads, so a pruned scan's statistics are its survivors'. NDV comes from the sidecar because
 a footer's distinct count, where DuckDB writes one at all, is per row group, and those do not add
 up to a table's; counting it at plan time would be a full scan, so the sidecar counts it once per
 dataset.
 
-- **The fingerprint.** Each table's sidecar entry records its rows and a sha256 over every flat
-  column's per-row-group null count and raw min/max. A table whose file does not match is
+- **The fingerprint.** Each table's sidecar entry records its rows and a sha256 over a text of one
+  line per flat column and row group: its rows, NULL count and min/max, each rendered from the
+  footer's typed statistics (`stats.fingerprint_text`, the engine's own byte for byte). A table
+  whose file does not match is
   refused, table by table: never a guess, since NDV = rows is the error the sidecar removes.
   Vector columns (`*_embedding`) are left out of both the NDVs and the hash, so one sidecar
   fits tpch generated with synthetic or external embeddings. The fingerprint cannot catch every
-  stale NDV — values can change between unchanged extremes — so `test_stats_sidecar` recounts
-  the sidecars from the data, byte for byte.
+  stale NDV — values can change between unchanged extremes — so the engine's tests count the
+  sidecars again from the data, byte for byte (`stats::tests::recount`).
 - **Decimals** are bounded from the stored integer and the scale: pyarrow before 23 cannot
   decode a decimal kept as INT32/INT64, which is how DuckDB writes them.
 - **Intermediate NDV at a build** (`optimizer/observed.py`), the only statistics an intermediate

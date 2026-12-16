@@ -237,11 +237,13 @@ hosts cannot pick a different order.
 ### 3.5 Table statistics
 
 `peacockdb analyze <dir>` counts, in Rust: NDV (exactly up to 65,536 values, HyperLogLog of 14 bits
-above, held between the bounds the footer and the count give), mean string length and the composite
-keys named in a list file. It writes one sidecar per dataset. The planner takes a
-`StatisticsCatalog` argument; DataFusion's `Statistics` is never filled, because DataFusion's own
-plans would move and the written plan with them. `table-stats` also owns the footer range reader and
-its cache (footers read once per session per file), which the filters and the estimator both read.
+above, held between the bounds the footer and the count give: at least the largest chunk
+`distinct_count`, at most the non-NULL rows and, for an integer, date, timestamp or decimal column,
+its span; a set at most its rows), mean string length and the composite keys named in a list file.
+It writes one sidecar per dataset. The planner takes a `StatisticsCatalog` argument; DataFusion's
+`Statistics` is never filled, because DataFusion's own plans would move and the written plan with
+them. `table-stats` also owns the footer range reader and its cache (footers read once per session
+per file), which the filters and the estimator both read.
 
 - **Where.** Committed sidecars live in `testdata/stats/`, pbench included: without one no pbench
   cluster is ordered, and pbench is the dataset of NULL and join-type edges. In production the
@@ -250,12 +252,13 @@ its cache (footers read once per session per file), which the filters and the es
   scales; `analyze --asked <log>` inserts the sets a decision log names as asked and not found (rule
   8 below). A dataset without a list runs rule R as is.
 - **The fingerprint** hashes the flat columns' footer statistics, as the prototype's does, so one
-  sidecar fits a dataset whichever embeddings it holds. The committed format 2 files become format 3
-  by one conversion, and the exact counts of sf1 stay the test's oracle (within the bound
-  `table-stats` measures). `analyze --exact` makes the exact sidecars and their byte-for-byte
-  recount in the pipeline, in place of `gen_stats.py`; the HyperLogLog sidecar of the same data
-  (`.hll.json`) is checked against them within that bound. The prototype's `stats.py` reads format
-  3.
+  sidecar fits a dataset whichever embeddings it holds. The committed format 2 files became format
+  3 by a recount whose every count equals DuckDB's, and the exact counts of sf1 stay the test's
+  oracle. `analyze --exact` makes the exact sidecars, `<bench>.sf<N>.json`, and their
+  byte-for-byte recount in the pipeline, in place of `gen_stats.py`; the HyperLogLog sidecar of
+  the same data, `<bench>.sf<N>.hll.json`, is checked against them within 2.1 %, the largest
+  measured over every tpch and tpcds column and set at sf1 (tpch's `lineitem(l_partkey,
+  l_suppkey)`, 1.0209). The prototype's `stats.py` reads format 3.
 - **Exact and estimated.** sf1 goldens read exact counts. One CI pass at sf1 reads a HyperLogLog
   sidecar, opt over written only, since production reads HyperLogLog and its orders differ from the
   exact ones on 2 tpcds queries. sf40's sidecar is HyperLogLog, counted once from the `tpch-sf40`

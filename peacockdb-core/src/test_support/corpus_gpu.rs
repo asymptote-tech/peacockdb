@@ -52,7 +52,8 @@ pub(crate) async fn gpu_case(
         mode.name, variant.name
     );
     let validated = is_validated_at(validation, mode, &what);
-    let (_ctx, tree, mut log) = plan_variant_at(dataset, sf, query, mode, variant.knobs).await;
+    let (_ctx, tree, mut log) =
+        plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
     let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
     let join_scratch = join_scratch_bytes(&mode.knobs_for(dataset));
     let mut session = Session::open(tree.as_ref(), join_scratch, &what);
@@ -198,7 +199,8 @@ async fn assert_result(
     // another mode's answer is not an authority on this one's — which is the reason this
     // value exists rather than a frozen section serving all five.
     if gpu_result_mode(gpu_oracle) == GpuResultMode::LiveCpu {
-        let (ctx, tree, _log) = plan_variant_at(dataset, sf, query, mode, variant.knobs).await;
+        let (ctx, tree, _log) =
+            plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
         let run = run_planned(&ctx, tree, &what);
         assert_results_match(&run.batches, batches, None, &what);
         return;

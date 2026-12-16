@@ -51,7 +51,7 @@ async fn probe_first_without_order_and_filters_is_refused_naming_them() {
         (knobs(true, false, true), "order"),
         (knobs(false, true, true), "filters"),
     ] {
-        match plan_optimized(&root, mode.knobs(), asked) {
+        match plan_optimized(&root, mode.knobs(), asked, None) {
             Err(PlanError::Invalid(said)) => assert!(
                 said.contains(&format!("probe_first needs {missing}")),
                 "{asked:?}: {said}"
@@ -60,7 +60,7 @@ async fn probe_first_without_order_and_filters_is_refused_naming_them() {
             Ok(_) => panic!("{asked:?}: planned"),
         }
     }
-    plan_optimized(&root, mode.knobs(), knobs(true, true, true))
+    plan_optimized(&root, mode.knobs(), knobs(true, true, true), None)
         .expect("probe_first with both is a plan");
 }
 
@@ -70,7 +70,7 @@ async fn order_without_filters_plans() {
     let mode = &MODES[0];
     let root = physical(Q, mode).await;
     let (_, _, log) =
-        plan_optimized(&root, mode.knobs(), knobs(false, true, false)).expect("a plan");
+        plan_optimized(&root, mode.knobs(), knobs(false, true, false), None).expect("a plan");
     assert_eq!(log.text(), "rules=order\n");
 }
 
@@ -81,7 +81,7 @@ async fn every_switch_off_plans_the_written_tree_and_logs_only_its_header() {
     for mode in &MODES {
         let root = physical(Q, mode).await;
         let (written, _) = planner::plan(&root, mode.knobs()).expect("the written plan");
-        let (tree, _, log) = plan_optimized(&root, mode.knobs(), OptimizerKnobs::default())
+        let (tree, _, log) = plan_optimized(&root, mode.knobs(), OptimizerKnobs::default(), None)
             .expect("the optimized plan");
         assert_eq!(
             render_plan(tree.as_ref()),

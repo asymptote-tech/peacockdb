@@ -187,15 +187,15 @@ jobs:
           scripts/build-test.sh -- python3 scripts/calibration/batching_report.py --testdata testdata \
             --report llm-wiki/reports/query-batching.md --check
 
-      # The exec-model prototype's statistics sidecars counted again from the data by
-      # gen_stats.py with the image's DuckDB, and its row estimates against the engine's CPU runs,
-      # which need the sf1 tables generated above — the rest of that suite runs in the cost-report
-      # tier, which has no dataset. One matrix leg only: the two legs differ in cuDF, which
-      # this pure-python test cannot see, and a second run would only report the same failure
-      # twice. The engine's plans run over the same tables in exec-model-corpus.yml on manual
-      # dispatch: they are minutes rather than seconds. test_ordered_corpus.py orders every
-      # golden plan without running it, a minute or two, and test_run_corpus.py runs run.py
-      # over two small queries, twenty seconds; both call DPhyp, so the library is built here.
+      # The exec-model prototype's statistics sidecars, every column they list served by its reader,
+      # and its row estimates against the engine's CPU runs, which need the sf1 tables generated
+      # above (the sidecars' recount is the engine's, in the cpu rung) — the rest of that suite runs
+      # in the cost-report tier, which has no dataset. One matrix leg only: the two legs differ in
+      # cuDF, which this pure-python test cannot see, and a second run would only report the same
+      # failure twice. The engine's plans run over the same tables in exec-model-corpus.yml on
+      # manual dispatch: they are minutes rather than seconds. test_ordered_corpus.py orders every
+      # golden plan without running it, a minute or two, and test_run_corpus.py runs run.py over two
+      # small queries, twenty seconds; both call DPhyp, so the library is built here.
       - name: Exec-model statistics, row estimates and run.py (Python)
         if: matrix.cudf == '25.02'
         run: |
@@ -277,11 +277,11 @@ jobs:
           # smaller link, while the default-feature one above carries the ffi rung as well. Each
           # shares its own line's already-built fingerprint, so neither costs an extra compile.
           scripts/build-test.sh -- cargo test --no-run --features rust-only -p peacockdb-core --lib
-          # The CLI, which has no test target of its own and so is named by nothing above.
-          # It is the only caller of the planner and the driver from outside the crate, so a
-          # signature change that the tests absorb still breaks it — and unbuilt, it breaks
-          # at the merge gate of whoever notices next. test_source_formatting asserts this line.
-          scripts/build-test.sh -- cargo build --features rust-only -p peacockdb
+          # The CLI and its own target, which builds it. It is the only caller of the planner
+          # and the driver from outside the crate, so a signature change that the tests absorb
+          # still breaks it — and unbuilt, it breaks at the merge gate of whoever notices next.
+          # test_source_formatting asserts this line.
+          scripts/build-test.sh -- cargo test --no-run --features rust-only -p peacockdb --test cli
         env:
           # build-test.sh hands it to the image by name; the step's own, beside the job's two.
           LD_LIBRARY_PATH: /opt/cudf/lib
@@ -309,6 +309,8 @@ jobs:
           # declares, answers against DataFusion. Needs sf1, so it lives here and not
           # in the golden-only tier.
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --test test_cpu_corpus
+          # The CLI as a user runs it: a query, and `analyze` over pbench's committed tables.
+          scripts/build-test.sh -- cargo test --features rust-only -p peacockdb --test cli
         env:
           # build-test.sh hands it to the image by name; the step's own, beside the job's two.
           LD_LIBRARY_PATH: /opt/cudf/lib
@@ -597,6 +599,11 @@ jobs:
       # duckdb_oracle column, and the include fallback. Stdlib only, no cargo.
       - name: Ticket widget unit tests (Python)
         run: scripts/build-test.sh -- python3 scripts/test_ticket_widget.py
+
+      # The s3-datasets job's sidecar check over local parquet: a fingerprint made again from a
+      # footer, a moved or unread one, and a committed sidecar whose bucket has no manifest.
+      - name: S3 dataset sidecar check unit tests (Python)
+        run: scripts/build-test.sh -- python3 scripts/test_check_s3_datasets.py
 
       # The execution-model prototype. No project code, so it belongs
       # in this cheap tier next to the extractor tests. The scheduler tests are stdlib
@@ -944,6 +951,8 @@ jobs:
   #   * FORK PRs have no secrets -> the job SKIPS itself (nothing to check with no creds).
   #   * EMPTY bucket -> the script SKIPS that bucket (uploads take hours; empty != broken).
   #   * objects present but missing/zero/size-mismatched -> the script FAILS.
+  #   * a committed testdata/stats/<bench>.sf<N>.hll.json whose tables' fingerprints the
+  #     bucket's footers no longer give, or whose bucket has no manifest -> the script FAILS.
   s3-datasets:
     name: S3 datasets metadata check
     needs: changes

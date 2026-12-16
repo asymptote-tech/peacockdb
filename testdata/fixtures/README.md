@@ -34,3 +34,14 @@ the `# ` line's seven keys, the column line, an `ok` row with ten runs, a `faile
 `skipped` row, each with its note. `parse_sirius_results` in Rust reads it to a literal and
 `write_sirius_results` writes it back byte for byte. A script that writes or reads the format is
 tested against it too, so a drift fails the drifting side.
+
+`fingerprint.parquet` is a crafted file of every flat physical type — two row groups, an all-NULL
+group, a `UINT_32` past `i32::MAX`, -0.0 and 0.0 at the float and double bounds, a
+FIXED_LEN_BYTE_ARRAY decimal, an INT96 and a chunk with no NULL count — and `fingerprint.txt` is the
+table fingerprint's text over it, lines ending in `\n`. Both were written once by `write_fixture` in
+`peacockdb-core/src/stats/tests/fingerprint.rs`, which writes them again only under
+`PEACOCK_WRITE_FINGERPRINT_FIXTURE=1` (`scripts/build-test.sh --pass-env
+PEACOCK_WRITE_FINGERPRINT_FIXTURE -- …`). The engine's test there and the prototype's
+`test_stats.py` each make the text from the file and compare it with the committed one, so a drift
+fails the drifting side. The Python half needs the build image's pyarrow (25.0.1,
+`docker/venv.lock`): older Arrow (19.0.1) drops INT96 chunk statistics and reads `t96 0 3 - - -`.

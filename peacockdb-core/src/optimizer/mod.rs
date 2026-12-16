@@ -97,6 +97,12 @@ impl DecisionLog {
     pub(crate) fn parse(text: &str) -> Result<Self, String> {
         log::parse(text)
     }
+
+    /// The sets the `asked` lines name, each as its table and columns; `Err` names a line that
+    /// lacks either or names one column.
+    pub(crate) fn asked(&self) -> Result<Vec<(String, Vec<String>)>, String> {
+        log::asked_sets(self)
+    }
 }
 
 #[cfg_attr(not(feature = "test-support"), allow(dead_code))]
@@ -104,6 +110,13 @@ impl Fact {
     #[allow(dead_code)] // callers: the rules, which later tasks write
     pub(crate) fn new(kind: &str) -> Self {
         log::fact(kind)
+    }
+
+    /// `asked cluster=<its lowest ordinal> table=<t> columns=<a>,<b>,…`: a set of `table`'s
+    /// columns, in schema order, the estimator asked for and the sidecar lacks.
+    #[allow(dead_code)] // callers: the estimator, which a later task writes
+    pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Self {
+        log::asked(cluster, table, columns)
     }
 
     /// The fact with `key=value` after its other fields.

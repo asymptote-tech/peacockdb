@@ -1,0 +1,586 @@
+{
+  "format": 3,
+  "method": "hll",
+  "tables": {
+    "call_center": {
+      "fingerprint": {"rows": 6, "statistics_sha256": "5b0eb237df56b44c03e0740b58e52e6a1b72f3dc568fbc56a734116c58f2e0f0"},
+      "columns": {
+        "cc_call_center_sk": {"ndv": 6, "method": "exact"},
+        "cc_call_center_id": {"ndv": 3, "method": "exact", "avg_bytes": 16.0},
+        "cc_rec_start_date": {"ndv": 4, "method": "exact"},
+        "cc_rec_end_date": {"ndv": 3, "method": "exact"},
+        "cc_closed_date_sk": {"ndv": 0, "method": "exact"},
+        "cc_open_date_sk": {"ndv": 3, "method": "exact"},
+        "cc_name": {"ndv": 3, "method": "exact", "avg_bytes": 11.833},
+        "cc_class": {"ndv": 2, "method": "exact", "avg_bytes": 5.333},
+        "cc_employees": {"ndv": 5, "method": "exact"},
+        "cc_sq_ft": {"ndv": 6, "method": "exact"},
+        "cc_hours": {"ndv": 2, "method": "exact", "avg_bytes": 7.0},
+        "cc_manager": {"ndv": 4, "method": "exact", "avg_bytes": 12.5},
+        "cc_mkt_id": {"ndv": 3, "method": "exact"},
+        "cc_mkt_class": {"ndv": 5, "method": "exact", "avg_bytes": 40.833},
+        "cc_mkt_desc": {"ndv": 4, "method": "exact", "avg_bytes": 57.333},
+        "cc_market_manager": {"ndv": 4, "method": "exact", "avg_bytes": 12.667},
+        "cc_division": {"ndv": 4, "method": "exact"},
+        "cc_division_name": {"ndv": 4, "method": "exact", "avg_bytes": 3.667},
+        "cc_company": {"ndv": 4, "method": "exact"},
+        "cc_company_name": {"ndv": 4, "method": "exact", "avg_bytes": 3.833},
+        "cc_street_number": {"ndv": 3, "method": "exact", "avg_bytes": 3.0},
+        "cc_street_name": {"ndv": 3, "method": "exact", "avg_bytes": 7.5},
+        "cc_street_type": {"ndv": 3, "method": "exact", "avg_bytes": 4.667},
+        "cc_suite_number": {"ndv": 3, "method": "exact", "avg_bytes": 8.333},
+        "cc_city": {"ndv": 2, "method": "exact", "avg_bytes": 6.667},
+        "cc_county": {"ndv": 1, "method": "exact", "avg_bytes": 17.0},
+        "cc_state": {"ndv": 1, "method": "exact", "avg_bytes": 2.0},
+        "cc_zip": {"ndv": 2, "method": "exact", "avg_bytes": 5.0},
+        "cc_country": {"ndv": 1, "method": "exact", "avg_bytes": 13.0},
+        "cc_gmt_offset": {"ndv": 1, "method": "exact"},
+        "cc_tax_percentage": {"ndv": 4, "method": "exact"}
+      }
+    },
+    "catalog_page": {
+      "fingerprint": {"rows": 11718, "statistics_sha256": "c1d427e173e216dc4b33b4982444a9c8b6fb583a2e03f2d83dcca84d34e1e80f"},
+      "columns": {
+        "cp_catalog_page_sk": {"ndv": 11718, "method": "exact"},
+        "cp_catalog_page_id": {"ndv": 11718, "method": "exact", "avg_bytes": 16.0},
+        "cp_start_date_sk": {"ndv": 91, "method": "exact"},
+        "cp_end_date_sk": {"ndv": 97, "method": "exact"},
+        "cp_department": {"ndv": 1, "method": "exact", "avg_bytes": 10.0},
+        "cp_catalog_number": {"ndv": 109, "method": "exact"},
+        "cp_catalog_page_number": {"ndv": 108, "method": "exact"},
+        "cp_description": {"ndv": 11602, "method": "exact", "avg_bytes": 74.685},
+        "cp_type": {"ndv": 3, "method": "exact", "avg_bytes": 7.673}
+      }
+    },
+    "catalog_returns": {
+      "fingerprint": {"rows": 144067, "statistics_sha256": "78e1e7b9b6875ef8bcf61853e884e610648c97edf679bec4c040ac7a2e5e2c2f"},
+      "columns": {
+        "cr_returned_date_sk": {"ndv": 2055, "method": "exact"},
+        "cr_returned_time_sk": {"ndv": 64982, "method": "exact"},
+        "cr_item_sk": {"ndv": 17862, "method": "exact"},
+        "cr_refunded_customer_sk": {"ndv": 60390, "method": "exact"},
+        "cr_refunded_cdemo_sk": {"ndv": 90842, "method": "hll"},
+        "cr_refunded_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "cr_refunded_addr_sk": {"ndv": 42305, "method": "exact"},
+        "cr_returning_customer_sk": {"ndv": 74583, "method": "hll"},
+        "cr_returning_cdemo_sk": {"ndv": 134949, "method": "hll"},
+        "cr_returning_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "cr_returning_addr_sk": {"ndv": 46970, "method": "exact"},
+        "cr_call_center_sk": {"ndv": 6, "method": "exact"},
+        "cr_catalog_page_sk": {"ndv": 6534, "method": "exact"},
+        "cr_ship_mode_sk": {"ndv": 20, "method": "exact"},
+        "cr_warehouse_sk": {"ndv": 5, "method": "exact"},
+        "cr_reason_sk": {"ndv": 35, "method": "exact"},
+        "cr_order_number": {"ndv": 94837, "method": "hll"},
+        "cr_return_quantity": {"ndv": 100, "method": "exact"},
+        "cr_return_amount": {"ndv": 81894, "method": "hll"},
+        "cr_return_tax": {"ndv": 26032, "method": "exact"},
+        "cr_return_amt_inc_tax": {"ndv": 96280, "method": "hll"},
+        "cr_fee": {"ndv": 9951, "method": "exact"},
+        "cr_return_ship_cost": {"ndv": 64645, "method": "exact"},
+        "cr_refunded_cash": {"ndv": 74243, "method": "hll"},
+        "cr_reversed_charge": {"ndv": 55363, "method": "exact"},
+        "cr_store_credit": {"ndv": 54745, "method": "exact"},
+        "cr_net_loss": {"ndv": 86347, "method": "hll"}
+      },
+      "composite": [
+        {"columns": ["cr_item_sk", "cr_order_number"], "ndv": 144067, "method": "hll"}
+      ]
+    },
+    "catalog_sales": {
+      "fingerprint": {"rows": 1441548, "statistics_sha256": "f2f3440fd957bf497a5787abce95f8c65386d97ad51c0c703e1461bd4ceb131b"},
+      "columns": {
+        "cs_sold_date_sk": {"ndv": 1830, "method": "exact"},
+        "cs_sold_time_sk": {"ndv": 67078, "method": "hll"},
+        "cs_ship_date_sk": {"ndv": 1921, "method": "exact"},
+        "cs_bill_customer_sk": {"ndv": 79172, "method": "hll"},
+        "cs_bill_cdemo_sk": {"ndv": 153842, "method": "hll"},
+        "cs_bill_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "cs_bill_addr_sk": {"ndv": 47999, "method": "exact"},
+        "cs_ship_customer_sk": {"ndv": 78841, "method": "hll"},
+        "cs_ship_cdemo_sk": {"ndv": 152830, "method": "hll"},
+        "cs_ship_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "cs_ship_addr_sk": {"ndv": 48005, "method": "exact"},
+        "cs_call_center_sk": {"ndv": 6, "method": "exact"},
+        "cs_catalog_page_sk": {"ndv": 6588, "method": "exact"},
+        "cs_ship_mode_sk": {"ndv": 20, "method": "exact"},
+        "cs_warehouse_sk": {"ndv": 5, "method": "exact"},
+        "cs_item_sk": {"ndv": 18000, "method": "exact"},
+        "cs_promo_sk": {"ndv": 300, "method": "exact"},
+        "cs_order_number": {"ndv": 160000, "method": "hll"},
+        "cs_quantity": {"ndv": 100, "method": "exact"},
+        "cs_wholesale_cost": {"ndv": 9901, "method": "exact"},
+        "cs_list_price": {"ndv": 29464, "method": "exact"},
+        "cs_sales_price": {"ndv": 26096, "method": "exact"},
+        "cs_ext_discount_amt": {"ndv": 385127, "method": "hll"},
+        "cs_ext_sales_price": {"ndv": 391611, "method": "hll"},
+        "cs_ext_wholesale_cost": {"ndv": 341197, "method": "hll"},
+        "cs_ext_list_price": {"ndv": 552675, "method": "hll"},
+        "cs_ext_tax": {"ndv": 84582, "method": "hll"},
+        "cs_coupon_amt": {"ndv": 156513, "method": "hll"},
+        "cs_ext_ship_cost": {"ndv": 257175, "method": "hll"},
+        "cs_net_paid": {"ndv": 422328, "method": "hll"},
+        "cs_net_paid_inc_tax": {"ndv": 530346, "method": "hll"},
+        "cs_net_paid_inc_ship": {"ndv": 534631, "method": "hll"},
+        "cs_net_paid_inc_ship_tax": {"ndv": 688870, "method": "hll"},
+        "cs_net_profit": {"ndv": 493074, "method": "hll"}
+      },
+      "composite": [
+        {"columns": ["cs_bill_customer_sk", "cs_item_sk"], "ndv": 1434004, "method": "hll"},
+        {"columns": ["cs_item_sk", "cs_order_number"], "ndv": 1441548, "method": "hll"}
+      ]
+    },
+    "customer": {
+      "fingerprint": {"rows": 100000, "statistics_sha256": "c4701a15cde5a62ec99518f94cbf532dc03e985456b9caefc0bffae922c1b7e1"},
+      "columns": {
+        "c_customer_sk": {"ndv": 99511, "method": "hll"},
+        "c_customer_id": {"ndv": 100000, "method": "hll", "avg_bytes": 16.0},
+        "c_current_cdemo_sk": {"ndv": 94426, "method": "hll"},
+        "c_current_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "c_current_addr_sk": {"ndv": 43282, "method": "exact"},
+        "c_first_shipto_date_sk": {"ndv": 3651, "method": "exact"},
+        "c_first_sales_date_sk": {"ndv": 3651, "method": "exact"},
+        "c_salutation": {"ndv": 6, "method": "exact", "avg_bytes": 3.241},
+        "c_first_name": {"ndv": 4131, "method": "exact", "avg_bytes": 5.839},
+        "c_last_name": {"ndv": 4972, "method": "exact", "avg_bytes": 6.125},
+        "c_preferred_cust_flag": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "c_birth_day": {"ndv": 31, "method": "exact"},
+        "c_birth_month": {"ndv": 12, "method": "exact"},
+        "c_birth_year": {"ndv": 69, "method": "exact"},
+        "c_birth_country": {"ndv": 211, "method": "exact", "avg_bytes": 8.709},
+        "c_login": {"ndv": 1, "method": "exact", "avg_bytes": 0.0},
+        "c_email_address": {"ndv": 96479, "method": "hll", "avg_bytes": 27.452},
+        "c_last_review_date_sk": {"ndv": 366, "method": "exact"}
+      }
+    },
+    "customer_address": {
+      "fingerprint": {"rows": 50000, "statistics_sha256": "dc1c14d86f08ac5d7b23828aee851293decbc175d03985c5044fc7e9855ee142"},
+      "columns": {
+        "ca_address_sk": {"ndv": 50000, "method": "exact"},
+        "ca_address_id": {"ndv": 50000, "method": "exact", "avg_bytes": 16.0},
+        "ca_street_number": {"ndv": 1000, "method": "exact", "avg_bytes": 2.895},
+        "ca_street_name": {"ndv": 6901, "method": "exact", "avg_bytes": 8.708},
+        "ca_street_type": {"ndv": 20, "method": "exact", "avg_bytes": 4.207},
+        "ca_suite_number": {"ndv": 75, "method": "exact", "avg_bytes": 7.884},
+        "ca_city": {"ndv": 695, "method": "exact", "avg_bytes": 8.943},
+        "ca_county": {"ndv": 1846, "method": "exact", "avg_bytes": 13.96},
+        "ca_state": {"ndv": 51, "method": "exact", "avg_bytes": 2.0},
+        "ca_zip": {"ndv": 3698, "method": "exact", "avg_bytes": 5.0},
+        "ca_country": {"ndv": 1, "method": "exact", "avg_bytes": 13.0},
+        "ca_gmt_offset": {"ndv": 6, "method": "exact"},
+        "ca_location_type": {"ndv": 3, "method": "exact", "avg_bytes": 8.998}
+      },
+      "composite": [
+        {"columns": ["ca_address_sk", "ca_zip"], "ndv": 48461, "method": "exact"},
+        {"columns": ["ca_county", "ca_state"], "ndv": 3108, "method": "exact"}
+      ]
+    },
+    "customer_demographics": {
+      "fingerprint": {"rows": 1920800, "statistics_sha256": "d514bcbea897a1f74db8c98867a0b8dcab6539dda981063503d9dcbc5369513a"},
+      "columns": {
+        "cd_demo_sk": {"ndv": 1920800, "method": "hll"},
+        "cd_gender": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "cd_marital_status": {"ndv": 5, "method": "exact", "avg_bytes": 1.0},
+        "cd_education_status": {"ndv": 7, "method": "exact", "avg_bytes": 9.571},
+        "cd_purchase_estimate": {"ndv": 20, "method": "exact"},
+        "cd_credit_rating": {"ndv": 4, "method": "exact", "avg_bytes": 7.0},
+        "cd_dep_count": {"ndv": 7, "method": "exact"},
+        "cd_dep_employed_count": {"ndv": 7, "method": "exact"},
+        "cd_dep_college_count": {"ndv": 7, "method": "exact"}
+      },
+      "composite": [
+        {"columns": ["cd_demo_sk", "cd_education_status", "cd_marital_status"], "ndv": 1920800, "method": "hll"}
+      ]
+    },
+    "date_dim": {
+      "fingerprint": {"rows": 73049, "statistics_sha256": "46b39efa2691ed2c352f95bdeae2d88775955bd00404e7abfefce8233f337493"},
+      "columns": {
+        "d_date_sk": {"ndv": 73049, "method": "hll"},
+        "d_date_id": {"ndv": 72848, "method": "hll", "avg_bytes": 16.0},
+        "d_date": {"ndv": 73049, "method": "hll"},
+        "d_month_seq": {"ndv": 2401, "method": "exact"},
+        "d_week_seq": {"ndv": 10436, "method": "exact"},
+        "d_quarter_seq": {"ndv": 801, "method": "exact"},
+        "d_year": {"ndv": 201, "method": "exact"},
+        "d_dow": {"ndv": 7, "method": "exact"},
+        "d_moy": {"ndv": 12, "method": "exact"},
+        "d_dom": {"ndv": 31, "method": "exact"},
+        "d_qoy": {"ndv": 4, "method": "exact"},
+        "d_fy_year": {"ndv": 201, "method": "exact"},
+        "d_fy_quarter_seq": {"ndv": 801, "method": "exact"},
+        "d_fy_week_seq": {"ndv": 10436, "method": "exact"},
+        "d_day_name": {"ndv": 7, "method": "exact", "avg_bytes": 7.143},
+        "d_quarter_name": {"ndv": 801, "method": "exact", "avg_bytes": 6.0},
+        "d_holiday": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "d_weekend": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "d_following_holiday": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "d_first_dom": {"ndv": 2401, "method": "exact"},
+        "d_last_dom": {"ndv": 2401, "method": "exact"},
+        "d_same_day_ly": {"ndv": 73049, "method": "hll"},
+        "d_same_day_lq": {"ndv": 72882, "method": "hll"},
+        "d_current_day": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "d_current_week": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "d_current_month": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "d_current_quarter": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "d_current_year": {"ndv": 2, "method": "exact", "avg_bytes": 1.0}
+      }
+    },
+    "household_demographics": {
+      "fingerprint": {"rows": 7200, "statistics_sha256": "ea9dc1eb3af1cdd8b87e42f63d9c79fae0fccff79d73b88147ea0d32c9feef55"},
+      "columns": {
+        "hd_demo_sk": {"ndv": 7200, "method": "exact"},
+        "hd_income_band_sk": {"ndv": 20, "method": "exact"},
+        "hd_buy_potential": {"ndv": 6, "method": "exact", "avg_bytes": 7.5},
+        "hd_dep_count": {"ndv": 10, "method": "exact"},
+        "hd_vehicle_count": {"ndv": 6, "method": "exact"}
+      }
+    },
+    "income_band": {
+      "fingerprint": {"rows": 20, "statistics_sha256": "bd5b44edf72a2c8be6177a9dbd36521ea7fc54f8d488cb22f0c2babf250ad9ec"},
+      "columns": {
+        "ib_income_band_sk": {"ndv": 20, "method": "exact"},
+        "ib_lower_bound": {"ndv": 20, "method": "exact"},
+        "ib_upper_bound": {"ndv": 20, "method": "exact"}
+      }
+    },
+    "inventory": {
+      "fingerprint": {"rows": 11745000, "statistics_sha256": "60e9c96db509f61a083337ccbc9276b4fd4a2ee1389fc25870554c9a9fd20b93"},
+      "columns": {
+        "inv_date_sk": {"ndv": 261, "method": "exact"},
+        "inv_item_sk": {"ndv": 18000, "method": "exact"},
+        "inv_warehouse_sk": {"ndv": 5, "method": "exact"},
+        "inv_quantity_on_hand": {"ndv": 1001, "method": "exact"}
+      }
+    },
+    "item": {
+      "fingerprint": {"rows": 18000, "statistics_sha256": "c6bef164495bf90c940ac9f8a0722ea6982e9df24763115063096ea312eec3b9"},
+      "columns": {
+        "i_item_sk": {"ndv": 18000, "method": "exact"},
+        "i_item_id": {"ndv": 9000, "method": "exact", "avg_bytes": 16.0},
+        "i_rec_start_date": {"ndv": 4, "method": "exact"},
+        "i_rec_end_date": {"ndv": 3, "method": "exact"},
+        "i_item_desc": {"ndv": 13442, "method": "exact", "avg_bytes": 100.766},
+        "i_current_price": {"ndv": 2688, "method": "exact"},
+        "i_wholesale_cost": {"ndv": 2040, "method": "exact"},
+        "i_brand_id": {"ndv": 948, "method": "exact"},
+        "i_brand": {"ndv": 712, "method": "exact", "avg_bytes": 16.197},
+        "i_class_id": {"ndv": 16, "method": "exact"},
+        "i_class": {"ndv": 99, "method": "exact", "avg_bytes": 7.777},
+        "i_category_id": {"ndv": 10, "method": "exact"},
+        "i_category": {"ndv": 10, "method": "exact", "avg_bytes": 5.895},
+        "i_manufact_id": {"ndv": 994, "method": "exact"},
+        "i_manufact": {"ndv": 989, "method": "exact", "avg_bytes": 11.343},
+        "i_size": {"ndv": 7, "method": "exact", "avg_bytes": 4.34},
+        "i_formulation": {"ndv": 13497, "method": "exact", "avg_bytes": 20.0},
+        "i_color": {"ndv": 92, "method": "exact", "avg_bytes": 5.388},
+        "i_units": {"ndv": 21, "method": "exact", "avg_bytes": 4.192},
+        "i_container": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "i_manager_id": {"ndv": 100, "method": "exact"},
+        "i_product_name": {"ndv": 17964, "method": "exact", "avg_bytes": 18.039}
+      },
+      "composite": [
+        {"columns": ["i_brand_id", "i_category_id", "i_class_id"], "ndv": 5326, "method": "exact"}
+      ]
+    },
+    "promotion": {
+      "fingerprint": {"rows": 300, "statistics_sha256": "a60b8506836d96104b34a69c9e29cf2dd6cc08361aa50596ee8d3c751f6d1432"},
+      "columns": {
+        "p_promo_sk": {"ndv": 300, "method": "exact"},
+        "p_promo_id": {"ndv": 300, "method": "exact", "avg_bytes": 16.0},
+        "p_start_date_sk": {"ndv": 255, "method": "exact"},
+        "p_end_date_sk": {"ndv": 249, "method": "exact"},
+        "p_item_sk": {"ndv": 291, "method": "exact"},
+        "p_cost": {"ndv": 1, "method": "exact"},
+        "p_response_target": {"ndv": 1, "method": "exact"},
+        "p_promo_name": {"ndv": 10, "method": "exact", "avg_bytes": 3.993},
+        "p_channel_dmail": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_email": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_catalog": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_tv": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_radio": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_press": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_event": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_demo": {"ndv": 1, "method": "exact", "avg_bytes": 1.0},
+        "p_channel_details": {"ndv": 298, "method": "exact", "avg_bytes": 39.946},
+        "p_purpose": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "p_discount_active": {"ndv": 1, "method": "exact", "avg_bytes": 1.0}
+      }
+    },
+    "reason": {
+      "fingerprint": {"rows": 35, "statistics_sha256": "3380fe30a6c1076a3e8eaa27d827ccb897b79a886928438c6c491f2702a08003"},
+      "columns": {
+        "r_reason_sk": {"ndv": 35, "method": "exact"},
+        "r_reason_id": {"ndv": 35, "method": "exact", "avg_bytes": 16.0},
+        "r_reason_desc": {"ndv": 34, "method": "exact", "avg_bytes": 16.514}
+      }
+    },
+    "ship_mode": {
+      "fingerprint": {"rows": 20, "statistics_sha256": "1ca2e8328c36a2d5d554f0595119e7a26040ef87a83a63312b41e34c6656d9e0"},
+      "columns": {
+        "sm_ship_mode_sk": {"ndv": 20, "method": "exact"},
+        "sm_ship_mode_id": {"ndv": 20, "method": "exact", "avg_bytes": 16.0},
+        "sm_type": {"ndv": 6, "method": "exact", "avg_bytes": 7.5},
+        "sm_code": {"ndv": 4, "method": "exact", "avg_bytes": 4.35},
+        "sm_carrier": {"ndv": 20, "method": "exact", "avg_bytes": 6.65},
+        "sm_contract": {"ndv": 20, "method": "exact", "avg_bytes": 12.6}
+      }
+    },
+    "store": {
+      "fingerprint": {"rows": 12, "statistics_sha256": "012d63f016ac1676e6545d52a39f4504e574caa912c445e6d03eaf66f55d1b85"},
+      "columns": {
+        "s_store_sk": {"ndv": 12, "method": "exact"},
+        "s_store_id": {"ndv": 6, "method": "exact", "avg_bytes": 16.0},
+        "s_rec_start_date": {"ndv": 4, "method": "exact"},
+        "s_rec_end_date": {"ndv": 3, "method": "exact"},
+        "s_closed_date_sk": {"ndv": 3, "method": "exact"},
+        "s_store_name": {"ndv": 8, "method": "exact", "avg_bytes": 4.25},
+        "s_number_employees": {"ndv": 9, "method": "exact"},
+        "s_floor_space": {"ndv": 10, "method": "exact"},
+        "s_hours": {"ndv": 2, "method": "exact", "avg_bytes": 7.083},
+        "s_manager": {"ndv": 7, "method": "exact", "avg_bytes": 12.0},
+        "s_market_id": {"ndv": 7, "method": "exact"},
+        "s_geography_class": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "s_market_desc": {"ndv": 10, "method": "exact", "avg_bytes": 55.333},
+        "s_market_manager": {"ndv": 7, "method": "exact", "avg_bytes": 14.0},
+        "s_division_id": {"ndv": 1, "method": "exact"},
+        "s_division_name": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "s_company_id": {"ndv": 1, "method": "exact"},
+        "s_company_name": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "s_street_number": {"ndv": 9, "method": "exact", "avg_bytes": 2.833},
+        "s_street_name": {"ndv": 12, "method": "exact", "avg_bytes": 6.583},
+        "s_street_type": {"ndv": 8, "method": "exact", "avg_bytes": 4.833},
+        "s_suite_number": {"ndv": 11, "method": "exact", "avg_bytes": 8.25},
+        "s_city": {"ndv": 2, "method": "exact", "avg_bytes": 6.5},
+        "s_county": {"ndv": 1, "method": "exact", "avg_bytes": 17.0},
+        "s_state": {"ndv": 1, "method": "exact", "avg_bytes": 2.0},
+        "s_zip": {"ndv": 2, "method": "exact", "avg_bytes": 5.0},
+        "s_country": {"ndv": 1, "method": "exact", "avg_bytes": 13.0},
+        "s_gmt_offset": {"ndv": 1, "method": "exact"},
+        "s_tax_percentage": {"ndv": 5, "method": "exact"}
+      },
+      "composite": [
+        {"columns": ["s_county", "s_state"], "ndv": 1, "method": "exact"}
+      ]
+    },
+    "store_returns": {
+      "fingerprint": {"rows": 287867, "statistics_sha256": "fb09d4422707bc71a62abb937c73d7040de2b8cc9c96bead3d6826596c580e0c"},
+      "columns": {
+        "sr_returned_date_sk": {"ndv": 2003, "method": "exact"},
+        "sr_return_time_sk": {"ndv": 32390, "method": "exact"},
+        "sr_item_sk": {"ndv": 17997, "method": "exact"},
+        "sr_customer_sk": {"ndv": 86289, "method": "hll"},
+        "sr_cdemo_sk": {"ndv": 257798, "method": "hll"},
+        "sr_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "sr_addr_sk": {"ndv": 49816, "method": "exact"},
+        "sr_store_sk": {"ndv": 6, "method": "exact"},
+        "sr_reason_sk": {"ndv": 35, "method": "exact"},
+        "sr_ticket_number": {"ndv": 169971, "method": "hll"},
+        "sr_return_quantity": {"ndv": 100, "method": "exact"},
+        "sr_return_amt": {"ndv": 113345, "method": "hll"},
+        "sr_return_tax": {"ndv": 29157, "method": "exact"},
+        "sr_return_amt_inc_tax": {"ndv": 139691, "method": "hll"},
+        "sr_fee": {"ndv": 9951, "method": "exact"},
+        "sr_return_ship_cost": {"ndv": 81118, "method": "hll"},
+        "sr_refunded_cash": {"ndv": 100726, "method": "hll"},
+        "sr_reversed_charge": {"ndv": 72464, "method": "hll"},
+        "sr_store_credit": {"ndv": 71380, "method": "hll"},
+        "sr_net_loss": {"ndv": 117187, "method": "hll"}
+      },
+      "composite": [
+        {"columns": ["sr_customer_sk", "sr_item_sk"], "ndv": 277776, "method": "hll"},
+        {"columns": ["sr_customer_sk", "sr_item_sk", "sr_ticket_number"], "ndv": 277776, "method": "hll"},
+        {"columns": ["sr_item_sk", "sr_ticket_number"], "ndv": 287867, "method": "hll"}
+      ]
+    },
+    "store_sales": {
+      "fingerprint": {"rows": 2880404, "statistics_sha256": "4fa039c5e941dd6e2c2fd28b5432ebfa10c55f3983c9c176f1724ee76db6381d"},
+      "columns": {
+        "ss_sold_date_sk": {"ndv": 1823, "method": "exact"},
+        "ss_sold_time_sk": {"ndv": 45647, "method": "exact"},
+        "ss_item_sk": {"ndv": 18000, "method": "exact"},
+        "ss_customer_sk": {"ndv": 89775, "method": "hll"},
+        "ss_cdemo_sk": {"ndv": 226998, "method": "hll"},
+        "ss_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "ss_addr_sk": {"ndv": 49600, "method": "exact"},
+        "ss_store_sk": {"ndv": 6, "method": "exact"},
+        "ss_promo_sk": {"ndv": 300, "method": "exact"},
+        "ss_ticket_number": {"ndv": 239372, "method": "hll"},
+        "ss_quantity": {"ndv": 100, "method": "exact"},
+        "ss_wholesale_cost": {"ndv": 9901, "method": "exact"},
+        "ss_list_price": {"ndv": 19727, "method": "exact"},
+        "ss_sales_price": {"ndv": 18691, "method": "exact"},
+        "ss_ext_discount_amt": {"ndv": 207470, "method": "hll"},
+        "ss_ext_sales_price": {"ndv": 409046, "method": "hll"},
+        "ss_ext_wholesale_cost": {"ndv": 380007, "method": "hll"},
+        "ss_ext_list_price": {"ndv": 575929, "method": "hll"},
+        "ss_ext_tax": {"ndv": 78001, "method": "hll"},
+        "ss_coupon_amt": {"ndv": 207939, "method": "hll"},
+        "ss_net_paid": {"ndv": 456741, "method": "hll"},
+        "ss_net_paid_inc_tax": {"ndv": 617357, "method": "hll"},
+        "ss_net_profit": {"ndv": 564661, "method": "hll"}
+      },
+      "composite": [
+        {"columns": ["ss_customer_sk", "ss_item_sk", "ss_ticket_number"], "ndv": 2751012, "method": "hll"},
+        {"columns": ["ss_item_sk", "ss_ticket_number"], "ndv": 2859120, "method": "hll"}
+      ]
+    },
+    "time_dim": {
+      "fingerprint": {"rows": 86400, "statistics_sha256": "d83cd924ceb1b25410a526074a05a12d24bfea3b065aa114f6e67cc69797e685"},
+      "columns": {
+        "t_time_sk": {"ndv": 86017, "method": "hll"},
+        "t_time_id": {"ndv": 86400, "method": "hll", "avg_bytes": 16.0},
+        "t_time": {"ndv": 86017, "method": "hll"},
+        "t_hour": {"ndv": 24, "method": "exact"},
+        "t_minute": {"ndv": 60, "method": "exact"},
+        "t_second": {"ndv": 60, "method": "exact"},
+        "t_am_pm": {"ndv": 2, "method": "exact", "avg_bytes": 2.0},
+        "t_shift": {"ndv": 3, "method": "exact", "avg_bytes": 5.333},
+        "t_sub_shift": {"ndv": 4, "method": "exact", "avg_bytes": 6.917},
+        "t_meal_time": {"ndv": 4, "method": "exact", "avg_bytes": 2.875}
+      }
+    },
+    "warehouse": {
+      "fingerprint": {"rows": 5, "statistics_sha256": "7b461d1469e10322c84fdcf3dfd42e279be385842bd314418c56684c56da5409"},
+      "columns": {
+        "w_warehouse_sk": {"ndv": 5, "method": "exact"},
+        "w_warehouse_id": {"ndv": 5, "method": "exact", "avg_bytes": 16.0},
+        "w_warehouse_name": {"ndv": 4, "method": "exact", "avg_bytes": 17.75},
+        "w_warehouse_sq_ft": {"ndv": 4, "method": "exact"},
+        "w_street_number": {"ndv": 4, "method": "exact", "avg_bytes": 3.0},
+        "w_street_name": {"ndv": 4, "method": "exact", "avg_bytes": 8.5},
+        "w_street_type": {"ndv": 4, "method": "exact", "avg_bytes": 5.25},
+        "w_suite_number": {"ndv": 4, "method": "exact", "avg_bytes": 7.75},
+        "w_city": {"ndv": 1, "method": "exact", "avg_bytes": 8.0},
+        "w_county": {"ndv": 1, "method": "exact", "avg_bytes": 17.0},
+        "w_state": {"ndv": 1, "method": "exact", "avg_bytes": 2.0},
+        "w_zip": {"ndv": 1, "method": "exact", "avg_bytes": 5.0},
+        "w_country": {"ndv": 1, "method": "exact", "avg_bytes": 13.0},
+        "w_gmt_offset": {"ndv": 1, "method": "exact"}
+      }
+    },
+    "web_page": {
+      "fingerprint": {"rows": 60, "statistics_sha256": "8e2a033dd55c42f82ea0789900fa47aaf5742d313a732a0b7b87070014de2228"},
+      "columns": {
+        "wp_web_page_sk": {"ndv": 60, "method": "exact"},
+        "wp_web_page_id": {"ndv": 30, "method": "exact", "avg_bytes": 16.0},
+        "wp_rec_start_date": {"ndv": 4, "method": "exact"},
+        "wp_rec_end_date": {"ndv": 3, "method": "exact"},
+        "wp_creation_date_sk": {"ndv": 9, "method": "exact"},
+        "wp_access_date_sk": {"ndv": 40, "method": "exact"},
+        "wp_autogen_flag": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
+        "wp_customer_sk": {"ndv": 17, "method": "exact"},
+        "wp_url": {"ndv": 1, "method": "exact", "avg_bytes": 18.0},
+        "wp_type": {"ndv": 7, "method": "exact", "avg_bytes": 6.475},
+        "wp_char_count": {"ndv": 42, "method": "exact"},
+        "wp_link_count": {"ndv": 21, "method": "exact"},
+        "wp_image_count": {"ndv": 7, "method": "exact"},
+        "wp_max_ad_count": {"ndv": 5, "method": "exact"}
+      }
+    },
+    "web_returns": {
+      "fingerprint": {"rows": 71654, "statistics_sha256": "bb8b52913c8f41945a6867a1b242c53c286b4c37102438f4084522820820e5c0"},
+      "columns": {
+        "wr_returned_date_sk": {"ndv": 2114, "method": "exact"},
+        "wr_returned_time_sk": {"ndv": 44650, "method": "exact"},
+        "wr_item_sk": {"ndv": 16981, "method": "exact"},
+        "wr_refunded_customer_sk": {"ndv": 49479, "method": "exact"},
+        "wr_refunded_cdemo_sk": {"ndv": 67428, "method": "hll"},
+        "wr_refunded_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "wr_refunded_addr_sk": {"ndv": 37264, "method": "exact"},
+        "wr_returning_customer_sk": {"ndv": 49435, "method": "exact"},
+        "wr_returning_cdemo_sk": {"ndv": 67686, "method": "hll"},
+        "wr_returning_hdemo_sk": {"ndv": 7200, "method": "exact"},
+        "wr_returning_addr_sk": {"ndv": 37280, "method": "exact"},
+        "wr_web_page_sk": {"ndv": 60, "method": "exact"},
+        "wr_reason_sk": {"ndv": 35, "method": "exact"},
+        "wr_order_number": {"ndv": 42242, "method": "exact"},
+        "wr_return_quantity": {"ndv": 100, "method": "exact"},
+        "wr_return_amt": {"ndv": 49147, "method": "exact"},
+        "wr_return_tax": {"ndv": 18238, "method": "exact"},
+        "wr_return_amt_inc_tax": {"ndv": 54878, "method": "exact"},
+        "wr_fee": {"ndv": 9944, "method": "exact"},
+        "wr_return_ship_cost": {"ndv": 40498, "method": "exact"},
+        "wr_refunded_cash": {"ndv": 44384, "method": "exact"},
+        "wr_reversed_charge": {"ndv": 34185, "method": "exact"},
+        "wr_account_credit": {"ndv": 34001, "method": "exact"},
+        "wr_net_loss": {"ndv": 51860, "method": "exact"}
+      },
+      "composite": [
+        {"columns": ["wr_item_sk", "wr_order_number"], "ndv": 70826, "method": "hll"}
+      ]
+    },
+    "web_sales": {
+      "fingerprint": {"rows": 719384, "statistics_sha256": "aa9c1b80e08f1afd67b2a9b40604684add79af68c428926aa5b5882b28fcfebf"},
+      "columns": {
+        "ws_sold_date_sk": {"ndv": 1823, "method": "exact"},
+        "ws_sold_time_sk": {"ndv": 41020, "method": "exact"},
+        "ws_ship_date_sk": {"ndv": 1945, "method": "exact"},
+        "ws_item_sk": {"ndv": 18000, "method": "exact"},
+        "ws_bill_customer_sk": {"ndv": 45161, "method": "exact"},
+        "ws_bill_cdemo_sk": {"ndv": 59093, "method": "exact"},
+        "ws_bill_hdemo_sk": {"ndv": 7197, "method": "exact"},
+        "ws_bill_addr_sk": {"ndv": 34971, "method": "exact"},
+        "ws_ship_customer_sk": {"ndv": 45181, "method": "exact"},
+        "ws_ship_cdemo_sk": {"ndv": 59121, "method": "exact"},
+        "ws_ship_hdemo_sk": {"ndv": 7198, "method": "exact"},
+        "ws_ship_addr_sk": {"ndv": 35012, "method": "exact"},
+        "ws_web_page_sk": {"ndv": 60, "method": "exact"},
+        "ws_web_site_sk": {"ndv": 30, "method": "exact"},
+        "ws_ship_mode_sk": {"ndv": 20, "method": "exact"},
+        "ws_warehouse_sk": {"ndv": 5, "method": "exact"},
+        "ws_promo_sk": {"ndv": 300, "method": "exact"},
+        "ws_order_number": {"ndv": 60000, "method": "exact"},
+        "ws_quantity": {"ndv": 100, "method": "exact"},
+        "ws_wholesale_cost": {"ndv": 9901, "method": "exact"},
+        "ws_list_price": {"ndv": 29060, "method": "exact"},
+        "ws_sales_price": {"ndv": 24585, "method": "exact"},
+        "ws_ext_discount_amt": {"ndv": 281227, "method": "hll"},
+        "ws_ext_sales_price": {"ndv": 286054, "method": "hll"},
+        "ws_ext_wholesale_cost": {"ndv": 270915, "method": "hll"},
+        "ws_ext_list_price": {"ndv": 383911, "method": "hll"},
+        "ws_ext_tax": {"ndv": 68150, "method": "hll"},
+        "ws_coupon_amt": {"ndv": 96687, "method": "hll"},
+        "ws_ext_ship_cost": {"ndv": 196891, "method": "hll"},
+        "ws_net_paid": {"ndv": 302375, "method": "hll"},
+        "ws_net_paid_inc_tax": {"ndv": 360989, "method": "hll"},
+        "ws_net_paid_inc_ship": {"ndv": 368791, "method": "hll"},
+        "ws_net_paid_inc_ship_tax": {"ndv": 459174, "method": "hll"},
+        "ws_net_profit": {"ndv": 337545, "method": "hll"}
+      },
+      "composite": [
+        {"columns": ["ws_item_sk", "ws_order_number"], "ndv": 719384, "method": "hll"}
+      ]
+    },
+    "web_site": {
+      "fingerprint": {"rows": 30, "statistics_sha256": "b8750447295cf62f2181e1be189b6f47dd0778d52ed31d8d2c5c7bc394123251"},
+      "columns": {
+        "web_site_sk": {"ndv": 30, "method": "exact"},
+        "web_site_id": {"ndv": 15, "method": "exact", "avg_bytes": 16.0},
+        "web_rec_start_date": {"ndv": 4, "method": "exact"},
+        "web_rec_end_date": {"ndv": 3, "method": "exact"},
+        "web_name": {"ndv": 5, "method": "exact", "avg_bytes": 6.0},
+        "web_open_date_sk": {"ndv": 15, "method": "exact"},
+        "web_close_date_sk": {"ndv": 10, "method": "exact"},
+        "web_class": {"ndv": 1, "method": "exact", "avg_bytes": 7.0},
+        "web_manager": {"ndv": 21, "method": "exact", "avg_bytes": 12.333},
+        "web_mkt_id": {"ndv": 6, "method": "exact"},
+        "web_mkt_class": {"ndv": 23, "method": "exact", "avg_bytes": 35.767},
+        "web_mkt_desc": {"ndv": 27, "method": "exact", "avg_bytes": 56.1},
+        "web_market_manager": {"ndv": 24, "method": "exact", "avg_bytes": 12.3},
+        "web_company_id": {"ndv": 6, "method": "exact"},
+        "web_company_name": {"ndv": 6, "method": "exact", "avg_bytes": 4.033},
+        "web_street_number": {"ndv": 23, "method": "exact", "avg_bytes": 2.967},
+        "web_street_name": {"ndv": 30, "method": "exact", "avg_bytes": 9.067},
+        "web_street_type": {"ndv": 15, "method": "exact", "avg_bytes": 4.067},
+        "web_suite_number": {"ndv": 23, "method": "exact", "avg_bytes": 8.2},
+        "web_city": {"ndv": 2, "method": "exact", "avg_bytes": 6.733},
+        "web_county": {"ndv": 1, "method": "exact", "avg_bytes": 17.0},
+        "web_state": {"ndv": 1, "method": "exact", "avg_bytes": 2.0},
+        "web_zip": {"ndv": 2, "method": "exact", "avg_bytes": 5.0},
+        "web_country": {"ndv": 1, "method": "exact", "avg_bytes": 13.0},
+        "web_gmt_offset": {"ndv": 1, "method": "exact"},
+        "web_tax_percentage": {"ndv": 11, "method": "exact"}
+      }
+    }
+  }
+}
