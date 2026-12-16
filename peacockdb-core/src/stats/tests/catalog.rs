@@ -7,11 +7,11 @@ use std::sync::Arc;
 use datafusion::arrow::array::{ArrayRef, DictionaryArray, Int32Array, Int64Array, StringArray};
 use datafusion::arrow::datatypes::Int32Type;
 
-use super::{rewrite_footer, scratch, write_table};
 use crate::stats::analyze::count_dataset;
 use crate::stats::composites::CompositeList;
 use crate::stats::sidecar::{Sidecar, text};
 use crate::stats::{ColumnStatistics, Listed, Method, StatisticsCatalog};
+use crate::tests::parquet::{rewrite_footer, scratch, write_table};
 
 const ROWS: i64 = 12;
 

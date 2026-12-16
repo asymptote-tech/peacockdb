@@ -84,8 +84,8 @@ the entry of the pricing step, in both arms; the budgeted arm's first tree, whic
 never reaches it. It returns a new tree, none to keep the written one, or a `PlanError`, and never
 panics. An error, or a `PlanError` from pricing its tree, is logged as `fallback error=<variant>`
 and the written tree, which it never consumed, is priced instead. `probe_first` without `order`
-and `filters` is refused before the pipeline runs, to the caller. No rule is written yet, so
-every switch keeps the written tree.
+and `filters` is refused before the pipeline runs, to the caller. No rule changes the tree yet,
+so every switch keeps the written tree.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
@@ -144,8 +144,10 @@ assert nothing listed.
 
 **The footer cache** decodes a file's footer once, keyed by path, through the same decoder as
 the planner's NULL counts (`planner/parquet_nulls.rs`), so an absent count stays unknown, and
-reads a flat column's range per row group by path, never by leaf name. No rule reads either
-yet; `PlanStatistics` carries them to `plan_optimized` for the rules that will.
+reads a flat column's range per row group by path, never by leaf name. A bound the footer does
+not mark exact is no bound. `PlanStatistics` carries the catalog and the cache to
+`plan_optimized`, where no rule reads them yet. The filter in flight reads the cache when it is
+made.
 
 ### Modes and knobs
 
@@ -920,7 +922,8 @@ passes `None`; the device corpus installs
 - `StopPoint`, from the driver's record of calls: the joins that have called only `SetBuild`, their
   build subtrees, and whether another node has made a call.
 
-The observer answers with its decisions and the ABI calls it made, one entry per lane of the event.
+The observer answers with its decisions and the ABI calls it made: no entry, or one per lane of
+the event.
 The driver numbers those calls with every other call. It reports them in `RunReport.observer_calls`
 with the event's join, per lane, apart from the plan's nodes. `join_regions` puts their regions in
 `Measurements::observer`, a total apart from every node's. A region has no symbol, so this
@@ -938,8 +941,9 @@ a prune needs no device call. The driver refuses a prune as `RunError::Protocol`
 - the join's keys are NULL-equal;
 - a row group is not in the load's planned mapping.
 
-`RunReport.observed` counts the events, the prunes and the row groups dropped. Production and
-every corpus case pass no observer. Each CPU corpus run asserts that the counts are zero.
+`RunReport.observed` counts the events, the prunes and the row groups dropped. Production passes
+no observer. A corpus cell passes one only when its knobs turn `filters` on, which today only a
+dark run's `PCK_OPT_KNOBS` does. Every other CPU corpus run asserts that the counts are zero.
 
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents

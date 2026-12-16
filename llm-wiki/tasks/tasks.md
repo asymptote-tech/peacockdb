@@ -131,9 +131,9 @@ the override and the executed mapping, mock-tested. Nothing is turned on.
 
 `KeySummary` on both backends; on the device by `peacock_key_summary`.
 
-### 6. [`filters.md`](filters.md) — outline — closes no ticket — state: blocked(new)
+### 6. [`filters.md`](filters.md) — closes no ticket — state: completeness approved
 
-The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b, 5 and 8.
+The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2c, 5 and 8.
 
 ### 7. [`filters-on.md`](filters-on.md) — outline — closes [#16](../tickets/optimizer.md#t16) — state: blocked(new)
 

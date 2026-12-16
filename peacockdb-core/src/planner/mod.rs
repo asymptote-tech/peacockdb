@@ -71,7 +71,8 @@ pub(crate) struct OptimizerKnobs {
 }
 
 /// What the optimizer reads beside the plan: a dataset's statistics, and the footers its scans
-/// read, decoded once for the owner's lifetime. No rule reads either yet.
+/// read, decoded once for the owner's lifetime. No rule reads it yet. The filter in flight reads
+/// the cache itself when it is made.
 #[allow(dead_code)] // read by the rules, which later tasks write
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {

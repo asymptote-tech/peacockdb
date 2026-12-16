@@ -4,7 +4,7 @@ Code and tests are authoritative; this page maps them.
 
 ## Test categories
 
-**Grand total: 11129 test cases — Rust 8657, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
+**Grand total: 11209 test cases — Rust 8737, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
 
 **Runs** — `dataset-matrix` = pipeline.yml's job with the generated dataset and the cuDF
 matrix, both legs unless a step says one · `cost-report` = the cost-report job · `shad-gpu` =
@@ -25,7 +25,7 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 5082 cases: `--lib` 1430, `test_cpu_corpus` 3574, `test_corpus_goldens` 70, `test_cost_model` 3, `cli` 5
+#### cpu — `--features rust-only`: no FFI, no device. 5148 cases: `--lib` 1496, `test_cpu_corpus` 3574, `test_corpus_goldens` 70, `test_cost_model` 3, `cli` 5
 
 *crate integration, external*
 
@@ -35,7 +35,7 @@ unit (`foo.rs` beside `foo/tests.rs`).
 one `corpus_query!` line per query declaring its cpu and gpu modes, its THREE oracles —
 DuckDB's, the cpu's, the device's — and whether its device run is schema-validated, expanded
 to a case per (query, mode): planned, run on `CpuBackend` with its `RunReport.observed` counts
-held at zero, since no observer runs in the corpus, validated, and the answer
+held at zero, since a cell observes only in a dark run with `filters` on, validated, and the answer
 checked against plain DataFusion at `target_partitions = 1` — except under
 `data_fusion_disabled`, for a query DataFusion 45 answers wrong or refuses. Such a line checks no
 answer against DataFusion, so it must compare its whole answer with DuckDB. `tpch/distinct-functions`
@@ -245,6 +245,25 @@ counts per dataset and mode are those in `llm-wiki/artifacts/key-stats/builds.ts
 `UPDATE_CANONICAL=1` writes them. An observer reads each build key once in two runs: tpcds q13
 at `tp4-single` and tpch q5 at `tp4-sized`. A failed reading fails the run and names the join
 
+| Loader ordinals | [tests::loader_ordinals](../peacockdb-core/src/tests/loader_ordinals.rs) | 3 |
+|---|---|--:|
+
+`LoaderOrdinals` over every written plan of tpch, tpcds and pbench. The loads are numbered in the
+order the plan text prints them. So a `scan` fact names the load the plan's text names
+
+| Pruned equals unpruned | [tests::filters](../peacockdb-core/src/tests/filters.rs) | 2 |
+|---|---|--:|
+
+the filter in flight over 28 SQL cases on crafted files of several row groups each, at
+`tp1-single` and `tp4-single`. Each of the nine join types of the engine joins `fact` to `dim` in
+one case. In 16 more, an inner join to `dim` sits over a lower join that reads `fact`. `fact`
+is on the lower join's probe side at `Inner`, `Left`, `Right`, `Full`, `RightSemi` and
+`RightAnti`. It is on the build side at `Inner`, `Left`, `Right`, `Full`, `LeftSemi`, `LeftAnti`
+and `LeftMark`. A NULL-equal lower join is the inner join's build in one case and on its probe
+side in another. Other cases have a NULL-equal candidate join, an empty build and a build with
+NULL keys. Each case runs with the observer and without. The answers are equal, the facts agree
+with the run's counts, and the cases expected to prune prune
+
 *component*
 
 | Plan rules, hand-built | [a_limit_over_several_lanes_names_the_node_that_fixes_it](../peacockdb-core/src/plan/tests/mod.rs) | 32 |
@@ -390,7 +409,7 @@ repeated one refused; facts ordered by kind, then the scan's ordinal, then text,
 they were made in; the reader reading back what the writer wrote, refusing a line the writer
 could not have; and an `asked` line read back to its table and columns
 
-| Table statistics | [stats::tests](../peacockdb-core/src/stats/tests/mod.rs), [recount](../peacockdb-core/src/stats/tests/recount.rs) | 40 |
+| Table statistics | [stats::tests](../peacockdb-core/src/stats/tests/mod.rs), [recount](../peacockdb-core/src/stats/tests/recount.rs) | 45 |
 |---|---|--:|
 
 `analyze` counting the three committed sf1 exact sidecars again from the data, byte for byte, and
@@ -405,9 +424,12 @@ the estimated sidecar read beside the data where no exact one is, each check at 
 file, a dictionary integer held to its range, NULL counts over the rows leaving no values, and a
 check whose figure a chunk lacks not made. The footer reader: a truncated footer, a NaN bound,
 decimals as INT32, INT64 and FIXED_LEN_BYTE_ARRAY, a group with no statistics against an all-NULL
-group, a struct leaf named like another column, the extent in i128 units, the cache's counts. The
-composite lists read, written and inserted into, and an asked set the data lacks leaving the list as
-it was. The fingerprint text of `testdata/fixtures/fingerprint.parquet` against the committed one,
+group, a struct leaf named like another column, the extent in i128 units, the cache's counts, and
+a bound the footer does not mark exact read as no bound. The conversion reads a bound as the
+declared type, in the key summary's units. It reads a decimal of the declared scale at any
+precision. Another type, a NULL, or a type with no summary gives none. The composite lists read,
+written and inserted into, and an asked set the data lacks leaving the list as it was. The
+fingerprint text of `testdata/fixtures/fingerprint.parquet` against the committed one,
 which the prototype's `test_stats.py` makes too
 
 | Recipe patterns | [only_an_aggregate_init_calls_at_done_if_nothing_went_out_and_every_init_does](../peacockdb-core/src/planner/tests/recipe_patterns.rs) | 1 |
@@ -519,6 +541,18 @@ batch types, so the trait's associated types are exercised the way both engines 
 a `CpuBatch`'s share holding the same Arrow buffers as the batch, column by column
 
 *subcomponent*
+
+| Filter in flight | [optimizer::filters::tests](../peacockdb-core/src/optimizer/filters/tests/mod.rs) | 49 |
+|---|---|--:|
+
+the candidate rule check by check. The join drops unmatched probe rows, and it is no NULL-equal,
+nested-loop or cross join. The build is admitted. Both sides have one key type with a summary.
+The probe key lifts to a load of more than one row group, at an ordered column. The lift through routing,
+filters, projects and joins, stopped at a mark column, a limit and every other node. A group's
+survival under a key summary: no bounds, a NULL bound, inexact bounds and NULL keys alone each
+keep it. A second build reads the groups the first left. At a join with a candidate, the observer
+answers with one call record per lane. At a join with none, it answers with no record. Its facts
+agree with the run's counts, and a reader error fails the run
 
 | Drivers over a mock backend | [executor::driver::tests](../peacockdb-core/src/executor/driver/tests/mod.rs) | 201 |
 |---|---|--:|
@@ -982,12 +1016,14 @@ what the sink says when the device's schema is not the declared one: every diver
 named with its index and both types, so a year and a narrow decimal read as two findings
 rather than `try_new`'s first; nullability is never a clause, since `try_new` does not check it
 
-| Key values as `i128` | [executor::key_values::tests](../peacockdb-core/src/executor/key_values/tests.rs) | 2 |
+| Parity with stage F | [test_support::stage_f::tests](../peacockdb-core/src/test_support/stage_f/tests.rs) | 9 |
 |---|---|--:|
 
-the conversion a key's range is compared in, which `stats` reads a footer bound through: signed
-and unsigned integers (`u64::MAX` included), dates, timestamps of any unit and zone, a decimal
-as its unscaled value; NULL and a float none
+the dark run's check against stage F's facts. A section gives a `build` and a `scan` fact per
+line. The engine's order is not compared. A differing fact is red and names both texts. A listed
+difference skips its field alone. `fired` is compared on stage F's first two fields. A missing,
+twice-written or skipped section is red. pbench, which stage F has not run, fires nothing. The
+compiled reference holds stage F's counts
 
 | Pinned host cache, no FFI | [executor::pinned_cache::tests](../peacockdb-core/src/executor/pinned_cache/tests.rs) | 8 |
 |---|---|--:|
@@ -1216,7 +1252,7 @@ release is null-guarded on the executor
 the Rust side of the same no-device answer: `NoDevice`, `off no-device`, a session's option
 reaching the C side as `Session` and pinning nothing, a prefill `Err(Off)`
 
-#### gpu — `--features gpu`: shad-gpu only, but for one by-hand target. 3515 cases: `--lib -- gpu_tests::` 770, `test_gpu_corpus` 2077, `peacock_gpu_benchmarks` 659, `test_node_timing` 1, `prototype_fused_benchmarks` 8
+#### gpu — `--features gpu`: shad-gpu only, but for one by-hand target. 3529 cases: `--lib -- gpu_tests::` 784, `test_gpu_corpus` 2077, `peacock_gpu_benchmarks` 659, `test_node_timing` 1, `prototype_fused_benchmarks` 8
 
 *crate integration, external*
 
@@ -1379,6 +1415,14 @@ and the answer. The observer's regions, one per reading, are in their own total.
 and the batch standing. A failed reading fails the run. The cases run about 650 corpus queries at
 sf1 on both backends. They take 1181 s on the L40S, which takes `gpu-tests` to about 50 of its
 150 minutes
+
+| Filter in flight on a device | [tests::gpu_tests::filters_cases](../peacockdb-core/src/tests/gpu_tests/filters_cases.rs) | 14 |
+|---|---|--:|
+
+the filter in flight on the device against the CPU over 13 corpus cells of tpch and tpcds at sf1.
+The run text and the decision log equal the CPU's, and the answer is the run's without the filter.
+Each load the observer reached executed the groups it held. Ten cells prune, and tpcds q16
+fires a filter that prunes nothing. A failed key reading fails the run and names the build key
 
 *component*
 
@@ -1950,8 +1994,9 @@ the `opt` registrations to the written ones one for one, state included.
   There is no opt plan golden.
 - **Statistics.** A cpu opt cell plans with its dataset's committed sf1 sidecar,
   `testdata/stats/<ds>.sf1.json`, opened once per binary and asserted to list nothing, and a
-  footer cache of its own (`planner::PlanStatistics`). No rule reads them yet; a device cell
-  plans without them.
+  footer cache of its own (`planner::PlanStatistics`). `PlanStatistics` carries them to
+  `plan_optimized`, where no rule reads them yet. The filter in flight reads the cache when it is
+  made. A device cell plans without them.
 - **Identity.** While every `opt` switch is off, each `opt` file equals its written one section for
   section (`every_opt_file_is_its_written_one_while_the_opt_knobs_are_off`); the first task to
   turn a switch on ends that.
@@ -1963,8 +2008,11 @@ the `opt` registrations to the written ones one for one, state included.
 - **A dark run.** `PCK_OPT_KNOBS=<switch>,…` (`filters`, `order`, `probe_first`, `replan`) runs
   the cpu `opt` cells under those switches, reads and writes no `opt` golden, and holds each
   answer by the rule, each cost by the bytes rule against the written `.cost.txt`, and each log's
-  `rules=` line to the switches given. An unknown or empty switch is refused, and so is the
-  variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`. `build-test.sh` forwards it:
+  `rules=` line to the switches given. Every dark cell prints a `dark cost` line to stderr. With
+  `filters` on, the cell runs with the filter in flight and holds its facts to the run's counts.
+  With `filters` alone, it also holds its facts to stage F's. An unknown or empty switch is
+  refused, and so is the variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`.
+  `build-test.sh` forwards it:
   `PCK_OPT_KNOBS=filters PCK_TEST_FILTER=cpu_opt_ scripts/build-test.sh --rust-only --run`.
 - **Time.** The opt cells double both corpus tiers. `test_cpu_corpus` went from 2527 cases in
   241–282 s to 3574 in 342–350 s, over the two dataset-matrix legs. `test_gpu_corpus` went from 1039

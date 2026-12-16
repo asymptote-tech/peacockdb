@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use datafusion::arrow::array::{Int64Array, StringArray};
 
-use super::{rewrite_footer, scratch, write_table};
 use crate::stats::Method;
 use crate::stats::count::{count_table, held};
+use crate::tests::parquet::{rewrite_footer, scratch, write_table};
 
 const ROWS: i64 = 100_000;
 const DENSE: i64 = 70_000;

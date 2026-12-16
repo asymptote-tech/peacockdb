@@ -27,6 +27,7 @@ mod corpus_golden;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_gpu;
 mod cost_model;
+mod dark;
 // The device corpus tier is its only caller outside its own tests, and a rust-only build
 // does not compile that tier — the comparison lives here precisely so the rung that cannot
 // run a device can still show it failing.
@@ -52,6 +53,7 @@ mod registry;
 mod result_text;
 mod schema_validation;
 mod sirius_results;
+mod stage_f;
 mod testdata;
 #[cfg(test)]
 mod tests;
@@ -1358,6 +1360,47 @@ pub async fn gpu_case(
         validation,
     )
     .await
+}
+
+/// A query planned with some knobs and run on one backend, the filter in flight watching where
+/// the knobs turn `filters` on. The device's opt entry and its CPU counterpart give one.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // readers: the device tests
+pub(crate) struct SwitchedRun {
+    pub(crate) tree: Box<dyn GpuNode>,
+    pub(crate) report: crate::executor::RunReport,
+    pub(crate) batches: Vec<RecordBatch>,
+    /// The decision log, the observer's facts in it.
+    pub(crate) log: crate::optimizer::DecisionLog,
+    pub(crate) observer: Option<crate::optimizer::InFlight>,
+}
+
+/// `query` planned at `mode` with `switches` and run on the CPU, over a `FooterCache` of its
+/// own.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_cpu(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    corpus::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+}
+
+/// `query` planned at `mode` with `switches` and run on the device by the device's opt entry,
+/// which the device opt cell also calls. Where `switches` turn `filters` on, the filter in flight
+/// runs over a `FooterCache` of its own.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_device(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    let what = format!("{dataset}/{query} at {} on a device", mode.name);
+    corpus_gpu::run_on_the_device(dataset, sf, query, mode, switches, false, &what).await
 }
 
 /// Which mode authors `.result.txt`: the last mode the query declares, in the fixed

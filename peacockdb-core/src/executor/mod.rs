@@ -12,7 +12,6 @@ mod cpu_batch;
 mod driver;
 mod errors;
 mod forwarder;
-mod key_values;
 #[cfg(not(feature = "rust-only"))]
 mod instrument;
 mod key_summary;
@@ -654,16 +653,6 @@ pub(crate) fn has_finish_pass(
     ctx: std::sync::Arc<datafusion::execution::TaskContext>,
 ) -> Result<bool, PlanError> {
     cpu_backend::has_finish_pass(node, build, probe, ctx)
-}
-
-/// Row `row` of `array` as `i128`, the units a key's range is compared in: a signed integer as
-/// itself, an unsigned one by its declared type, a date or a timestamp of any unit and zone as its
-/// count, a `Decimal128` as its unscaled value. NULL, and any other type, is none.
-pub(crate) fn value_as_i128(
-    array: &dyn datafusion::arrow::array::Array,
-    row: usize,
-) -> Option<i128> {
-    key_values::as_i128(array, row)
 }
 
 /// The routing a node declares, which is a property of the node rather than of a backend —
@@ -1399,7 +1388,7 @@ pub(crate) struct BuildDone<'r, B: Backend> {
 
 /// What a [`RunObserver`] asks of the driver at a [`BuildDone`]. An enum, so a later decision
 /// can stop the run.
-// The event's readers and the decisions' makers are test observers until the engine has one.
+// The one observer, the filter in flight, runs in tests and in the corpus alone.
 #[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ObserverDecision {
@@ -1499,7 +1488,8 @@ pub(crate) fn run_with_hook<B: Backend>(
 }
 
 /// [`run`] with an optional [`OutputHook`] and an optional [`RunObserver`]. With no observer,
-/// no [`BuildDone`] is built. Production and every corpus case pass none.
+/// no [`BuildDone`] is built. Production passes none. A corpus cell passes the filter in flight
+/// only when its knobs turn `filters` on.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn run_observed<'a, B: Backend>(
     root: &'a dyn GpuNode,

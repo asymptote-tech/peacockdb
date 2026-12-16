@@ -2,8 +2,10 @@
 //! sidecar back against the data's footers, and the footer cache serves rows, NULLs and bounds per
 //! row group.
 //!
-//! The planner takes the catalog and the cache through `planner::PlanStatistics`; no rule reads
-//! them yet, so their only callers are the corpus's opt cells, and each says so with a `cfg_attr`.
+//! The planner takes the catalog and the cache through `planner::PlanStatistics`, and carries
+//! them to `plan_optimized`, where no rule reads them yet. The filter in flight reads the cache
+//! when it is made. An item whose callers are the opt cells and the tests says so with a
+//! `cfg_attr`.
 //! The format, the estimate and its bounds are `llm-wiki/architecture.md`, *Table statistics*.
 
 mod analyze;
@@ -25,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 
+use datafusion::arrow::datatypes::DataType;
 use datafusion::scalar::ScalarValue;
 
 /// How a sidecar, or one of its entries, was counted: a set of every value, or HyperLogLog
@@ -109,13 +112,23 @@ impl StatisticsCatalog {
 }
 
 /// One flat column over one row group, off the footer: its rows, its NULL count where the footer
-/// records one, and its bounds as Arrow scalars of the file's type where it records both.
+/// records one, and its bounds as Arrow scalars of the file's type where it records both. A bound
+/// the footer does not mark exact is not recorded. parquet reads an absent flag on a byte-array
+/// chunk as inexact.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct GroupRange {
     pub(crate) rows: u64,
     pub(crate) nulls: Option<u64>,
     pub(crate) min: Option<ScalarValue>,
     pub(crate) max: Option<ScalarValue>,
+}
+
+/// A footer's bound in the units of a key's summary. An integer is itself, a date its days or
+/// milliseconds, a timestamp its count in its unit, a decimal its unscaled value. `None`
+/// where `value` is NULL, or not of `declared`, the type the plan declares for the column. A
+/// decimal of `declared`'s scale is read at `declared`'s precision first.
+pub(crate) fn scalar_as_i128(value: &ScalarValue, declared: &DataType) -> Option<i128> {
+    convert::scalar_as_i128(value, declared)
 }
 
 /// Footers decoded once per file and kept for as long as the cache lives, keyed by path.

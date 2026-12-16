@@ -6,14 +6,14 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{
-    CpuOracle, bytes_within, cpu_oracle_mode, dark_switches, line_row_order, observed_nothing,
-    physical_plan, result_matches, result_section_body, rules_name_the_switches, run_cpu,
-    run_logged, run_planned, session_for, variant_answer_matches,
+    CpuOracle, cpu_oracle_mode, line_row_order, observed_nothing, physical_plan, result_matches,
+    result_section_body, run_cpu, run_logged, run_planned, session_for, variant_answer_matches,
 };
 use crate::executor::ObserverCounts;
 use crate::optimizer::{DecisionLog, Fact};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs};
+use crate::test_support::dark::{bytes_within, dark_switches, rules_name_the_switches};
 use crate::test_support::device_answer::{GpuResultMode, gpu_result_mode};
 use crate::test_support::{
     AnswerOrder, CostModel, MODES, Regeneration, RowOrder, corpus_golden, fingerprint, mode_named,

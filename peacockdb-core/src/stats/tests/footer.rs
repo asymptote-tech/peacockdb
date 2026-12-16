@@ -8,12 +8,11 @@ use datafusion::parquet::basic::Type as PhysicalType;
 use datafusion::parquet::file::reader::{FileReader, SerializedFileReader};
 use datafusion::scalar::ScalarValue;
 
-use super::{rewrite_footer, scratch, write_table};
-use crate::stats::convert::scalar_as_i128;
 use crate::stats::count::count_table;
 use crate::stats::footer::{decode, ranges};
-use crate::stats::{FooterCache, GroupRange, Method};
+use crate::stats::{FooterCache, GroupRange, Method, scalar_as_i128};
 use crate::test_support::data_dir_for;
+use crate::tests::parquet::{rewrite_footer, scratch, write_table};
 
 #[test]
 fn a_truncated_or_unreadable_footer_is_an_error() {
@@ -108,6 +107,31 @@ fn decimals_read_whatever_their_storage() {
     }
 }
 
+/// Parquet marks a truncated statistic inexact, and an inexact bound is no bound.
+#[test]
+fn an_inexact_bound_is_no_bound() {
+    let dir = scratch("inexact_bound");
+    let path = write_table(&dir, "t", vec![("w", decimals(25))], 2);
+    rewrite_footer(&path, |footer| {
+        for (group, exact) in [
+            (0, (Some(false), Some(true))),
+            (1, (Some(true), Some(false))),
+        ] {
+            let statistics = footer.row_groups[group].columns[0]
+                .meta_data
+                .as_mut()
+                .and_then(|m| m.statistics.as_mut())
+                .expect("chunk statistics");
+            (statistics.is_min_value_exact, statistics.is_max_value_exact) = exact;
+        }
+    });
+    let read = FooterCache::new().ranges(&path, "w").expect("a footer");
+    assert_eq!(
+        read,
+        [group(2, Some(0), None, None), group(1, Some(0), None, None)]
+    );
+}
+
 /// A group whose footer records no statistics knows nothing; an all-NULL one knows its NULLs.
 #[test]
 fn a_group_with_no_statistics_is_not_an_all_null_group() {
@@ -195,7 +219,9 @@ fn the_count_s_extent_is_the_footer_s_range_in_i128_units() {
         let mut compared = 0;
         for column in counted.columns.iter().filter(|c| c.extent.is_some()) {
             let groups = cache.ranges(&path, &column.name).expect("a footer");
-            let bound = |g: &Option<ScalarValue>| g.as_ref().and_then(scalar_as_i128);
+            let bound = |g: &Option<ScalarValue>| {
+                g.as_ref().and_then(|v| scalar_as_i128(v, &v.data_type()))
+            };
             let least = groups.iter().filter_map(|g| bound(&g.min)).min();
             let greatest = groups.iter().filter_map(|g| bound(&g.max)).max();
             assert_eq!(

@@ -5,12 +5,12 @@ use std::sync::Arc;
 use datafusion::arrow::array::{DictionaryArray, Int32Array, Int64Array, StringArray};
 use datafusion::arrow::datatypes::Int32Type;
 
-use super::{scratch, write_table};
 use crate::stats::Method;
 use crate::stats::count::count_table;
 use crate::stats::sidecar::{
     ColumnEntry, Fingerprint, SetEntry, Sidecar, TableEntry, mean_text, parse, text,
 };
+use crate::tests::parquet::{scratch, write_table};
 
 #[test]
 fn a_mean_length_is_rounded_to_three_places_and_keeps_one() {

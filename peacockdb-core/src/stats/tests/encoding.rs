@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use datafusion::arrow::array::{Float32Array, Float64Array, Int64Array, StringArray};
 
-use super::{scratch, write_table};
 use crate::stats::Method;
 use crate::stats::count::{Distinct, count_table};
 use crate::stats::encode::Physical;
+use crate::tests::parquet::{scratch, write_table};
 
 fn encoded(value: &impl Physical) -> Vec<u8> {
     let mut out = Vec::new();

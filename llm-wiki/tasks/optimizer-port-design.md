@@ -203,7 +203,9 @@ column on the device and moves the range, the NULL count and at most 50 values t
 - **Key summary.** One type, `KeySummary`, and one reducer for every path: exact minimum, maximum,
   NULL presence, and up to 50 distinct values, of integer, date, timestamp and decimal keys (no
   floats, no strings), merged over lanes. It opens one timed region, its device time is reported
-  apart, and it compiles on every cuDF the CI builds.
+  apart, and it compiles on every cuDF the CI builds. The observer's total is no line of a run's
+  output, so the device text and the CPU text stay equal. The benchmark reports it in its trailer
+  (`multi-plan-runs`), and the CLI prints it (`gpu-session`).
 - **The override.** Refused, loudly, on a shared source, a scan outside the join's probe region, a
   join that keeps unmatched probe rows or has NULL-equal keys, or a group outside the planned
   mapping; a scan of the region has never started at that moment, and fused plans take no observer.
@@ -227,6 +229,9 @@ build that reached it; every pre-run, what it pruned and its outcome; every comp
 estimator asked for and did not find. Numbers are printed as rounded integers. `opt-identity` owns
 the type and its text; each later task adds the lines it holds against the reference (section
 5.3), so the log carries every field parity compares.
+
+The filters write a `build` line per `BuildDone` with `filters` alone too, as stage F does. Order
+adds `estimated=` to it (`join-order`).
 
 **Determinism.** Every cost and estimate is rounded to whole bytes or rows before anything compares
 it: inside DPhyp's cost callback, in the guard, in rule 3's 0.98 test, in orientation and in the
@@ -652,6 +657,7 @@ the enabling tasks (5.1).
 | decision log type and text | `optimizer::log` | 3 | 4–17, `analyze --asked` |
 | `BuildDone`, `RunObserver`, `Decision`, the executed mapping in `RunReport` | `executor` | 4 | 6, 16 |
 | `KeySummary` and its device symbol | `executor`, `cpp/` | 5 | 6, 16 |
+| `InFlight`, `LoaderOrdinals`, the `build`, `scan` and `fired` facts | `optimizer`, `optimizer::log` | 6 | 7, 13, 14, 15, 16 |
 | `StatisticsCatalog`, sidecar format 3, the composite list, the footer range reader and cache | `stats`, `testdata/stats/`, `planner` | 8 | 6, 9–17; `stats.py` |
 | estimate and cost API, the per-statistic lookup, overlays for measured builds | `optimizer::estimate` | 9 | 11–16 |
 | the wiring module | `plan::wiring` | 10 | 11–16 |

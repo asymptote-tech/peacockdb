@@ -15,7 +15,7 @@ fn all_on() -> OptimizerKnobs {
     }
 }
 
-/// No rule is written yet: whatever the switches, the written tree is kept and the log holds
+/// No rule changes the tree yet: whatever the switches, the written tree is kept and the log holds
 /// its header alone.
 #[tokio::test]
 async fn the_empty_component_keeps_the_written_tree() {

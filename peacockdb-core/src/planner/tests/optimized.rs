@@ -1,5 +1,5 @@
 //! The planning door with the optimizer's switches: what it refuses before it plans, the tree
-//! it keeps while no rule is written, and the fallback when the optimizer or its tree fails
+//! it keeps while no rule changes it, and the fallback when the optimizer or its tree fails
 //! (`optimizer-port-design.md`, section 3.2).
 
 use std::sync::Arc;

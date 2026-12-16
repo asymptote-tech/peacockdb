@@ -11,9 +11,11 @@
 
 use datafusion::arrow::array::RecordBatch;
 
-use crate::executor::{GpuBackend, PlanIndex, run_with_hook};
+use crate::executor::{GpuBackend, PlanIndex, RunObserver, run_observed};
 use crate::optimizer;
 use crate::plan_text::render_run;
+use crate::planner::OptimizerKnobs;
+use crate::stats::FooterCache;
 use crate::wire::join_scratch_bytes;
 
 use super::corpus::{self, plan_variant_at, run_planned};
@@ -23,7 +25,7 @@ use super::device_answer::{
 };
 use super::gpu_session::Session;
 use super::{
-    AnswerOrder, GpuRecording, Mode, RowOrder, Variant, WRITTEN, assert_results_match,
+    AnswerOrder, GpuRecording, Mode, RowOrder, SwitchedRun, Variant, WRITTEN, assert_results_match,
     corpus_golden, gpu_schema_validator, is_validated_at, line_difference, mode_named,
     section_holds_rows, variant_named,
 };
@@ -52,27 +54,13 @@ pub(crate) async fn gpu_case(
         mode.name, variant.name
     );
     let validated = is_validated_at(validation, mode, &what);
-    let (_ctx, tree, mut log) =
-        plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
-    let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
-    let join_scratch = join_scratch_bytes(&mode.knobs_for(dataset));
-    let mut session = Session::open(tree.as_ref(), join_scratch, &what);
-    let ctx = session.context();
-    let validator = validated.then(|| gpu_schema_validator(&index));
-    let hook = corpus::logging_hook::<GpuBackend>(&mut log, validator, optimizer::run_facts);
-    let report = run_with_hook::<GpuBackend>(tree.as_ref(), &ctx, None, Some(hook))
-        .unwrap_or_else(|e| panic!("{what}: {e}"));
-    assert_eq!(report.in_flight_bytes, 0, "{what} ended holding batches");
-    assert_eq!(
-        report.holds, report.releases,
-        "{what} held {} batches and released {}",
-        report.holds, report.releases
-    );
-    let batches: Vec<RecordBatch> = report
-        .batches
-        .iter()
-        .map(|batch| batch.record_batch().clone())
-        .collect();
+    let SwitchedRun {
+        tree,
+        report,
+        batches,
+        log,
+        observer: _,
+    } = run_on_the_device(dataset, sf, query, mode, variant.knobs, validated, &what).await;
     // Ahead of the three checks against the cpu's files below, each of which panics. The
     // divergence DuckDB exists to settle is the one that makes them panic — #243's lane split
     // moves an aggregate's group count, which `.cpu.txt` carries — so an answer recorded after
@@ -86,6 +74,67 @@ pub(crate) async fn gpu_case(
         &render_run(tree.as_ref(), &report),
     );
     assert_result(dataset, sf, query, mode, variant, gpu_oracle, &batches).await;
+}
+
+/// The device's one opt entry: `query` planned with `knobs` and run on the device, its run's
+/// accounting asserted. With `filters` on, the filter in flight watches the run over a
+/// `FooterCache` of its own. Its facts must agree with the run's counts and go into the log
+/// after the run. With `filters` off the run counts nothing. `validated` installs the schema
+/// validator.
+pub(crate) async fn run_on_the_device(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    knobs: OptimizerKnobs,
+    validated: bool,
+    what: &str,
+) -> SwitchedRun {
+    let (_ctx, tree, mut log) = plan_variant_at(dataset, sf, query, mode, knobs, None).await;
+    let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
+    let join_scratch = join_scratch_bytes(&mode.knobs_for(dataset));
+    let mut observer = knobs
+        .filters
+        .then(|| corpus::in_flight_of(tree.as_ref(), &FooterCache::new(), what));
+    let mut session = Session::open(tree.as_ref(), join_scratch, what);
+    let ctx = session.context();
+    let validator = validated.then(|| gpu_schema_validator(&index));
+    let hook = corpus::logging_hook::<GpuBackend>(&mut log, validator, optimizer::run_facts);
+    let watching = observer
+        .as_mut()
+        .map(|observer| observer as &mut dyn RunObserver<GpuBackend>);
+    let report = run_observed::<GpuBackend>(tree.as_ref(), &ctx, None, Some(hook), watching)
+        .unwrap_or_else(|e| panic!("{what}: {e}"));
+    assert_eq!(report.in_flight_bytes, 0, "{what} ended holding batches");
+    assert_eq!(
+        report.holds, report.releases,
+        "{what} held {} batches and released {}",
+        report.holds, report.releases
+    );
+    match &observer {
+        Some(observer) => {
+            observer
+                .agrees(&report.observed)
+                .unwrap_or_else(|said| panic!("{what}: {said}"));
+            observer
+                .facts()
+                .into_iter()
+                .for_each(|fact| log.record(fact));
+        }
+        None => corpus::observed_nothing(&report).unwrap_or_else(|said| panic!("{what}: {said}")),
+    }
+    let batches = report
+        .batches
+        .iter()
+        .map(|batch| batch.record_batch().clone())
+        .collect();
+    SwitchedRun {
+        tree,
+        report,
+        batches,
+        log,
+        observer,
+    }
 }
 
 /// A variant's decision log against its committed section, text for text: the device's log is

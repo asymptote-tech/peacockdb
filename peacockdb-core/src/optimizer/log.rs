@@ -44,6 +44,48 @@ pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Fact {
     with(with(fact, "table", table), "columns", &columns.join(","))
 }
 
+pub(crate) fn build(loaders: &[usize], keys: &[String], rows: u64, outside_started: bool) -> Fact {
+    let named: Vec<String> = keys
+        .iter()
+        .map(|key| key.replace([' ', '='], "_"))
+        .collect();
+    let fact = with(fact("build"), "loaders", &listed(loaders));
+    let fact = with(fact, "keys", &listed(&named));
+    let fact = with(fact, "rows", &rows.to_string());
+    with(fact, "outside_started", yes_no(outside_started))
+}
+
+pub(crate) fn scan(scan: usize, build: &[usize], started: bool, survivors: Option<&[u32]>) -> Fact {
+    let fact = with(fact("scan"), "scan", &scan.to_string());
+    let fact = with(fact, "build", &listed(build));
+    let fact = with(fact, "started", yes_no(started));
+    let fact = with(fact, "reached", yes_no(survivors.is_some()));
+    match survivors {
+        Some(groups) => with(fact, "survivors", &listed(groups)),
+        None => fact,
+    }
+}
+
+pub(crate) fn fired(filters: usize, pruned: usize) -> Fact {
+    let fact = with(fact("fired"), "filters", &filters.to_string());
+    with(fact, "pruned", &pruned.to_string())
+}
+
+/// A list as a log value: its items joined by `,`, or `-` for none.
+fn listed<T: ToString>(items: &[T]) -> String {
+    match items.is_empty() {
+        true => "-".to_string(),
+        false => items.iter().map(T::to_string).collect::<Vec<_>>().join(","),
+    }
+}
+
+fn yes_no(flag: bool) -> &'static str {
+    match flag {
+        true => "yes",
+        false => "no",
+    }
+}
+
 pub(crate) fn asked_sets(log: &DecisionLog) -> Result<Vec<(String, Vec<String>)>, String> {
     let field = |fact: &Fact, key: &str| {
         let found = fact.fields.iter().find(|(k, _)| k == key);

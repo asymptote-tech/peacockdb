@@ -16,10 +16,10 @@ use datafusion::parquet::file::properties::{EnabledStatistics, WriterProperties}
 use datafusion::parquet::file::writer::SerializedFileWriter;
 use datafusion::parquet::schema::parser::parse_message_type;
 
-use super::rewrite_footer;
 use crate::stats::fingerprint::text;
 use crate::stats::footer::decode;
 use crate::test_support::testdata_root;
+use crate::tests::parquet::rewrite_footer;
 
 const MESSAGE: &str = "message fixture {
     REQUIRED BOOLEAN flag;
