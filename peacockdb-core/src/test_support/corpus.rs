@@ -944,7 +944,8 @@ pub(crate) async fn answer_rule_order(dataset: &str, sf: &str, query: &str) -> A
     order
 }
 
-/// `got` against `want` under [`answer_rule_order`], every cell exact.
+/// `got` against `want` under [`answer_rule_order`], each cell by the class the query's line
+/// declares for the device: within the tolerance under `approx_std`, else exact.
 pub(crate) async fn answers_meet(
     dataset: &str,
     sf: &str,
@@ -952,10 +953,11 @@ pub(crate) async fn answers_meet(
     want: &[RecordBatch],
     got: &[RecordBatch],
 ) -> Result<(), String> {
+    let cells = device_answer::declared_class(dataset, sf, query)?;
     let order = answer_rule_order(dataset, sf, query).await;
     let want = result_text::batches_to_str(want, RowOrder::NoSort);
     let got = result_text::batches_to_str(got, RowOrder::NoSort);
-    device_answer::rows_meet(want.trim_end(), got.trim_end(), &order, class(false))
+    device_answer::rows_meet(want.trim_end(), got.trim_end(), &order, cells)
 }
 
 /// Our DECLARED output type per column, as the DuckDB comparison's cell kinds.

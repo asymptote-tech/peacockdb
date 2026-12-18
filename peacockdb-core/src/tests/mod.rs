@@ -10,6 +10,7 @@
 //! release build.
 
 pub(crate) mod compare;
+mod corpus_lines;
 mod end_to_end;
 pub(crate) mod executor_cases;
 pub(crate) mod filter_plans;

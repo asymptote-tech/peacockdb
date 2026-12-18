@@ -151,12 +151,26 @@ Every pbench cell fired `filters=0 pruned=0`.
 - `join-order` adds `estimated=` to the `build` fact (design, section 3.4).
 - `gpu-session` makes the observer after planning, with `InFlight::new` and a `&FooterCache`.
 
+## The device run
+
+The pipeline's `gpu-tests`, by a dispatch on f0dc887f (run 50282352138), ran `gpu_tests::`: 782
+passed and 2 failed. That is 784 cases, the count `build-test.md` gives. The VM was then
+preempted, so the rest of the L40S list did not run. The two failures were
+`tpcds_q39_at_tp1_single_prunes` and `tpcds_q39_at_tp4_single_prunes`. Each was one float
+cell that differed from the CPU's written answer in the last digit, for example
+`1.1285483279713715` against `1.1285483279713713`.
+
+The cause: `answers_meet` held every cell exact. q39's line declares `golden(no_sort,
+approx_std)`, so the device corpus holds q39's cells within `STDDEV_TOLERANCE` (1e-11). The device
+sums floats in another order. `answers_meet` now holds each cell by the class the query's line
+declares, which `device_answer::declared_class` reads off the binary's `CorpusDeclaration`s.
+`peacockdb-core/src/tests/corpus_lines.rs` declares every line of `corpus_cases.inc` in the crate's
+test binary. The other queries of `filters_cases`, and q13 and q85 of the prune cases, declare
+`exact`, as the device corpus holds them.
+
 ## Open
 
-- The device table and the device key reader test (`tests::gpu_tests::filters_cases`) have run
-  on no GPU.
-- The gpu counts in `build-test.md`, `gpu_tests::` at 784 and the row's 14, are not confirmed on a
-  device.
+- `filters_cases` on a device with the class fix, and the rest of the L40S list.
 - The time `filters_cases` adds to `gpu-tests` is not measured.
 - The pipeline on the final commit, with `gpu-tests` by a dispatch.
 
@@ -164,7 +178,7 @@ Every pbench cell fired `filters=0 pruned=0`.
 
 CPU, in the build image, through `scripts/build-test.sh`:
 - Bar item 1, the rules, the crafted footers, the matrix, the loader ordinal and the failures:
-  `--features rust-only -p peacockdb-core --lib`, 1494 passed and 2 ignored. Within it,
+  `--features rust-only -p peacockdb-core --lib`, 1497 passed and 2 ignored. Within it,
   `optimizer::filters::tests` 49, `tests::filters` 2, `tests::loader_ordinals` 3,
   `stats::tests` 45 and `test_support::stage_f::tests` 9.
 - Bar items 2 and 3, the dark run: `PCK_OPT_KNOBS=filters` over the `cpu_opt_` cells of

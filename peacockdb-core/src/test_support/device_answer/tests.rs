@@ -5,8 +5,11 @@ use std::sync::Arc;
 use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
-use super::{GpuResultMode, device_answer_matches, gpu_result_mode};
-use crate::test_support::{AnswerOrder, RowOrder};
+use super::{
+    GpuResultMode, STDDEV_TOLERANCE, declared_class, device_answer_matches, gpu_result_mode,
+};
+use crate::test_support::answer_rule::CellClass;
+use crate::test_support::{AnswerOrder, CorpusDeclaration, RowOrder, stem};
 
 /// Row for row, as a `no_sort` section was compared before it took its sort keys.
 const SEQUENCE: AnswerOrder = AnswerOrder::Sequence;
@@ -254,5 +257,40 @@ fn golden_no_sort_meets_rows_tied_on_every_key_in_another_order() {
             device_answer_matches(&engine_order, oracle, &on_k, &answer()).is_err(),
             "{oracle}"
         );
+    }
+}
+
+/// The class a query's line declares for the device: q39's `approx_std` the tolerance, an
+/// `exact` line and a `live_cpu` one exact. A hyphenated query finds its line through `stem`, and
+/// a query with no line is an `Err`.
+#[test]
+fn the_class_is_the_one_the_line_declares() {
+    assert_eq!(
+        declared_class("tpcds", "1", "q39"),
+        Ok(CellClass::Within(STDDEV_TOLERANCE))
+    );
+    assert_eq!(declared_class("tpch", "1", "q2"), Ok(CellClass::Exact));
+    assert_eq!(
+        declared_class("tpch", "1", "filter-project"),
+        Ok(CellClass::Exact)
+    );
+    assert_eq!(
+        declared_class("tpch", "1", "anti-join"),
+        Ok(CellClass::Exact)
+    );
+    let said = declared_class("tpch", "1", "q999").expect_err("no line");
+    assert!(said.contains("tpch/q999"), "{said}");
+}
+
+/// Every line of the corpus is declared in this binary, and each one's `gpu_oracle` decodes to
+/// a class.
+#[test]
+fn every_line_declares_a_class() {
+    let lines: Vec<&CorpusDeclaration> = inventory::iter::<CorpusDeclaration>.into_iter().collect();
+    assert!(lines.len() > 200, "{} lines declared", lines.len());
+    for line in lines {
+        let query = stem(line.query);
+        declared_class(line.dataset, line.sf, &query)
+            .unwrap_or_else(|said| panic!("{}/{query}: {said}", line.dataset));
     }
 }

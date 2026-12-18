@@ -4,7 +4,7 @@ Code and tests are authoritative; this page maps them.
 
 ## Test categories
 
-**Grand total: 11209 test cases — Rust 8737, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
+**Grand total: 11212 test cases — Rust 8740, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
 
 **Runs** — `dataset-matrix` = pipeline.yml's job with the generated dataset and the cuDF
 matrix, both legs unless a step says one · `cost-report` = the cost-report job · `shad-gpu` =
@@ -25,7 +25,7 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 5148 cases: `--lib` 1496, `test_cpu_corpus` 3574, `test_corpus_goldens` 70, `test_cost_model` 3, `cli` 5
+#### cpu — `--features rust-only`: no FFI, no device. 5151 cases: `--lib` 1499, `test_cpu_corpus` 3574, `test_corpus_goldens` 70, `test_cost_model` 3, `cli` 5
 
 *crate integration, external*
 
@@ -929,7 +929,7 @@ the exact one, a digest, failing on the drift the tolerant one accepts; a NaN ag
 difference under both; the panicking wrapper still naming its query; and a `no_sort` rendering
 keeping the batches' row order
 
-| Device answer comparison | [test_support::device_answer::tests](../peacockdb-core/src/test_support/device_answer/tests.rs) | 15 |
+| Device answer comparison | [test_support::device_answer::tests](../peacockdb-core/src/test_support/device_answer/tests.rs) | 17 |
 |---|---|--:|
 
 the same for the device helper, ungated so it runs without a card: a wrong row and a missing one
@@ -940,7 +940,10 @@ spelling naming the accepted set, both axes decoded through `stringify!`'s spaci
 two swapped rows and meeting rows tied on every key in another order, an empty `PCK_WRITE_GPU_RESULT` reading as "record nothing", and
 cuDF's own `version_config.hpp` read as `25.02` — the minor padded to two digits, which is the
 spelling every path in the tree uses rather than as a version suffix; and the same header read
-as the release `25.02.02` a benchmark's `cudf=` names, the patch padded too
+as the release `25.02.02` a benchmark's `cudf=` names, the patch padded too. The class a query's
+line declares: q39's `approx_std` the tolerance, an `exact` and a `live_cpu` line exact, a
+hyphenated query found through `stem`, and a query with no line an `Err`. Every line of the corpus
+is declared in the crate's test binary and decodes to a class
 
 | Harness datasets | [test_support::tests](../peacockdb-core/src/test_support/tests.rs) | 4 |
 |---|---|--:|
@@ -961,7 +964,7 @@ uses them to rewrite a compiled-in list or artifact. The new text replaces the f
 the staged `<file>.new` is gone after the rename. Nothing hands out a path into the checkout, so
 no test can read source through it
 
-| Corpus helper | [test_support::corpus::tests](../peacockdb-core/src/test_support/corpus/tests.rs) | 18 |
+| Corpus helper | [test_support::corpus::tests](../peacockdb-core/src/test_support/corpus/tests.rs) | 19 |
 |---|---|--:|
 
 the cpu helper shown failing, which is what keeps the corpus honest: a wrong row, a missing row,
@@ -974,7 +977,9 @@ empty or beside a regeneration, a log whose `rules=` line does not name them red
 taking 1.10 and refusing 1.11, an answer meeting the written section by the rule through a
 fingerprint, an unordered `LIMIT` on a line declared sorted meeting with other rows of its
 count, a planted dearer tree red under the bytes rule, and a run-time fact landing in the log
-the run was handed at its place in the line order
+the run was handed at its place in the line order. One answer is held to another by the class
+its line declares: q39's answer one place apart in the last digit meets, and a millionth apart
+does not
 
 | Answer rule | [test_support::answer_rule::tests](../peacockdb-core/src/test_support/answer_rule/tests.rs) | 8 |
 |---|---|--:|
@@ -2436,7 +2441,9 @@ flag; `stage-install.sh` does, to build `prototype_fused_benchmarks` ("Fused bat
 `cpu_case`, `gpu_case`, `duckdb_case`, `duckdb_gpu_case` and `authoritative_mode`, whose
 signatures name no engine type; the other suites name `test_support` directly. `tests/common/` holds only the two case
 lists, `corpus_cases.inc` and `corpus_benchmark_cases.inc`: each corpus binary `include!`s its
-own so `corpus_query!` expands, and `inventory::submit!` runs, in that binary alone.
+own so `corpus_query!` expands, and `inventory::submit!` runs, in that binary alone. The crate's
+own test binary also `include!`s `corpus_cases.inc` (`src/tests/corpus_lines.rs`), and its
+`corpus_query!` submits each line's `CorpusDeclaration` alone.
 
 ## Local build workflows and caches
 

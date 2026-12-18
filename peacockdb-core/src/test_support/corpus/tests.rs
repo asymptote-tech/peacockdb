@@ -6,8 +6,9 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{
-    CpuOracle, cpu_oracle_mode, line_row_order, observed_nothing, physical_plan, result_matches,
-    result_section_body, run_cpu, run_logged, run_planned, session_for, variant_answer_matches,
+    CpuOracle, answers_meet, cpu_oracle_mode, line_row_order, observed_nothing, physical_plan,
+    result_matches, result_section_body, run_cpu, run_logged, run_planned, session_for,
+    variant_answer_matches,
 };
 use crate::executor::ObserverCounts;
 use crate::optimizer::{DecisionLog, Fact};
@@ -385,4 +386,47 @@ async fn a_report_that_observed_a_build_is_refused() {
         assert!(said.contains("observed its builds"), "{said}");
         assert!(said.contains(&format!("{counts:?}")), "{said}");
     }
+}
+
+/// `batches` with the first `Float64` cell of the first batch moved by `by`.
+fn nudged(batches: &[RecordBatch], by: fn(f64) -> f64) -> Vec<RecordBatch> {
+    let mut out = batches.to_vec();
+    let first = &out[0];
+    let at = first
+        .schema()
+        .fields()
+        .iter()
+        .position(|field| field.data_type() == &DataType::Float64)
+        .expect("a Float64 column");
+    let column = first
+        .column(at)
+        .as_any()
+        .downcast_ref::<Float64Array>()
+        .expect("a Float64 array");
+    let mut values: Vec<Option<f64>> = column.iter().collect();
+    values[0] = values[0].map(by);
+    let mut columns = first.columns().to_vec();
+    columns[at] = Arc::new(Float64Array::from(values));
+    out[0] = RecordBatch::try_new(first.schema(), columns).expect("the nudged batch");
+    out
+}
+
+/// q39's line declares `golden(no_sort, approx_std)`: an answer one place apart in the last
+/// digit meets the written one, and one a millionth apart does not.
+#[tokio::test]
+async fn an_answer_is_held_by_the_class_its_line_declares() {
+    let written = run_cpu("tpcds", "1", "q39", mode_named("tp1_single"))
+        .await
+        .batches;
+    let last_place = nudged(&written, |x| f64::from_bits(x.to_bits() + 1));
+    assert_eq!(
+        answers_meet("tpcds", "1", "q39", &written, &last_place).await,
+        Ok(())
+    );
+    let far = nudged(&written, |x| x + 1e-6);
+    assert!(
+        answers_meet("tpcds", "1", "q39", &written, &far)
+            .await
+            .is_err()
+    );
 }

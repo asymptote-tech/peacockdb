@@ -517,7 +517,8 @@ inventory::collect!(RegistryEntry);
 /// submitted by the `none` arm too, so a declaration with no cases is still readable.
 ///
 /// What reads it is the pairing between the oracles, which is a property of the line
-/// rather than of a run, and the DuckDB comparison the line's first oracle names.
+/// rather than of a run, and the DuckDB comparison the line's first oracle names. In the
+/// crate's test binary, `device_answer::declared_class` reads the device's class off it.
 #[derive(Debug)]
 pub struct CorpusDeclaration {
     pub dataset: &'static str,
@@ -1430,9 +1431,9 @@ pub(crate) fn result_matches(
 }
 
 /// Two answers of `query` held to each other by the answer rule (`optimizer-port-design.md`,
-/// section 1), every cell as text: what a run reading a pruned mapping answers against the
-/// unpruned run. Its callers are `tests::end_to_end::prune` and `tests::gpu_tests::prune_cases`,
-/// so a `test-support` build without `test` sees it as dead.
+/// section 1), each cell by the class its line declares for the device. Its callers are
+/// `tests::end_to_end::prune`, `tests::gpu_tests::prune_cases` and
+/// `tests::gpu_tests::filters_cases`, so a `test-support` build without `test` sees it as dead.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) async fn answers_meet(
     dataset: &str,
