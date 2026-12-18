@@ -23,6 +23,7 @@ mod join_dimension_cases;
 mod join_key_type_cases;
 mod join_schema_cases;
 mod join_shape_cases;
+mod key_stats_cases;
 pub(crate) mod measuring;
 mod nested_cases;
 mod nested_schema_cases;

@@ -284,13 +284,14 @@ int peacock_executor_begin_plan(peacock_executor_t* executor,
                                 const uint8_t* plan_bytes, uint64_t plan_len,
                                 uint64_t* out_node_count);
 
-// FAILURE POLICY at the five doors below. The three that execute — execute_node,
+// Failure policy at the six doors below. The three that execute — execute_node,
 // execute_scan_rowgroups, slice_handle — end the query once work has begun: the loaded plan
 // goes, and every resident handle with it, which is what makes a release on the failure path
 // a no-op and keeps a driver's holds equal to its releases. Their validation arms are the
 // exception — a null out-param, no plan loaded, an empty row-group list — since those refuse
-// before any work and leave the session as it was. The two that read —
-// peacock_result_from_handle and peacock_handle_schema — never end a query: they touch nothing.
+// before any work and leave the session as it was. The three that read —
+// peacock_result_from_handle, peacock_handle_schema and peacock_key_summary — never end a
+// query: they touch nothing.
 
 /// Execute the node at post-order `seq` with already-resident child output handles,
 /// storing each output partition as a new resident handle. A failure ends the query.
@@ -384,6 +385,32 @@ int peacock_result_from_handle(peacock_executor_t* executor, uint64_t handle, ui
 /// @return 0 on success, non-zero on failure.
 int peacock_handle_schema(peacock_executor_t* executor, uint64_t handle, uint8_t** out_ipc,
                           uint64_t* out_len);
+
+/// What peacock_key_summary answers about one column of a resident table. A value is
+/// `value_bytes` wide, low word first: 8 for every type but DECIMAL128, whose 16 hold its
+/// unscaled value. An 8-byte value is the column's own sign- or zero-extended to 64 bits, so a
+/// UINT64 above INT64_MAX is its bits, and the caller reads it by the type it declared.
+typedef struct PeacockKeySummary {
+  uint64_t rows;
+  uint64_t null_count;
+  uint64_t distinct_count;  ///< distinct values over the non-NULL rows
+  uint32_t has_range;       ///< 0 when no row is non-NULL: min and max are then 0
+  uint32_t value_bytes;
+  uint64_t min[2];
+  uint64_t max[2];
+  uint64_t values_written;  ///< distinct_count where it is at most the cap, else 0
+} PeacockKeySummary;
+
+/// What column `column` of `handle` holds: the range, the NULL count, the distinct count and,
+/// at `values_cap` or fewer, the distinct non-NULL values in no order. `out_values` holds
+/// `2 * values_cap` words, each value `value_bytes` wide; it may be NULL with `values_cap` 0.
+/// The answer comes to the host in one copy. A column that is not an integer, a timestamp or
+/// DECIMAL128, a column past the table's width and an unknown handle are refused. A failure
+/// sets the last error and leaves the session standing. The handle stays resident. Under node
+/// timing the call is a region of the node that produced the handle.
+/// @return 0 on success, non-zero on failure.
+int peacock_key_summary(peacock_executor_t* executor, uint64_t handle, uint64_t column,
+                        uint64_t values_cap, uint64_t* out_values, PeacockKeySummary* out);
 
 /// Release a resident intermediate handle (idempotent).
 void peacock_handle_release(peacock_executor_t* executor, uint64_t handle);

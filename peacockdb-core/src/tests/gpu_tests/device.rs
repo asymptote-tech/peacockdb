@@ -4,8 +4,8 @@ use std::ffi::c_void;
 use std::sync::Arc;
 
 use datafusion::arrow::array::{Array, ArrayRef, StructArray};
-use datafusion::arrow::compute::concat_batches;
-use datafusion::arrow::datatypes::{Field, Schema};
+use datafusion::arrow::compute::{cast, concat_batches};
+use datafusion::arrow::datatypes::{DataType, Field, Schema, TimeUnit};
 use datafusion::arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema, to_ffi};
 use datafusion::arrow::ipc::reader::StreamReader;
 use datafusion::arrow::record_batch::RecordBatch;
@@ -87,6 +87,28 @@ impl Device {
         // answers for a handle it never produced. Nothing here measures, so no journal
         // entry ever names it.
         GpuBatch::new(self.ctx.executor, handle, 0, batch.num_rows(), bytes)
+    }
+
+    /// [`Device::upload`] with each `Date64` column cast to `Timestamp(Millisecond, None)`.
+    /// cuDF's Arrow import has no `DATE64`, and the device holds a `Date64` as milliseconds.
+    pub(crate) fn upload_as_held(&self, batch: &RecordBatch) -> GpuBatch {
+        let held = DataType::Timestamp(TimeUnit::Millisecond, None);
+        let (fields, columns): (Vec<Field>, Vec<ArrayRef>) = batch
+            .schema()
+            .fields()
+            .iter()
+            .zip(batch.columns())
+            .map(|(field, column)| match field.data_type() {
+                DataType::Date64 => (
+                    field.as_ref().clone().with_data_type(held.clone()),
+                    cast(column, &held).expect("a Date64 casts to milliseconds"),
+                ),
+                _ => (field.as_ref().clone(), column.clone()),
+            })
+            .unzip();
+        let batch = RecordBatch::try_new(Arc::new(Schema::new(fields)), columns)
+            .expect("the same columns under the types they were cast to");
+        self.upload(&batch)
     }
 
     /// What the device exported, under the schema it exported it with — never the one the

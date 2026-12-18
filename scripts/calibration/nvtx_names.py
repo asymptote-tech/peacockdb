@@ -29,11 +29,11 @@ import sys
 PUSHPOP_RANGE = 59
 DOMAIN_CREATE = 75
 
-# The two ABI calls that publish no step of their own: they are handed a handle and named
+# The three ABI calls that publish no step of their own: they are handed a handle and named
 # by the seq of the node that produced it — the same seq that node's own call carries. So
-# one seq holds two kinds in a capture, and a reader checking a seq against the plan has to
-# leave these out of that comparison. The spellings are `AbiSymbol::name()`'s.
-BARE_CALLS = frozenset({"slice_handle", "result_from_handle"})
+# one seq holds more than one kind in a capture, and a reader checking a seq against the plan
+# has to leave these out of that comparison. The spellings are `AbiSymbol::name()`'s.
+BARE_CALLS = frozenset({"slice_handle", "result_from_handle", "key_summary"})
 
 
 # A join's three ABI calls, each named for itself at the join's seq, which the plan declares
@@ -76,7 +76,7 @@ def partition_of(text):
 
 
 def is_bare_call(kind):
-    """Is this call range's kind one of the two that publish no step of their own?"""
+    """Is this call range's kind one of the three that publish no step of their own?"""
     return kind in BARE_CALLS
 
 

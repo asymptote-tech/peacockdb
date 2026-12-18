@@ -14,6 +14,7 @@ mod errors;
 mod forwarder;
 #[cfg(not(feature = "rust-only"))]
 mod instrument;
+mod key_summary;
 mod pinned_cache;
 mod row_range;
 
@@ -39,7 +40,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
-use datafusion::arrow::array::RecordBatch;
+use datafusion::arrow::array::{Array, RecordBatch};
+use datafusion::arrow::datatypes::DataType;
 
 use crate::plan::ExecutorCategory;
 use crate::plan::PlanError;
@@ -458,6 +460,97 @@ pub trait Backend: Sized {
     ) -> Result<NodeExecutors<Self>, PlanError>;
 }
 
+// What a join's build key holds, read for a filter that prunes the probe side in the same run
+// (`optimizer-port-design.md`, section 3.3). Only tests call these, so `dead_code` is checked
+// in a test build alone.
+
+/// The most distinct values a [`KeySummary`] lists. One more and the summary keeps the range
+/// alone, as the prototype's `IN_LIMIT` does.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) const KEY_VALUES_LIMIT: usize = 50;
+
+/// What one key column of a join's build holds. Each value is an `i128`: a signed integer as
+/// itself, an unsigned one by its declared type, a date as its days or milliseconds, a
+/// timestamp as its count in its unit, a decimal as its unscaled value.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct KeySummary {
+    /// The key's type as the plan schema declares it.
+    pub(crate) data_type: DataType,
+    pub(crate) min: Option<i128>,
+    pub(crate) max: Option<i128>,
+    /// The distinct non-NULL values, ascending; `None` above [`KEY_VALUES_LIMIT`], where a
+    /// scan is pruned by the range alone. `Some` of an empty list where no row has a non-NULL
+    /// key, which prunes every row group.
+    pub(crate) values: Option<Vec<i128>>,
+    /// Whether a NULL was seen.
+    pub(crate) null: bool,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl KeySummary {
+    /// The summary of no rows: what a build of no batch on any lane holds.
+    pub(crate) fn empty(data_type: DataType) -> Self {
+        Self {
+            data_type,
+            min: None,
+            max: None,
+            values: Some(Vec::new()),
+            null: false,
+        }
+    }
+}
+
+/// Whether a key of `data_type` has a [`KeySummary`]: the integers, the dates, the timestamps
+/// and `Decimal128`. A float, a string, a boolean or any other key has none, and its filter is
+/// not made.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn key_type_has_summary(data_type: &DataType) -> bool {
+    key_summary::has_summary(data_type)
+}
+
+/// The value at `row` of `array` read as `declared`, `None` for a NULL. An `Err` where the
+/// array does not hold `declared`'s values, or `declared` has no summary.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn key_value(
+    array: &dyn Array,
+    row: usize,
+    declared: &DataType,
+) -> Result<Option<i128>, String> {
+    key_summary::value(array, row, declared)
+}
+
+/// The summary of one array read as `declared`, or `None` where `declared` has no summary. An
+/// `Err` where the array does not hold `declared`'s values.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn reduce_key(
+    array: &dyn Array,
+    declared: &DataType,
+) -> Result<Option<KeySummary>, String> {
+    key_summary::reduce(array, declared)
+}
+
+/// The summaries of a key's lanes as one: the reduction of the lanes' rows together. A lane
+/// with no batch has no part, and no part at all is [`KeySummary::empty`].
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn merge_key_summaries(declared: &DataType, parts: &[KeySummary]) -> KeySummary {
+    key_summary::merge(declared, parts)
+}
+
+/// A backend that reads what a join's build key holds, from the batch a lane's build slot lends
+/// at its `BuildDone`. The CPU and GPU backends implement it; a test backend does not.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) trait KeyReader: Backend {
+    /// The summary of `column` of `batch` read as `declared`, the plan schema's type, or
+    /// `None` where that type has none; and the ABI calls the reading made. An `Err` leaves
+    /// the batch as it was.
+    fn read_key(
+        batch: &Self::Batch,
+        column: usize,
+        declared: &DataType,
+    ) -> Result<(Option<KeySummary>, AbiCalls), String>;
+}
+
 /// The CPU backend: every call relays to a DataFusion operator.
 pub struct CpuBackend;
 
@@ -813,6 +906,11 @@ pub(crate) struct Measurements {
     /// reads as absent rather than as free.
     per_entry: Vec<Vec<Vec<Option<Measured>>>>,
     per_call: HashMap<(Seq, u64), Measured>,
+    /// The calls observers made, summed: apart from every node's, since a region carries no
+    /// symbol and an observer's call is on its batch's producer. `None` where no observer
+    /// made a call.
+    #[cfg_attr(not(test), allow(dead_code))]
+    observer: Option<Measured>,
 }
 
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
@@ -830,6 +928,12 @@ impl Measurements {
     /// What one cuDF call cost, as the device reported it — the unit a record row is in.
     pub(crate) fn call(&self, seq: Seq, call_index: u64) -> Option<Measured> {
         self.per_call.get(&(seq, call_index)).copied()
+    }
+
+    /// What the run's observers' calls cost, summed; `None` where no observer made a call.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn observer(&self) -> Option<Measured> {
+        self.observer
     }
 }
 

@@ -17,6 +17,7 @@ pub(crate) mod given;
 pub(crate) mod gpu_tests;
 pub(crate) mod injection;
 pub(crate) mod join_fixture;
+pub(crate) mod key_stats;
 pub(crate) mod plans;
 pub(crate) mod prune;
 pub(crate) mod rebuild;
