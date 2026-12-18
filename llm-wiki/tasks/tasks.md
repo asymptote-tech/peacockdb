@@ -155,7 +155,7 @@ reads them. Needs 2b, 2c and 8.
 The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
 `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.
 
-### 11. [`clusters.md`](clusters.md) — closes no ticket — state: completeness approved
+### 11. [`clusters.md`](clusters.md) — closes no ticket — state: done
 
 Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cluster text and the
 `condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
