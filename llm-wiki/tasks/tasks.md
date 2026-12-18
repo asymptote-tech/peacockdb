@@ -207,3 +207,13 @@ The H100 session of design section 5.4, measurement only. Needs 17 (20 if it run
 ### 22. [`port-close.md`](port-close.md) — outline — closes [#301](../tickets/optimizer.md#t301) — state: blocked(new)
 
 Cures of what the session found, the end default, pages, the reference's fate, the tickets' ends.
+
+## Chain S (base: master)
+
+ClickBench in the correctness corpus and the benchmark.
+
+### 1. [`clickbench.md`](clickbench.md) — closes no ticket — state: new
+
+`hits` prepared once by DuckDB into `clickbench.sf1` (10M rows) and `clickbench.sf10` (the full
+set), served from S3; the 43 queries in the corpus on CPU and GPU, refusals declared; the first
+sf10 benchmark run. The engine does not change.
