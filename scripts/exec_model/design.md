@@ -333,6 +333,41 @@ a new driver. The trigger and the refusal, exactly: `optimizer.md`, "When a run 
   fall with every replan: a run replans at most once per scan or join that no memory source covers
   when it starts.
 
+### Filters in flight: the gate, the observer and the swap
+
+Behind `Fidelity.ENGINE` the driver runs dynamic filters as the engine's port does, in one pass
+inside the run (`optimizer/in_flight.py`); the FULL pipeline's probe plans and its two passes are
+untouched.
+
+- **The build gate** (`PartitionedDriver.build_gate_open`). A join's lanes take their build only
+  once every lane of the build side has a batch queued or is done; until then no lane of the join
+  is ready. The build is held as one entry per lane, None for an empty one, so a scatter that drops
+  empty outputs (tpch q2 at `tp4-sized`) and a `GpuInterleave` whose lane 0 finishes first both
+  reach `BuildDone`. It moves step order only: the written stage, made again with the gate, is
+  byte for byte (`test_reference_corpus.py`).
+- **The observer.** `AdaptiveDriver` hands each `BuildDone` and the build's per-lane frames to an
+  observer before any stop is tested; `InFlight` reduces the keys of each candidate the join makes
+  (`Builds.FILTERED_OR_JOINED`) to a `KeySummary`, keeps the row groups they can meet and swaps.
+- **The swap** (`AdaptiveDriver.swap`, `PartitionedDriver.remap`) rebuilds a scan's executors
+  over the new mapping on every lane. It is refused for a scan outside the join's probe subtree
+  and for one that has started; a plan here is a tree, so no source is shared. A scan several
+  builds reach keeps the intersection of their survivors. The mapping is laid out by the mode's
+  batch rule (`dynamic_filters.remap`); no survivors leaves empty lanes.
+- **Exact row groups.** A pruned batch may hold groups that are not adjacent (`[10, 11, 23]`);
+  FULL's reader slices from the first to the last, reading the groups between, and its goldens
+  keep that. Under the switch the reader takes the named groups only (`TableSource.exact_groups`).
+
+**The schedule against the engine's.** Both pick the runnable node of smallest height, ties
+leftmost, and run every lane of it; a join holds its probe subtree from the start until every
+lane has left build, so every scan of a probe region is unstarted at its `BuildDone` unless it is
+also read from outside it. The differences:
+- the prototype runs trees only: no DAG, no hold buffer, no concurrency cap, no shared source;
+- the gate is the prototype's under the switch; the engine's driver sets a lane's build as its
+  batch arrives until its own gate lands;
+- a scan has started here once any lane of it has run (`AdaptiveDriver.started`); in the engine
+  once its reader has an executor, which it gets on its first call, the same step;
+- read-ahead (`prefetch`) is off in the reference's runs.
+
 ## run.py and the cost
 
 `run.py` runs one task per (query, mode) in a process pool: the plan as planned, then the
@@ -506,7 +541,8 @@ test still drive.
   batch even from no input.
 - **Real row groups.** `parquet_scan` reads a file's own row groups as the planner mapped lanes
   to batches (`source.row_group_ranges`, `TableSource`, with fetch-ahead). `MemorySource` is a
-  materialized build, one batch per lane.
+  materialized build, one batch per lane, or none for a lane held as None, which got nothing
+  under `Fidelity.ENGINE`.
 - **Expression and hash details.** Comparisons are three-valued, a Float32 column against its
   literal in float32; LIKE becomes a regex over its two metacharacters, a pattern per distinct
   value where the pattern is a column (which the device refuses, #246); literals broadcast;
@@ -514,7 +550,15 @@ test still drive.
   as cuDF's does (the engine's cpu truncates, #292). A shuffle key hashes as its SQL value — 5.0
   in an integer column holding a NULL lands where 5 does, a float32 -0.0 where 0.0 does — and
   NULL key columns are skipped, so all-NULL keys share one lane, as comet's hash does.
-  crc32 stands in for murmur3: co-location needs a deterministic hash, not comet's bits.
+  By default crc32 stands in for murmur3: co-location needs a deterministic hash, not comet's
+  bits. The reference's stages need the bits — empty lanes, per-lane NDV and every tp4 figure hang
+  on where a row lands — so behind `Fidelity.ENGINE` an engine plan's scatter hashes as the engine
+  does (`operators/murmur3.py`, `architecture.md`'s three departures from comet): each key encoded
+  by the type the plan declares, since the frames have lost it — a decimal's unscaled value
+  rebuilt at its scale as the 16 bytes of a `Decimal128(38, s)`, an integer column holding a NULL
+  hashed at its declared width, a date as its days, NaN canonical and -0.0 as 0 — vectorised over
+  numpy's uint32, strings by their Arrow buffers. Its vectors are comet's published ones and ones
+  the Rust function gave for each key type (`test_murmur3.py`).
 
 **pandas inside cuDF's vocabulary.** The operators are written against what pandas and cuDF
 share, and `operators/frame.py` names the five rules: no index, no `apply` or callables,
@@ -543,20 +587,22 @@ tables sampled independently join to nothing.
 ## Statistics
 
 `optimizer/stats.py` takes NDV, composite NDV and a string's mean length from the dataset's
-sidecar (`testdata/stats/<dataset>.json`, written by `testdata/gen_stats.py` with DuckDB) and
+sidecar (`testdata/stats/<dataset>.json`, counted by `peacockdb analyze --exact`) and
 everything else — rows, min/max, null counts — from the parquet footer over the row groups a
 scan reads, so a pruned scan's statistics are its survivors'. NDV comes from the sidecar because
 a footer's distinct count, where DuckDB writes one at all, is per row group, and those do not add
 up to a table's; counting it at plan time would be a full scan, so the sidecar counts it once per
 dataset.
 
-- **The fingerprint.** Each table's sidecar entry records its rows and a sha256 over every flat
-  column's per-row-group null count and raw min/max. A table whose file does not match is
+- **The fingerprint.** Each table's sidecar entry records its rows and a sha256 over a text of one
+  line per flat column and row group: its rows, NULL count and min/max, each rendered from the
+  footer's typed statistics (`stats.fingerprint_text`, the engine's own byte for byte). A table
+  whose file does not match is
   refused, table by table: never a guess, since NDV = rows is the error the sidecar removes.
   Vector columns (`*_embedding`) are left out of both the NDVs and the hash, so one sidecar
   fits tpch generated with synthetic or external embeddings. The fingerprint cannot catch every
-  stale NDV — values can change between unchanged extremes — so `test_stats_sidecar` recounts
-  the sidecars from the data, byte for byte.
+  stale NDV — values can change between unchanged extremes — so the engine's tests count the
+  sidecars again from the data, byte for byte (`stats::tests::recount`).
 - **Decimals** are bounded from the stored integer and the scale: pyarrow before 23 cannot
   decode a decimal kept as INT32/INT64, which is how DuckDB writes them.
 - **Intermediate NDV at a build** (`optimizer/observed.py`), the only statistics an intermediate

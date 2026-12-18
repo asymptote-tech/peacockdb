@@ -242,6 +242,36 @@ def named(plan: EngineNode) -> EngineNode:
                             for join in cluster.joins})
 
 
+def numbered(plan: EngineNode) -> EngineNode:
+    """`plan` with each loader carrying its ordinal, its position among the loaders in the order
+    the plan text prints them. A plan numbered already — a replan's, numbered as its seed — comes
+    back unchanged."""
+    loaders = [node for node in _nodes(plan) if node.kind == "GpuLoadParquet"]
+    if not loaders or any(loader.ordinal is not None for loader in loaders):
+        return plan
+    ordinals = {id(loader): at for at, loader in enumerate(loaders)}
+
+    def copied(node: EngineNode) -> EngineNode:
+        return dataclasses.replace(node, children=[copied(child) for child in node.children],
+                                   ordinal=ordinals.get(id(node), node.ordinal))
+
+    return copied(plan)
+
+
+def loader_ordinal(root: EngineNode) -> int | None:
+    """A relation's ordinal: the lowest of its loaders', None where it reads none."""
+    return min((node.ordinal for node in _nodes(root) if node.ordinal is not None), default=None)
+
+
+def _nodes(node: EngineNode):
+    """`node`'s tree in the order its text prints it."""
+    stack = [node]
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(reversed(node.children))
+
+
 def _labelled(node: EngineNode, ids: dict[int, str]) -> EngineNode:
     """A copy of `node`'s tree, every node in `ids` carrying its id: the plan given is not changed."""
     return dataclasses.replace(node, children=[_labelled(child, ids) for child in node.children],

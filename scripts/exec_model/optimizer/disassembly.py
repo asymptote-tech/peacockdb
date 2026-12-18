@@ -42,9 +42,11 @@ def baseline(cluster: MultiJoin) -> JoinTree:
 
 
 def reassembled(plan: EngineNode, lanes: int, order=baseline) -> EngineNode:
-    """`plan` with every cluster, nested ones included, disassembled in `order(cluster)`."""
+    """`plan` with every cluster, nested ones included, disassembled in `order(cluster)`; a cluster
+    whose order is None stays as the plan has it."""
     for cluster in clusters(plan):
-        plan = replaced(plan, cluster.root, disassemble(cluster, order(cluster), lanes))
+        if (tree := order(cluster)) is not None:
+            plan = replaced(plan, cluster.root, disassemble(cluster, tree, lanes))
     return plan
 
 
@@ -63,7 +65,7 @@ def disassemble(cluster: MultiJoin, tree: JoinTree, lanes: int) -> EngineNode:
         if (part.lanes, part.hashed) != (int(root.fields["lanes"]), hashed):
             part = disassembly._wired(part, list(hashed), int(root.fields["lanes"]))
     node = part.node
-    return replace(node, fields=dict(node.fields, schema=_schema_text(cluster.root.schema)),
+    return replace(node, fields=dict(node.fields, schema=schema_text(cluster.root.schema)),
                    schema=cluster.root.schema)
 
 
@@ -310,9 +312,9 @@ def _layout_fields(part: _Part, schema) -> dict[str, str]:
     fields = {"lanes": str(part.lanes), "batches": "single" if part.single else "multiple"}
     if part.hashed is not None and part.lanes > 1:
         fields["hashed_on"] = "[" + ", ".join(f"{quoted(schema[k][0])}@{k}" for k in part.hashed) + "]"
-    fields["schema"] = _schema_text(schema)
+    fields["schema"] = schema_text(schema)
     return fields
 
 
-def _schema_text(schema) -> str:
+def schema_text(schema) -> str:
     return "[" + ", ".join(f"{quoted(name)}:{type_text}" for name, type_text in schema) + "]"

@@ -10,14 +10,19 @@
 //! release build.
 
 pub(crate) mod compare;
+mod corpus_lines;
 mod end_to_end;
 pub(crate) mod executor_cases;
+pub(crate) mod filter_plans;
+mod filters;
 pub(crate) mod given;
 #[cfg(all(test, feature = "gpu"))]
 pub(crate) mod gpu_tests;
 pub(crate) mod injection;
 pub(crate) mod join_fixture;
 pub(crate) mod key_stats;
+mod loader_ordinals;
+pub(crate) mod parquet;
 pub(crate) mod plans;
 pub(crate) mod prune;
 pub(crate) mod rebuild;

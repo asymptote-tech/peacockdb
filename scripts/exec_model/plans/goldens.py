@@ -7,6 +7,7 @@ anchor GitHub gives such a heading. Nothing here imports pandas: `cost_report.py
 from __future__ import annotations
 
 import pathlib
+from enum import Enum
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[3] / "testdata"
@@ -22,6 +23,15 @@ def engine_plan_paths() -> list[pathlib.Path]:
     return sorted((ROOT / "goldens").glob("*.sf1/*.plans.txt"))
 
 
+class Regeneration(Enum):
+    """How much of a file a run owns — the engine's corpus goldens' rule (`corpus_golden.rs`)."""
+
+    #: every query: a section no query of the corpus accounts for goes
+    WHOLE = "whole"
+    #: the queries named: every other section stays as it stands
+    SECTIONS = "sections"
+
+
 def sections(text: str, heading: str = "== ") -> list[tuple[str, str]]:
     """A file's `<heading><query>` sections, every one, in file order. What comes before the first
     heading is the file's own preamble — a markdown page's title — and no section's."""
@@ -33,6 +43,18 @@ def sections(text: str, heading: str = "== ") -> list[tuple[str, str]]:
             name, body = found[-1]
             found[-1] = (name, body + line)
     return found
+
+
+def merged(text: str, order: list[str], made: dict[str, str], regeneration: Regeneration, heading: str = "== ",
+           preamble: str = "") -> str:
+    """`text` with the sections this run `made` put in: each query of `order` that has a section,
+    in that order, then — where the run owns only its sections — those `order` does not name; a
+    page's `preamble` before them."""
+    held = dict(sections(text, heading)) | made
+    kept = [(query, held[query]) for query in order if query in held]
+    if regeneration is Regeneration.SECTIONS:
+        kept += [(query, body) for query, body in held.items() if query not in order]
+    return preamble + "".join(f"{heading}{query}\n{body}" for query, body in kept)
 
 
 def anchor(heading: str) -> str:

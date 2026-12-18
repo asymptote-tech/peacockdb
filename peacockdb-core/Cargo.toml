@@ -11,7 +11,7 @@ gpu = []
 # The shared test harness in `src/test_support/`. Turned on by the self dev-dependency
 # below rather than by any CI flag, so `cargo test` sees the module and `cargo build`
 # cannot name it. `inventory` comes with it: the registry lives there now.
-test-support = ["dep:inventory", "dep:sha2"]
+test-support = ["dep:inventory"]
 
 [build-dependencies]
 flatc-fork = "0.6"
@@ -42,9 +42,14 @@ thrift = { version = "0.17", default-features = false }
 # are DataFusion's own dependencies, so cargo unifies them.
 async-trait = "0.1"
 object_store = { version = "0.11", default-features = false }
-# Only for `test-support`: the over-cap result fingerprint's hash, which `duckdb_result.py`
-# writes too — SHA-256 is what the two languages can agree on byte for byte.
-sha2 = { version = "0.10", optional = true }
+# SHA-256, which Python agrees on byte for byte: a sidecar's table fingerprint (`stats.py`), and
+# the harness's over-cap result fingerprint (`duckdb_result.py`).
+sha2 = "0.10"
+# The statistics' HyperLogLog hash: XXH64 is fixed by its algorithm, where ahash's output moves
+# between versions. Already in the graph under parquet.
+twox-hash = { version = "2.1.2", default-features = false, features = ["xxhash64"] }
+# A statistics sidecar read back. Already in the graph under DataFusion.
+serde_json = "1"
 
 [dev-dependencies]
 # Turns `test-support` on for `cargo test` and leaves it off for `cargo build`, so the

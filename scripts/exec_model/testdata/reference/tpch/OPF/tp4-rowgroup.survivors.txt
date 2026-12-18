@@ -1,0 +1,265 @@
+== q1
+no build
+== q2
+build 3 keys=p_partkey estimated=797 rows=747 outside_started=no
+  scan 5 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 8 unstarted untouched
+build 5 keys=r_regionkey estimated=1 rows=1 outside_started=no
+  scan 6 unstarted untouched
+build 5,6 keys=n_nationkey estimated=5 rows=5 outside_started=no
+  scan 7 unstarted untouched
+build 5,6,7 keys=s_suppkey estimated=2000 rows=1987 outside_started=no
+  scan 8 unstarted untouched
+build 3,5,6,7,8 keys=p_partkey,min(partsupp.ps_supplycost) estimated=159 rows=460 outside_started=no
+  scan 4 unstarted survivors=0,1,2,3,4,5,6
+build 3,4,5,6,7,8 keys=ps_suppkey estimated=159 rows=460 outside_started=no
+  scan 0 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 0 keys=r_regionkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=n_nationkey estimated=5 rows=5 outside_started=no
+  scan 2 unstarted untouched
+== q3
+build 0 keys=c_custkey estimated=30000 rows=30142 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=o_orderkey estimated=145406 rows=147126 outside_started=no
+  scan 2 unstarted untouched
+== q4
+build 0 keys=o_orderkey estimated=57072 rows=57218 outside_started=no
+  scan 1 unstarted untouched
+== q5
+build 0 keys=r_regionkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 1 keys=n_nationkey estimated=25 rows=25 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 2 keys=s_suppkey,s_nationkey estimated=10000 rows=10000 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=c_custkey estimated=150000 rows=150000 outside_started=no
+  scan 4 unstarted untouched
+build 3,4 keys=o_orderkey estimated=227576 rows=227597 outside_started=no
+  scan 5 unstarted untouched
+== q6
+no build
+== q7
+build 0 keys=n_nationkey estimated=2 rows=2 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=c_custkey estimated=12000 rows=12008 outside_started=no
+  scan 5 unstarted untouched
+build 0,2,5 keys=o_orderkey estimated=120001 rows=121324 outside_started=no
+  scan 1 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 1 keys=n_nationkey estimated=2 rows=2 outside_started=no
+  scan 3 unstarted untouched
+build 1,3 keys=s_suppkey estimated=800 rows=798 outside_started=no
+  scan 4 unstarted untouched
+== q8
+build 1 keys=n_nationkey estimated=25 rows=25 outside_started=no
+  scan 0 unstarted untouched
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 0 keys=r_regionkey estimated=1 rows=1 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=n_nationkey estimated=5 rows=5 outside_started=no
+  scan 3 unstarted untouched
+build 0,2,3 keys=c_custkey estimated=30000 rows=29952 outside_started=no
+  scan 6 unstarted untouched
+  scan 7 unstarted untouched
+  scan 4 unstarted untouched
+build 6 keys=p_partkey estimated=1333 rows=1451 outside_started=no
+  scan 7 unstarted untouched
+build 6,7 keys=l_orderkey estimated=40008 rows=43693 outside_started=no
+  scan 4 unstarted untouched
+build 0,2,3,4,6,7 keys=l_suppkey estimated=2434 rows=2603 outside_started=no
+  scan 5 unstarted untouched
+== q9
+build 0 keys=n_nationkey estimated=25 rows=25 outside_started=no
+  scan 3 unstarted untouched
+build 0,3 keys=s_suppkey estimated=10000 rows=10000 outside_started=no
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 4 keys=p_partkey estimated=8789 rows=10664 outside_started=no
+  scan 5 unstarted untouched
+build 4,5 keys=l_orderkey estimated=263725 rows=319404 outside_started=no
+  scan 1 unstarted untouched
+build 1,4,5 keys=l_suppkey,l_partkey estimated=263725 rows=319404 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,5,6
+== q10
+build 0 keys=n_nationkey estimated=25 rows=25 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 1 unstarted untouched
+build 2 keys=o_orderkey estimated=57362 rows=57069 outside_started=no
+  scan 3 unstarted untouched
+build 2,3 keys=o_custkey estimated=39159 rows=114705 outside_started=no
+  scan 1 unstarted survivors=0,1
+== q11
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=s_suppkey estimated=400 rows=396 outside_started=no
+  scan 2 unstarted untouched
+build 0,1,2 keys=- estimated=1 rows=1 outside_started=no
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+  scan 5 unstarted untouched
+build 3 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 4 unstarted untouched
+build 3,4 keys=s_suppkey estimated=400 rows=396 outside_started=no
+  scan 5 unstarted untouched
+== q12
+build 0 keys=l_orderkey estimated=9749 rows=30988 outside_started=no
+  scan 1 unstarted untouched
+== q13
+build 0 keys=c_custkey estimated=150000 rows=150000 outside_started=no
+  scan 1 unstarted untouched
+== q14
+build 1 keys=l_partkey estimated=75203 rows=75983 outside_started=no
+  scan 0 unstarted survivors=0,1
+== q15
+build 2 keys=max(revenue0.total_revenue) estimated=0 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 1,2 keys=l_suppkey estimated=0 rows=1 outside_started=no
+  scan 0 unstarted untouched
+== q16
+build 0 keys=s_suppkey estimated=5 rows=4 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=p_partkey estimated=29700 rows=29581 outside_started=no
+  scan 2 unstarted survivors=0,1,2,3,4,5,6
+== q17
+build 0 keys=p_partkey estimated=200 rows=204 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=p_partkey estimated=200 rows=204 outside_started=no
+  scan 1 unstarted untouched
+== q18
+build 0 keys=l_orderkey estimated=300000 rows=57 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=o_custkey estimated=300000 rows=57 outside_started=no
+  scan 1 unstarted survivors=0,1
+build 0,1,2 keys=o_orderkey estimated=300000 rows=57 outside_started=no
+  scan 3 unstarted untouched
+== q19
+build 0 keys=p_partkey estimated=480 rows=485 outside_started=no
+  scan 1 unstarted untouched
+== q20
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=s_suppkey estimated=400 rows=412 outside_started=no
+  scan 2 unstarted untouched
+  scan 3 unstarted untouched
+  scan 4 unstarted untouched
+build 2 keys=p_partkey estimated=1953 rows=2127 outside_started=no
+  scan 3 unstarted survivors=0,1,2,3,4,5,6
+build 2,3 keys=ps_partkey,ps_suppkey estimated=7813 rows=8508 outside_started=no
+  scan 4 unstarted untouched
+== q21
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 2 unstarted untouched
+build 0,2 keys=s_suppkey estimated=400 rows=411 outside_started=no
+  scan 3 unstarted untouched
+build 0,2,3 keys=l_orderkey estimated=48010 rows=156739 outside_started=no
+  scan 1 unstarted untouched
+build 0,1,2,3 keys=l_orderkey estimated=9177 rows=75871 outside_started=no
+  scan 4 unstarted untouched
+build 0,1,2,3,4 keys=l_orderkey estimated=1835 rows=73089 outside_started=no
+  scan 5 unstarted untouched
+== q22
+build 0 keys=- estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=c_custkey estimated=30000 rows=42015 outside_started=no
+  scan 2 unstarted untouched
+== aggregate-groupby
+no build
+== anti-join
+build 0 keys=c_custkey estimated=30000 rows=30142 outside_started=no
+  scan 1 unstarted untouched
+== anti-join-reorder
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=c_custkey estimated=6000 rows=6100 outside_started=no
+  scan 2 unstarted untouched
+== cross-join
+build 0 keys=- estimated=5 rows=5 outside_started=no
+  scan 1 unstarted untouched
+== distinct-functions
+no build
+== filter-project
+no build
+== hash-join
+build 0 keys=o_orderkey estimated=1500000 rows=1500000 outside_started=no
+  scan 1 unstarted untouched
+== join-int
+build 0 keys=c_custkey estimated=150000 rows=150000 outside_started=no
+  scan 1 unstarted untouched
+== left-join
+build 0 keys=o_orderkey estimated=1500000 rows=1500000 outside_started=no
+  scan 1 unstarted untouched
+== left-join-fixed
+build 0 keys=l_orderkey estimated=49 rows=2528 outside_started=no
+  scan 1 unstarted untouched
+  scan 2 unstarted untouched
+build 1 keys=c_custkey estimated=150000 rows=150000 outside_started=no
+  scan 2 unstarted untouched
+== left-join-reorder
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=c_custkey estimated=6000 rows=6100 outside_started=no
+  scan 2 unstarted untouched
+== mixed-join
+build 0 keys=o_orderkey estimated=1500000 rows=1500000 outside_started=no
+  scan 1 unstarted untouched
+== nested-limits
+build 0 keys=- estimated=5 rows=5 outside_started=no
+  scan 1 unstarted untouched
+== nested-loop-join
+build 0 keys=- estimated=5 rows=5 outside_started=no
+  scan 1 unstarted untouched
+== nested-loop-left-join
+build 0 keys=- estimated=5 rows=5 outside_started=no
+  scan 1 unstarted untouched
+== rollup-distinct
+no build
+== rollup-grouping
+no build
+== rollup-over-join
+build 0 keys=n_nationkey estimated=25 rows=25 outside_started=no
+  scan 1 unstarted untouched
+== scan-limit
+no build
+== semi-join
+build 0 keys=c_custkey estimated=30000 rows=30142 outside_started=no
+  scan 1 unstarted untouched
+== semi-join-reorder
+build 0 keys=n_nationkey estimated=1 rows=1 outside_started=no
+  scan 1 unstarted untouched
+build 0,1 keys=c_custkey estimated=6000 rows=6100 outside_started=no
+  scan 2 unstarted untouched
+== shuffle-additive
+no build
+== shuffle-additive-avg
+no build
+== shuffle-stddev
+no build
+== rollup-stddev
+no build
+== global-stddev
+no build

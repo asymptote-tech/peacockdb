@@ -27,6 +27,7 @@ mod corpus_golden;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_gpu;
 mod cost_model;
+mod dark;
 // The device corpus tier is its only caller outside its own tests, and a rust-only build
 // does not compile that tier — the comparison lives here precisely so the rung that cannot
 // run a device can still show it failing.
@@ -52,6 +53,7 @@ mod registry;
 mod result_text;
 mod schema_validation;
 mod sirius_results;
+mod stage_f;
 mod testdata;
 #[cfg(test)]
 mod tests;
@@ -515,7 +517,8 @@ inventory::collect!(RegistryEntry);
 /// submitted by the `none` arm too, so a declaration with no cases is still readable.
 ///
 /// What reads it is the pairing between the oracles, which is a property of the line
-/// rather than of a run, and the DuckDB comparison the line's first oracle names.
+/// rather than of a run, and the DuckDB comparison the line's first oracle names. In the
+/// crate's test binary, `device_answer::declared_class` reads the device's class off it.
 #[derive(Debug)]
 pub struct CorpusDeclaration {
     pub dataset: &'static str,
@@ -1360,6 +1363,47 @@ pub async fn gpu_case(
     .await
 }
 
+/// A query planned with some knobs and run on one backend, the filter in flight watching where
+/// the knobs turn `filters` on. The device's opt entry and its CPU counterpart give one.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // readers: the device tests
+pub(crate) struct SwitchedRun {
+    pub(crate) tree: Box<dyn GpuNode>,
+    pub(crate) report: crate::executor::RunReport,
+    pub(crate) batches: Vec<RecordBatch>,
+    /// The decision log, the observer's facts in it.
+    pub(crate) log: crate::optimizer::DecisionLog,
+    pub(crate) observer: Option<crate::optimizer::InFlight>,
+}
+
+/// `query` planned at `mode` with `switches` and run on the CPU, over a `FooterCache` of its
+/// own.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_cpu(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    corpus::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+}
+
+/// `query` planned at `mode` with `switches` and run on the device by the device's opt entry,
+/// which the device opt cell also calls. Where `switches` turn `filters` on, the filter in flight
+/// runs over a `FooterCache` of its own.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_device(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    let what = format!("{dataset}/{query} at {} on a device", mode.name);
+    corpus_gpu::run_on_the_device(dataset, sf, query, mode, switches, false, &what).await
+}
+
 /// Which mode authors `.result.txt`: the last mode the query declares, in the fixed
 /// sequence of five.
 pub fn authoritative_mode(dataset: &str, sf: &str, query: &str) -> Option<&'static Mode> {
@@ -1387,9 +1431,9 @@ pub(crate) fn result_matches(
 }
 
 /// Two answers of `query` held to each other by the answer rule (`optimizer-port-design.md`,
-/// section 1), every cell as text: what a run reading a pruned mapping answers against the
-/// unpruned run. Its callers are `tests::end_to_end::prune` and `tests::gpu_tests::prune_cases`,
-/// so a `test-support` build without `test` sees it as dead.
+/// section 1), each cell by the class its line declares for the device. Its callers are
+/// `tests::end_to_end::prune`, `tests::gpu_tests::prune_cases` and
+/// `tests::gpu_tests::filters_cases`, so a `test-support` build without `test` sees it as dead.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) async fn answers_meet(
     dataset: &str,

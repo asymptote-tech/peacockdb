@@ -1,0 +1,45 @@
+table	entry	ndv_duckdb	ndv_format3	avg_bytes_duckdb	avg_bytes_format3	same
+dim	d_id	2000	2000			yes
+dim	d_k	1000	1000			yes
+dim	d_k8	200	200			yes
+dim	d_kb	2	2			yes
+dim	d_kf32	51	51			yes
+dim	d_kf64	51	51			yes
+dim	d_kdec15	300	300			yes
+dim	d_kdec38	300	300			yes
+dim	d_ts_s	400	400			yes
+dim	d_ts_ms	400	400			yes
+dim	d_ts_us	400	400			yes
+dim	d_ts_ns	400	400			yes
+dim	d_dt	365	365			yes
+dim	d_s	97	97	2.89	2.89	yes
+dim	d_ku32	2000	2000			yes
+dim	d_w	40	40			yes
+dim	d_name	2000	2000	7.445	7.445	yes
+empty	t_id	0	0			yes
+empty	t_k	0	0			yes
+empty	t_v	0	0			yes
+empty	t_pat	0	0	0.0	0.0	yes
+fact	f_id	20000	20000			yes
+fact	f_k	1001	1001			yes
+fact	f_k8	200	200			yes
+fact	f_kb	2	2			yes
+fact	f_kf32	51	51			yes
+fact	f_kf64	51	51			yes
+fact	f_kdec15	300	300			yes
+fact	f_kdec38	300	300			yes
+fact	f_ts_s	400	400			yes
+fact	f_ts_ms	400	400			yes
+fact	f_ts_us	400	400			yes
+fact	f_ts_ns	400	400			yes
+fact	f_dt	365	365			yes
+fact	f_s	97	97	2.896	2.896	yes
+fact	f_ku32	19847	19847			yes
+fact	f_qty	50	50			yes
+fact	f_amount	1000	1000			yes
+sub	s_z	20	20			yes
+sub	s_y	192	192			yes
+tiny	t_id	8	8			yes
+tiny	t_k	2	2			yes
+tiny	t_v	8	8			yes
+tiny	t_pat	8	8	4.125	4.125	yes

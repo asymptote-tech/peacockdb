@@ -102,17 +102,17 @@ No code: the design, the first batch of specs, tickets #322 and #323, and this c
 The sort barrier that keeps DataFusion from pushing a sort below a join (#322) and the direct
 reading of a chunk's NULL count (#323), with their corpus lines and upstream checks.
 
-### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: blocked(new)
+### 2a. [`prototype-widths.md`](prototype-widths.md) — closes no ticket — state: completeness approved
 
 The prototype prices the written plan in the engine's widths, lanes, rounding and scan names; the
 reference's mechanics; the written stage.
 
-### 2b. [`prototype-stages.md`](prototype-stages.md) — closes no ticket — state: blocked(new)
+### 2b. [`prototype-stages.md`](prototype-stages.md) — closes no ticket — state: completeness approved
 
 The prototype's driver runs filters in flight, rule R, the guard and the default mark; q20's
 condition 1 or 3; stages F, O and OF.
 
-### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: blocked(new)
+### 2c. [`prototype-probe.md`](prototype-probe.md) — closes no ticket — state: done
 
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.
@@ -131,15 +131,15 @@ the override and the executed mapping, mock-tested. Nothing is turned on.
 
 `KeySummary` on both backends; on the device by `peacock_key_summary`.
 
-### 6. [`filters.md`](filters.md) — outline — closes no ticket — state: blocked(new)
+### 6. [`filters.md`](filters.md) — closes no ticket — state: completeness approved
 
-The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b, 5 and 8.
+The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2c, 5 and 8.
 
 ### 7. [`filters-on.md`](filters-on.md) — outline — closes [#16](../tickets/optimizer.md#t16) — state: blocked(new)
 
 `filters` on in the opt cells, held to stage F.
 
-### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: blocked(new)
+### 8. [`table-stats.md`](table-stats.md) — closes no ticket — state: done
 
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.

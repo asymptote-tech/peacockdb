@@ -249,6 +249,24 @@ def row_group_survives(footer_range, summary: KeySummary) -> bool:
     return summary.values is None or any(low <= as_number(v) <= high for v in summary.values)
 
 
+def surviving(candidate: Candidate, summary: KeySummary, held: set[int], tables) -> set[int]:
+    """The row groups of `held`, the candidate scan's, its build's keys can meet."""
+    if summary.null and candidate.join.fields.get("null_equals_null") == "true":
+        # A NULL build key matches the NULL probe keys any row group may hold.
+        return held
+    ranges = tables.column_ranges(candidate.scan.fields["table"], candidate.column)
+    return {g for g in held if row_group_survives(ranges[g], summary)}
+
+
+def remapped_scans(plan: EngineNode, mappings: dict[int, list]) -> EngineNode:
+    """`plan` with each scan `mappings` names, by `id`, reading its mapping; one not in `plan` is
+    passed over. Only the paths to them are copied, so every other node stays the object it was."""
+    for node in [node for node in _nodes(plan) if id(node) in mappings]:
+        groups = json.dumps(mappings[id(node)], separators=(",", ":"))
+        plan = replaced(plan, node, replace(node, fields={**node.fields, "partition_groups": groups}))
+    return plan
+
+
 @dataclass(frozen=True)
 class PrunedBy:
     """A dynamic filter that reached a scan: the scan's column, the keys it pruned by, and the build
@@ -315,12 +333,7 @@ def _round(plan, found: list[Candidate], tables, batching: Batching, run, built:
         name, _ = sides[id(side)]
         column = engine_ir.frame_names([n for n, _ in side.schema])[candidate.build_key.index]
         summary = summarize(pd.concat([lane[column] for lane in built[name][1]]))
-        ranges = tables.column_ranges(candidate.scan.fields["table"], candidate.column)
-        if summary.null and candidate.join.fields.get("null_equals_null") == "true":
-            # A NULL build key matches the NULL probe keys any row group may hold.
-            kept = set(candidate.row_groups)
-        else:
-            kept = {g for g in candidate.row_groups if row_group_survives(ranges[g], summary)}
+        kept = surviving(candidate, summary, set(candidate.row_groups), tables)
         key = id(candidate.scan)
         survivors[key] = survivors.get(key, set(candidate.row_groups)) & kept
         scans[key] = candidate.scan
