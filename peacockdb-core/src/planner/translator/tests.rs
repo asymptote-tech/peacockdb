@@ -621,8 +621,8 @@ async fn a_small_source_plans_one_lane_and_the_shuffle_around_it_disappears() {
 }
 
 /// `sql` planned at every mode over the minimal dataset, through the planner the corpus
-/// uses — the estimator's second pass and the validator included, so a tree the validator
-/// refuses fails here.
+/// uses — the estimate, the remap of the loaders and the validator included, so a tree the
+/// validator refuses fails here.
 async fn planned_at_every_mode(sql: &str) -> Vec<(String, Box<dyn GpuNode>)> {
     let mut planned = Vec::new();
     for mode in &crate::test_support::MODES {

@@ -94,7 +94,7 @@ own footers. Why this keeps every answer: `design.md`, "Why a non-inner join pas
   reads exactly and never misses: the cluster around it is ordered again only where another build
   misses. tpcds q84 is the corpus case (`design.md`, "Probe plans run adaptively").
 - **Pruned scans are re-mapped** onto their own lanes (`remap`, after the engine's
-  `scan_mapping/partition.rs`): survivors in contiguous chunks balanced by rows, then one batch per
+  `plan/partition.rs`): survivors in contiguous chunks balanced by rows, then one batch per
   lane or per row group; the sized mode keeps its batches less the pruned groups (`Batching`).
 
 ### Rounds

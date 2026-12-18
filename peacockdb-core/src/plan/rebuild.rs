@@ -1,5 +1,5 @@
-//! Rebuilding a plan node over new children: what an injected test rewrite and the fuser
-//! both do to a planned tree.
+//! Rebuilding a plan node over new children: what the remap of the loaders, an injected test
+//! rewrite and the fuser all do to a planned tree.
 //!
 //! Rebuild rather than edit: a node's partitioning is not a field but a value its constructor
 //! computed from the child it was handed, so a node with a new child has to be built again.
@@ -13,7 +13,7 @@ use super::{
     AggregateBody, GpuAccumulateBatchesAndSort, GpuAggregate, GpuAggregateBatches,
     GpuCoalesceAllBatches, GpuCrossJoin, GpuEmitPartitions, GpuEmpty, GpuFilter, GpuHashJoin,
     GpuInterleave, GpuLimit, GpuLoadParquet, GpuMergePartitions, GpuMergeSortedPartitions,
-    GpuNestedLoopJoin, GpuProject, GpuSort, GpuUnion, GpuUnload, NodeRef, as_node_ref,
+    GpuNestedLoopJoin, GpuProject, GpuSort, GpuUnion, GpuUnload, NodeRef, as_node_ref, lanes,
     new_hold_buffer,
 };
 
@@ -109,10 +109,11 @@ pub(crate) fn rebuild(node: &dyn GpuNode, children: Vec<Box<dyn GpuNode>>) -> Bo
             ))
         }
         NodeRef::MergePartitions(_) => Box::new(GpuMergePartitions::new(one())),
+        // The emitter's own lanes, which it emits into; its input's are another number.
         NodeRef::EmitPartitions(emit) => Box::new(GpuEmitPartitions::new(
             one(),
             emit.hash_keys.clone(),
-            lanes_of(node),
+            lanes(node),
         )),
         NodeRef::MergeSortedPartitions(merge) => Box::new(GpuMergeSortedPartitions::new(
             one(),
@@ -154,13 +155,4 @@ fn schema_of(node: &dyn GpuNode) -> Schema {
         .schema()
         .unwrap_or_else(|| panic!("{} declares a schema", node.name()))
         .clone()
-}
-
-/// An emitter's lane count is what it emits into, which is its own declared layout — its
-/// input's is where the rows come from and is a different number.
-fn lanes_of(node: &dyn GpuNode) -> usize {
-    node.kind()
-        .layout()
-        .unwrap_or_else(|| panic!("{} declares a layout", node.name()))
-        .n
 }

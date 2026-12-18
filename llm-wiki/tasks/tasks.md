@@ -150,7 +150,7 @@ Cardinality and C_out in Rust, equal to stage F's node lines and mark counts at 
 OF's guard; the per-statistic lookup and the ask recorder; q20's sample from `analyze`. Nothing
 reads them. Needs 2b, 2c and 8.
 
-### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: blocked(new)
+### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: done
 
 The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
 `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.

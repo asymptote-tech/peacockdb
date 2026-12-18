@@ -80,6 +80,9 @@ fn invalid(result: Result<(), PlanError>, mentions: &str) {
 mod aggregate;
 mod joins;
 mod layout_injection;
+mod null_analysis;
+mod remap;
+mod wiring;
 
 #[test]
 fn a_reference_past_its_inputs_columns_is_caught_at_plan_time() {

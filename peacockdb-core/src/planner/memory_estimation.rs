@@ -133,8 +133,8 @@ impl<'a> Tree<'a> {
         }
     }
 
-    /// The scans, which are what the budget sizes. A `GpuEmpty` reads nothing, and the
-    /// translator's second pass counts scans alone, so it is not one.
+    /// The scans, which are what the budget sizes. A `GpuEmpty` reads nothing, and the remap
+    /// of the loaders counts loaders alone, so it is not one.
     fn sources(&self) -> Vec<usize> {
         (0..self.nodes.len())
             .filter(|seq| matches!(as_node_ref(self.nodes[*seq]), NodeRef::LoadParquet(_)))
