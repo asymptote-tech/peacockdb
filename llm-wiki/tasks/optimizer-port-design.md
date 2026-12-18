@@ -140,7 +140,7 @@ Section 10 lists what is measured before the specs are written; its results go i
   aggregate, a union, a nested cluster) takes the lowest of their ordinals.
 - **What is reused, measured:** `shuffled`, `merged`, `drop_null_keys_below_shuffle` and
   `co_partitioned` take GpuNodes; taken off and called again they give an identical tree for
-  every hash join of the three benchmarks at three modes (a lasting test from `clusters` on).
+  every hash join of the three benchmarks at five modes (a lasting test from `clusters` on).
   The second translation of `tp4-sized` as a remap of the loaders is equal in 206 of 206 queries.
 - **What is ported, not reused:** the lanes of a new join (`planned_lanes`, by relation mask), the
   one-lane root, the hash restored where a node above reads it (`_reads_hash`,
@@ -290,7 +290,8 @@ other clusters proceed.
    capped by the side's rows.
 5. **Width.** Needs nothing. A string without a mean length counts its offset (4 bytes).
 6. **Filter columns.** A base column needs its NDV. A predicate with no statistic to speak to it
-   (LIKE, two columns, a computed operand, an aggregate's value) is 0.2, and is not a lack.
+   (LIKE, two columns, a computed operand, an aggregate's value) is 0.2. A lacking base column
+   that it names still pins its cluster, as the prototype reads it.
 7. **The guard.** After ordering, the estimator prices the whole plan both ways; if the ordered one
    is dearer, the written plan stays. The guard shares the estimator's errors: it misses q20.
 8. A set the estimator asked for and did not find is recorded in the decision log, so `analyze`
@@ -410,7 +411,7 @@ look at a decision starts from.
 | **At the most** | per query and mode: opt over written in the engine against the reference of the stage that is on (5.3), within its tolerance or among its named differences; and a floor on fired filters, reordered clusters and pre-runs, counting only the rules that are on, so a rule that never fires is red | `filters-on` |
 | **Parity with the prototype** | the decision log and the ordered plan text, compared with the stage's committed reference: per-node estimates, clusters, orders, survivors, outside its named differences | `estimator`, `clusters`, `join-order`, each enabling task |
 | **Dark rule** | a dark task runs the CPU corpus with its rule on, in tests only: answers against written, bytes under the bar; nothing from that run is committed | `filters`, `join-order`, `probe-first` |
-| **Answers** | section 1's rule, the CPU corpus and the device cells at all five modes, pbench included; the conflict tests of `test_conflicts` ported (`join-order`); one case per shape of section 8 (`clusters`); the end-to-end, join-fixture and whole-plan suites also with every rule on | every task that changes execution |
+| **Answers** | section 1's rule, the CPU corpus and the device cells at all five modes, pbench included; the conflict tests of `test_conflicts` ported (`join-order`); one case per shape of section 8, its cluster and its lift (`clusters`) and its answers under a new order (`join-order`); the end-to-end, join-fixture and whole-plan suites also with every rule on | every task that changes execution |
 | **Device equals CPU** | the rendered run and the decision log, text equal | every task that changes execution |
 | **sf40 orders** | each enabling task commits, per dataset and mode, the written and opt sf40 plans and decision logs of `planner::plan_optimized` and the lost test, made without running from the buckets' data on a host its run picks (`goldens/<ds>.sf40/`), with the digest of the sf1 `.opt.cpu.txt` sections' node lines, run figures stripped, they were made beside; CI is red when that digest differs, on a new refusal, or on a plan the guard did not price; opt over written at sf40 by the estimator, and each order that differs from sf1's, are reported in `llm-wiki/artifacts/<task>/`, not judged | every enabling task |
 | **Time and peak device memory** | section 5.4 | `time-session` |
@@ -580,8 +581,8 @@ readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
 | 9 | `estimator` | cardinality and C_out in Rust, equal to stage F's node lines and mark counts and to OF's guard; the per-statistic lookup and the ask recorder; q20's sample counted by `analyze`; nothing reads them. Left to later tasks: the sizing without the budget, the `asked` lines and set walls, the log's estimate lines (12); the statistics reaching `optimize` (11); the sf40 samples, counted with the first sf40 plans the order is on for (13); the conf weight and the overlay of measured builds (16) | 2b, 2c, 8 |
 | 10 | `wiring-split` | the wiring module, the split of `keyed_join`, `joined_schema`, `JoinWiring::swapped`, `wired_cross`, `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes | 3 |
 | 11 | `clusters` | clusters, walls, conflicts and rule R, `unwire` and the re-wire check of every hash join, with the cluster text equal to the reference's; the shapes of section 8 | 9, 10 |
-| 12 | `join-order` | `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark | 11 |
-| 13 | `order-on` | `order` on with filters in flight, held to stages O and OF; the HyperLogLog pass | 7, 12 |
+| 12 | `join-order` | `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark. From 11: the `asked` lines and rule R's step 3, tpch q5's set wall among them; rule R over HyperLogLog counts with step 3; the verdicts, the fallback, the guard and stage O's text; the order in the `cluster` fact and whether it carries the condition; the hash a node above a cluster reads; a delegate per wiring function it calls; DPhyp's numbering, `-` last; the shapes' answers under a new order, and `test_conflicts.py:218-236` ported; the written order kept at the one-row walls, `test_multijoin.py:479` and `:493` | 11 |
+| 13 | `order-on` | `order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. From 11: the statistics in the device opt cells, and the HyperLogLog pass in CI; one null-key test from the two of `filters` and the finder; one loader-ordinal function from the two of `filters` and the finder | 7, 12 |
 | 14 | `multi-plan-runs` | sections of several plans, the plan ordinal in records, sums over plans, the benchmark's opt arm with `plans=[…]` and the paired statistic | 3 |
 | 15 | `gpu-session` | the production device session and its CPU twin, `plan_and_run` (no pre-run yet; observer and statistics, catalog and samples, passed through), the variant table in `optimizer`, the CLI on it with `--optimize <variant>` and `--gpu`, the device CLI staged and built in CI | 4, 8, 14 |
 | 16 | `probe-first` | the lost test, the pre-runs with their pruning, bound and failure rule, inside `plan_and_run`; the opt cells and the opt arm moved to it; the CLI's statistics and failure rule; dark | 2c, 13, 15 |
@@ -658,8 +659,9 @@ The device questions (the swap, the summary) are the first steps of `build-gate`
 | `KeySummary` and its device symbol | `executor`, `cpp/` | 5 | 6, 16 |
 | `StatisticsCatalog`, sidecar format 3, the composite list, the footer range reader and cache | `stats`, `testdata/stats/`, `planner` | 8 | 6, 9–17; `stats.py` |
 | `Estimator` (the estimate, C_out, the per-statistic lookup, the ask recorder), `stats::Samples` and `PlanStatistics`' samples; the conf weight and overlays for measured builds, added by 16 | `optimizer` (types), `optimizer::estimate`, `stats` | 9 | 11–16 |
-| the wiring module | `plan::wiring` | 10 | 11–16 |
-| cluster, edge and tree types; rule R | `optimizer::cluster` | 11 | 12–16 |
+| the wiring module, `unwire` | `plan::wiring` | 10, 11 | 11–16 |
+| cluster, edge and tree types | `optimizer/mod.rs` | 11 | 12–16 |
+| the finder, rule R, the cluster text | `optimizer::cluster` | 11 | 12–16 |
 | `peacockdb_dphyp::solve` | `peacockdb-dphyp` (unchanged) | — | 12; the prototype |
 | several-plan sections, plan ordinal, `plans=[…]` | `test_support/golden_text.rs`, `record.rs`, `corpus_benchmark.rs` | 14 | 16, 21 |
 | `Session` outside `test_support`, `plan_and_run`, `OptimizedRun`, the variant table | `optimizer`, `main.rs` | 15 | 16, 17, 21 |

@@ -13,8 +13,8 @@ use datafusion::parquet::arrow::arrow_reader::{ArrowReaderMetadata, ArrowReaderO
 
 use crate::plan::{AggCall, AggregateBody, Batching, BinaryOp, Expr, PlanAgg, Schema};
 use crate::plan::{GpuAggregate, GpuCoalesceAllBatches, GpuFilter, GpuHashJoin, GpuLoadParquet};
-use crate::plan::{GpuNode, GpuUnload};
-use crate::planner::{partition, row_group_metadata};
+use crate::plan::{GpuNode, GpuUnload, partition};
+use crate::planner::row_group_metadata;
 use crate::test_support::data_dir_for;
 
 use super::{Baseline, Choice, Fused, HeldReader, HoldDecision, LoadTimes, Query, QueryTimes};

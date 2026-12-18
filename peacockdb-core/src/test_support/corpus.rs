@@ -29,6 +29,7 @@ use super::{
 
 use super::device_answer::{self, GpuResultMode, class, golden_row_order, gpu_result_mode};
 
+mod dark;
 #[cfg(test)]
 mod tests;
 
@@ -552,6 +553,8 @@ pub(crate) async fn cpu_variant_case(
     let log = log.text();
     if dark.is_some() {
         rules_name_the_switches(&log, switches).unwrap_or_else(|said| panic!("{what}: {said}"));
+        dark::no_fallback(&log).unwrap_or_else(|said| panic!("{what}: {said}"));
+        eprintln!("{}", dark::line(dataset, mode.name, query, &log));
         let committed =
             corpus_golden::section_of(&corpus_golden::cost_golden(dataset, sf, mode.name), query);
         bytes_within(&cost, &committed).unwrap_or_else(|said| panic!("{what}: {said}"));

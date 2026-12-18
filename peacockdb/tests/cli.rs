@@ -92,7 +92,7 @@ fn analyze_asked_inserts_a_logged_set_and_counts_it() {
     std::fs::write(&list, "").expect("the list");
     std::fs::write(
         &log,
-        "rules=order\nasked cluster=3 table=fact columns=f_k,f_id\n",
+        "rules=order\nasked cluster=MJ1 table=fact columns=f_k,f_id\n",
     )
     .expect("the log");
     let data = testdata().join("pbench.sf1");

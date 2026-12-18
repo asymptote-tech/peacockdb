@@ -1,11 +1,12 @@
 //! Planning a query: DataFusion's physical plan in, a node tree and its memory model out.
 //!
-//! Two passes, because the halves define each other — a batch size needs the tree it flows
-//! through, and the tree's mapping needs a batch size. The first assumes one number per
-//! source and exists only to derive the real ones. The shape does not move between them.
+//! One translation, then the sizes, because the halves define each other — a batch size needs
+//! the tree it flows through, and the tree's mapping needs a batch size. The translation
+//! assumes one number per source and is priced; its loaders are then mapped again at the real
+//! ones. The shape does not move.
 //!
-//! `translator` and `memory_estimation` are subcomponents, so only this file may reach them;
-//! the entry points below are what a test, or a prototype, drives instead.
+//! `translator` and `memory_estimation` are subcomponents, so only this component may reach
+//! them; the entry points below are what a test elsewhere, or a prototype, drives instead.
 mod join_sort_barrier;
 mod memory_estimation;
 mod not_in;
@@ -25,12 +26,12 @@ use datafusion::parquet::file::metadata::ParquetMetaData;
 use datafusion::physical_plan::ExecutionPlan;
 
 use crate::optimizer::DecisionLog;
-use crate::plan::{Batching, GpuNode, PlanError, RowGroupMeta, ScanMetadata};
+use crate::plan::{GpuNode, PlanError, ScanMetadata};
 use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
-use crate::plan::Expr;
+use crate::plan::{Batching, Expr};
 #[cfg(test)]
 use datafusion::arrow::datatypes::Schema as ArrowSchema;
 #[cfg(test)]
@@ -72,8 +73,7 @@ pub(crate) struct OptimizerKnobs {
 
 /// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
 /// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
-/// is a default. No rule reads them yet; `optimizer::Estimator` does.
-#[allow(dead_code)] // read by the rules, which later tasks write
+/// is a default. `order` reads them through `optimizer::Estimator`.
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {
     pub(crate) catalog: &'a StatisticsCatalog,
@@ -106,7 +106,7 @@ pub struct MemoryModel {
     /// `estimated_max_resident_size` per node, indexed by post-order sequence.
     pub(crate) resident: Vec<u64>,
     /// One per source, in post-order sequence — which is the order translation reaches
-    /// them, so the second pass consumes them in this order.
+    /// them, and the order the remap of the loaders takes them in.
     pub(crate) sources: Vec<SourceEstimate>,
 }
 
@@ -135,15 +135,18 @@ pub fn plan(
 
 /// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
 /// cannot go together are refused here, before anything is planned, and never fall back.
-/// `_statistics` is what the rules will read; none reads it yet.
+/// `statistics` is what `order` reads; without them `order` falls back to the written tree.
 pub(crate) fn plan_optimized(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
-    _statistics: Option<PlanStatistics<'_>>,
+    statistics: Option<PlanStatistics<'_>>,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
-    crate::optimizer::check_knobs(switches)
-        .and_then(|()| plan_with(root, knobs, switches, crate::optimizer::optimize))
+    crate::optimizer::check_knobs(switches).and_then(|()| {
+        plan_with(root, knobs, switches, |written, switches, log| {
+            crate::optimizer::optimize(written, switches, statistics, log)
+        })
+    })
 }
 
 /// [`plan_optimized`] through `optimize` in the optimizer's place, unchecked: the seam a test
@@ -196,17 +199,6 @@ pub(crate) fn footer_null_counts(
     path: &str,
 ) -> Result<(ParquetMetaData, Vec<Vec<Option<u64>>>), PlanError> {
     parquet_nulls::footer_null_counts(path)
-}
-
-/// Surviving row groups cut into `n_partitions` lanes and then into batches, as the translator
-/// cuts a scan's.
-#[allow(dead_code)] // callers: prototypes::fuser and its tests, both outside a release build
-pub(crate) fn partition(
-    survivors: &[RowGroupMeta],
-    n_partitions: usize,
-    batching: Batching,
-) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
-    translator::partition(survivors, n_partitions, batching)
 }
 
 /// DataFusion's `NOT IN` is two-valued and so wrong wherever a key can be NULL (#80). This

@@ -1,13 +1,14 @@
 //! The engine: a lane holds a stream of batches rather than one resident table.
 //!
 //! Nine components, each of which is its own `mod.rs` and nothing else. `plan` is the vocabulary —
-//! the nodes, the layout and schema they declare, and the rules a tree has to satisfy. `wire` is
-//! what crosses to the C++ side. `planner` builds a plan, `optimizer` rewrites it while it is
-//! built, `executor` runs one, and `plan_text` renders any of it. `common` is the row-byte formula
-//! all four price by. `stats` counts a dataset's distinct values into its sidecar and reads them
-//! back, with the footers' ranges, for the planner. `test_support` is the harness's and exists only
-//! behind its feature, as does `prototypes`, code that measures an idea and that no engine module
-//! may name. The reasons behind each shape are in `llm-wiki/architecture.md`.
+//! the nodes, the layout and schema they declare, the rules a tree has to satisfy — and how a tree
+//! is wired over them. `wire` is what crosses to the C++ side. `planner` builds a plan,
+//! `optimizer` rewrites it while it is built, `executor` runs one, and `plan_text` renders any of
+//! it. `common` is the row-byte formula all four price by. `stats` counts a dataset's distinct
+//! values into its sidecar and reads them back, with the footers' ranges, for the planner.
+//! `test_support` is the harness's and exists only behind its feature, as does `prototypes`, code
+//! that measures an idea and that no engine module may name. The reasons behind each shape are in
+//! `llm-wiki/architecture.md`.
 
 // Bare `pub` claims the CLI calls the item; the lint holds the claim once the components'
 // items are `pub(crate)` (`coding-style.md`, Visibility).

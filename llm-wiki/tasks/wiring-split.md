@@ -198,3 +198,14 @@ unchanged:
   as text.
 - The tail's, schema's, swap's, cross join's, remap's, refusals' and pipeline call's tests green.
 - Every golden unchanged; the pipeline's CPU jobs green.
+
+## Signoff
+
+Solved under its constraints: one translation, then sizing; the remap equals the second translation
+at every planned `tp4-sized` section as debug and as text, and no golden moved. Departures, none of
+them a shortcut or bandaid:
+- 212 of 231 sections, not 206 of 225: the six pbench lines df-guards added; the 19 refused are the
+  same.
+- Sizing is its own step ahead of `checked`, on the optimizer's tree only, inside the fallback; the
+  fallback's test reaches a refusal at a 128 MiB budget and passes on the old pipeline too.
+- The head holds the derived schema to DataFusion's; LeftMark's swap is refused.

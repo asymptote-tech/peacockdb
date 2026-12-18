@@ -23,7 +23,7 @@ use crate::plan::Expr;
 use crate::plan::GpuNode;
 use crate::plan::GpuUnload;
 use crate::plan::PlanError;
-use crate::plan::{RowGroupMeta, ScanMetadata};
+use crate::plan::ScanMetadata;
 mod aggregate;
 mod common;
 mod expr;
@@ -39,8 +39,9 @@ pub(crate) struct Translator {
     /// Lanes a source is partitioned into, before the small-table rule.
     pub(crate) target_partitions: usize,
     pub(crate) batching: Batching,
-    /// Batch sizes the estimator derived, one per source in the order translation reaches
-    /// them. Empty on the first pass, when there is nothing derived yet.
+    /// Batch sizes per source in the order translation reaches them. Empty in planning, which
+    /// maps the loaders again instead (`plan::remap_loaders`); set only by the test that holds
+    /// that remap to a translation at the same sizes.
     source_targets: Vec<u64>,
     next_source: std::cell::Cell<usize>,
     /// A source reading fewer bytes than this plans one lane whatever the target, and the
@@ -62,14 +63,16 @@ impl Translator {
         }
     }
 
-    /// How many sources this translator reached, which is what pairs a pass with the one
-    /// that sized it: the two address a source by nothing but that order.
+    /// How many sources this translator reached, which pairs a translation at targets with
+    /// the estimate that solved for them: the two address a source by nothing but that order.
+    #[allow(dead_code)] // caller: planner/tests/remap.rs, the remap against a translation
     pub(crate) fn sources_reached(&self) -> usize {
         self.next_source.get()
     }
 
-    /// The second pass: each source gets the batch size the estimator solved for it,
-    /// rather than the one number the first pass had to assume.
+    /// Each source at the batch size the estimator solved for it, rather than the one number
+    /// a translation assumes: what the remap of the loaders is held equal to.
+    #[allow(dead_code)] // caller: planner/tests/remap.rs, the remap against a translation
     pub(crate) fn with_source_targets(mut self, targets: Vec<u64>) -> Self {
         self.source_targets = targets;
         self
@@ -116,15 +119,6 @@ pub(crate) fn row_group_metadata(
     keep: Option<&[u32]>,
 ) -> Result<ScanMetadata, PlanError> {
     scan_mapping::row_group_metadata(path, projected, keep)
-}
-
-/// The scan mapping's partitioner, relayed for `planner/mod.rs`.
-pub(crate) fn partition(
-    survivors: &[RowGroupMeta],
-    n_partitions: usize,
-    batching: Batching,
-) -> Result<Vec<Vec<Vec<u32>>>, PlanError> {
-    scan_mapping::partition(survivors, n_partitions, batching)
 }
 
 /// One DataFusion physical expression in this engine's own vocabulary.

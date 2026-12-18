@@ -36,23 +36,22 @@ use super::Translator;
 use super::aggregate::aggregate;
 use super::common::*;
 use super::expr::translate_expr;
-use super::scan_mapping::{parquet_table_name, partition, survivor_metadata};
-use crate::plan::BatchLayout;
-use crate::plan::JoinFilterColumn;
+use super::scan_mapping::{parquet_table_name, survivor_metadata};
+use crate::plan::BinaryOp;
+use crate::plan::JoinWiring;
 use crate::plan::PlanError;
 use crate::plan::ROWMARKER;
 use crate::plan::Schema;
-use crate::plan::null_key_droppable;
 use crate::plan::{Batching, RowGroupMeta};
-use crate::plan::{BinaryOp, UnaryOp};
 use crate::plan::{Expr, NamedExpr};
 use crate::plan::{
-    GpuAccumulateBatchesAndSort, GpuCoalesceAllBatches, GpuCrossJoin, GpuEmitPartitions, GpuEmpty,
-    GpuFilter, GpuHashJoin, GpuInterleave, GpuLimit, GpuLoadParquet, GpuMergePartitions,
-    GpuMergeSortedPartitions, GpuNestedLoopJoin, GpuProject, GpuSort, GpuUnion,
+    GpuAccumulateBatchesAndSort, GpuEmpty, GpuFilter, GpuInterleave, GpuLimit, GpuLoadParquet,
+    GpuMergePartitions, GpuMergeSortedPartitions, GpuNestedLoopJoin, GpuProject, GpuSort, GpuUnion,
 };
 use crate::plan::{GpuNode, RowInterval};
-use crate::planner::nullability::can_be_null;
+use crate::plan::{
+    joined_schema, lanes, merged, one_batch_per_lane, partition, shuffled, wired_cross, wired_join,
+};
 
 pub(crate) fn node(
     t: &Translator,
@@ -125,14 +124,10 @@ pub(crate) fn node(
         return self::aggregate(t, aggregate);
     }
     if let Some(cross) = any.downcast_ref::<CrossJoinExec>() {
-        let build = build_side(t, cross.left())?;
-        // With no key to co-locate on, both sides are one lane — the probe as much as
-        // the build, though only the build is also one batch.
-        let probe = merged(node(t, cross.right())?);
+        let build = node(t, cross.left())?;
+        let probe = node(t, cross.right())?;
         let (projection, schema) = past_rowmarkers(cross, JoinType::Inner, None);
-        return Ok(Box::new(GpuCrossJoin::new(
-            build, probe, projection, schema,
-        )));
+        return wired_cross(build, probe, projection, schema);
     }
     if let Some(nested) = any.downcast_ref::<NestedLoopJoinExec>() {
         return nested_loop_join(t, nested);
@@ -220,28 +215,6 @@ pub(crate) fn repartition(
     }
 }
 
-/// The shuffle, as both halves: nothing to merge below one lane, and a lane that
-/// arrived as one batch per lane is worth re-coalescing so the scatter is one call
-/// rather than one per lane's batch.
-pub(crate) fn shuffled(input: Box<dyn GpuNode>, keys: Vec<u32>, n: usize) -> Box<dyn GpuNode> {
-    let was_single_batch = batches(input.as_ref()) == BatchLayout::SingleBatch;
-    let mut input = merged(input);
-    if was_single_batch && batches(input.as_ref()) != BatchLayout::SingleBatch {
-        input = Box::new(GpuCoalesceAllBatches::new(input));
-    }
-    Box::new(GpuEmitPartitions::new(input, keys, n))
-}
-
-/// A merge over one lane is not a no-op to be optimized away later — it is a node
-/// this plan does not have, and the golden shows it as one.
-pub(crate) fn merged(input: Box<dyn GpuNode>) -> Box<dyn GpuNode> {
-    if lanes(input.as_ref()) > 1 {
-        Box::new(GpuMergePartitions::new(input))
-    } else {
-        input
-    }
-}
-
 /// An N-into-1 order-preserving merge: the per-lane sort below it stays a per-batch
 /// sort, and this node is the accumulator, so no per-lane accumulator is emitted.
 pub(crate) fn sort_preserving_merge(
@@ -289,8 +262,8 @@ pub(crate) fn hash_join(
     keyed_join(
         t,
         join,
-        *join.join_type(),
-        KeyedOn {
+        JoinWiring {
+            join_type: *join.join_type(),
             keys,
             residual,
             null_equals_null: join.null_equals_null(),
@@ -299,73 +272,65 @@ pub(crate) fn hash_join(
     )
 }
 
-/// What a hash join is keyed on, whichever DataFusion node it was read from.
-struct KeyedOn {
-    keys: Vec<(u32, u32)>,
-    residual: Option<(Expr, Vec<JoinFilterColumn>)>,
-    null_equals_null: bool,
-    projection: Option<Vec<u32>>,
-}
-
-/// A hash join over `join`'s two sides, built first: the co-partitioning, #137's filters and
-/// the build's one batch per lane.
+/// The head of a hash join: `join`'s two sides translated, then wired by `plan`. The schema
+/// the wiring derives is DataFusion's, or this join is refused — the wiring of a join nobody
+/// wrote has no `join.schema()` to fall back on.
 fn keyed_join(
     t: &Translator,
     join: &dyn ExecutionPlan,
-    join_type: JoinType,
-    on: KeyedOn,
+    wiring: JoinWiring,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
-    let KeyedOn {
-        keys,
-        residual,
-        null_equals_null,
-        projection,
-    } = on;
     let [left, right] = join.children()[..] else {
         unreachable!("a join has two sides")
     };
-    // DataFusion collects its left input, so the build side is already left; what the
-    // planner adds is the one batch per lane the join reads it as.
-    let mut build = node(t, left)?;
-    let mut probe = node(t, right)?;
-    if !co_partitioned(build.as_ref(), probe.as_ref(), &keys) {
-        // DataFusion broadcasts a small build side rather than hashing both, so the
-        // sides are not co-located and the engine has no broadcast to do it with
-        // (#140). One lane is what is left.
-        build = merged(build);
-        probe = merged(probe);
+    // DataFusion collects its left input, so the build side is already left.
+    let build = node(t, left)?;
+    let probe = node(t, right)?;
+    let derived = joined_schema(
+        schema_of(build.as_ref()),
+        schema_of(probe.as_ref()),
+        wiring.join_type,
+        wiring.projection.as_deref(),
+    )?;
+    agreed(
+        join.name(),
+        wiring.join_type,
+        &derived.fields,
+        &join.schema(),
+    )?;
+    wired_join(build, probe, wiring)
+}
+
+/// The schema the wiring derives against the one DataFusion declared, field by field: names,
+/// types and nullability.
+fn agreed(
+    join: &str,
+    join_type: JoinType,
+    derived: &ArrowSchema,
+    declared: &ArrowSchema,
+) -> Result<(), PlanError> {
+    let agrees = derived.fields().len() == declared.fields().len()
+        && derived
+            .fields()
+            .iter()
+            .zip(declared.fields().iter())
+            .all(|(ours, theirs)| {
+                ours.name() == theirs.name()
+                    && ours.data_type() == theirs.data_type()
+                    && ours.is_nullable() == theirs.is_nullable()
+            });
+    if agrees {
+        return Ok(());
     }
-    // #137, before the build is coalesced: the key ordinals index each side's own output,
-    // which is the shuffle's input schema.
-    if !null_equals_null {
-        let (drop_build, drop_probe) = null_key_droppable(join_type);
-        if drop_build {
-            let ordinals: Vec<u32> = keys.iter().map(|(build, _)| *build).collect();
-            build = drop_null_keys_below_shuffle(build, &ordinals);
-        }
-        if drop_probe {
-            let ordinals: Vec<u32> = keys.iter().map(|(_, probe)| *probe).collect();
-            probe = drop_null_keys_below_shuffle(probe, &ordinals);
-        }
-    }
-    if batches(build.as_ref()) != BatchLayout::SingleBatch {
-        build = Box::new(GpuCoalesceAllBatches::new(build));
-    }
-    let (filter, filter_columns) = match residual {
-        Some((filter, columns)) => (Some(filter), columns),
-        None => (None, Vec::new()),
-    };
-    Ok(Box::new(GpuHashJoin::new(
-        build,
-        probe,
-        join_type,
-        keys,
-        filter,
-        filter_columns,
-        null_equals_null,
-        projection,
-        Schema::new(join.schema()),
+    Err(PlanError::Invalid(format!(
+        "{join}: the {join_type:?} join's derived schema {derived} is not DataFusion's {declared}"
     )))
+}
+
+fn schema_of(side: &dyn GpuNode) -> &Schema {
+    side.kind()
+        .schema()
+        .expect("a translated side declares a schema")
 }
 
 /// A nested loop's `IS NOT DISTINCT FROM` conjuncts over one column of each side, as hash
@@ -373,7 +338,7 @@ fn keyed_join(
 /// the flag is one for every key: any other conjunct stays the residual and keeps its own
 /// NULL semantics. DataFusion 45 extracts only `=` as a key, so a keyless join holds no `=`
 /// pair a key could have come from.
-fn null_equal_keys(join: &NestedLoopJoinExec) -> Result<Option<KeyedOn>, PlanError> {
+fn null_equal_keys(join: &NestedLoopJoinExec) -> Result<Option<JoinWiring>, PlanError> {
     let Some(filter) = join.filter() else {
         return Ok(None);
     };
@@ -403,7 +368,8 @@ fn null_equal_keys(join: &NestedLoopJoinExec) -> Result<Option<KeyedOn>, PlanErr
     let residual = rest
         .into_iter()
         .reduce(|left, right| Expr::binary(left, BinaryOp::And, right, DataType::Boolean));
-    Ok(Some(KeyedOn {
+    Ok(Some(JoinWiring {
+        join_type: *join.join_type(),
         keys,
         residual: match residual {
             Some(residual) => Some((residual, filter_column_map(filter)?)),
@@ -412,49 +378,6 @@ fn null_equal_keys(join: &NestedLoopJoinExec) -> Result<Option<KeyedOn>, PlanErr
         null_equals_null: true,
         projection: projected(join.projection()),
     }))
-}
-
-/// #137: a NULL key matches nothing on a side whose unmatched rows are never emitted, so
-/// where the data can hold one it is dropped before the shuffle instead of skewing the one
-/// lane every NULL hashes to.
-fn drop_null_keys_below_shuffle(side: Box<dyn GpuNode>, keys: &[u32]) -> Box<dyn GpuNode> {
-    // Whether this side shuffles here is a question about the TRANSLATED top, not about
-    // DataFusion's: a hash `RepartitionExec` always arrives wrapped in a
-    // `CoalesceBatchesExec` (`coalesce_batches.rs:57-80`) that translation drops.
-    if side.as_any().downcast_ref::<GpuEmitPartitions>().is_none() {
-        return side;
-    }
-    let n = lanes(side.as_ref());
-    let emit = side
-        .into_any_box()
-        .downcast::<GpuEmitPartitions>()
-        .expect("the downcast above answered");
-    let (input, hash_keys) = emit.into_parts();
-    let nullable = can_be_null(input.as_ref());
-    let schema = input
-        .kind()
-        .schema()
-        .cloned()
-        .expect("a shuffle's input declares a schema");
-    let tests: Vec<Expr> = keys
-        .iter()
-        .filter(|key| nullable[**key as usize])
-        .map(|key| {
-            Expr::unary(
-                UnaryOp::IsNotNull,
-                Expr::column(*key, schema.fields.field(*key as usize).name()),
-            )
-        })
-        .collect();
-    let Some(predicate) = tests
-        .into_iter()
-        .reduce(|left, right| Expr::binary(left, BinaryOp::And, right, DataType::Boolean))
-    else {
-        // Every key holds no NULL in the data: nothing to drop, and the plan does not move.
-        return Box::new(GpuEmitPartitions::new(input, hash_keys, n));
-    };
-    let filtered = Box::new(GpuFilter::new(input, predicate, None, schema));
-    Box::new(GpuEmitPartitions::new(filtered, hash_keys, n))
 }
 
 /// Union branches are planned independently, so one column can arrive as a different
@@ -515,8 +438,8 @@ pub(crate) fn cast_branch(
     ))
 }
 
-/// Sources are reached in one order, left to right, so the estimator's figures are
-/// consumed in that order — the same order it indexed them in.
+/// Sources are reached in one order, left to right, so figures given per source are consumed
+/// in that order — the order the estimator indexes them in.
 pub(crate) fn batching_for_source(t: &Translator) -> Batching {
     let seq = t.next_source.get();
     t.next_source.set(seq + 1);
@@ -569,7 +492,7 @@ fn loader(t: &Translator, parquet: &ParquetExec) -> Result<Box<dyn GpuNode>, Pla
     }
     // #282: no survivor — every row group pruned, or a file with none — is one lane with no
     // batch, and each node above answers what it owes over nothing. The mapping is never `[]`,
-    // which the validator refuses as no lanes. The source's slot is still taken: the two passes
+    // which the validator refuses as no lanes. The source's slot is still taken: targets
     // address sources by their order.
     let batching = batching_for_source(t);
     let partition_groups = match scan.groups.is_empty() {
@@ -708,11 +631,7 @@ pub(crate) fn build_side(
     t: &Translator,
     plan: &Arc<dyn ExecutionPlan>,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
-    let mut build = merged(node(t, plan)?);
-    if batches(build.as_ref()) != BatchLayout::SingleBatch {
-        build = Box::new(GpuCoalesceAllBatches::new(build));
-    }
-    Ok(build)
+    Ok(one_batch_per_lane(merged(node(t, plan)?)))
 }
 
 pub(crate) fn nested_loop_join(
@@ -720,8 +639,8 @@ pub(crate) fn nested_loop_join(
     join: &NestedLoopJoinExec,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
     let join_type = *join.join_type();
-    if let Some(on) = null_equal_keys(join)? {
-        return keyed_join(t, join, join_type, on);
+    if let Some(wiring) = null_equal_keys(join)? {
+        return keyed_join(t, join, wiring);
     }
     // DataFusion uses a nested-loop join with no predicate where the product itself is
     // what the query asked for — tpcds q9 pairs one-row aggregates that way. Only an
@@ -731,12 +650,9 @@ pub(crate) fn nested_loop_join(
         None if join_type == JoinType::Inner => {
             let (projection, schema) =
                 past_rowmarkers(join, join_type, projected(join.projection()));
-            return Ok(Box::new(GpuCrossJoin::new(
-                build_side(t, join.left())?,
-                merged(node(t, join.right())?),
-                projection,
-                schema,
-            )));
+            let build = node(t, join.left())?;
+            let probe = node(t, join.right())?;
+            return wired_cross(build, probe, projection, schema);
         }
         None => (Expr::Literal(ScalarValue::Boolean(Some(true))), Vec::new()),
         // The filter is written against a table of its own, so its ordinals travel with
@@ -759,3 +675,6 @@ pub(crate) fn nested_loop_join(
         schema,
     )))
 }
+
+#[cfg(test)]
+mod tests;

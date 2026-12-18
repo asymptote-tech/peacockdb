@@ -216,6 +216,27 @@ fn a_log_that_does_not_name_the_given_switches_is_red() {
     assert!(said.contains("rules=none"), "{said}");
 }
 
+/// A dark run whose optimizer fell back ran the written tree, so its log is red; a log of
+/// `cluster` facts alone passes.
+#[test]
+fn a_dark_log_with_a_fallback_is_red() {
+    let order = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    let mut log = DecisionLog::new(order);
+    log.record(
+        Fact::new("cluster")
+            .with("id", "MJ1")
+            .with("relations", "0,1")
+            .with("lacks", "-"),
+    );
+    assert_eq!(super::dark::no_fallback(&log.text()), Ok(()));
+    log.record_fallback(&crate::plan::PlanError::Invalid("x".to_string()));
+    let said = super::dark::no_fallback(&log.text()).expect_err("a fallback");
+    assert!(said.contains("fallback error=Invalid"), "{said}");
+}
+
 fn cost(total: u64) -> String {
     format!("storage_read_bytes={total} # GpuLoadParquet, GpuEmpty\npeacockdb_cost={total}\n")
 }

@@ -1,10 +1,15 @@
-//! The optimizer's own tests: the empty component, the switches by name, and the decision log's
-//! writer and reader held to each other.
+//! The optimizer's own tests: the tree each switch keeps, `order`'s facts, the switches by name,
+//! and the decision log's writer and reader held to each other.
+
+pub(crate) mod toy;
+
+use datafusion::common::JoinType;
 
 use crate::optimizer::{DecisionLog, Fact, knobs_named, optimize};
 use crate::plan::PlanError;
 use crate::planner::{self, OptimizerKnobs};
 use crate::test_support::{MODES, data_dir_for};
+use toy::{Toy, hash_join, ints, unload};
 
 fn all_on() -> OptimizerKnobs {
     OptimizerKnobs {
@@ -15,10 +20,10 @@ fn all_on() -> OptimizerKnobs {
     }
 }
 
-/// No rule is written yet: whatever the switches, the written tree is kept and the log holds
-/// its header alone.
+/// With `order` off, whatever the other switches, the written tree is kept and the log holds its
+/// header alone.
 #[tokio::test]
-async fn the_empty_component_keeps_the_written_tree() {
+async fn without_order_the_written_tree_is_kept() {
     let mode = &MODES[0];
     let ctx = crate::register_tables_for(
         crate::build_session_state(mode.target_partitions),
@@ -34,13 +39,72 @@ async fn the_empty_component_keeps_the_written_tree() {
         .await
         .expect("a physical plan");
     let (written, _) = planner::plan(&root, mode.knobs()).expect("the written plan");
-    for knobs in [OptimizerKnobs::default(), all_on()] {
+    let all_but_order = OptimizerKnobs {
+        order: false,
+        ..all_on()
+    };
+    for knobs in [OptimizerKnobs::default(), all_but_order] {
         let mut log = DecisionLog::new(knobs);
         let header = log.text();
-        let tree = optimize(written.as_ref(), knobs, &mut log).expect("no error");
+        let tree = optimize(written.as_ref(), knobs, None, &mut log).expect("no error");
         assert!(tree.is_none(), "{knobs:?}: a new tree");
         assert_eq!(log.text(), header, "{knobs:?}");
     }
+}
+
+/// `order` keeps the written tree and records one `cluster` fact for a join of two scans.
+#[test]
+fn order_records_a_cluster_and_keeps_the_tree() {
+    let toy = Toy::new(
+        "order_records",
+        vec![
+            ("r", vec![("a", ints(0..10))], 10),
+            ("s", vec![("b", ints(0..20))], 20),
+        ],
+        &[],
+    );
+    let join = hash_join(
+        JoinType::Inner,
+        vec![(0, 0)],
+        toy.scan("r", &["a"]),
+        toy.scan("s", &["b"]),
+        None,
+    );
+    let written = unload(join);
+    let knobs = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    let mut log = DecisionLog::new(knobs);
+    let tree = optimize(
+        written.as_ref(),
+        knobs,
+        Some(toy.statistics(None)),
+        &mut log,
+    );
+    assert!(tree.expect("no error").is_none(), "a new tree");
+    assert_eq!(
+        log.text(),
+        "rules=order\ncluster id=MJ1 relations=0,1 lacks=-\n"
+    );
+}
+
+/// `order` reads the statistics, so it refuses to run without them.
+#[test]
+fn order_without_statistics_is_invalid() {
+    let toy = Toy::new(
+        "order_without",
+        vec![("r", vec![("a", ints(0..4))], 4)],
+        &[],
+    );
+    let written = unload(toy.scan("r", &["a"]));
+    let knobs = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    let mut log = DecisionLog::new(knobs);
+    let refused = optimize(written.as_ref(), knobs, None, &mut log);
+    assert!(matches!(refused, Err(PlanError::Invalid(_))), "{refused:?}");
 }
 
 #[test]
@@ -133,8 +197,9 @@ fn the_reader_reads_back_what_the_writer_wrote() {
     }
 }
 
-/// An `asked` line names one set of one table's columns in schema order, and the reader that
-/// `analyze --asked` uses gives the set back; a line without its table or columns is refused.
+/// An `asked` line names its cluster and one set of one table's columns in schema order. The
+/// reader that `analyze --asked` uses gives the set back; a line without its table or columns is
+/// refused.
 #[test]
 fn an_asked_line_reads_back_to_its_set() {
     let mut log = DecisionLog::new(OptimizerKnobs {
@@ -145,7 +210,7 @@ fn an_asked_line_reads_back_to_its_set() {
     let text = log.text();
     assert_eq!(
         text,
-        "rules=order\nasked cluster=4 table=lineitem columns=l_partkey,l_suppkey\n"
+        "rules=order\nasked cluster=MJ4 table=lineitem columns=l_partkey,l_suppkey\n"
     );
     let read = DecisionLog::parse(&text).expect("the writer's own text");
     assert_eq!(read, log);
@@ -155,9 +220,9 @@ fn an_asked_line_reads_back_to_its_set() {
     );
     assert_eq!(read.asked(), Ok(vec![set]));
     for refused in [
-        "rules=order\nasked cluster=1 table=t\n",
-        "rules=order\nasked cluster=1 columns=a,b\n",
-        "rules=order\nasked cluster=1 table=t columns=a\n",
+        "rules=order\nasked cluster=MJ1 table=t\n",
+        "rules=order\nasked cluster=MJ1 columns=a,b\n",
+        "rules=order\nasked cluster=MJ1 table=t columns=a\n",
     ] {
         let log = DecisionLog::parse(refused).expect("a log");
         assert!(log.asked().is_err(), "{refused:?} was read");

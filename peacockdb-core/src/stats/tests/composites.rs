@@ -86,7 +86,7 @@ fn an_asked_set_the_data_lacks_leaves_the_list_as_it_was() {
         root.join("toy.sf1.json"),
     );
     std::fs::write(&list, "").expect("the list");
-    std::fs::write(&log, "rules=order\nasked cluster=1 table=t columns=a,z\n").expect("the log");
+    std::fs::write(&log, "rules=order\nasked cluster=MJ1 table=t columns=a,z\n").expect("the log");
     let refused = analyze(&dir, Method::Exact, Some(&out), Some(&list), Some(&log))
         .err()
         .expect("refused");
