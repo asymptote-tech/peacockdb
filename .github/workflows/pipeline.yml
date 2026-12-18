@@ -327,8 +327,7 @@ jobs:
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --test test_cpu_corpus
           # The cardinality estimate against the exec-model prototype's stages F and OF at five
           # modes, the sweep over the three benches and the HyperLogLog counts beside the exact.
-          # It plans every sf1 query, so it lives here; under thirty seconds on eight threads, a
-          # minute and a quarter on one.
+          # It plans every sf1 query, so it lives here; 26 s on eight threads, 74 s on one.
           scripts/build-test.sh -- cargo test --features rust-only -p peacockdb-core --test test_estimate_parity
           # The CLI as a user runs it: a query, and `analyze` over pbench's committed tables, its
           # sidecar and its samples.

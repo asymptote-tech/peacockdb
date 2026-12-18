@@ -19,3 +19,4 @@ mod optimized;
 mod plan_goldens;
 mod recipe_patterns;
 mod remap;
+mod rewire;

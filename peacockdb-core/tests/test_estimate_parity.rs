@@ -1,9 +1,10 @@
-//! The cardinality estimate against the exec-model prototype's: every node line of stage F's
-//! `<mode>.ordered.txt` at the five modes, tpch and tpcds, byte for byte, each node's number of
-//! default marks against its `  default` lines, the queries it skips as refused against the
-//! planner's refusals, and every OF section's `guard … written=` against the written plan's
-//! C_out. The reference is compiled in; the engine plans over the sf1 data, the committed exact
-//! sidecar and the committed samples.
+//! The cardinality estimate and the join clusters against the exec-model prototype's: every node
+//! line of stage F's `<mode>.ordered.txt` at the five modes, tpch and tpcds, byte for byte, each
+//! node's number of default marks against its `  default` lines, each section's `cluster`,
+//! `relation`, `condition` and `order` lines against the cluster text, the queries it skips as
+//! refused against the planner's refusals, and every OF section's `guard … written=` against the
+//! written plan's C_out. The reference is compiled in; the engine plans over the sf1 data, the
+//! committed exact sidecar and the committed samples.
 
 use std::collections::BTreeSet;
 
@@ -35,15 +36,50 @@ macro_rules! differences {
     };
 }
 
-/// What one bench at one mode compared: node lines, `default` lines, refused sections and guards,
-/// and every difference found.
+/// What one bench at one mode compared: node lines, `default` lines, clusters, relation lines,
+/// refused sections and guards, and every difference found.
 #[derive(Debug, Default)]
 struct Tally {
     nodes: usize,
     defaults: usize,
+    clusters: usize,
+    relations: usize,
     refused: usize,
     guards: usize,
     differences: Vec<String>,
+}
+
+/// The section's cluster text: its `cluster`, `relation`, `condition` and `order` lines, without
+/// the `asked` line, which is join-order's.
+fn reference_clusters(body: &str) -> String {
+    let kept = ["cluster ", "  relation ", "  condition ", "  order "];
+    (body.lines())
+        .filter(|line| kept.iter().any(|start| line.starts_with(start)))
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
+/// The cluster text of `query` held to the reference's: a missing or an extra cluster, else the
+/// first line that differs.
+fn compared_clusters(query: &str, reference: &str, found: &str, tally: &mut Tally) {
+    let count = |text: &str, start: &str| text.lines().filter(|l| l.starts_with(start)).count();
+    tally.clusters += count(reference, "cluster ");
+    tally.relations += count(reference, "  relation ");
+    let (wanted, made) = (count(reference, "cluster "), count(found, "cluster "));
+    if wanted != made {
+        let said = format!("{query}: {wanted} clusters in the reference, {made} found");
+        tally.differences.push(said);
+        return;
+    }
+    let pairs = reference.lines().zip(found.lines());
+    if let Some((line, other)) = pairs.clone().find(|(line, other)| line != other) {
+        let said = format!("{query}:\n  reference {line}\n  clusters  {other}");
+        tally.differences.push(said);
+    } else if reference.lines().count() != found.lines().count() {
+        tally
+            .differences
+            .push(format!("{query}: the cluster text differs in length"));
+    }
 }
 
 /// A node of the reference: its line and its number of `default` lines.
@@ -80,8 +116,9 @@ struct Named {
 }
 
 /// What `listed` names at `mode`, `*` standing for every mode. Its lines are reference.py's
-/// `<query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>`; `scan`, `cluster` and
-/// `answer` are other stages' and the answer's, not the estimate's.
+/// `<query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>`; `scan` and `answer` are
+/// another stage's and the answer's, not the estimate's. A `cluster` line is refused at any mode,
+/// since the cluster text is compared whole.
 fn named_differences(listed: &str, mode: &str) -> Vec<Named> {
     let lines = listed
         .lines()
@@ -92,10 +129,13 @@ fn named_differences(listed: &str, mode: &str) -> Vec<Named> {
         let [query, at, node, _, ..] = fields[..] else {
             panic!("not `<query> <mode|*> <node> <cause>`: {line}");
         };
+        if node == "cluster" {
+            panic!("a `cluster` line, and the cluster text is compared whole: {line}");
+        }
         if at != "*" && at != mode {
             continue;
         }
-        if matches!(node, "scan" | "cluster" | "answer") {
+        if matches!(node, "scan" | "answer") {
             continue;
         }
         let parsed =
@@ -197,6 +237,8 @@ fn compared(f: &str, of: &str, named: &[Named], estimated: &[(String, EstimatedP
             (Some(EstimatedPlan::Refused(_)), true) => {}
             (Some(EstimatedPlan::Estimated(tree)), false) => {
                 compared_tree(&query, &body, tree, &here, &mut tally);
+                let reference = reference_clusters(&body);
+                compared_clusters(&query, &reference, &tree.clusters, &mut tally);
                 compared_sections.insert(query.clone());
             }
             (Some(EstimatedPlan::Unestimated(why)), _) => tally
@@ -247,6 +289,8 @@ fn compared(f: &str, of: &str, named: &[Named], estimated: &[(String, EstimatedP
 
 struct Expected {
     nodes: usize,
+    clusters: usize,
+    relations: usize,
     refused: usize,
     guards: usize,
 }
@@ -266,22 +310,29 @@ async fn parity(bench: &str, mode: &str, f: &str, of: &str, listed: &str, expect
             .collect::<Vec<_>>()
             .join("\n")
     );
-    let counted = (tally.nodes, tally.refused, tally.guards);
-    let wanted = (expected.nodes, expected.refused, expected.guards);
+    let counted = (tally.nodes, tally.clusters, tally.relations);
+    let wanted = (expected.nodes, expected.clusters, expected.relations);
     assert_eq!(
         counted, wanted,
-        "{bench} at {mode}: (nodes, refused, guards) compared"
+        "{bench} at {mode}: (nodes, clusters, relations) compared"
+    );
+    let counted = (tally.refused, tally.guards);
+    let wanted = (expected.refused, expected.guards);
+    assert_eq!(
+        counted, wanted,
+        "{bench} at {mode}: (refused, guards) compared"
     );
     println!(
-        "{bench} {mode}: {} node lines, {} default lines, {} refused, {} guards",
-        tally.nodes, tally.defaults, tally.refused, tally.guards
+        "{bench} {mode}: {} node lines, {} default lines, {} clusters, {} relation lines, {} \
+         refused, {} guards",
+        tally.nodes, tally.defaults, tally.clusters, tally.relations, tally.refused, tally.guards
     );
 }
 
 macro_rules! parity_case {
     (
         $name:ident, $bench:literal, $mode:literal,
-        $nodes:literal, $refused:literal, $guards:literal
+        $nodes:literal, $clusters:literal, $relations:literal, $refused:literal, $guards:literal
     ) => {
         #[tokio::test]
         async fn $name() {
@@ -289,6 +340,8 @@ macro_rules! parity_case {
             let of = reference!($bench, "OF", $mode);
             let expected = Expected {
                 nodes: $nodes,
+                clusters: $clusters,
+                relations: $relations,
                 refused: $refused,
                 guards: $guards,
             };
@@ -297,16 +350,79 @@ macro_rules! parity_case {
     };
 }
 
-parity_case!(tpch_tp1_single, "tpch", "tp1-single", 587, 0, 48);
-parity_case!(tpch_tp1_rowgroup, "tpch", "tp1-rowgroup", 587, 0, 48);
-parity_case!(tpch_tp4_single, "tpch", "tp4-single", 1045, 0, 48);
-parity_case!(tpch_tp4_rowgroup, "tpch", "tp4-rowgroup", 964, 0, 48);
-parity_case!(tpch_tp4_sized, "tpch", "tp4-sized", 964, 0, 48);
-parity_case!(tpcds_tp1_single, "tpcds", "tp1-single", 3664, 17, 82);
-parity_case!(tpcds_tp1_rowgroup, "tpcds", "tp1-rowgroup", 3664, 17, 82);
-parity_case!(tpcds_tp4_single, "tpcds", "tp4-single", 7109, 17, 82);
-parity_case!(tpcds_tp4_rowgroup, "tpcds", "tp4-rowgroup", 6499, 17, 82);
-parity_case!(tpcds_tp4_sized, "tpcds", "tp4-sized", 6499, 17, 82);
+parity_case!(tpch_tp1_single, "tpch", "tp1-single", 587, 33, 111, 0, 48);
+parity_case!(
+    tpch_tp1_rowgroup,
+    "tpch",
+    "tp1-rowgroup",
+    587,
+    33,
+    111,
+    0,
+    48
+);
+parity_case!(tpch_tp4_single, "tpch", "tp4-single", 1045, 33, 111, 0, 48);
+parity_case!(
+    tpch_tp4_rowgroup,
+    "tpch",
+    "tp4-rowgroup",
+    964,
+    33,
+    111,
+    0,
+    48
+);
+parity_case!(tpch_tp4_sized, "tpch", "tp4-sized", 964, 33, 111, 0, 48);
+parity_case!(
+    tpcds_tp1_single,
+    "tpcds",
+    "tp1-single",
+    3664,
+    221,
+    841,
+    17,
+    82
+);
+parity_case!(
+    tpcds_tp1_rowgroup,
+    "tpcds",
+    "tp1-rowgroup",
+    3664,
+    221,
+    841,
+    17,
+    82
+);
+parity_case!(
+    tpcds_tp4_single,
+    "tpcds",
+    "tp4-single",
+    7109,
+    221,
+    841,
+    17,
+    82
+);
+parity_case!(
+    tpcds_tp4_rowgroup,
+    "tpcds",
+    "tp4-rowgroup",
+    6499,
+    221,
+    841,
+    17,
+    82
+);
+parity_case!(
+    tpcds_tp4_sized,
+    "tpcds",
+    "tp4-sized",
+    6499,
+    221,
+    841,
+    17,
+    82
+);
 
 /// The default lines over the five modes: 729 tpch, 4,799 tpcds.
 #[test]
@@ -335,6 +451,15 @@ fn the_reference_holds_the_default_lines_it_was_counted_with() {
 }
 
 fn planted(lines: &[&str], marks: &[usize], join_bytes: u64) -> Vec<(String, EstimatedPlan)> {
+    planted_with(lines, marks, join_bytes, "")
+}
+
+fn planted_with(
+    lines: &[&str],
+    marks: &[usize],
+    join_bytes: u64,
+    clusters: &str,
+) -> Vec<(String, EstimatedPlan)> {
     let tree = EstimatedTree {
         lines: lines.iter().map(|l| l.to_string()).collect(),
         marks: marks.to_vec(),
@@ -342,6 +467,7 @@ fn planted(lines: &[&str], marks: &[usize], join_bytes: u64) -> Vec<(String, Est
         join_bytes,
         problems: Vec::new(),
         micros: 0,
+        clusters: clusters.to_string(),
     };
     vec![
         ("q1".to_string(), EstimatedPlan::Estimated(tree)),
@@ -369,6 +495,51 @@ fn an_estimate_equal_to_the_reference_differs_nowhere() {
         (tally.nodes, tally.defaults, tally.refused, tally.guards),
         (2, 2, 1, 1)
     );
+}
+
+/// `F` with a cluster block in `q1`, its `asked` line join-order's.
+const CLUSTERED: &str = "== q1\ncluster MJ1 written\n  relation 0 t\n  relation 1 u (f)\n  asked -\n  \
+                         condition sampled held\n  order (0 1)\nnode 0 GpuUnload rows=1 width=0 \
+                         ndv=1 null_ppm=0\n  default x\nnode 1 GpuFilter rows=1 width=8 ndv=1 \
+                         null_ppm=0\n  default x\n== q2\nskipped: refused: unsupported\n";
+const TEXT: &str = "cluster MJ1 written\n  relation 0 t\n  relation 1 u (f)\n  condition sampled \
+                    held\n  order (0 1)\n";
+
+fn cluster_differences(text: &str) -> Vec<String> {
+    compared(CLUSTERED, OF, &[], &planted_with(&LINES, &[1, 1], 7, text)).differences
+}
+
+#[test]
+fn a_planted_difference_in_a_relation_a_condition_an_order_or_a_verdict_is_found() {
+    assert!(cluster_differences(TEXT).is_empty());
+    let tally = compared(CLUSTERED, OF, &[], &planted_with(&LINES, &[1, 1], 7, TEXT));
+    assert_eq!((tally.clusters, tally.relations), (1, 2));
+    for (from, to) in [
+        ("relation 1 u (f)", "relation 1 u"),
+        ("sampled held", "sampled fired"),
+        ("order (0 1)", "order (1 0)"),
+        ("MJ1 written", "MJ1 walled u.a"),
+    ] {
+        let planted = TEXT.replace(from, to);
+        assert_eq!(cluster_differences(&planted).len(), 1, "{to}");
+    }
+}
+
+#[test]
+fn a_missing_or_an_extra_cluster_is_found() {
+    let missing = cluster_differences("");
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    assert!(missing[0].contains("1 clusters in the reference, 0 found"));
+    let extra = format!("{TEXT}{}", TEXT.replace("MJ1", "MJ2"));
+    let found = cluster_differences(&extra);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("1 clusters in the reference, 2 found"));
+}
+
+#[test]
+#[should_panic(expected = "a `cluster` line")]
+fn a_cluster_line_in_differences_txt_is_refused() {
+    named_differences("q1 tp4-sized cluster a cause\n", "tp1-single");
 }
 
 #[test]
@@ -589,14 +760,34 @@ fn differing(exact: &str, hll: &str) -> String {
     said.join("; ")
 }
 
-/// The estimate over the HyperLogLog sidecar beside the exact one's: not judged, but every plan
-/// estimates. With `--nocapture` each node whose figures differ is printed as a row of
-/// `llm-wiki/artifacts/estimator/hll-against-exact.tsv`: bench, mode, query, node, kind, and
-/// its differing figures.
-async fn hll_against_exact(bench: &str) {
-    for mode in MODES {
+/// The estimate over the HyperLogLog sidecar beside the exact one's. Its figures are not judged.
+/// Every plan estimates, and its cluster text is stage F's, `references` at the five modes. It
+/// compares `clusters` clusters at each mode. With `--nocapture` each node whose figures differ
+/// is printed as a row of `llm-wiki/artifacts/estimator/hll-against-exact.tsv`: bench, mode,
+/// query, node, kind, and its differing figures.
+async fn hll_against_exact(bench: &str, references: [&str; 5], clusters: usize) {
+    let mut differences = Vec::new();
+    for (mode, reference) in MODES.into_iter().zip(references) {
+        let mut compared = 0;
         let exact = estimated_plans(bench, "1", mode, Counts::Exact, true).await;
         let hll = estimated_plans(bench, "1", mode, Counts::Estimated, true).await;
+        let sections = ordered_sections(reference);
+        for (query, plan) in &hll {
+            let (Some((_, body)), EstimatedPlan::Estimated(tree)) =
+                (sections.iter().find(|(q, _)| q == query), plan)
+            else {
+                continue;
+            };
+            let mut tally = Tally::default();
+            let what = format!("{query} at {mode}");
+            compared_clusters(&what, &reference_clusters(body), &tree.clusters, &mut tally);
+            differences.extend(tally.differences);
+            compared += tally.clusters;
+        }
+        assert_eq!(
+            compared, clusters,
+            "{bench} at {mode}: the clusters compared"
+        );
         for ((query, exact), (_, hll)) in exact.iter().zip(&hll) {
             let (EstimatedPlan::Estimated(exact), EstimatedPlan::Estimated(hll)) = (exact, hll)
             else {
@@ -617,6 +808,13 @@ async fn hll_against_exact(bench: &str) {
             }
         }
     }
+    let shown: Vec<&str> = differences.iter().take(40).map(String::as_str).collect();
+    assert!(
+        differences.is_empty(),
+        "{bench}: {} cluster differences over HyperLogLog counts\n{}",
+        differences.len(),
+        shown.join("\n")
+    );
 }
 
 #[test]
@@ -633,10 +831,24 @@ fn a_differing_figure_is_named_with_its_column() {
 
 #[tokio::test]
 async fn the_tpch_hll_counts_estimate_every_plan() {
-    hll_against_exact("tpch").await;
+    let references = [
+        reference!("tpch", "F", "tp1-single"),
+        reference!("tpch", "F", "tp1-rowgroup"),
+        reference!("tpch", "F", "tp4-single"),
+        reference!("tpch", "F", "tp4-rowgroup"),
+        reference!("tpch", "F", "tp4-sized"),
+    ];
+    hll_against_exact("tpch", references, 33).await;
 }
 
 #[tokio::test]
 async fn the_tpcds_hll_counts_estimate_every_plan() {
-    hll_against_exact("tpcds").await;
+    let references = [
+        reference!("tpcds", "F", "tp1-single"),
+        reference!("tpcds", "F", "tp1-rowgroup"),
+        reference!("tpcds", "F", "tp4-single"),
+        reference!("tpcds", "F", "tp4-rowgroup"),
+        reference!("tpcds", "F", "tp4-sized"),
+    ];
+    hll_against_exact("tpcds", references, 221).await;
 }

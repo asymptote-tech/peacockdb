@@ -87,7 +87,8 @@ never panics. In the budgeted arm a tree it returns is sized for itself: priced,
 mapped again at its own sizes. An error, or a `PlanError` from sizing or pricing its tree, is
 logged as `fallback error=<variant>` and the written tree, which it never consumed, is priced
 instead. `probe_first` without `order` and `filters` is refused before the pipeline runs, to
-the caller. No rule is written yet, so every switch keeps the written tree.
+the caller. No switch changes the tree yet. `order` finds the join clusters and records a
+`cluster` fact for each, with rule R's lack. Without statistics it falls back.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
@@ -100,8 +101,8 @@ parses a text back, and a round-trip test holds the two to each other. The corpu
 The rules' rows and bytes: `Estimator` (`optimizer/mod.rs`, built in `optimizer/estimate/`) is the
 exec-model prototype's estimator ported to equal it node for node. It is not the memory model's
 estimate (*Batch sizing*), which prices a budget; this one counts rows, distinct values and NULLs
-for choosing among plans. Nothing plans by it yet: its callers are the parity target and the tests,
-and `clusters` (rule R reads its lookup) and `join-order` are its first readers.
+for choosing among plans. Nothing plans by it yet: its callers are `order`'s rule R, the parity
+target and the tests, and `join-order` is its next reader.
 
 ```
   tree ──► Lookups::gather          every scan: rows of the row groups its mapping reads,
@@ -210,7 +211,7 @@ character, case-sensitive), at least 1/2,048, `1 − s` for `NOT LIKE`, times on
 column's NULL share.
 
 `PlanStatistics` carries the three to the estimate (*The cardinality estimate*), which reads all
-of them; `plan_optimized` still drops them, since nothing plans by the estimate yet. A CPU opt
+of them; `plan_optimized` hands them to the optimizer, where `order` reads them. A CPU opt
 cell passes its dataset's committed sidecar and samples, each opened once per test binary, and a
 footer cache of its own.
 

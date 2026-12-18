@@ -1,6 +1,7 @@
 //! The planning door with the optimizer's switches: what it refuses before it plans, the tree
-//! it keeps while no rule is written, the fallback when the optimizer or its tree fails
-//! (`optimizer-port-design.md`, section 3.2), and a returned tree sized again for itself.
+//! it keeps while no switch changes one, `order`'s cluster facts, the fallback when the optimizer
+//! or its tree fails (`optimizer-port-design.md`, section 3.2), and a returned tree sized again
+//! for itself.
 
 use std::sync::Arc;
 
@@ -12,8 +13,10 @@ use crate::optimizer::DecisionLog;
 use crate::plan::{GpuNode, GpuUnload, JoinWiring, NodeRef, PlanError};
 use crate::plan::{as_node_ref, rebuild, remap_loaders, validate, wired_join};
 use crate::plan_text::render_plan;
-use crate::planner::{self, OptimizerKnobs, PlanKnobs, estimate, plan_optimized, plan_with};
-use crate::test_support::{MODES, Mode, data_dir_for, mode_named, queries_dir_for};
+use crate::planner::{self, OptimizerKnobs, PlanKnobs, PlanStatistics, estimate};
+use crate::planner::{plan_optimized, plan_with};
+use crate::stats::{FooterCache, StatisticsCatalog};
+use crate::test_support::{MODES, Mode, data_dir_for, mode_named, queries_dir_for, testdata_root};
 
 /// tpch `sql`'s physical plan at `mode`'s partitions.
 async fn physical(sql: &str, mode: &Mode) -> Arc<dyn ExecutionPlan> {
@@ -67,14 +70,47 @@ async fn probe_first_without_order_and_filters_is_refused_naming_them() {
         .expect("probe_first with both is a plan");
 }
 
-/// `order` does not need `filters`: a reordered plan is a plan without them.
+/// `order` does not need `filters`: without them it still plans. With no statistics to read it
+/// falls back to the written tree.
 #[tokio::test]
 async fn order_without_filters_plans() {
     let mode = &MODES[0];
     let root = physical(Q, mode).await;
     let (_, _, log) =
         plan_optimized(&root, mode.knobs(), knobs(false, true, false), None).expect("a plan");
-    assert_eq!(log.text(), "rules=order\n");
+    assert_eq!(log.text(), "rules=order\nfallback error=Invalid\n");
+}
+
+/// tpch q2 with `order` on over the exact sidecar: one `cluster` fact per cluster, and the
+/// written tree planned.
+#[tokio::test]
+async fn order_logs_q2_s_clusters_and_plans_the_written_tree() {
+    let mode = &MODES[0];
+    let sql = std::fs::read_to_string(queries_dir_for("tpch").join("q2.sql")).expect("q2");
+    let root = physical(&sql, mode).await;
+    let data = data_dir_for("tpch", "1");
+    let sidecar = testdata_root().join("stats/tpch.sf1.json");
+    let catalog = StatisticsCatalog::open(&sidecar, &data).expect("the sidecar");
+    let footers = FooterCache::new();
+    let statistics = PlanStatistics {
+        catalog: &catalog,
+        footers: &footers,
+        samples: None,
+    };
+    let (tree, _, log) = plan_optimized(
+        &root,
+        mode.knobs(),
+        knobs(false, true, false),
+        Some(statistics),
+    )
+    .expect("a plan");
+    assert_eq!(
+        log.text(),
+        "rules=order\ncluster id=MJ1 relations=0,1,2,3,4,5 lacks=-\n\
+         cluster id=MJ2 relations=5,6,7,8 lacks=-\n"
+    );
+    let (written, _) = planner::plan(&root, mode.knobs()).expect("the written plan");
+    assert_eq!(render_plan(tree.as_ref()), render_plan(written.as_ref()));
 }
 
 /// With every switch off the optimizer keeps the written tree at every mode, the budgeted one

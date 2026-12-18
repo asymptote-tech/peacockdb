@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use crate::optimizer::{Estimate, Estimator, Inputs, whole};
-use crate::plan::{GpuNode, node_name};
+use crate::optimizer::{Estimate, Estimator, Inputs, clusters, whole};
+use crate::plan::{GpuNode, PlanError, node_name};
 use crate::planner::{self, PlanStatistics};
 use crate::stats::{FooterCache, StatisticsCatalog};
 
@@ -31,6 +31,14 @@ pub(crate) async fn estimated_plans(
     let sidecar = testdata_root().join(format!("stats/{dataset}.sf{sf}.{suffix}"));
     let catalog = StatisticsCatalog::open(&sidecar, &data)
         .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
+    if let Counts::Estimated = counts {
+        assert!(
+            catalog.listed().is_empty(),
+            "{}: the sidecar lists {:?}",
+            sidecar.display(),
+            catalog.listed()
+        );
+    }
     let footers = FooterCache::new();
     let statistics = PlanStatistics {
         catalog: &catalog,
@@ -62,8 +70,11 @@ pub(crate) async fn estimated_plans(
         let start = Instant::now();
         let estimated = Estimator::new(tree.as_ref(), Inputs { statistics });
         let micros = start.elapsed().as_micros();
-        let plan = match estimated {
-            Ok(estimator) => rendered(tree.as_ref(), &estimator, micros),
+        let plan = match estimated.and_then(|planned| {
+            let text = cluster_text(tree.as_ref(), &planned, statistics)?;
+            Ok((planned, text))
+        }) {
+            Ok((estimator, text)) => rendered(tree.as_ref(), &estimator, micros, text),
             Err(e) => EstimatedPlan::Unestimated(e.to_string()),
         };
         found.push((query, plan));
@@ -83,7 +94,32 @@ fn queries(dataset: &str) -> Vec<(String, PathBuf)> {
     found
 }
 
-fn rendered(tree: &dyn GpuNode, estimator: &Estimator, micros: u128) -> EstimatedPlan {
+/// The cluster text of `tree`: rule R over `planned`, and with samples the condition over a
+/// second estimate without them.
+fn cluster_text(
+    tree: &dyn GpuNode,
+    planned: &Estimator<'_>,
+    statistics: PlanStatistics<'_>,
+) -> Result<String, PlanError> {
+    let mut found = clusters(tree)?;
+    found.pin(planned);
+    if statistics.samples.is_some() {
+        let statistics = PlanStatistics {
+            samples: None,
+            ..statistics
+        };
+        let bare = Estimator::new(tree, Inputs { statistics })?;
+        found.condition(planned, &bare);
+    }
+    Ok(found.text())
+}
+
+fn rendered(
+    tree: &dyn GpuNode,
+    estimator: &Estimator,
+    micros: u128,
+    clusters: String,
+) -> EstimatedPlan {
     let mut nodes = Vec::new();
     preorder(tree, &mut nodes);
     let mut posts = vec![0; nodes.len()];
@@ -131,6 +167,7 @@ fn rendered(tree: &dyn GpuNode, estimator: &Estimator, micros: u128) -> Estimate
         join_bytes,
         problems,
         micros,
+        clusters,
     })
 }
 

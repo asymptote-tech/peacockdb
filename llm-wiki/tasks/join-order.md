@@ -31,6 +31,16 @@ one prices dearer. `planner::plan_optimized` runs it with `order` on; the opt ce
   the reference's one; which of the per-node figures and marks the decision log carries (3.4),
   this being the first task that estimates while planning; a build's estimated rows (`estimated=`),
   printed with the order on; the mark-count parity of stage O by the estimate's naming of columns.
+- From `clusters` (11):
+  - the `asked` lines and step 3 of rule R, with tpch q5's `walled lineitem(l_orderkey, l_suppkey)`;
+  - rule R over HyperLogLog counts with step 3: q7 is not walled under rule 3's 0.98 slack (3.5);
+  - the verdicts `reordered`, `kept` and `walled`, the fallback, the guard and stage O's text;
+  - the chosen order in the `cluster` fact, and whether the fact carries the condition;
+  - the hash a node above a cluster reads (`_reads_hash`, `_hash_joined_on`, `multijoin.py`);
+  - a delegate for each wiring function it calls;
+  - DPhyp's numbering, `-` last (`numbering`, `join_order.py`);
+  - the shapes' answers under a new order, and `test_conflicts.py:218-236` ported;
+  - the written order kept at the two one-row walls, `test_multijoin.py:479` and `:493`.
 
 ## Needs
 

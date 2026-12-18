@@ -649,3 +649,29 @@ and 11 are independent. Row 7 needs only 6 and row 12 only 11, and row 13 needs 
 - **lift**: see "The lift".
 - **re-wire check**: see "The re-wire check".
 - **unwire**: see "Unwire".
+
+## Signoff
+
+Solved under its constraints: no switch changes the tree, and no golden, answer or reference
+section moved. The cluster text equals stage F's at five modes in both benchmarks: 33 and 221
+clusters, 111 and 841 relations, and no named difference. The re-wire check is equal at all 3,712
+joins. The dark run with `order` is green at five modes, with no fallback. Departures, none of them
+a shortcut or bandaid:
+- The re-wire check asserts the measured layer counts at four rows of the table, six cases. The
+  derivation skipped the five joins whose keys are computed columns. The 1,356 filters are 1,371
+  taken off and 1,350 read through by the finder (`clusters-detail.md`).
+- The re-wire check also asserts the number of clusters at each bench and mode.
+- `Cluster` has a private `filters` field, which step 2 of rule R reads.
+- `optimizer::estimate::tests` reaches the toy dataset through a private `use`, since the layout
+  allows no re-export.
+- The residual and one-row cases assert the cluster's part. Their two checks of the written order,
+  `test_multijoin.py:479` and `:493`, go to `join-order`.
+- 96 new cases, not 94: a cluster of 64 relations is found, and a name in a `lacks` value is written
+  as a word.
+- `the_empty_component_keeps_the_written_tree` is now `without_order_the_written_tree_is_kept`.
+- The dark run counts 33 and 32 pbench clusters, not 34 and 33: `float64-key-join` has no CPU cell.
+- Files outside *Scope*: `test_support/corpus.rs`, which wires `dark.rs` in;
+  `peacockdb/tests/cli.rs`, whose `asked` line takes the `MJ` key; and the parity step's comment in
+  `.github/workflows/pipeline.yml`, which gives the measured times.
+- `dataset-matrix` and `cost-report` green is the CI run of this commit; every local CPU target is
+  green (`clusters-detail.md`).

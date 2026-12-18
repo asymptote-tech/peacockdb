@@ -82,6 +82,7 @@ mod joins;
 mod layout_injection;
 mod null_analysis;
 mod remap;
+mod unwire;
 mod wiring;
 
 #[test]

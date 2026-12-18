@@ -1104,6 +1104,42 @@ impl JoinWiring {
     }
 }
 
+/// A hash join taken apart into what its wiring was made from: the inverse of [`wired_join`]
+/// and of the [`shuffled`] below each side. A node comes off only where the function that makes
+/// it would make it again from what lies below; any other node stays on the side.
+pub(crate) fn unwire(join: &GpuHashJoin) -> Unwired<'_> {
+    wiring::unwire(join)
+}
+
+/// What [`unwire`] took off a hash join, each pair build first.
+#[derive(Debug)]
+#[cfg_attr(not(test), allow(dead_code))] // the fields the finder skips: the re-wire check's
+pub(crate) struct Unwired<'a> {
+    /// Each side below everything taken off it.
+    pub(crate) sides: [&'a dyn GpuNode; 2],
+    /// The nodes taken off each side. Each has one child, so a side's bare node lies this many
+    /// places below the join's child in a preorder walk.
+    pub(crate) taken: [usize; 2],
+    pub(crate) fields: JoinWiring,
+    /// The build's `GpuCoalesceAllBatches` came off.
+    pub(crate) coalesced: bool,
+    /// The join's `GpuMergePartitions` came off this side.
+    pub(crate) merged: [bool; 2],
+    /// The key ordinals the null-key filter tested, empty where none came off (#137).
+    pub(crate) null_keys: [Vec<u32>; 2],
+    pub(crate) shuffles: [Option<Shuffle>; 2],
+}
+
+/// A side's shuffle as [`shuffled`] makes it: its keys and lanes, and whether its coalesce and
+/// its merge came off with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Shuffle {
+    pub(crate) keys: Vec<u32>,
+    pub(crate) lanes: usize,
+    pub(crate) coalesced: bool,
+    pub(crate) merged: bool,
+}
+
 /// The schema a hash join of `join_type` emits over sides of these schemas, as DataFusion
 /// builds one: the sides the type emits, a padded side's fields nullable, the mark, and then
 /// the projection.

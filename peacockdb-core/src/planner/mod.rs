@@ -73,8 +73,7 @@ pub(crate) struct OptimizerKnobs {
 
 /// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
 /// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
-/// is a default. No rule reads them yet; `optimizer::Estimator` does.
-#[allow(dead_code)] // read by the rules, which later tasks write
+/// is a default. `order` reads them through `optimizer::Estimator`.
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {
     pub(crate) catalog: &'a StatisticsCatalog,
@@ -136,15 +135,18 @@ pub fn plan(
 
 /// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
 /// cannot go together are refused here, before anything is planned, and never fall back.
-/// `_statistics` is what the rules will read; none reads it yet.
+/// `statistics` is what `order` reads; without them `order` falls back to the written tree.
 pub(crate) fn plan_optimized(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
-    _statistics: Option<PlanStatistics<'_>>,
+    statistics: Option<PlanStatistics<'_>>,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
-    crate::optimizer::check_knobs(switches)
-        .and_then(|()| plan_with(root, knobs, switches, crate::optimizer::optimize))
+    crate::optimizer::check_knobs(switches).and_then(|()| {
+        plan_with(root, knobs, switches, |written, switches, log| {
+            crate::optimizer::optimize(written, switches, statistics, log)
+        })
+    })
 }
 
 /// [`plan_optimized`] through `optimize` in the optimizer's place, unchecked: the seam a test

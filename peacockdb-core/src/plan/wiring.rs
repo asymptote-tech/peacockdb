@@ -17,7 +17,7 @@ use super::{
     GpuMergePartitions,
 };
 use super::{GpuNode, NodeRef, as_node_ref};
-use super::{JoinFilterColumn, JoinSide, JoinWiring};
+use super::{JoinFilterColumn, JoinSide, JoinWiring, Shuffle, Unwired};
 use super::{check_filter_columns, check_keys, check_projection, unpadded_sides};
 use super::{emitted_columns, emitted_sides, null_key_droppable, partition, rebuild, scan_of};
 
@@ -99,31 +99,41 @@ pub(crate) fn drop_null_keys_below_shuffle(
         .downcast::<GpuEmitPartitions>()
         .expect("the downcast above answered");
     let (input, hash_keys) = emit.into_parts();
-    let nullable = can_be_null(input.as_ref());
+    let Some((predicate, _)) = null_key_predicate(input.as_ref(), keys) else {
+        // Every key holds no NULL in the data: nothing to drop, and the plan does not move.
+        return Box::new(GpuEmitPartitions::new(input, hash_keys, n));
+    };
     let schema = input
         .kind()
         .schema()
         .cloned()
         .expect("a shuffle's input declares a schema");
-    let tests: Vec<Expr> = keys
-        .iter()
-        .filter(|key| nullable[**key as usize])
-        .map(|key| {
-            Expr::unary(
-                UnaryOp::IsNotNull,
-                Expr::column(*key, schema.fields.field(*key as usize).name()),
-            )
-        })
-        .collect();
-    let Some(predicate) = tests
-        .into_iter()
-        .reduce(|left, right| Expr::binary(left, BinaryOp::And, right, DataType::Boolean))
-    else {
-        // Every key holds no NULL in the data: nothing to drop, and the plan does not move.
-        return Box::new(GpuEmitPartitions::new(input, hash_keys, n));
-    };
     let filtered = Box::new(GpuFilter::new(input, predicate, None, schema));
     Box::new(GpuEmitPartitions::new(filtered, hash_keys, n))
+}
+
+/// The `IS NOT NULL` tests #137 makes over `input` for the `keys` that can hold a NULL, joined by
+/// `AND`, and those keys. `None` where no key can hold one.
+fn null_key_predicate(input: &dyn GpuNode, keys: &[u32]) -> Option<(Expr, Vec<u32>)> {
+    let nullable = can_be_null(input);
+    let schema = input
+        .kind()
+        .schema()
+        .expect("a shuffle's input declares a schema");
+    let tested: Vec<u32> = keys
+        .iter()
+        .copied()
+        .filter(|key| nullable[*key as usize])
+        .collect();
+    let tests = tested.iter().map(|key| {
+        Expr::unary(
+            UnaryOp::IsNotNull,
+            Expr::column(*key, schema.fields.field(*key as usize).name()),
+        )
+    });
+    let predicate =
+        tests.reduce(|left, right| Expr::binary(left, BinaryOp::And, right, DataType::Boolean))?;
+    Some((predicate, tested))
 }
 
 fn nullable_at(columns: &[bool], ordinal: u32) -> bool {
@@ -625,4 +635,99 @@ fn remapped(
         &scan_of(load),
         schema,
     )))
+}
+
+pub(crate) fn unwire(join: &GpuHashJoin) -> Unwired<'_> {
+    let mut sides: [&dyn GpuNode; 2] = [join.build.as_ref(), join.probe.as_ref()];
+    let mut taken = [0, 0];
+    // 1: `one_batch_per_lane` coalesces a build that is not one batch per lane.
+    let coalesced = match as_node_ref(sides[0]) {
+        NodeRef::CoalesceAllBatches(coalesce) => {
+            batches(coalesce.input.as_ref()) != BatchLayout::SingleBatch
+        }
+        _ => false,
+    };
+    if coalesced {
+        (sides[0], taken[0]) = (sides[0].children()[0], 1);
+    }
+    // 2: `merged` over each side, where the sides below are not co-partitioned.
+    let below = sides.map(|side| merged_input(side).unwrap_or(side));
+    let apart = !co_partitioned(below[0], below[1], &join.keys);
+    let merged = sides.map(|side| apart && merged_input(side).is_some());
+    let droppable: [bool; 2] = null_key_droppable(join.join_type).into();
+    let mut null_keys = [Vec::new(), Vec::new()];
+    let mut shuffles = [None, None];
+    for at in 0..2 {
+        if merged[at] {
+            (sides[at], taken[at]) = (below[at], taken[at] + 1);
+        }
+        // 3: the emit of `shuffled`.
+        let NodeRef::EmitPartitions(emit) = as_node_ref(sides[at]) else {
+            continue;
+        };
+        (sides[at], taken[at]) = (emit.input.as_ref(), taken[at] + 1);
+        // 4: #137's filter, which `drop_null_keys_below_shuffle` puts on an emit at the side's top.
+        if !join.null_equals_null && droppable[at] && !merged[at] {
+            let keys: Vec<u32> = join.keys.iter().map(|pair| [pair.0, pair.1][at]).collect();
+            if let Some(tested) = null_key_filter(sides[at], &keys) {
+                (sides[at], taken[at]) = (sides[at].children()[0], taken[at] + 1);
+                null_keys[at] = tested;
+            }
+        }
+        // 5 and 6: `shuffled`'s coalesce over its merge, and the merge.
+        let shuffle_coalesced = match as_node_ref(sides[at]) {
+            NodeRef::CoalesceAllBatches(coalesce) => merged_input(coalesce.input.as_ref())
+                .is_some_and(|input| batches(input) == BatchLayout::SingleBatch),
+            _ => false,
+        };
+        if shuffle_coalesced {
+            (sides[at], taken[at]) = (sides[at].children()[0], taken[at] + 1);
+        }
+        let shuffle_merged = merged_input(sides[at]).is_some();
+        if let Some(input) = merged_input(sides[at]) {
+            (sides[at], taken[at]) = (input, taken[at] + 1);
+        }
+        shuffles[at] = Some(Shuffle {
+            keys: emit.hash_keys.clone(),
+            lanes: lanes(emit),
+            coalesced: shuffle_coalesced,
+            merged: shuffle_merged,
+        });
+    }
+    Unwired {
+        sides,
+        taken,
+        fields: JoinWiring {
+            join_type: join.join_type,
+            keys: join.keys.clone(),
+            residual: (join.filter.clone()).map(|filter| (filter, join.filter_columns.clone())),
+            null_equals_null: join.null_equals_null,
+            projection: join.projection.clone(),
+        },
+        coalesced,
+        merged,
+        null_keys,
+        shuffles,
+    }
+}
+
+/// The input of a `GpuMergePartitions` that [`merged`] would make again: one over more than
+/// one lane.
+fn merged_input(node: &dyn GpuNode) -> Option<&dyn GpuNode> {
+    match as_node_ref(node) {
+        NodeRef::MergePartitions(merge) if lanes(merge.input.as_ref()) > 1 => {
+            Some(merge.input.as_ref())
+        }
+        _ => None,
+    }
+}
+
+/// The keys `node` tests where it is the filter [`drop_null_keys_below_shuffle`] makes for
+/// `keys` over its input: no projection, and that predicate exactly.
+fn null_key_filter(node: &dyn GpuNode, keys: &[u32]) -> Option<Vec<u32>> {
+    let NodeRef::Filter(filter) = as_node_ref(node) else {
+        return None;
+    };
+    let (predicate, tested) = null_key_predicate(filter.input.as_ref(), keys)?;
+    (filter.projection.is_none() && filter.predicate == predicate).then_some(tested)
 }

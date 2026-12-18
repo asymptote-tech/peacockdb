@@ -1,7 +1,7 @@
 //! The decision log's text and its reader (design section 3.4): what the corpus commits per mode
 //! as `<mode>-mini.<variant>.decisions.txt`, and what parity and `analyze --asked` read back.
 
-use super::{DecisionLog, Fact, knobs};
+use super::{Cluster, DecisionLog, Fact, Lack, knobs};
 use crate::plan::PlanError;
 use crate::planner::OptimizerKnobs;
 
@@ -40,8 +40,33 @@ pub(crate) fn with(mut fact: Fact, key: &str, value: &str) -> Fact {
 }
 
 pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Fact {
-    let fact = with(fact(ASKED), "cluster", &cluster.to_string());
+    let fact = with(fact(ASKED), "cluster", &format!("MJ{cluster}"));
     with(with(fact, "table", table), "columns", &columns.join(","))
+}
+
+pub(crate) fn cluster(cluster: &Cluster) -> Fact {
+    let ordinals: Vec<String> = (cluster.relations.iter())
+        .map(|relation| relation.ordinal.map_or("-".to_string(), |o| o.to_string()))
+        .collect();
+    let lacks = match &cluster.lack {
+        None => "-".to_string(),
+        Some(Lack::Column { table, column }) => format!("{}.{}", word(table), word(column)),
+        Some(Lack::Set { table, columns }) => {
+            let columns: Vec<String> = columns.iter().map(|c| word(c)).collect();
+            format!("{}({})", word(table), columns.join(","))
+        }
+    };
+    let fact = with(fact("cluster"), "id", &format!("MJ{}", cluster.id));
+    with(
+        with(fact, "relations", &ordinals.join(",")),
+        "lacks",
+        &lacks,
+    )
+}
+
+/// A name as a value can hold it: a space or `=` as `_`.
+fn word(name: &str) -> String {
+    name.replace([' ', '='], "_")
 }
 
 pub(crate) fn asked_sets(log: &DecisionLog) -> Result<Vec<(String, Vec<String>)>, String> {

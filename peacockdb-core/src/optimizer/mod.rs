@@ -3,13 +3,13 @@
 //! It runs inside planning, on the tree that runs and before `checked` prices it
 //! (`planner::pipeline`); an error from it, or from sizing or checking its tree, plans the written
 //! tree instead and is logged. It never panics. Its switches are `planner::OptimizerKnobs`, off by
-//! default. No rule is written yet, so every switch keeps the written tree. The design is
-//! `llm-wiki/tasks/optimizer-port-design.md`; the log's text is section 3.4 there.
+//! default. No switch changes the tree yet: `order` finds the join clusters and records which rule
+//! R pins. Design: `llm-wiki/tasks/optimizer-port-design.md`; the log's text is its section 3.4.
 //!
 //! [`Estimator`] is the rules' cardinality and cost, `llm-wiki/architecture.md`, *The cardinality
 //! estimate*; nothing plans by it yet.
 
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
+mod cluster;
 mod estimate;
 mod knobs;
 mod log;
@@ -18,23 +18,159 @@ mod log;
 mod tests;
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use datafusion::arrow::datatypes::FieldRef;
 use datafusion::common::JoinType;
 
-use crate::plan::{GpuNode, PlanError};
+use crate::plan::{Expr, GpuNode, JoinSide, PlanError};
 use crate::planner::{OptimizerKnobs, PlanStatistics};
 
-/// A new tree for `written`, `None` to keep it, or the error that plans `written` instead.
-/// No rule is written yet, so it keeps the tree whatever `knobs` say, and writes nothing to
-/// `log` past the header the log was opened with.
+/// A new tree for `written`, `None` to keep it, or the error that plans `written` instead. No
+/// switch changes the tree yet. With `order` on it records a `cluster` fact per join cluster,
+/// rule R's first lack among them, and needs `statistics`; with `order` off it reads nothing and
+/// writes nothing to `log` past the header the log was opened with.
 pub(crate) fn optimize(
-    _written: &dyn GpuNode,
-    _knobs: OptimizerKnobs,
-    _log: &mut DecisionLog,
+    written: &dyn GpuNode,
+    knobs: OptimizerKnobs,
+    statistics: Option<PlanStatistics<'_>>,
+    log: &mut DecisionLog,
 ) -> Result<Option<Box<dyn GpuNode>>, PlanError> {
-    Ok(None)
+    match (knobs.order, statistics) {
+        (false, _) => Ok(None),
+        (true, None) => Err(PlanError::Invalid(
+            "`order` reads the dataset's statistics, and none were given".to_string(),
+        )),
+        (true, Some(statistics)) => cluster::record(written, statistics, log).map(|()| None),
+    }
+}
+
+/// Every join cluster of `tree`, outermost first, those inside a cluster's relations included
+/// (design sections 3.1 and 4.4). A cluster of more than 64 relations is
+/// `PlanError::Unsupported`.
+pub(crate) fn clusters(tree: &dyn GpuNode) -> Result<Clusters, PlanError> {
+    cluster::found(tree)
+}
+
+/// The join clusters of one tree, in id order.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Clusters {
+    pub(crate) clusters: Vec<Cluster>,
+}
+
+/// A maximal tree of joins whose order may move, as the plan has it. Each node is named by its
+/// index in a preorder walk of the tree, children left to right, as [`Estimator::at`] reads it.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(dead_code)] // `root`, `joins`, `output`, `nullable_keys`, `one_row_relations`: join-order's
+pub(crate) struct Cluster {
+    /// The n of `MJ<n>`, from 1 in the order the finder finds the clusters.
+    pub(crate) id: usize,
+    /// The cluster root: its topmost join.
+    pub(crate) root: usize,
+    /// Its joins, cross joins included.
+    pub(crate) joins: Vec<usize>,
+    /// Depth first, the build side first.
+    pub(crate) relations: Vec<Relation>,
+    pub(crate) edges: Vec<Edge>,
+    /// Each output column of the root, lifted.
+    pub(crate) output: Vec<RelColumn>,
+    /// The columns a null-key filter the finder read through tested.
+    pub(crate) nullable_keys: BTreeSet<RelColumn>,
+    /// The mask of the relations a one-row cross join took in.
+    pub(crate) one_row_relations: u64,
+    /// The order the plan has.
+    pub(crate) written: Tree,
+    /// Rule R's first lack; `Some` pins the cluster to its written order.
+    pub(crate) lack: Option<Lack>,
+    /// With samples: whether the condition fired.
+    pub(crate) condition: Option<bool>,
+    /// Each `GpuFilter` under the relations, in relation order and then in preorder: its input's
+    /// index, and the columns its predicate names in ascending order. Rule R's step 2 reads it.
+    filters: Vec<(usize, Vec<u32>)>,
+}
+
+/// A subtree the cluster does not enter: its root's index, its lowest loader ordinal, `None`
+/// where it holds no load, and its name as stage F prints it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Relation {
+    pub(crate) root: usize,
+    pub(crate) ordinal: Option<usize>,
+    pub(crate) name: String,
+}
+
+/// Output `ordinal` of the relation at `relation` in the cluster's relations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct RelColumn {
+    pub(crate) relation: usize,
+    pub(crate) ordinal: u32,
+}
+
+/// A predicate between two sets of relations, as masks over the cluster's relations. In a cluster
+/// of inner joins it has keys or a residual; with a non-inner join it is one join's whole
+/// predicate, its masks the join's TES.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(dead_code)] // rule R reads the keys; the rest is join-order's
+pub(crate) struct Edge {
+    /// The logical left.
+    pub(crate) left: u64,
+    pub(crate) right: u64,
+    /// The left column first.
+    pub(crate) keys: Vec<(RelColumn, RelColumn)>,
+    pub(crate) null_equals_null: bool,
+    pub(crate) residual: Option<Residual>,
+    /// The logical type: a `Right…` join is its `Left…` mirror.
+    pub(crate) kind: JoinType,
+    /// The plan built the logical left.
+    pub(crate) builds_left: bool,
+}
+
+/// A join's residual: its `filter` unchanged, and per entry of its `filter_columns` the relation
+/// column that column lifts to and its plan side.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(dead_code)] // join-order's
+pub(crate) struct Residual {
+    pub(crate) filter: Expr,
+    pub(crate) columns: Vec<(RelColumn, JoinSide)>,
+}
+
+/// A join order over a cluster's relations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Tree {
+    /// The index in the cluster's relations.
+    Relation(usize),
+    /// The build first.
+    Join(Box<Tree>, Box<Tree>),
+}
+
+/// A statistic a cluster's order needs and the sidecar lacks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(dead_code)] // `Set` is rule 3's, which join-order writes
+pub(crate) enum Lack {
+    Column { table: String, column: String },
+    Set { table: String, columns: Vec<String> },
+}
+
+impl Clusters {
+    /// Rule R's steps 1 and 2 over `planned` (design section 3.5): each cluster whose key or
+    /// filter column lacks its NDV is pinned, naming the first.
+    pub(crate) fn pin(&mut self, planned: &Estimator<'_>) {
+        cluster::pin(self, planned)
+    }
+
+    /// Condition 1 (design section 4.3): whether a relation root's default marks differ between
+    /// `planned`, with samples, and `bare`, without.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
+    pub(crate) fn condition(&mut self, planned: &Estimator<'_>, bare: &Estimator<'_>) {
+        cluster::condition(self, planned, bare)
+    }
+
+    /// One block per cluster, in id order, as stage F's `.ordered.txt` prints it, less its
+    /// `asked` line.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
+    pub(crate) fn text(&self) -> String {
+        cluster::text(self)
+    }
 }
 
 /// The facts the rules record while the run goes, from each batch a node emits: its index in
@@ -123,11 +259,17 @@ impl Fact {
         log::fact(kind)
     }
 
-    /// `asked cluster=<its lowest ordinal> table=<t> columns=<a>,<b>,…`: a set of `table`'s
-    /// columns, in schema order, the estimator asked for and the sidecar lacks.
+    /// `asked cluster=MJ<cluster> table=<t> columns=<a>,<b>,…`: a set of `table`'s columns, in
+    /// schema order, the estimator asked for and the sidecar lacks, under the cluster's id.
     #[allow(dead_code)] // callers: `join-order`, from the estimator's asks around DPhyp
     pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Self {
         log::asked(cluster, table, columns)
+    }
+
+    /// `cluster id=MJ<n> relations=<ordinals> lacks=<lack|->`: the relation ordinals in relation
+    /// order, and a pinned cluster's first lack.
+    pub(crate) fn cluster(cluster: &Cluster) -> Self {
+        log::cluster(cluster)
     }
 
     /// The fact with `key=value` after its other fields.
@@ -145,7 +287,6 @@ pub(crate) fn whole(x: f64) -> f64 {
 /// What an [`Estimator`] reads beside the tree: the dataset's statistics, with or without its
 /// samples, which are two estimators.
 #[derive(Clone, Copy)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Inputs<'a> {
     pub(crate) statistics: PlanStatistics<'a>,
 }
@@ -153,7 +294,6 @@ pub(crate) struct Inputs<'a> {
 /// Every node of one tree estimated in two passes, the first finding the equi-join edges between
 /// base columns so that the second counts keys of one class once; and what later estimates of
 /// other shapes over the same scans read: the classes, the lookups and the samples.
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
 pub(crate) struct Estimator<'a> {
     lookups: estimate::Lookups<'a>,
     classes: estimate::Classes,
@@ -166,7 +306,6 @@ pub(crate) struct Estimator<'a> {
 
 /// One node's rows and columns, and the predicates at and below it held at a default selectivity.
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Estimate {
     /// Never rounded here: a caller rounds with [`whole`] where it compares.
     pub(crate) rows: f64,
@@ -179,7 +318,6 @@ pub(crate) struct Estimate {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Column {
     /// The base column this one is, where it is one.
     pub(crate) lineage: Option<Arc<Lineage>>,
@@ -194,7 +332,6 @@ pub(crate) struct Column {
 
 /// A column of a loader's file, by its table and its path there.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Lineage {
     pub(crate) file: String,
     pub(crate) table: String,
@@ -203,7 +340,6 @@ pub(crate) struct Lineage {
 
 /// A base column's footer over the row groups its scan reads, and its sidecar's mean length.
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Figures {
     /// `None` where a group records no NULL count.
     pub(crate) nulls: Option<u64>,
@@ -216,7 +352,6 @@ pub(crate) struct Figures {
 /// A bound or a literal as the estimate compares it: a number on the line (a date as its day
 /// ordinal), a string, or something with no order the estimate reads.
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) enum Bound {
     Number(f64),
     Text(String),
@@ -226,7 +361,6 @@ pub(crate) enum Bound {
 /// An equi-join's inner rows, the share of each side's rows that find a match, and both sides
 /// with each key's NDV cut to the values they share.
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct EquiJoin {
     pub(crate) rows: f64,
     pub(crate) build_matched: f64,
@@ -237,7 +371,6 @@ pub(crate) struct EquiJoin {
 
 /// How rule 3 answers a set of one table's columns.
 #[derive(Debug, Clone, Copy, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) enum Resolution {
     /// The sidecar counts it.
     Counted(u64),
@@ -251,14 +384,12 @@ pub(crate) enum Resolution {
 
 /// A set rule 3 was asked for, its columns in the file's schema order.
 #[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))]
 pub(crate) struct Ask {
     pub(crate) table: String,
     pub(crate) columns: Vec<String>,
     pub(crate) resolution: Resolution,
 }
 
-#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the parity renderer
 impl<'a> Estimator<'a> {
     /// `tree` estimated. A node kind only fused plans hold, or a footer that cannot be read, is an
     /// error; a table or column the catalog lacks is not, its columns being lacking.
@@ -313,6 +444,7 @@ impl<'a> Estimator<'a> {
 
     /// Bytes per row of an output of `fields` whose columns are `columns`, paired up to the
     /// shorter. A type without a width is `PlanError::Unsupported`.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
     pub(crate) fn row_width(fields: &[FieldRef], columns: &[Column]) -> Result<f64, PlanError> {
         estimate::row_width(fields, columns)
     }
@@ -320,6 +452,7 @@ impl<'a> Estimator<'a> {
     /// C_out of the tree estimated: every hash, nested-loop and cross join's whole rows times its
     /// width, each to whole bytes, summed. A join output of a type without a width is
     /// `PlanError::Unsupported`.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
     pub(crate) fn join_bytes(&self) -> Result<u64, PlanError> {
         estimate::join_bytes(self)
     }

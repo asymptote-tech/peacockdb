@@ -155,7 +155,7 @@ reads them. Needs 2b, 2c and 8.
 The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
 `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.
 
-### 11. [`clusters.md`](clusters.md) — closes no ticket — state: new
+### 11. [`clusters.md`](clusters.md) — closes no ticket — state: completeness approved
 
 Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cluster text and the
 `condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
@@ -165,12 +165,16 @@ join; the statistics passed to `optimize`. Needs 9 and 10.
 
 `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's
 condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark. From 9: the
-sizing without the budget, the `asked` lines and set walls, the log's estimate lines.
+sizing without the budget, the log's estimate lines. From 9 and 11: the `asked` lines, rule R's step
+3 and set walls over exact and HyperLogLog counts. From 11: the verdicts, stage O's text, the fact's
+order, the hash above a cluster, wiring delegates, DPhyp's numbering, shape answers, one-row walls.
 
 ### 13. [`order-on.md`](order-on.md) — outline — closes [#20](../tickets/optimizer.md#t20) — state: blocked(new)
 
 `order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. From 9: the sf40
-samples. Needs 7 and 12.
+samples. From 11: the statistics in the device opt cells, and the HyperLogLog pass in CI; one
+null-key test and one loader-ordinal function, each from the two of `filters` and the finder.
+Needs 7 and 12.
 
 ### 14. [`multi-plan-runs.md`](multi-plan-runs.md) — closes no ticket — state: blocked(new)
 

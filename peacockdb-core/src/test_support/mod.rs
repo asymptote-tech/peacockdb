@@ -1152,6 +1152,8 @@ pub struct EstimatedTree {
     pub problems: Vec<String>,
     /// The time the estimate took.
     pub micros: u128,
+    /// One block per join cluster, as stage F's `.ordered.txt` prints it, less the `asked` line.
+    pub clusters: String,
 }
 
 /// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names, any of the

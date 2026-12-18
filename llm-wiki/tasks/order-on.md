@@ -26,6 +26,11 @@ with `order` alone held to stage O. It closes #20.
   `testdata/stats/<bench>.sf40.samples`, written by `peacockdb analyze` beside the sf40 sidecars
   and committed with the first sf40 plans the order is on for.
 - q20's condition (1 or 3) on with the order, held within the bar (4.3).
+- From `clusters` (11):
+  - the statistics in the device opt cells, and the HyperLogLog pass in CI;
+  - one null-key test from two: that of `filters` (`optimizer/filters/candidates.rs`) and the
+    finder's;
+  - one loader-ordinal function from two: `filters`' `LoaderOrdinals::written` and the finder's.
 
 ## Needs
 
