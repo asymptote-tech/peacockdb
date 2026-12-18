@@ -163,10 +163,7 @@ Results:
 
 ## Open
 
-- `key_summary.cpp` has compiled against cuDF 25.02 only. The 25.10 build is not checked. The
-  dataset-matrix run of the pull request checks it.
-- The pipeline on the final commit, with `gpu-tests` by a dispatch. That run also confirms
-  `gpu_tests::` at 770 cases.
+Nothing. See "Final device run".
 
 ## Evidence
 
@@ -190,3 +187,12 @@ Results:
 - After that run, `rewrite_artifact` became test-only and a comment in `node_session.cpp`
   changed. `cost-report`, `tests::key_stats` (17 passed), the default build (33 warnings) and the
   `--features gpu` lib build ran again, all green.
+
+## Final device run
+
+- `pipeline.yml` run 50267495362 on `25813c64`, by a dispatch: every job green.
+- `GPU Tests (nebius-gpu)`: `gpu_tests::` 770 passed, `key_stats_cases` 15 of them; `gpu_corpus`
+  2077 passed; the C++ device tests: 143 passed. The suite took 47 minutes.
+- The dataset-matrix leg on cuDF 25.10 built `key_summary.cpp` and passed.
+- The run before it, 49839798905, stopped four times when the cloud took the preemptible VM back;
+  its rerun found the GPU install's artifact expired.

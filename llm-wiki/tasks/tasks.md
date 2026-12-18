@@ -127,7 +127,7 @@ answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
 First the swap of an unstarted scan on a device; then the build gate, `BuildDone`, the observer,
 the override and the executed mapping, mock-tested. Nothing is turned on.
 
-### 5. [`key-stats.md`](key-stats.md) — closes no ticket — state: completeness approved
+### 5. [`key-stats.md`](key-stats.md) — closes no ticket — state: done
 
 `KeySummary` on both backends; on the device by `peacock_key_summary`.
 
