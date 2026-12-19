@@ -1,0 +1,153 @@
+# clickbench — detail
+
+## Run log
+
+- 2026-12-18: `prepare_clickbench.sh --sf 1` read the 100 pinned sources on DuckDB 1.5.4. They
+  hold 14,737,666,736 bytes and 99,997,497 footer rows. It wrote `hits.parquet` in 64 s:
+  1,442,018,074 bytes, 82 row groups, file sha256 `9f6ca2a9…2f5a`, aggregate `84322510…2fc4`.
+- 2026-12-18: `--sf 10`: 13,828,641,701 bytes, 813 row groups, aggregate `4dd7e430…d993`, in
+  410 s.
+- 2026-12-19: `--sf 10 --check` gave the pin again in 406 s, and a second `--sf 10` the same
+  aggregate in 432 s. `--sf 1 --check` gave its pin in 39 s.
+- 2026-12-19: `upload_datasets.sh` published both sets, and each remote size is its manifest's.
+  `fetch-datasets.sh clickbench.sf1` with the read key then fetched the set and met its pin in 75 s.
+
+## The tie check
+
+On DuckDB 1.5.4 (Python), 8 threads, under the oracle's two settings, over the 43 texts of
+`testdata/clickbench-queries/`. Each ordered query ran again one row wider at each cut. Each
+adjacent pair of rows was compared on the whole `ORDER BY`, the tie-break keys included. Q24, Q25
+and Q27 order by columns they do not select. Those columns were added to the wider run.
+
+- sf1, 2026-12-19: all 43 ran with no error; 32 ordered queries, no tie.
+- sf10, 2026-12-19, before any sf1 golden: all 43 ran with no error, in about 3 min; 32 ordered
+  queries, no tie. Q20 returns 4 rows on sf10, Q42 returns 10. No text changes.
+- The control, on sf1: ClickBench's texts before the tie-break keys, each compared on its first
+  key alone. It found the ten queries of the spec's table, at the same rows:
+
+  | query | tied rows |
+  |---|---|
+  | Q19 | 7/8 |
+  | Q22 | nine pairs |
+  | Q23 | 7/8 to 9/10 |
+  | Q25 | 4/5, 6/7, 8/9 |
+  | Q31 | 2/3 |
+  | Q32, Q33 | every pair |
+  | Q39, Q40, Q41 | across both cuts |
+
+## Q43's sort key
+
+2026-12-19, through the build image, exit 1:
+`cargo run --features rust-only -p peacockdb -- --data-dir testdata/clickbench.sf1
+--target-partitions 1 --query "$(cat testdata/clickbench-queries/q43.sql)"`
+
+```
+Error: this query cannot be planned: unsupported: sort key date_trunc(minute, m@0) is an expression rather than a column
+```
+
+DataFusion keeps the expression as the sort key. So Q43's plan cells are `disabled`, its cpu and
+`gpu_*` cells are off, and its line is `none, none, duckdb_none` on #327. CPU: 39 of 43 lines
+on.
+
+## CPU memory
+
+2026-12-19, this host: 12 cores, 14 GB of RAM. Each query's cpu cells ran as `test_cpu_corpus`
+runs them in CI: the five modes of the query at four test threads, in the build image. The
+container had an 11 GB cap and no swap (`docker run --memory 11g --memory-swap 11g`). The spec
+asks for 14 GB, but the host has 14 GB in all, and about 10 GB free. The peak is the test process's
+`ru_maxrss`. The run also wrote the query's cpu goldens (`PCK_UPDATE_SECTIONS=1`).
+
+| query | peak RSS, GB | five cells, s |
+|---|--:|--:|
+| Q2 | 0.17 | 0.47 |
+| Q3 | 0.35 | 0.82 |
+| Q4 | 0.43 | 0.80 |
+| Q5 | 0.53 | 2.90 |
+| Q6 | 1.07 | 4.41 |
+| Q8 | 0.17 | 0.46 |
+| Q9 | 0.97 | 3.59 |
+| Q10 | 1.63 | 5.28 |
+| Q11 | 0.53 | 1.31 |
+| Q12 | 0.58 | 1.50 |
+| Q13 | 0.83 | 4.52 |
+| Q14 | 1.05 | 6.13 |
+| Q15 | 0.92 | 4.48 |
+| Q16 | 0.64 | 2.99 |
+| Q17 | 1.73 | 7.53 |
+| Q19 | 2.34 | 16.39 |
+| Q20 | 0.18 | 0.41 |
+| Q21 | 2.91 | 6.39 |
+| Q22 | 3.40 | 7.54 |
+| Q23 | 6.72 | 22.27 |
+| Q25 | 1.26 | 3.94 |
+| Q26 | 0.78 | 3.13 |
+| Q27 | 1.01 | 3.52 |
+| Q28 | 3.89 | 8.84 |
+| Q29 | 4.09 | 40.03 |
+| Q30 | 0.40 | 6.63 |
+| Q31 | 0.94 | 4.81 |
+| Q32 | 1.15 | 6.49 |
+| Q33 | 4.19 | 36.70 |
+| Q34 | 4.37 | 21.51 |
+| Q35 | 4.46 | 22.15 |
+| Q36 | 1.33 | 4.56 |
+| Q37 | 0.62 | 1.77 |
+| Q38 | 0.41 | 1.02 |
+| Q39 | 0.51 | 0.89 |
+| Q40 | 1.12 | 5.01 |
+| Q41 | 0.18 | 0.47 |
+| Q42 | 0.17 | 0.46 |
+
+Q24 at four threads was killed at the cap (SIGKILL, peak 10.92 GB). Each of its cells alone, at
+one thread: `tp1-single` killed at the cap; `tp4-single` 8.83 GB; `tp4-sized` 4.82 GB;
+`tp1-rowgroup` 0.37 GB; `tp4-rowgroup` 0.55 GB.
+- `tp1-single` is off on #328. In CI it runs beside `tp4-single` and `tp4-sized`, at least
+  13.6 GB together, so it cannot fit a 16 GB runner.
+- `tp4-single` is on. The four cells without `tp1-single` were killed at the 11 GB cap. Their
+  single-cell peaks sum to 14.57 GB, but that sum counts the process's base four times. So it is
+  an upper bound, about 14.1 GB, and this host cannot tell whether they fit in 14 GB.
+- The first dataset-matrix run with the uploaded sf1 set decides it, on the 16 GB runner. A
+  `test_cpu_corpus` killed there turns Q24's cpu and `gpu_*` cells at `tp4-single` off on #328,
+  with that run as the evidence.
+- In name order Q23's cells can overlap Q24's. The same CI run covers that overlap too.
+
+## The PR comment
+
+2026-12-19, `the_pr_comment_fits_under_the_body_cap` with ClickBench's 43 rows tabled: "49623
+bytes of 65536, 15913 spare — about 60 more queries at 261 bytes a row". So ClickBench has a full
+table in the comment; pbench keeps its one-line summary.
+
+## Q1, Q7 and Q43's plan cells
+
+Their plan goldens read `refused: unsupported: …`, a refusal by our planner, not
+`refused by datafusion`. `the_registry_matches_the_goldens_in_both_directions` takes that for
+`disabled`, so the three rows' plan cells are `disabled`, as tpcds q12's are. The spec's "The
+queries" has them `na`.
+
+## The full CPU run
+
+2026-12-19, this host, `RUST_TEST_THREADS=2 scripts/build-test.sh --rust-only --run`:
+
+| target | passed | failed | ignored |
+|---|--:|--:|--:|
+| `test_corpus_goldens` | 65 | 1 | 0 |
+| `test_cost_model` | 3 | 0 | 0 |
+| `test_cpu_corpus` | 2724 | 169 | 0 |
+| `test_golden_format` | 41 | 0 | 0 |
+| `--lib` | 1268 | 1 | 2 |
+
+`test_cpu_corpus` ran in 739 s. Its 169 are the 168 `duckdb_gpu_clickbench_*` cases and
+`every_enabled_device_cell_has_its_gpu_result_section_and_no_other`: each names
+`goldens/clickbench.sf1/gpu-result.txt`, which the device cycle writes. `test_corpus_goldens`'s
+one is `the_h100_list_is_the_lists_measured`: "clickbench q2: the tree holds no section at
+tp1_single", which the first sf10 run writes. `--lib`'s one was the plan cells above; with them
+`disabled`, `plan_goldens` passed 30 of 30.
+
+With Q24's `tp4-single` back on, `test_cpu_corpus --list` gives 2895 cases. The binary holds
+1211 cpu cells, 248 `duckdb_` lines, 236 `device_order_` lines, 1176 `duckdb_gpu_` cells and 24
+other tests, the registry test among them. build-test.md's rule: a block header gives each
+binary's `--list` total, and a row leaves out the registry test, which "Registry ↔ CSV" counts.
+So the header takes 2895 and "Corpus, cpu" 2894. Master gave 2455 for both, its binary's total
+(1017 + 205 + 202 + 1007 + 24), so its row was one too many. `--lib` lists 1271 tests, 2 of them
+ignored, and its header takes 1271. Its rows summed to one less: "Fused batches on the report
+page" gave 7 of `prototypes::fuser::report`'s 8 tests, from before this change, and now gives 8.

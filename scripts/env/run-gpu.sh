@@ -4,14 +4,14 @@
 #
 #   run-gpu.sh --instance-id <id> [--profile <name>] [--dir <i>] [--cudf <v>] <verb>
 #
-#   prepare [--no-sf40]        ready the VM: Docker, the NVIDIA Container Toolkit and nsys if
+#   prepare [--no-bench-sets]  ready the VM: Docker, the NVIDIA Container Toolkit and nsys if
 #                                missing; the GPU's counters open to non-root; the build and run
 #                                images, each refused unless its peacockdb.inputs label is this
-#                                tree's; sf1, generated in the build image; sf40, the keys of
-#                                ~/.config/peacock/peacock.env on stdin; the run image's /opt/cudf
-#                                as ~/peacock/cudf-<v>/, for Nsight on the VM itself. --no-sf40,
-#                                for the L40S list alone: no sf40, no env file, no nsys, counters
-#                                or /opt/cudf copy
+#                                tree's; sf1, generated in the build image; clickbench.sf1 and the
+#                                benchmark sets fetched, the keys of ~/.config/peacock/peacock.env
+#                                on stdin; the run image's /opt/cudf as ~/peacock/cudf-<v>/, for
+#                                Nsight on the VM itself. --no-bench-sets, for the L40S list alone:
+#                                no benchmark set, nsys, counters or /opt/cudf copy
 #   ship [--install <dir>]     the staged install (this tree's cpp/install by default, which
 #                                scripts/env/stage-install.sh makes) and the tree's committed
 #                                testdata to ~/peacock/<i>/ on the VM, the datasets linked in; four
@@ -86,7 +86,7 @@ die() { echo "run-gpu.sh: $*" >&2; exit 2; }
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel)
 NEBIUS=("${NEBIUS_SH:-$root/scripts/nebius.sh}")
-dir=$(basename "$root") cudf=25.02 install="" mode="" instance="" staged="" exact="" no_sf40=0 detach=0 clear=0
+dir=$(basename "$root") cudf=25.02 install="" mode="" instance="" staged="" exact="" no_bench_sets=0 detach=0 clear=0
 while [ $# -gt 0 ]; do
   case $1 in
     -h|--help) usage ;;
@@ -108,7 +108,7 @@ case $verb in
   prepare)
     while [ $# -gt 0 ]; do
       case $1 in
-        --no-sf40) no_sf40=1; shift ;;
+        --no-bench-sets) no_bench_sets=1; shift ;;
         --sirius) die "sirius moved: scripts/env/run-sirius.sh prepare | run" ;;
         *) die "unknown argument to prepare: $1" ;;
       esac
@@ -155,10 +155,12 @@ BUILD_REF=${PEACOCK_BUILD_IMAGE:-$MACHINE_IMAGE:$(image_inputs_tag "$root" build
 RUN_REF=${PEACOCK_RUN_IMAGE:-ghcr.io/asymptote-tech/peacockdb-run:$(image_inputs_tag "$root" run "$cudf")}
 SHIP_PAUSE=${RUN_GPU_SHIP_PAUSE:-15}  # seconds, times the attempt; the tests set 0
 LOGS_HOME=${XDG_CACHE_HOME:-$HOME/.cache}/peacock/run-gpu/$dir  # where pull keeps the VM dir's logs
-SF40_SETS=(tpch.sf40 tpcds.sf40)
+BENCH_SETS=(tpch.sf40 tpcds.sf40 clickbench.sf10)
+# The sets every run reads beside the generated sf1, fetched whatever prepare's flag.
+FETCHED_SETS=(clickbench.sf1)
 # What prepare runs on the VM, at the same paths under ~/peacock/<i>/: machine_data_set and
-# fetch-sf40.sh, with what each reads.
-KIT=(scripts/env/fetch-sf40.sh scripts/env/sf40.sha256 scripts/lib/peacock-config.sh scripts/lib/s3.sh
+# fetch-datasets.sh, with what each reads.
+KIT=(scripts/env/fetch-datasets.sh scripts/env/datasets.sha256 scripts/lib/peacock-config.sh scripts/lib/s3.sh
      scripts/lib/pinned.sh scripts/lib/data-inputs.sh scripts/lib/machine.sh docker/pins.env
      testdata/generate_testdata.sh)
 
@@ -173,22 +175,20 @@ run_image_checked() {
 # --- the verbs -----------------------------------------------------------------------------------
 
 cmd_prepare() {
-  if [ "$no_sf40" -eq 0 ]; then
-    [ -f "$PEACOCK_ENV" ] || die "no $PEACOCK_ENV: the storage keys (llm-wiki/build-test.md, \"The env file\")"
-    peacock_env_has_storage "$PEACOCK_ENV"
-  fi
+  local sets=("${FETCHED_SETS[@]}")
+  [ "$no_bench_sets" -eq 1 ] || sets+=("${BENCH_SETS[@]}")
+  [ -f "$PEACOCK_ENV" ] || die "no $PEACOCK_ENV: the storage keys (llm-wiki/build-test.md, \"The env file\")"
+  peacock_env_has_storage "$PEACOCK_ENV"
   tree_claimed
   (cd "$root" && to_vm "peacock/$dir/" -R "${KIT[@]}")
   on_vm vm_system
-  [ "$no_sf40" -eq 1 ] || on_vm vm_nsight
+  [ "$no_bench_sets" -eq 1 ] || on_vm vm_nsight
   machine_image_checked "$BUILD_REF" "$root" "$cudf"
   machine_image_checked "$RUN_REF" "$root" "$cudf" run
   run_image_checked
   on_vm vm_data_set "$dir" "$BUILD_REF"
-  if [ "$no_sf40" -eq 0 ]; then
-    vm "cd ~/peacock/$dir && scripts/env/fetch-sf40.sh --env - ${SF40_SETS[*]}" "$PEACOCK_ENV"
-    on_vm vm_cudf "$RUN_ID" "$cudf"
-  fi
+  vm "cd ~/peacock/$dir && scripts/env/fetch-datasets.sh --env - ${sets[*]}" "$PEACOCK_ENV"
+  [ "$no_bench_sets" -eq 1 ] || on_vm vm_cudf "$RUN_ID" "$cudf"
   echo "==> prepare: the VM is ready for $RUN_REF"
 }
 
@@ -227,7 +227,8 @@ cmd_ship() {
     ds=${entry%% *}
     links+=("$ds:$(data_inputs "$root")/$ds")
   done
-  for ds in "${SF40_SETS[@]}"; do links+=("?$ds:$ds"); done
+  for ds in "${FETCHED_SETS[@]}"; do links+=("$ds:$ds"); done
+  for ds in "${BENCH_SETS[@]}"; do links+=("?$ds:$ds"); done
   tree_claimed
   on_vm vm_ship_ready "$dir" "${links[@]}"
   SHIP_LOGS=$(mktemp -d)

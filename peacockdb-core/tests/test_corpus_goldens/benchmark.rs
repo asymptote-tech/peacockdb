@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use super::benchmark_checks::{fused_problem, rows_problem, section_problem};
 use peacockdb_core::prototypes::{fused_report_tables, parse_fused_section};
 use peacockdb_core::test_support::{
-    BUILD, FAILED, MODES, Mode, SKIPPED, benchmark_report_path, benchmarks_csv_path, device_slug,
-    line_difference, load_csv, ordered_sections, parse_benchmark_section, render_benchmark_report,
-    render_benchmarks_csv, rewrite_source_file, testdata_root, write_benchmark_report,
-    write_benchmarks_csv,
+    BENCHMARK_SETS, BUILD, FAILED, MODES, Mode, SKIPPED, benchmark_report_path,
+    benchmarks_csv_path, device_slug, line_difference, load_csv, ordered_sections,
+    parse_benchmark_section, render_benchmark_report, render_benchmarks_csv, rewrite_source_file,
+    testdata_root, write_benchmark_report, write_benchmarks_csv,
 };
 
 /// One `corpus_query_benchmark!` line: the query and its timed modes as written.
@@ -287,11 +287,6 @@ fn dead_mask_entries(gpu_modes: &str, mask: &str) -> Vec<String> {
 /// The benchmark case list, compiled in: no core test reads the checkout.
 const CASE_LIST: &str = include_str!("../common/corpus_benchmark_cases.inc");
 
-/// The datasets the benchmark times. Their registry rows are sf1, where correctness runs; the
-/// list times the same cells at `BENCHMARK_SF`.
-const BENCHMARK_DATASETS: [&str; 2] = ["tpch", "tpcds"];
-const BENCHMARK_SF: &str = "40";
-
 /// One `corpus_query_benchmark!` line's arguments as written: dataset, sf, query, modes.
 pub(crate) type Case = [String; 4];
 
@@ -303,11 +298,12 @@ pub(crate) fn listed_cases() -> Vec<Case> {
         .collect()
 }
 
-/// `(dataset, query, modes)` for every tpch and tpcds row with an enabled device cell, in the
-/// registry's row order, the modes in `MODES` order.
+/// `(dataset, query, modes)` for every row of a `BENCHMARK_SETS` dataset with an enabled device
+/// cell, in the registry's row order, the modes in `MODES` order. The rows are the corpus's, at
+/// sf1, where correctness runs; the list times the same cells at the set's sf.
 pub(crate) fn registry_cases() -> Vec<(String, String, Vec<String>)> {
     let mut cases = Vec::new();
-    for dataset in BENCHMARK_DATASETS {
+    for &(dataset, _) in BENCHMARK_SETS {
         for row in load_csv().into_iter().filter(|row| row.dataset == dataset) {
             let modes: Vec<String> = MODES
                 .iter()
@@ -325,11 +321,11 @@ pub(crate) fn registry_cases() -> Vec<(String, String, Vec<String>)> {
 /// The case list as the registry makes it, one line per query.
 fn case_list_text(cases: &[(String, String, Vec<String>)]) -> String {
     let mut text = String::from(CASE_LIST_HEADER);
-    for dataset in BENCHMARK_DATASETS {
-        text.push_str(&format!("\n// ── {dataset}, sf{BENCHMARK_SF} ──\n"));
+    for &(dataset, sf) in BENCHMARK_SETS {
+        text.push_str(&format!("\n// ── {dataset}, sf{sf} ──\n"));
         for (_, query, modes) in cases.iter().filter(|(of, _, _)| of == dataset) {
             text.push_str(&format!(
-                "corpus_query_benchmark!({dataset}, {BENCHMARK_SF}, {query}, {});\n",
+                "corpus_query_benchmark!({dataset}, {sf}, {query}, {});\n",
                 modes.join(" | ")
             ));
         }
@@ -343,15 +339,15 @@ const CASE_LIST_HEADER: &str = "\
 //
 //   corpus_query_benchmark!(dataset, sf, query, modes)
 //
-// Written from testdata/cost-registry.csv, never by hand: every tpch and tpcds row's enabled
-// device cells (`gpu_*`), timed at sf40. `the_benchmark_cases_follow_the_registry` in
+// Written from testdata/cost-registry.csv, never by hand: the enabled device cells (`gpu_*`) of
+// tpch and tpcds at sf40, and of clickbench at sf10. Not sf1: there a query is mostly the host
+// prologue, below the clock's resolution. `the_benchmark_cases_follow_the_registry` in
 // `test_corpus_goldens` holds it to the registry and rewrites it under UPDATE_CANONICAL=1.
-// sf40 and not sf1: at sf1 a query is mostly the host prologue, below the clock's resolution.
 // build-test.md's Corpus Benchmarks section carries the rest.
 ";
 
-/// The case list is, byte for byte, what the registry's enabled device cells for tpch and tpcds
-/// make of it at sf40; the cells that differ, mode by mode, are named. Under
+/// The case list is, byte for byte, what the registry's enabled device cells of the benchmark
+/// sets make at each set's sf. The cells that differ are named, mode by mode. Under
 /// `UPDATE_CANONICAL=1` the source list is rewritten from the registry, published by rename, and
 /// the test passes: the next build compiles the new list in.
 #[test]
@@ -359,7 +355,7 @@ fn the_benchmark_cases_follow_the_registry() {
     let cases = registry_cases();
     assert!(
         !cases.is_empty(),
-        "the registry enables no tpch or tpcds device cell"
+        "the registry enables no device cell of a benchmark set"
     );
     let want = case_list_text(&cases);
     if std::env::var("UPDATE_CANONICAL").is_ok() {
@@ -385,14 +381,14 @@ fn the_benchmark_cases_follow_the_registry() {
     }
     let listed: BTreeSet<(String, String, String)> = listed
         .into_iter()
-        .filter(|(_, sf, _, _)| sf == BENCHMARK_SF)
+        .filter(|(dataset, sf, _, _)| BENCHMARK_SETS.contains(&(dataset.as_str(), sf.as_str())))
         .map(|(dataset, _, query, mode)| (dataset, query, mode))
         .collect();
     let unlisted: Vec<_> = registry.difference(&listed).collect();
     let unregistered: Vec<_> = listed.difference(&registry).collect();
     panic!(
         "the case list is not what the registry writes: {} cells enabled and not listed at \
-         sf{BENCHMARK_SF} {:?}, {} listed and not enabled {:?}, and the rest of the bytes as \
+         their set's sf {:?}, {} listed and not enabled {:?}, and the rest of the bytes as \
          written. Rewrite it with UPDATE_CANONICAL=1 cargo test --features rust-only -p \
          peacockdb-core --test test_corpus_goldens -- the_benchmark_cases_follow_the_registry",
         unlisted.len(),

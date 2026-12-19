@@ -189,6 +189,20 @@ fn lines(
     device_lines(candidates, TWO_MODES, files, &BTreeMap::new())
 }
 
+/// A clickbench row is written at its benchmark set's sf, 10, and a tpch row at 40.
+#[test]
+fn a_clickbench_row_is_written_at_sf10() {
+    let timed = |_: &str, _: &str| Some(BTreeMap::from([("q2".to_string(), Measured::Timed)]));
+    let mut clickbench = candidate("q2", TWO_MODES);
+    clickbench.0 = "clickbench".to_string();
+    let rows = lines(&[clickbench, candidate("q2", TWO_MODES)], &timed).expect("two rows");
+    let sfs: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| (row.dataset.as_str(), row.sf.as_str()))
+        .collect();
+    assert_eq!(sfs, [("clickbench", "10"), ("tpch", "40")]);
+}
+
 #[test]
 fn a_timed_section_makes_an_ok_row() {
     let files = tree(vec![

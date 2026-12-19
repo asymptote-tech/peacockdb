@@ -117,7 +117,7 @@ def test_the_engine_s_cost_goldens_are_what_this_function_derives_from_their_cpu
             for query, body in sections(cpu.read_text()))
         assert derived == cpu.with_name(cpu.name.replace(".cpu.txt", ".cost.txt")).read_text(), cpu
         checked += 1
-    assert checked == 15, checked  # five modes over tpch, tpcds and pbench
+    assert checked == 20, checked  # five modes over tpch, tpcds, pbench and clickbench
 
 
 if __name__ == "__main__":

@@ -14,8 +14,13 @@
 mod tests;
 
 use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
-use datafusion::arrow::array::RecordBatch;
+use datafusion::arrow::array::{
+    Array, ArrayRef, AsArray, LargeStringArray, RecordBatch, RecordBatchOptions, StringArray,
+    StringViewArray,
+};
+use datafusion::arrow::datatypes::{DataType, Field, Schema};
 use datafusion::arrow::util::display::{ArrayFormatter, FormatOptions};
 use datafusion::arrow::util::pretty::pretty_format_batches;
 
@@ -342,7 +347,8 @@ pub(crate) fn results_match(
 /// whose order is part of it. Unlike the comparators above this renders the whole answer, so
 /// it is for the small ones: a caller with a large result wants `results_agree`.
 pub(crate) fn batches_to_str(batches: &[RecordBatch], order: RowOrder) -> String {
-    let formatted = pretty_format_batches(batches).unwrap().to_string();
+    let escaped: Vec<RecordBatch> = batches.iter().map(escaped_batch).collect();
+    let formatted = pretty_format_batches(&escaped).unwrap().to_string();
     match order {
         RowOrder::Sort => sorted_rendering(&formatted),
         RowOrder::NoSort => formatted,
@@ -380,16 +386,97 @@ pub(crate) fn rendered_width(table: &str) -> usize {
     }
 }
 
-/// One rendered line's cells, trimmed of the padding Arrow sized them to. Not the borders:
-/// Arrow widens a column to its widest printed cell, so the ascii art encodes the values a
-/// tolerant comparison exists not to compare bit for bit.
+/// One rendered line's cells, trimmed of the padding Arrow sized them to and unescaped. Not
+/// the borders: Arrow widens a column to its widest printed cell, so the ascii art encodes the
+/// values a tolerant comparison exists not to compare bit for bit.
 pub(crate) fn split_cells(line: &str) -> Vec<String> {
-    let parts: Vec<&str> = line.split('|').collect();
+    let mut parts = vec![String::new()];
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '|' => parts.push(String::new()),
+            '\\' => {
+                let part = parts.last_mut().expect("one part at least");
+                part.push(c);
+                part.extend(chars.next());
+            }
+            _ => parts.last_mut().expect("one part at least").push(c),
+        }
+    }
     if parts.len() < 2 {
         return vec![line.trim().to_string()];
     }
     parts[1..parts.len() - 1]
         .iter()
-        .map(|cell| cell.trim().to_string())
+        .map(|cell| unescaped(cell.trim()))
         .collect()
+}
+
+/// A table cell's text: `\` as `\\`, `|` as `\|` and a line break as `\n`, so
+/// [`split_cells`] reads one cell per column and one row per line. `duckdb_result.py`'s
+/// `escaped` writes the same; a fingerprint hashes the value, not this.
+fn escaped(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('|', "\\|")
+        .replace('\n', "\\n")
+}
+
+fn unescaped(cell: &str) -> String {
+    let mut out = String::with_capacity(cell.len());
+    let mut chars = cell.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some(next) => out.push(next),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+/// `batch` with [`escaped`] string cells and column names.
+fn escaped_batch(batch: &RecordBatch) -> RecordBatch {
+    let fields: Vec<Field> = batch
+        .schema()
+        .fields()
+        .iter()
+        .map(|field| field.as_ref().clone().with_name(escaped(field.name())))
+        .collect();
+    let columns: Vec<ArrayRef> = batch.columns().iter().map(escaped_column).collect();
+    // The row count stated: a zero-column answer has rows and no column to count them by.
+    let options = RecordBatchOptions::new().with_row_count(Some(batch.num_rows()));
+    RecordBatch::try_new_with_options(Arc::new(Schema::new(fields)), columns, &options)
+        .expect("the batch's own shape")
+}
+
+fn escaped_column(column: &ArrayRef) -> ArrayRef {
+    match column.data_type() {
+        DataType::Utf8 => Arc::new(
+            column
+                .as_string::<i32>()
+                .iter()
+                .map(|v| v.map(escaped))
+                .collect::<StringArray>(),
+        ),
+        DataType::LargeUtf8 => Arc::new(
+            column
+                .as_string::<i64>()
+                .iter()
+                .map(|v| v.map(escaped))
+                .collect::<LargeStringArray>(),
+        ),
+        DataType::Utf8View => Arc::new(
+            column
+                .as_string_view()
+                .iter()
+                .map(|v| v.map(escaped))
+                .collect::<StringViewArray>(),
+        ),
+        _ => Arc::clone(column),
+    }
 }

@@ -235,6 +235,54 @@ fn line_runs_the_batching_check(line: &str) -> bool {
         && words.contains(&"--check")
 }
 
+/// Does this workflow line RUN `fetch-datasets.sh` on `clickbench.sf1` into `testdata`, with
+/// `flag`: `--env` for the fetch, `--verify` for the check?
+///
+/// Tokens of one folded line: the fetch's line continues the `printf` that feeds it. A comment is
+/// rejected for the reason `line_runs_the_pbench_check` gives. The tokens end at the first one
+/// starting with `#`: bash reads a commented-out continuation line as a comment too.
+fn line_runs_the_clickbench_fetch(line: &str, flag: &str) -> bool {
+    let words: Vec<&str> = line
+        .split_whitespace()
+        .take_while(|w| !w.starts_with('#'))
+        .collect();
+    words.iter().any(|w| w.ends_with("fetch-datasets.sh"))
+        && words.windows(2).any(|w| w == ["--data-dir", "testdata"])
+        && words.contains(&"clickbench.sf1")
+        && words.contains(&flag)
+}
+
+/// The matcher's own guard: the fetch's and the check's live lines are coverage, each
+/// commented out is not, and neither line stands for the other.
+#[test]
+fn the_clickbench_fetch_matcher_rejects_a_commented_out_invocation() {
+    let fetch = "          printf '%s\\n' \"AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID\" \\\n            | scripts/env/fetch-datasets.sh --env - --data-dir testdata clickbench.sf1";
+    let folded = fold_continuations(fetch);
+    assert_eq!(folded.len(), 1, "{folded:?}");
+    let verify =
+        "          scripts/env/fetch-datasets.sh --verify --data-dir testdata clickbench.sf1";
+    assert!(
+        line_runs_the_clickbench_fetch(&folded[0], "--env"),
+        "{}",
+        folded[0]
+    );
+    assert!(line_runs_the_clickbench_fetch(verify, "--verify"));
+    assert!(!line_runs_the_clickbench_fetch(&folded[0], "--verify"));
+    assert!(!line_runs_the_clickbench_fetch(verify, "--env"));
+    for (line, flag) in [(folded[0].as_str(), "--env"), (verify, "--verify")] {
+        let commented = format!("          # {}", line.trim_start());
+        assert!(
+            !line_runs_the_clickbench_fetch(&commented, flag),
+            "a commented-out invocation does not run, and must not read as coverage"
+        );
+    }
+    // Bash reads a `#` after the continuation as a comment: the printf runs and nothing fetches.
+    let cut = "          printf '%s\\n' \"AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID\" \\\n            # | scripts/env/fetch-datasets.sh --env - --data-dir testdata clickbench.sf1";
+    let cut = fold_continuations(cut);
+    assert_eq!(cut.len(), 1, "{cut:?}");
+    assert!(!line_runs_the_clickbench_fetch(&cut[0], "--env"), "{}", cut[0]);
+}
+
 /// The matcher's own guard: a live line is coverage, a commented-out one and one without
 /// `--check` (which rewrites the page instead of checking it) are not.
 #[test]
@@ -777,6 +825,25 @@ fn the_pbench_determinism_check_is_named_by_a_ci_step() {
          hand-edited parquet — passes every tier. Add it to dataset-matrix's generation step, \
          beside the two `generate_testdata.sh` calls."
     );
+}
+
+/// The steps that put `clickbench.sf1` where the corpus reads it, and check it against its pin.
+///
+/// The set is fetched, not generated, so no generation step makes it. Without the fetch every
+/// clickbench case fails on a missing file; without the check a cached set of other bytes passes.
+#[test]
+fn the_clickbench_fetch_and_check_are_named_by_a_ci_step() {
+    let lines = workflow_lines();
+    for (flag, step) in [("--env", "the fetch"), ("--verify", "the check")] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line_runs_the_clickbench_fetch(line, flag)),
+            "no workflow line runs `scripts/env/fetch-datasets.sh {flag} … --data-dir testdata \
+             clickbench.sf1`, {step} of dataset-matrix's ClickBench sf1 steps. Add it back after \
+             \"Generate SF-1 test data\"."
+        );
+    }
 }
 
 /// The step that proves the query-batching page's numbers are what `batching_report.py`

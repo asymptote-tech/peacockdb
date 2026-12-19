@@ -14,11 +14,12 @@ mod sirius;
 
 use peacockdb_core::test_support::{
     AnswerVerdict, CaseStatus, CorpusDeclaration, DeviceCase, DuckdbOracle, MODES, RegistryEntry,
-    assert_registry_matches_csv, authoritative_mode, cpu_case, device_cases_path,
-    device_order_case, duckdb_case, duckdb_golden, duckdb_gpu_case, ends_in_sort, golden_row_order,
-    gpu_fingerprint_mismatch, gpu_result_coverage, gpu_result_cudf_matches_path, gpu_result_golden,
-    line_order_is_right, load_csv, ordered_sections, parse_device_cases, result_golden,
-    section_holds_rows, section_of, sf40_answer_verdict, stem, stored_mismatch, stored_of, tight,
+    assert_registry_matches_csv, authoritative_mode, bench_answer_verdict, cpu_case,
+    device_cases_path, device_order_case, duckdb_case, duckdb_golden, duckdb_gpu_case,
+    ends_in_sort, golden_row_order, gpu_fingerprint_mismatch, gpu_result_coverage,
+    gpu_result_cudf_matches_path, gpu_result_golden, line_order_is_right, load_csv,
+    ordered_sections, parse_device_cases, result_golden, section_holds_rows, section_of, stem,
+    stored_mismatch, stored_of, tight,
 };
 
 /// `corpus_query!(dataset, sf, query, cpu_modes, gpu_modes, duckdb_oracle, cpu_oracle,
@@ -795,18 +796,18 @@ fn the_registry_matches_the_cpu_corpus_in_both_directions() {
     ]);
 }
 
-// --- the H100's sf40 answers against DuckDB's ----------------------------------------------
+// --- the H100's benchmark answers against DuckDB's ------------------------------------------
 
-/// The device whose sf40 answers are held to DuckDB's at sf40: sf40-baseline's tree.
-const SF40_DEVICE: &str = "h100-80gb-hbm3";
+/// The device whose benchmark answers are held to DuckDB's at the same sf: sf40-baseline's tree.
+const BENCH_ANSWER_DEVICE: &str = "h100-80gb-hbm3";
 
-/// Each row of the H100's `cases.csv` against DuckDB at sf40, by the corpus's own comparison
-/// rules: an `ok` row's recorded answer meets DuckDB's, a `wrong` row's still differs, and a
-/// `skipped` row has no answer to hold. Every problem is collected before failing, so one run
-/// names them all.
+/// Each row of the H100's `cases.csv` against DuckDB at the row's sf, by the corpus's own
+/// comparison rules. An `ok` row's recorded answer meets DuckDB's, and a `wrong` row's still
+/// differs. A `skipped` row has no answer to hold. Every problem is collected before failing, so
+/// one run names them all.
 #[tokio::test]
-async fn every_sf40_device_answer_meets_duckdb() {
-    let list = device_cases_path(SF40_DEVICE);
+async fn every_bench_device_answer_meets_duckdb() {
+    let list = device_cases_path(BENCH_ANSWER_DEVICE);
     let tree = list.parent().expect("a device directory");
     if let Some(problem) = list_problem(tree.is_dir(), list.is_file()) {
         panic!("{problem}");
@@ -819,7 +820,7 @@ async fn every_sf40_device_answer_meets_duckdb() {
         let verdict = match row.status {
             CaseStatus::Skipped => None,
             CaseStatus::Ok | CaseStatus::Wrong => {
-                Some(sf40_answer_verdict(&row.dataset, &row.query).await)
+                Some(bench_answer_verdict(&row.dataset, &row.sf, &row.query).await)
             }
         };
         problems.extend(row_problem(&row, verdict));
@@ -832,10 +833,10 @@ async fn every_sf40_device_answer_meets_duckdb() {
 fn list_problem(tree_exists: bool, list_exists: bool) -> Option<String> {
     (tree_exists && !list_exists).then(|| {
         format!(
-            "{} does not exist beside its tree, so no sf40 answer is held to DuckDB's — write it \
+            "{} does not exist beside its tree, so no benchmark answer is held to DuckDB's — write it \
              with UPDATE_CANONICAL=1 cargo test --features rust-only -p peacockdb-core --test \
              test_corpus_goldens -- the_h100_list_is_the_lists_measured",
-            device_cases_path(SF40_DEVICE).display()
+            device_cases_path(BENCH_ANSWER_DEVICE).display()
         )
     })
 }
@@ -857,9 +858,10 @@ fn row_problem(row: &DeviceCase, verdict: Option<AnswerVerdict>) -> Option<Strin
             row.note
         )),
         (_, Some(AnswerVerdict::Unanswered(said))) => Some(format!("{at}: {said}")),
-        (_, Some(AnswerVerdict::NoReference)) => {
-            Some(format!("{at}: DuckDB has no sf40 answer to hold it to"))
-        }
+        (_, Some(AnswerVerdict::NoReference)) => Some(format!(
+            "{at}: DuckDB has no sf{} answer to hold it to",
+            row.sf
+        )),
         (status, None) => unreachable!("{at}: a {status:?} row is always judged"),
     }
 }
@@ -906,7 +908,7 @@ fn a_stale_wrong_mark_is_refused() {
 /// `gpu_tp1_single` is `na`), so no sf40 recording ever holds its section.
 #[tokio::test]
 async fn an_ok_row_without_an_answer_is_refused() {
-    let verdict = sf40_answer_verdict("tpcds", "q12").await;
+    let verdict = bench_answer_verdict("tpcds", "40", "q12").await;
     assert!(
         matches!(verdict, AnswerVerdict::Unanswered(_)),
         "{verdict:?}"

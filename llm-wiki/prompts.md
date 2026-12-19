@@ -383,7 +383,7 @@ Build/test workflows, hosts, and datasets: `llm-wiki/build-test.md`. Style:
     build image, the L40S stopped) → `scripts/nebius.sh start` →
     `scripts/env/run-gpu.sh --instance-id computeinstance-e00tnrse7ayntnzcyt ship` →
     `… run --detach list`, polled with `… status` or watched with `… follow`, →
-    `scripts/nebius.sh stop`. `… cancel` ends a run that must not finish. `… prepare --no-sf40`
+    `scripts/nebius.sh stop`. `… cancel` ends a run that must not finish. `… prepare --no-bench-sets`
     comes first on a fresh VM, and again whenever `run` refuses its image, exit 2. Only the L40S
     list runs there: no sf40, no benchmarks.
   - The H100 (nebius-h100), for sf40, benchmarks and Nsight, there and only there: the CPU-VM

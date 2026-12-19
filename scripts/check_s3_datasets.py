@@ -14,6 +14,7 @@ Checks per bucket:
     by contract, so this catches a SYNTHETIC dataset (dim 8) being published by mistake.
     Free: derived from footer num_values/num_rows, no data pages read.
   * ROW COUNTS vs the scale factor, from footer num_rows
+  * TYPES of the columns dataset_checks.expected_types names, from the footer
 
 Expectations (row-count formulas, column lists, embedding dims) are NOT defined here —
 they are imported from dataset_checks, the single source of truth shared with
@@ -40,8 +41,8 @@ import dataset_checks as dc
 REGION = "eu-north-1"
 # bucket name IS the spec: tpch-sf40 -> (tpch, 40). Expectations are computed from it,
 # never hardcoded per bucket.
-BUCKET_RE = re.compile(r"^(tpch|tpcds)-sf(\d+)$")
-BUCKETS = ["tpch-sf40", "tpch-sf200", "tpcds-sf40", "tpcds-sf200"]
+BUCKET_RE = re.compile(r"^(tpch|tpcds|clickbench)-sf(\d+)$")
+BUCKETS = ["tpch-sf40", "tpch-sf200", "tpcds-sf40", "tpcds-sf200", "clickbench-sf1", "clickbench-sf10"]
 
 
 def aws(endpoint, *args):
@@ -145,6 +146,11 @@ def check_bucket(endpoint, bucket, fs):
                     if got != want:
                         print(f"  FAIL: {t}.{c} dim {got} != expected {want} "
                               f"(published datasets must be EXTERNAL, not synthetic)"); bad += 1
+
+        for c, want in dc.expected_types(bench, t).items():
+            got = str(schema.field(c).type) if c in names else None
+            if got != want:
+                print(f"  FAIL: {t}.{c} type {got} != expected {want}"); bad += 1
 
         exp, tol = dc.expected_rows(bench, t, sf)
         if exp is not None:

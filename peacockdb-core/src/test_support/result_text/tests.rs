@@ -1,4 +1,5 @@
-//! The whole-answer comparator over batches: no dataset, no run, no file.
+//! The whole-answer comparator over batches, and the table text's escape: no dataset, no run,
+//! no file.
 //!
 //! What `assert_answer`'s tolerance arm reaches under `data_fusion(sort, approx)`, and what
 //! the device's `live_cpu` compare reaches with no tolerance at all. Driven here as
@@ -8,12 +9,13 @@
 
 use std::sync::Arc;
 
-use datafusion::arrow::array::{Float64Array, Int64Array, RecordBatch};
+use datafusion::arrow::array::{Float64Array, Int64Array, RecordBatch, StringArray};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
-use super::{assert_results_match, batches_to_str, results_match};
+use super::{assert_results_match, batches_to_str, results_match, split_cells};
 use crate::test_support::RowOrder;
 use crate::test_support::corpus::CpuOracle;
+use crate::test_support::fingerprint::{fingerprint_of, fingerprint_of_rendered};
 
 /// `(k, v)` with `v` a float, so the tolerant arm keys on `k` and compares `v`.
 fn answer(rows: &[(i64, f64)]) -> Vec<RecordBatch> {
@@ -146,5 +148,65 @@ fn no_sort_rendering_keeps_the_batches_order() {
     assert!(
         sorted[0].starts_with("| 1 ") && sorted[1].starts_with("| 2 "),
         "{sorted:?}"
+    );
+}
+
+/// One string column holding `values`.
+fn strings(values: &[&str]) -> Vec<RecordBatch> {
+    let schema = Arc::new(Schema::new(vec![Field::new("s", DataType::Utf8, false)]));
+    vec![
+        RecordBatch::try_new(schema, vec![Arc::new(StringArray::from(values.to_vec()))])
+            .expect("a batch"),
+    ]
+}
+
+/// `value`'s data line as the writer renders it, and that line read back by `split_cells`.
+fn round_trip(value: &str) -> (String, Vec<String>) {
+    let text = batches_to_str(&strings(&[value]), RowOrder::NoSort);
+    let line = text.lines().nth(3).expect("a data line").to_string();
+    let cells = split_cells(&line);
+    (line, cells)
+}
+
+// The lines below are the ones `testdata/test_duckdb_result.py`'s `Escape` holds DuckDB's
+// writer to, so a section either side wrote reads back the same.
+
+#[test]
+fn a_pipe_in_a_cell_round_trips() {
+    assert_eq!(
+        round_trip("a|b"),
+        ("| a\\|b |".to_string(), vec!["a|b".to_string()])
+    );
+}
+
+#[test]
+fn a_backslash_in_a_cell_round_trips() {
+    assert_eq!(
+        round_trip("x\\y"),
+        ("| x\\\\y |".to_string(), vec!["x\\y".to_string()])
+    );
+}
+
+#[test]
+fn a_line_break_in_a_cell_round_trips() {
+    let text = batches_to_str(&strings(&["l\nm"]), RowOrder::NoSort);
+    assert_eq!(
+        text.lines().collect::<Vec<_>>(),
+        ["+------+", "| s    |", "+------+", "| l\\nm |", "+------+"]
+    );
+    assert_eq!(split_cells("| l\\nm |"), ["l\nm"]);
+}
+
+/// `test_duckdb_result.py`'s `ESCAPED_HASH`: both writers hash the values, not their escapes,
+/// and so does the fingerprint of the escaped table.
+#[test]
+fn a_fingerprint_of_escaped_cells_is_the_other_writers() {
+    let rows = strings(&["a|b", "x\\y", "l\nm"]);
+    let want = "fingerprint: rows=3\ncol 0: nonnull=3\n\
+                hash: 812233241c542e0e059c3b7bf0b50df161f2d3eaf168022a7c382c2b7042a77d\n";
+    assert_eq!(fingerprint_of(&rows), want);
+    assert_eq!(
+        fingerprint_of_rendered(&batches_to_str(&rows, RowOrder::Sort), &[false]),
+        want
     );
 }

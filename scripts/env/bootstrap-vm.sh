@@ -8,8 +8,9 @@
 # the data directory the machine's users share; clones the repository into ~/peacockdb at <ref>,
 # master by default. In the build image of cuDF <v> (25.02 by default) and of the clone's inputs,
 # by its inputs tag, it fills cargo's registry and generates sf1, which the clone's testdata/<ds>
-# links to. Last, it checks out the clone's third_party/cudf, which the C++ configure reads. A step
-# already done is skipped.
+# links to. With ~/.config/peacock/peacock.env there, it fetches clickbench.sf1 into the data
+# directory, linked the same way. Last, it checks out the clone's third_party/cudf, which the C++
+# configure reads. A step already done is skipped.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -179,6 +180,17 @@ ref=$MACHINE_IMAGE:$(image_inputs_tag "$clone" build "$cudf")
 machine_image_checked "$ref" "$clone" "$cudf"
 machine_cargo_fetch "$ref" "$clone"
 machine_data_set "$ref" "$clone"
+# clickbench.sf1 is fetched, not generated: the storage keys are in the env file, which
+# provision-vm.sh copies before running this script. Run by hand, it may not be there yet.
+links=()
+for entry in "${DATA_SETS[@]}"; do links+=("${entry%% *} $DATA_SET/${entry%% *}"); done
+if [ -f "$HOME/.config/peacock/peacock.env" ]; then
+  (umask 002 && "$clone/scripts/env/fetch-datasets.sh" --data-dir "$MACHINE_DATA" clickbench.sf1) \
+    || die "cannot fetch clickbench.sf1 into $MACHINE_DATA (above)"
+  links+=("clickbench.sf1 $MACHINE_DATA/clickbench.sf1")
+else
+  echo "bootstrap-vm.sh: no ~/.config/peacock/peacock.env, so clickbench.sf1 is not fetched; run this script again once it is there"
+fi
 # Two runs at once share the clone, so its links and its cuDF checkout below are made under a lock
 # in the clone's git dir, a linked worktree's common one: unlocked, both can find a link missing,
 # and the second `ln` fails on the first's.
@@ -189,12 +201,12 @@ flock "$clone_lock"
 # a link that dangles or one into the machine's data dir is linked to this set, so a rerun after the
 # generator changed repoints it; anything else, a directory, a file or a link elsewhere, is the
 # developer's own set, kept.
-for entry in "${DATA_SETS[@]}"; do
+for entry in "${links[@]}"; do
   link=$clone/testdata/${entry%% *}
   if [ ! -e "$link" ] || { [ -L "$link" ] && [[ $(readlink "$link") == "$MACHINE_DATA"/* ]]; }; then
-    ln -sfn "$DATA_SET/${entry%% *}" "$link"
+    ln -sfn "${entry#* }" "$link"
   else
-    echo "bootstrap-vm.sh: $link is a set of its own, kept; the machine's is $DATA_SET/${entry%% *}"
+    echo "bootstrap-vm.sh: $link is a set of its own, kept; the machine's is ${entry#* }"
   fi
 done
 # The C++ configure, the FFI's too, reads cuDF's cmake files from the clone's own submodule; no step
@@ -211,5 +223,6 @@ hand instead, log out and in again, for the docker group, then:
      "A fresh VM"); gh auth login --with-token --insecure-storage, paste it, Enter, Ctrl-D;
      then gh auth setup-git
   3. git's identity: git config --global user.name <name>; git config --global user.email <email>
-  4. the storage keys in ~/.config/peacock/peacock.env (llm-wiki/build-test.md, "The env file")
+  4. the storage keys in ~/.config/peacock/peacock.env (llm-wiki/build-test.md, "The env file"),
+     then this script again, which fetches clickbench.sf1
 EOF

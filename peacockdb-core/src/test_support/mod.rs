@@ -205,10 +205,32 @@ impl Mode {
 /// The datasets the corpus covers, each at the one scale factor its goldens are written for.
 ///
 /// The one list: every dataset loop in `plan_goldens.rs`, `test_corpus_goldens.rs` and
-/// `test_cost_model.rs` reads this, so a fourth dataset arrives in one edit rather than in a
-/// dozen a reader has to find — and a loop someone forgot cannot quietly cover two datasets
-/// while its neighbours cover three.
-pub const CORPUS_DATASETS: &[(&str, &str)] = &[("tpch", "1"), ("tpcds", "1"), ("pbench", "1")];
+/// `test_cost_model.rs` reads this, so a fifth dataset arrives in one edit rather than in a
+/// dozen a reader has to find — and a loop someone forgot cannot quietly cover three datasets
+/// while its neighbours cover four.
+pub const CORPUS_DATASETS: &[(&str, &str)] = &[
+    ("tpch", "1"),
+    ("tpcds", "1"),
+    ("pbench", "1"),
+    ("clickbench", "1"),
+];
+
+/// The sets the benchmark times, each at its one sf. A set's cells are its corpus dataset's
+/// registry rows, timed at this sf. Every reader of a benchmark sf reads it here.
+pub const BENCHMARK_SETS: &[(&str, &str)] = &[
+    ("tpch", "40"),
+    ("tpcds", "40"),
+    ("clickbench", "10"),
+];
+
+/// The sf the benchmark times `dataset` at.
+pub fn benchmark_sf(dataset: &str) -> &'static str {
+    BENCHMARK_SETS
+        .iter()
+        .find(|(name, _)| *name == dataset)
+        .map(|(_, sf)| *sf)
+        .unwrap_or_else(|| panic!("{dataset} is not in BENCHMARK_SETS {BENCHMARK_SETS:?}"))
+}
 
 /// The byte count below which a source stops being worth splitting, per dataset.
 ///
@@ -786,18 +808,18 @@ pub enum AnswerVerdict {
     NoReference,
 }
 
-/// The H100's sf40 answer to `query` (a case list's ident) at `tp1_single`, recorded in
-/// `goldens/<dataset>.sf40/gpu-result.txt`, against DuckDB's sf40 answer beside it, under the
-/// oracle of the sf1 registry row the benchmark's cell comes from.
-pub async fn sf40_answer_verdict(dataset: &str, query: &str) -> AnswerVerdict {
-    duckdb_oracle::sf40_verdict(dataset, query, duckdb_oracle::Sf40Answer::Device).await
+/// The H100's answer to `query` (a case list's ident) at `tp1_single` and the benchmark sf `sf`,
+/// recorded in `goldens/<dataset>.sf<sf>/gpu-result.txt`. It is held to DuckDB's answer beside
+/// it, under the oracle of the sf1 registry row the benchmark's cell comes from.
+pub async fn bench_answer_verdict(dataset: &str, sf: &str, query: &str) -> AnswerVerdict {
+    duckdb_oracle::bench_verdict(dataset, sf, query, duckdb_oracle::BenchAnswer::Device).await
 }
 
 /// Sirius's sf40 answer to `query`, recorded in `goldens/<dataset>.sf40/sirius-result.txt`,
 /// against DuckDB's sf40 answer beside it, under the same oracle and comparison as
-/// [`sf40_answer_verdict`]. [`AnswerVerdict::NoReference`] where DuckDB has no section for it.
+/// [`bench_answer_verdict`]. [`AnswerVerdict::NoReference`] where DuckDB has no section for it.
 pub async fn sf40_sirius_verdict(dataset: &str, query: &str) -> AnswerVerdict {
-    duckdb_oracle::sf40_verdict(dataset, query, duckdb_oracle::Sf40Answer::Sirius).await
+    duckdb_oracle::bench_verdict(dataset, "40", query, duckdb_oracle::BenchAnswer::Sirius).await
 }
 
 /// Whether `query`'s plan, at one partition, ends in a sort — under any limit or projection —
@@ -1339,8 +1361,9 @@ pub enum Measured {
     Failed(String),
 }
 
-/// The sf40 rows a device's tree makes of `candidates`, `(dataset, query, main-list modes)` in
-/// main-list order, at those of `modes` each carries. `files(dataset, mode)` is that file's
+/// The rows a device's tree makes of `candidates` at each set's benchmark sf. `candidates` are
+/// `(dataset, query, main-list modes)` in main-list order, taken at those of `modes` each
+/// carries. `files(dataset, mode)` is that file's
 /// sections by name as the file spells it, `None` without a file; `wrong` is `(dataset, query)` →
 /// `#NN`, the list's `wrong` rows as it stands, since the tree knows no tickets. `Err` names a
 /// section the tree owes and lacks, or a mark on a query not measured. Rules: build-test.md,

@@ -1,10 +1,10 @@
 use std::sync::{Arc, Barrier};
 
 use super::{
-    declared_sf, gpu_result_cudf_matches_path, merge_mode_section, merge_section, merged_cells,
-    recording_cudf_suits_the_path, recording_knob,
+    answer_order, declared_sf, gpu_result_cudf_matches_path, merge_mode_section, merge_section,
+    merged_cells, recording_cudf_suits_the_path, recording_knob,
 };
-use crate::test_support::Regeneration;
+use crate::test_support::{Regeneration, RowOrder};
 
 /// Many writers merging one file at once each keep their section. The lock must serialize
 /// writers across the rename that publishes, not only writers that opened the same inode
@@ -263,8 +263,8 @@ fn the_remedy_names_the_value_that_records_the_file_the_case_read() {
 }
 
 /// The benchmark records its answers at sf40, where the registry has no rows: its cells are the
-/// sf1 rows' (`BENCHMARK_SF` in `test_corpus_goldens`). Read at sf40 itself, no cell is enabled,
-/// and each answer recorded would drop every other one.
+/// sf1 rows' (`BENCHMARK_SETS`). Read at sf40 itself, no cell is enabled, and each answer
+/// recorded would drop every other one.
 #[test]
 fn an_sf40_answer_keeps_the_other_sf40_answers() {
     let text = "cudf=25.02\n== q1 mode=tp1-single\nq1's answer\n";
@@ -282,7 +282,44 @@ fn an_sf40_answer_keeps_the_other_sf40_answers() {
         "cudf=25.02\n== q1 mode=tp1-single\nq1's answer\n== q2 mode=tp1-single\nq2's answer\n",
         "both sections, in the registry's row order"
     );
-    assert_eq!(declared_sf("40"), "1");
+}
+
+/// clickbench's benchmark set is sf10, and its cells are the sf1 rows' as tpch's are.
+#[test]
+fn an_sf10_clickbench_answer_keeps_the_other_sf10_answers() {
+    let text = "cudf=25.02\n== q2 mode=tp1-single\nq2's answer\n";
+    let merged = merged_cells(
+        text,
+        "clickbench",
+        "10",
+        "q3",
+        "tp1-single",
+        "q3's answer\n",
+        "25.02",
+    );
+    assert_eq!(
+        merged,
+        "cudf=25.02\n== q2 mode=tp1-single\nq2's answer\n== q3 mode=tp1-single\nq3's answer\n",
+        "both sections, in the registry's row order"
+    );
+}
+
+/// Each benchmark set's sf maps to its corpus sf; any other sf is its own.
+#[test]
+fn a_benchmark_sf_is_declared_at_its_corpus_sf() {
+    assert_eq!(declared_sf("tpch", "40"), "1");
+    assert_eq!(declared_sf("tpcds", "40"), "1");
+    assert_eq!(declared_sf("clickbench", "10"), "1");
+    assert_eq!(declared_sf("clickbench", "1"), "1");
+    assert_eq!(declared_sf("clickbench", "40"), "40");
+}
+
+/// An sf10 case's answer is recorded in the order of its sf1 line. q8 orders by its count and
+/// says `no_sort`; q2 has one row and says `sort`.
+#[test]
+fn an_sf10_case_reads_its_row_order_from_the_sf1_row() {
+    assert_eq!(answer_order("clickbench", "10", "q8"), RowOrder::NoSort);
+    assert_eq!(answer_order("clickbench", "10", "q2"), RowOrder::Sort);
 }
 
 /// At sf1 the rule is the registry's own row: a cell it does not enable loses its section.
@@ -302,5 +339,5 @@ fn an_sf1_answer_still_drops_a_disabled_cell() {
         merged, "cudf=25.02\n== q1 mode=tp1-single\nq1's answer\n",
         "tpcds q12's gpu_tp1_single is na in the registry"
     );
-    assert_eq!(declared_sf("1"), "1");
+    assert_eq!(declared_sf("tpcds", "1"), "1");
 }

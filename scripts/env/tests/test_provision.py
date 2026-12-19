@@ -349,6 +349,13 @@ def test_provision_refuses_a_ref_the_vm_clone_is_not_on():
         assert (lap.vms / "vm1.test" / "bootstrap.log").read_text().splitlines() == runs
 
 
+def test_a_fresh_vm_s_first_bootstrap_finds_the_env_file():
+    """bootstrap-vm.sh fetches clickbench.sf1 only where peacock.env is, so the file goes first."""
+    with Laptop() as lap:
+        readied(lap)
+        assert (lap.vms / "vm1.test" / "bootstrap-env.log").read_text() == "env\n"
+
+
 def test_provision_runs_bootstrap_on_every_run():
     with Laptop() as lap:
         readied(lap)

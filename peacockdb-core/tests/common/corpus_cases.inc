@@ -388,3 +388,57 @@ corpus_query!(pbench, 1, uint_key_join, all_modes, all_modes, duckdb(sort, exact
 // corpus_query!(pbench, 1, float32_key_group, all_modes, none, duckdb(sort, approx), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
 // corpus_query!(pbench, 1, float64_key_group, all_modes, none, duckdb(sort, approx), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
 // corpus_query!(pbench, 1, float64_key_join, all_modes, none, duckdb(sort, approx), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+
+// --- clickbench ---------------------------------------------------------------
+// ClickBench's 43 queries over its one table, `hits`, numbered from 1. One text serves DuckDB,
+// DataFusion and the engine; ten carry tie-break keys after ClickBench's own.
+// llm-wiki/tasks/clickbench.md.
+//
+// BOTH COLUMNS. Every line runs on both engines at every mode, but these. Refused at plan time:
+// q1 and q7, answered from statistics (#158), and q43, whose sort key is an expression (#327).
+// q18 is a LIMIT with no ORDER BY, which no oracle checks (#316). q24 at tp1_single is over a
+// runner's memory (#328). On the device alone, q19, q29, q36 and q40 group by a computed key
+// (#264), and q28 meets `character_length` (#326).
+corpus_query!(clickbench, 1, q1, none, none, duckdb_none, data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled); // #158, the count from statistics
+corpus_query!(clickbench, 1, q2, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q3, all_modes, all_modes, duckdb(sort, approx), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q4, all_modes, all_modes, duckdb(sort, approx), data_fusion(sort, approx), golden(sort, approx_std), schema_validation_enabled);
+corpus_query!(clickbench, 1, q5, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q6, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q7, none, none, duckdb_none, data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled); // #158, min and max from statistics
+corpus_query!(clickbench, 1, q8, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q9, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q10, all_modes, all_modes, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q11, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q12, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q13, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q14, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q15, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q16, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q17, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q18, none, none, duckdb_none, data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled); // #316, a LIMIT with no ORDER BY
+corpus_query!(clickbench, 1, q19, all_modes, none, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // device: #264, a computed group key
+corpus_query!(clickbench, 1, q20, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q21, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q22, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q23, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q24, tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized, tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // cpu and device at tp1_single: #328, the runner's memory
+corpus_query!(clickbench, 1, q25, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q26, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q27, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q28, all_modes, none, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // device: #326, character_length
+corpus_query!(clickbench, 1, q29, all_modes, none, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // device: #264, a computed group key, then #326
+corpus_query!(clickbench, 1, q30, all_modes, all_modes, duckdb(sort, exact), data_fusion(sort, exact), golden(sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q31, all_modes, all_modes, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q32, all_modes, all_modes, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q33, all_modes, all_modes, duckdb(no_sort, approx), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q34, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q35, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q36, all_modes, none, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // device: #264, computed group keys
+corpus_query!(clickbench, 1, q37, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q38, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q39, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q40, all_modes, none, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // device: #264, a CASE group key
+corpus_query!(clickbench, 1, q41, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q42, all_modes, all_modes, duckdb(no_sort, exact), data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled);
+corpus_query!(clickbench, 1, q43, none, none, duckdb_none, data_fusion(sort, exact), golden(no_sort, exact), schema_validation_enabled); // #327, an expression as a sort key

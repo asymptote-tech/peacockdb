@@ -14,7 +14,7 @@ vm_sirius_ready() {
   for set in "$@"; do
     [ -d "$data/$set" ] || {
       echo "run-sirius.sh: no $data/$set on the VM: Sirius runs over sf40, which run-gpu.sh … prepare" \
-           "fetches (not --no-sf40)" >&2
+           "fetches (not --no-bench-sets)" >&2
       exit 2
     }
   done

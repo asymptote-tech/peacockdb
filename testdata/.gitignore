@@ -5,6 +5,13 @@
 # No trailing /: on a VM each is a link to the machine's set, which git sees as a file.
 /tpch.sf*
 /tpcds.sf*
+# ClickBench's sets are fetched (scripts/env/fetch-datasets.sh) or prepared
+# (prepare_clickbench.sh), with their lock, the preparation's output before it is checked, and
+# the sources preparation downloads.
+/clickbench.sf*
+/.clickbench.sf*.lock
+/.clickbench.sf*.part
+/clickbench-source/
 
 # Calibration output: the derived text is committed so `git diff` shows the numbers move
 # (llm-wiki names each file's writer). The record is not: it lives in the `calibration`

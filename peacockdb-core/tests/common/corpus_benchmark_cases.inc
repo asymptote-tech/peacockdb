@@ -3,10 +3,10 @@
 //
 //   corpus_query_benchmark!(dataset, sf, query, modes)
 //
-// Written from testdata/cost-registry.csv, never by hand: every tpch and tpcds row's enabled
-// device cells (`gpu_*`), timed at sf40. `the_benchmark_cases_follow_the_registry` in
+// Written from testdata/cost-registry.csv, never by hand: the enabled device cells (`gpu_*`) of
+// tpch and tpcds at sf40, and of clickbench at sf10. Not sf1: there a query is mostly the host
+// prologue, below the clock's resolution. `the_benchmark_cases_follow_the_registry` in
 // `test_corpus_goldens` holds it to the registry and rewrites it under UPDATE_CANONICAL=1.
-// sf40 and not sf1: at sf1 a query is mostly the host prologue, below the clock's resolution.
 // build-test.md's Corpus Benchmarks section carries the rest.
 
 // ── tpch, sf40 ──
@@ -142,3 +142,39 @@ corpus_query_benchmark!(tpcds, 40, q95, tp1_single | tp1_rowgroup | tp4_single |
 corpus_query_benchmark!(tpcds, 40, q96, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
 corpus_query_benchmark!(tpcds, 40, q97, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
 corpus_query_benchmark!(tpcds, 40, q99, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+
+// ── clickbench, sf10 ──
+corpus_query_benchmark!(clickbench, 10, q2, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q3, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q4, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q5, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q6, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q8, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q9, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q10, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q11, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q12, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q13, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q14, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q15, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q16, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q17, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q20, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q21, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q22, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q23, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q24, tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q25, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q26, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q27, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q30, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q31, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q32, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q33, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q34, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q35, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q37, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q38, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q39, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q41, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);
+corpus_query_benchmark!(clickbench, 10, q42, tp1_single | tp1_rowgroup | tp4_single | tp4_rowgroup | tp4_sized);

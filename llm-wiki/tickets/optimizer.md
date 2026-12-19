@@ -316,7 +316,9 @@ The mode refuses it at plan time, so nothing here runs it. The rule fires wherev
 row count is exact, not only over a bare table: a cross join multiplies two exact counts, so
 `select count(*) from region, nation` is refused too, and so is a `count(*)` over a `LIMIT`
 subquery (`Exact(3)` for `limit 3`). A WHERE, a GROUP BY or an equi-join makes the count inexact
-and stops it. No corpus query reaches it: all 31 using `count(*)` filter, group or equi-join.
+and stops it. Two corpus queries reach it: clickbench sf1 Q1, `SELECT COUNT(*) FROM hits`, and
+Q7. The rule answers Q7's `MIN` and `MAX` of `EventDate` from the column's exact statistics. Their
+cells are off here. The 31 tpch and tpcds queries using `count(*)` filter, group or equi-join.
 Tests that want a count over a limit or a cross join use `count(<column>)`, as #186's and #63's
 do.
 

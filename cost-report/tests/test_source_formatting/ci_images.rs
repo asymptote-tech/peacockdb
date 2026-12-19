@@ -70,6 +70,12 @@ const RUNNER_SIDE: &[(&str, &str, &str)] = &[
          so the runner's python3 runs them",
     ),
     (
+        "dataset-matrix",
+        "scripts/env/fetch-datasets.sh --env -",
+        "the ClickBench sf1 fetch, whose keys reach it on stdin alone, and build-test.sh gives \
+         the image no stdin off a terminal; the runner's aws CLI fetches",
+    ),
+    (
         "./.github/actions/build-image",
         "scripts/env/image-ref.sh",
         "finds the build image the job's later steps run in, with the runner's docker, before \

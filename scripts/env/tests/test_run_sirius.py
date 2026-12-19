@@ -133,10 +133,10 @@ def test_prepare_refuses_a_sirius_image_of_other_inputs():
 
 
 def test_prepare_on_a_vm_without_sf40_is_refused_naming_run_gpu_prepare():
-    """Sirius runs over sf40: a VM prepared --no-sf40 is refused before the Sirius image is pulled."""
+    """Sirius runs over sf40: a VM prepared --no-bench-sets is refused before the Sirius image is pulled."""
     with Host() as h:
         h.world(cards=[[SIRIUS_DRIVER, "9.0"]])
-        ok(h.gpu("prepare", "--no-sf40"))
+        ok(h.gpu("prepare", "--no-bench-sets"))
         refused(sirius(h, "prepare"), 2, "tpch.sf40", "run-gpu.sh", "prepare")
         assert h.sirius_ref not in [a[-1] for a in h.docker_calls() if a[0] == "pull"]
 

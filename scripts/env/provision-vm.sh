@@ -145,13 +145,16 @@ cleanup() {
   rm -rf "$masters" ${stage:+"$stage"}
 }
 trap cleanup EXIT
+# share <who> — open <who>'s connection in this shell: one opened inside a pipeline is not recorded.
+share() {
+  [[ " ${shared[*]} " != *" $1 "* ]] || return 0
+  ssh_retry_share ssh "${ssh_opts[@]}" -- "$1" || return
+  shared+=("$1")
+}
 on() {
   local who=$1
   shift
-  if [[ " ${shared[*]} " != *" $who "* ]]; then
-    ssh_retry_share ssh "${ssh_opts[@]}" -- "$who" || return
-    shared+=("$who")
-  fi
+  share "$who" || return
   ssh_retry ssh "${ssh_opts[@]}" -- "$who" "$@"
 }
 # remote_test <command> — <command>'s status as the developer on the VM; an ssh failure stops the run.
@@ -212,14 +215,11 @@ while [ $# -gt 0 ]; do
 done
 ROOT
 
-  # Every run: bootstrap-vm.sh skips what is done, and refuses a --ref the clone is not on.
-  run='f=$(mktemp) && cat > "$f" && bash "$f"'
-  if [ -n "$ref" ]; then run+=" --ref $(printf %q "$ref")"; fi
-  on "$dev" "$run"'; s=$?; rm -f "$f"; exit $s' < "$here/bootstrap-vm.sh"
-
-  # Secrets on ssh's stdin only, from a copy named as the VM keeps them. nebius.yaml is copied, never
-  # read: only the CLI reads it.
+  # Secrets on ssh's stdin only, from a copy named as the VM keeps them. They go before bootstrap,
+  # which fetches clickbench.sf1 with peacock.env's keys. nebius.yaml is copied, never read: only
+  # the CLI reads it.
   # Staged in ~/.config/peacock, as every secret stays: a killed run leaves nothing in /tmp.
+  share "$dev"
   stage=$(mktemp -d "$PEACOCK_CONFIG/provision.XXXXXX")
   cp "$PEACOCK_ENV" "$stage/peacock.env"
   cp "$gpu_key" "$stage/gpu_ed25519"
@@ -229,6 +229,12 @@ ROOT
   tar -C "$stage" -cf - peacock.env gpu_ed25519 gpu_ed25519.pub nebius.yaml \
     | on "$dev" 'umask 077 && mkdir -p .config/peacock && chmod 700 .config/peacock && tar -C .config/peacock -xf -'
   rm -rf "$stage"
+
+  # Every run: bootstrap-vm.sh skips what is done, and refuses a --ref the clone is not on.
+  run='f=$(mktemp) && cat > "$f" && bash "$f"'
+  if [ -n "$ref" ]; then run+=" --ref $(printf %q "$ref")"; fi
+  on "$dev" "$run"'; s=$?; rm -f "$f"; exit $s' < "$here/bootstrap-vm.sh"
+
   if [ -n "$new_pat" ] || ! remote_test 'env -u GH_TOKEN -u GITHUB_TOKEN gh auth status > /dev/null 2>&1'; then
     on "$dev" 'gh auth login --with-token --insecure-storage' < "$PEACOCK_PAT"
   fi

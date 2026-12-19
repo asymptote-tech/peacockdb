@@ -9,10 +9,11 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use super::corpus::line_row_order;
 use super::golden_text::{line_difference, ordered_sections};
 use super::{
-    COMMITTED_CUDF_VERSION, CsvRow, MODES, Regeneration, SKIPPED, TIER, duckdb_oracle,
-    golden_dir_for, registry,
+    BENCHMARK_SETS, COMMITTED_CUDF_VERSION, CORPUS_DATASETS, CsvRow, MODES, Regeneration, RowOrder,
+    SKIPPED, TIER, duckdb_oracle, golden_dir_for, registry,
 };
 
 #[cfg(test)]
@@ -332,7 +333,7 @@ fn merged_cells(
     let header = format!("{query} mode={mode}");
     let rows: Vec<CsvRow> = registry::load_csv()
         .into_iter()
-        .filter(|row| row.dataset == dataset && row.sf == declared_sf(sf))
+        .filter(|row| row.dataset == dataset && row.sf == declared_sf(dataset, sf))
         .collect();
     // Nothing is carried out of a file another cuDF recorded: the provenance line covers the
     // whole file, so keeping those sections would make the one line a lie about them.
@@ -370,14 +371,38 @@ fn merged_cells(
     out
 }
 
-/// The sf a file's cells are declared at in the registry. The benchmark times sf1's cells at
-/// sf40 (`BENCHMARK_SF` in `test_corpus_goldens`) and records its answers there, and the
-/// registry has no sf40 rows: read at sf40 itself, every recorded answer would drop the others.
-pub(crate) fn declared_sf(sf: &str) -> &str {
-    match sf {
-        "40" => "1",
-        other => other,
+/// The sf a file's cells are declared at in the registry. The benchmark times a corpus
+/// dataset's cells at its set's sf (`BENCHMARK_SETS`) and records its answers there. The registry
+/// has no rows at that sf, so read there, every recorded answer would drop the others.
+pub(crate) fn declared_sf<'a>(dataset: &str, sf: &'a str) -> &'a str {
+    if !BENCHMARK_SETS
+        .iter()
+        .any(|&(name, at)| name == dataset && at == sf)
+    {
+        return sf;
     }
+    CORPUS_DATASETS
+        .iter()
+        .find(|(name, _)| *name == dataset)
+        .map(|(_, corpus_sf)| *corpus_sf)
+        .unwrap_or_else(|| panic!("{dataset} is benchmarked and in no CORPUS_DATASETS entry"))
+}
+
+/// The row order a benchmark case's answer is recorded in: its line's. The line is the registry
+/// row the benchmark's cell is declared at, sf1 for sf40 and sf10 (`declared_sf`). Its caller,
+/// `corpus_benchmark`, is not built under rust-only; its test is.
+#[cfg_attr(feature = "rust-only", allow(dead_code))]
+pub(crate) fn answer_order(dataset: &str, sf: &str, query: &str) -> RowOrder {
+    let declared = declared_sf(dataset, sf);
+    let row = registry::load_csv()
+        .into_iter()
+        .find(|row| {
+            row.dataset == dataset && row.sf == declared && registry::stem(&row.query) == query
+        })
+        .unwrap_or_else(|| {
+            panic!("{dataset}/{query}: no sf{declared} registry row to read its row order from")
+        });
+    line_row_order(&row.duckdb_oracle, &row.gpu_oracle)
 }
 
 /// Whether `rows` still enable the device cell a `<query> mode=<mode>` header names. `skip`

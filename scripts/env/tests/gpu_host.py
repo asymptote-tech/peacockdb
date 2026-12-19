@@ -2,8 +2,8 @@
 
 The tree is a git clone of the scripts run-gpu.sh ships and reads: docker/, the libraries, the
 generator and a little committed testdata, with an untracked dataset that must never ship, and a
-staged cpp/install. Its fetch-sf40.sh is a stub that records its argv and stdin and makes each
-dataset's directory. `NEBIUS_SH` is a fake that records each call's argv and, for `ssh` and `rsh`,
+staged cpp/install. Its fetch-datasets.sh is a stub that records its argv and stdin and makes each
+set's directory. `NEBIUS_SH` is a fake that records each call's argv and, for `ssh` and `rsh`,
 runs the command on the VM: bash in the VM user's home, with the VM's fakes first on PATH, the data
 directory as PEACOCK_DATA_DIR, and its own copy of /proc/driver/nvidia/params. Its `rsh` exits 255
 before running anything while the Host has made no more than FAKE_NEBIUS_RSH_FAILS rsh calls, as a
@@ -36,7 +36,7 @@ from machine import KEYS, REPO, RUN_OPTIONS, git, lib, path_without
 
 TREE_FILES = [
     "scripts/env/run-gpu.sh", "scripts/env/run-gpu-vm.sh", "scripts/env/run-sirius.sh", "scripts/env/run-sirius-vm.sh",
-    "scripts/env/check-build-image.sh", "scripts/env/sf40.sha256",
+    "scripts/env/check-build-image.sh", "scripts/env/datasets.sha256",
     "scripts/lib/image-inputs.sh", "scripts/lib/data-inputs.sh", "scripts/lib/machine.sh", "scripts/lib/peacock-config.sh",
     "scripts/lib/s3.sh", "scripts/lib/pinned.sh", "scripts/lib/ssh-retry.sh", "scripts/lib/gpu-vm-client.sh",
     "testdata/generate_testdata.sh", "cpp/CMakeLists.txt",
@@ -54,7 +54,7 @@ import json, os, pathlib, sys
 stdin = sys.stdin.read() if "-" in sys.argv else ""
 with open(os.environ["FAKE_FETCH_LOG"], "a") as f:
     f.write(json.dumps({"argv": sys.argv[1:], "stdin": stdin}) + "\n")
-for ds in (a for a in sys.argv[1:] if a.endswith(".sf40")):
+for ds in (a for a in sys.argv[1:] if ".sf" in a):
     (pathlib.Path(os.environ["PEACOCK_DATA_DIR"]) / ds).mkdir(parents=True, exist_ok=True)
     print(f"{ds}: fetched 0, kept 8")
 '''
@@ -497,7 +497,7 @@ class Host:
             if (REPO / rel).exists():
                 shutil.copy2(REPO / rel, t / rel)
         shutil.copytree(REPO / "docker", t / "docker")
-        fetch = t / "scripts" / "env" / "fetch-sf40.sh"
+        fetch = t / "scripts" / "env" / "fetch-datasets.sh"
         fetch.write_text(STUB_FETCH)
         fetch.chmod(0o755)
         committed = {"testdata/goldens/tpch.sf1/q01.txt": "golden\n", "testdata/tpch-queries/q01.sql": "select 1;\n",

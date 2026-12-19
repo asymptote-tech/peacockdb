@@ -13,7 +13,9 @@
 # Layout matches the existing tpch-sf20 convention: parquet FLAT at the bucket root.
 #
 # Usage (on the generation host):  scripts/upload_datasets.sh [dataset ...]
-#   default: all four. e.g. scripts/upload_datasets.sh tpch.sf40
+#   default: the four tpch and tpcds sets. e.g. scripts/upload_datasets.sh tpch.sf40, or
+#   BASE=<dir> scripts/upload_datasets.sh clickbench.sf1 clickbench.sf10. The manifest is
+#   written outside the set's directory, which the engine reads whole.
 set -euo pipefail
 
 AWS=${AWS:-/home/info/bin/aws}
@@ -27,6 +29,8 @@ declare -A BUCKET=(
   [tpch.sf200]=tpch-sf200
   [tpcds.sf40]=tpcds-sf40
   [tpcds.sf200]=tpcds-sf200
+  [clickbench.sf1]=clickbench-sf1
+  [clickbench.sf10]=clickbench-sf10
 )
 
 aws_s3() { "$AWS" --endpoint-url "$ENDPOINT" --region "$REGION" "$@"; }
@@ -41,7 +45,8 @@ for ds in "${DATASETS[@]}"; do
   echo "==> $ds -> s3://$bucket"
 
   # 1) build the manifest locally (do NOT upload it yet)
-  manifest="$dir/manifest.json"
+  manifest=$(mktemp)
+  trap 'rm -f "$manifest"' EXIT
   python3 - "$dir" "$manifest" <<'PY'
 import json, os, sys
 d, out = sys.argv[1], sys.argv[2]
@@ -75,6 +80,7 @@ PY
   # 4) manifest LAST — the completion sentinel
   echo "  publishing manifest.json (sentinel) ..."
   aws_s3 s3 cp "$manifest" "s3://$bucket/manifest.json"
+  rm -f "$manifest"
   echo "  DONE $ds"
 done
 echo "ALL UPLOADS COMPLETE"

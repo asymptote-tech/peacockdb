@@ -287,9 +287,10 @@ pub(crate) fn compare_device_section(
     }
 }
 
-/// The device's section at a scale no registry line is written for (sf40) against DuckDB's:
-/// by fingerprint when either side holds one, since there the cap is passed by scale, and near it
-/// DuckDB's longer floats can pass it alone. The sf1 line's `gpu: fingerprint` says nothing here.
+/// The device's section at a scale no registry line is written for (a benchmark sf) against
+/// DuckDB's. It compares by fingerprint when either side holds one: there the cap is passed by
+/// scale, and near it DuckDB's longer floats can pass it alone. The sf1 line's
+/// `gpu: fingerprint` says nothing here.
 pub(crate) fn compare_scaled_section(
     oracle: &DuckdbOracle,
     ours: &str,
@@ -548,19 +549,23 @@ pub(crate) async fn device_verdict(
     verdict(dataset, sf, kinds_sf, query, oracle, Some(ours), side).await
 }
 
-/// Whose sf40 answer [`sf40_verdict`] holds to DuckDB's.
-pub(crate) enum Sf40Answer {
+/// Whose benchmark answer [`bench_verdict`] holds to DuckDB's.
+pub(crate) enum BenchAnswer {
     /// The H100's, at `tp1_single`, in `gpu-result.txt`.
     Device,
     /// Sirius's, in `sirius-result.txt`.
     Sirius,
 }
 
-/// An sf40 answer against DuckDB's sf40 answer, under the oracle of the registry row the
-/// benchmark's cell is declared at. `query` as a case list names it.
-pub(crate) async fn sf40_verdict(dataset: &str, query: &str, answer: Sf40Answer) -> AnswerVerdict {
-    const SF: &str = "40";
-    let declared = corpus_golden::declared_sf(SF);
+/// An answer at the benchmark sf `sf` against DuckDB's answer at that sf. The oracle is the one
+/// of the registry row the benchmark's cell is declared at. `query` as a case list names it.
+pub(crate) async fn bench_verdict(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    answer: BenchAnswer,
+) -> AnswerVerdict {
+    let declared = corpus_golden::declared_sf(dataset, sf);
     let query = registry::stem(query);
     let row = registry::load_csv()
         .into_iter()
@@ -570,10 +575,10 @@ pub(crate) async fn sf40_verdict(dataset: &str, query: &str, answer: Sf40Answer)
         .unwrap_or_else(|| panic!("{dataset}/{query}: no sf{declared} registry row"));
     let oracle = &row.duckdb_oracle;
     match answer {
-        Sf40Answer::Device => {
-            device_verdict(dataset, SF, declared, &query, "tp1_single", oracle, true).await
+        BenchAnswer::Device => {
+            device_verdict(dataset, sf, declared, &query, "tp1_single", oracle, true).await
         }
-        Sf40Answer::Sirius => sirius_verdict(dataset, SF, declared, &query, oracle).await,
+        BenchAnswer::Sirius => sirius_verdict(dataset, sf, declared, &query, oracle).await,
     }
 }
 

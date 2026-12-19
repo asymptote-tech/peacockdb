@@ -559,6 +559,7 @@ fn all_datasets(testdata: &Path, registry: &Registry) -> Vec<Dataset> {
         build_dataset("TPC-H", "testdata/goldens/tpch.sf1", "testdata/tpch-queries", &testdata.join("goldens/tpch.sf1"), registry, "tpch"),
         build_dataset("TPC-DS", "testdata/goldens/tpcds.sf1", "testdata/tpcds-queries", &testdata.join("goldens/tpcds.sf1"), registry, "tpcds"),
         build_dataset("pbench", "testdata/goldens/pbench.sf1", "testdata/pbench-queries", &testdata.join("goldens/pbench.sf1"), registry, "pbench"),
+        build_dataset("ClickBench", "testdata/goldens/clickbench.sf1", "testdata/clickbench-queries", &testdata.join("goldens/clickbench.sf1"), registry, "clickbench"),
     ]
 }
 
@@ -1151,7 +1152,8 @@ fn render_markdown(
         if !shape.tables(d) {
             let _ = write!(
                 s,
-                "**pbench** — {}/{} GPU-operational; its rows are on the full report. {}\n\n",
+                "**{}** — {}/{} GPU-operational; its rows are on the full report. {}\n\n",
+                d.label,
                 d.operational(),
                 d.total,
                 full_report_ref(published, pages_url)
@@ -1446,7 +1448,12 @@ struct CostEntry {
 /// number from an arbitrary query, rendered confidently, gating the build.
 fn collect_cost_goldens(testdata: &Path) -> Vec<CostEntry> {
     let mut out = Vec::new();
-    for sub in ["goldens/tpch.sf1", "goldens/tpcds.sf1", "goldens/pbench.sf1"] {
+    for sub in [
+        "goldens/tpch.sf1",
+        "goldens/tpcds.sf1",
+        "goldens/pbench.sf1",
+        "goldens/clickbench.sf1",
+    ] {
         let dir = testdata.join(sub);
         let Ok(rd) = std::fs::read_dir(&dir) else { continue };
         for entry in rd.flatten() {
@@ -2389,7 +2396,7 @@ mod tests {
         }
     }
 
-    /// The widget renders every corpus dataset, pbench included, and the three come from one
+    /// The widget renders every corpus dataset, pbench included, and the four come from one
     /// constructor so `main` and the tests cannot disagree about which datasets exist.
     ///
     /// pbench has no `.duckdb_cost.txt` — `gen_duckdb_cost.sh` profiles tpch and tpcds only —
@@ -2401,7 +2408,7 @@ mod tests {
         let registry = Registry::load(&testdata.join("cost-registry.csv"));
         let datasets = all_datasets(&testdata, &registry);
         let labels: Vec<&str> = datasets.iter().map(|d| d.label).collect();
-        assert_eq!(labels, ["TPC-H", "TPC-DS", "pbench"]);
+        assert_eq!(labels, ["TPC-H", "TPC-DS", "pbench", "ClickBench"]);
         let pbench = &datasets[2];
         assert!(!pbench.rows.is_empty(), "pbench has registry rows");
         // A real ticket index: `ticket_link` exits the process on a ticket it cannot resolve,
@@ -2588,12 +2595,13 @@ mod tests {
     }
 
     /// `gen_duckdb_cost.sh` profiles every tpch and tpcds query file, so each of their registry
-    /// rows has DuckDB's cost; pbench has none, as the widget's pbench test says.
+    /// rows has DuckDB's cost. pbench and ClickBench have none, as the widget's pbench test says.
     #[test]
     fn every_registry_query_has_a_duckdb_cost() {
+        const UNPROFILED: [&str; 2] = ["pbench", "ClickBench"];
         let missing: Vec<String> = committed_datasets()
             .iter()
-            .filter(|d| d.label != "pbench")
+            .filter(|d| !UNPROFILED.contains(&d.label))
             .flat_map(|d| {
                 d.rows
                     .iter()

@@ -95,7 +95,7 @@ def test_a_copied_tree_is_refused_its_record_before_any_vm_call():
         copy = tree_copy(h, "copy")
         kept = (copy / RECORD).read_text()
         calls = len(h.nebius_calls())
-        for args in (("prepare", "--no-sf40"), ("ship",), ("run", "list"), ("run", STAGED), ("pull",),
+        for args in (("prepare", "--no-bench-sets"), ("ship",), ("run", "list"), ("run", STAGED), ("pull",),
                      ("pull", "--clear"), ("cancel",), ("status",), ("follow",), ("--dir", "copy", "ship")):
             r = gpu_in(h, copy, *args)
             refused(r, 2, RECORD, str(h.tree.resolve()), "remove", "--dir")
@@ -119,7 +119,7 @@ def test_another_tree_s_call_is_refused_before_it_ships_runs_pulls_or_clears():
         result.parent.mkdir(parents=True)
         result.write_text("the first tree's result\n")
         before, rsh = snapshot(d), h.verbs().count("rsh")
-        for args in (("prepare", "--no-sf40"), ("ship",), ("run", "list"), ("run", STAGED), ("pull",),
+        for args in (("prepare", "--no-bench-sets"), ("ship",), ("run", "list"), ("run", STAGED), ("pull",),
                      ("pull", "--clear"), ("cancel",)):
             refused(gpu_in(h, other, *args), 2, "~/peacock/chain-l on the VM is another tree's", "--dir")
         assert h.verbs().count("rsh") == rsh, "a refused call synced"
@@ -158,7 +158,7 @@ def test_a_fixed_tree_id_owns_its_dir_and_writes_no_record():
     with Host() as h:
         other = tree_copy(h, "other")
         (other / RECORD).write_text(f"{'0' * 32}\n/elsewhere\n")
-        ok(h.gpu("--dir", "ci", "prepare", "--no-sf40", env=CI))
+        ok(h.gpu("--dir", "ci", "prepare", "--no-bench-sets", env=CI))
         ok(h.gpu("--dir", "ci", "ship", env=CI))
         ok(gpu_in(h, other, "--dir", "ci", "ship", env=CI))
         ok(gpu_in(h, other, "--dir", "ci", "cancel", env=CI))
@@ -377,7 +377,7 @@ def test_pull_never_replaces_a_local_record_that_differs():
 def test_ship_stamps_what_it_shipped():
     with Host() as h:
         committed(h, {RESULT: "== q1\ncommitted\n", CALLS: "calls\n", ANSWER: "cudf=25.02\n"})
-        ok(h.gpu("prepare", "--no-sf40"))
+        ok(h.gpu("prepare", "--no-bench-sets"))
         d = h.vm_dir()
         # A run's files on the VM before the ship: never shipped, so never stamped.
         for rel in (f"{CAL}/records-20000101T000000.000Z.tsv", "testdata/benchmark-results/h100/new.txt"):

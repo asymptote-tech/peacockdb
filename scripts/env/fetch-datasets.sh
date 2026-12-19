@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# fetch-sf40.sh [--data-dir <dir>] [--env <file>] <dataset>… — the sf40 sets onto this machine
+# fetch-datasets.sh [--data-dir <dir>] [--env <file> | --verify] <dataset>… — sets onto this machine
 #
-# Datasets: tpch.sf40 and tpcds.sf40, each from the bucket of its name with `.` as `-`, into
-# <dir>/<dataset>/<table>.parquet. <dir> is $PEACOCK_DATA_DIR, else /var/lib/peacock.
+# Datasets: tpch.sf40, tpcds.sf40, clickbench.sf1 and clickbench.sf10, each from the bucket of its
+# name with `.` as `-`, into <dir>/<dataset>/<table>.parquet. <dir> is $PEACOCK_DATA_DIR, else
+# /var/lib/peacock; `--data-dir testdata` puts a set where the corpus reads it.
 #
 # The storage keys come from --env, ~/.config/peacock/peacock.env by default, `-` for stdin; they
 # reach the aws CLI's environment alone, never an argv. The endpoint and region are the file's
@@ -10,10 +11,14 @@
 # aws CLI v2 is installed into ~/.local/aws-cli.
 #
 # Each object's size comes from the bucket's manifest.json. A file of that size is kept; any
-# other is fetched to <file>.part, size-checked, and renamed. Then every manifest file must be
-# there at its size and no other .parquet, and the aggregate sha256 (`sha256sum *.parquet |
-# sha256sum`, in C order) must equal the pin in scripts/env/sf40.sha256 where it has one; an
-# unpinned dataset's is printed. Prints `<dataset>: fetched <n>, kept <m>`.
+# other is fetched to <file>.part, size-checked, and renamed. Then the directory must hold every
+# manifest file at its size and no other file. Its aggregate sha256 (`sha256sum *.parquet |
+# sha256sum`, in C order) must equal its pin in scripts/env/datasets.sha256. An unpinned tpch or
+# tpcds set's aggregate is printed; a clickbench set without a pin is refused. Prints
+# `<dataset>: fetched <n>, kept <m>`.
+#
+# --verify reads no bucket and no env file. The sets already in <dir> must hold their parquet
+# alone and match their pins.
 #
 # Exit 0; 2 bad input; 1 a fetch or a check failed.
 set -euo pipefail
@@ -28,19 +33,62 @@ die() { echo "${0##*/}: $*" >&2; exit 1; }
 refuse() { echo "${0##*/}: $*" >&2; exit 2; }
 
 data=${PEACOCK_DATA_DIR:-/var/lib/peacock}
-env_file=$PEACOCK_ENV
+env_file="" verify=0
 datasets=()
 while [ $# -gt 0 ]; do
   case $1 in
     --data-dir) [ $# -ge 2 ] || refuse "--data-dir needs a directory"; data=$2; shift 2 ;;
     --env) [ $# -ge 2 ] || refuse "--env needs a file, or - for stdin"; env_file=$2; shift 2 ;;
+    --verify) verify=1; shift ;;
     -h | --help) peacock_usage "$0" ;;
     -*) refuse "unknown option $1" ;;
-    tpch.sf40 | tpcds.sf40) datasets+=("$1"); shift ;;
-    *) refuse "unknown dataset $1: tpch.sf40 or tpcds.sf40" ;;
+    tpch.sf40 | tpcds.sf40 | clickbench.sf1 | clickbench.sf10) datasets+=("$1"); shift ;;
+    *) refuse "unknown dataset $1: tpch.sf40, tpcds.sf40, clickbench.sf1 or clickbench.sf10" ;;
   esac
 done
-[ ${#datasets[@]} -gt 0 ] || refuse "no dataset: tpch.sf40, tpcds.sf40 or both"
+[ ${#datasets[@]} -gt 0 ] || refuse "no dataset: tpch.sf40, tpcds.sf40, clickbench.sf1 or clickbench.sf10"
+[ "$verify" = 0 ] || [ -z "$env_file" ] || refuse "--verify reads no bucket, so --env names nothing it uses"
+env_file=${env_file:-$PEACOCK_ENV}
+
+pins=$here/datasets.sha256
+pin_of() { awk -v ds="$1" '$2 == ds { print $1 }' "$pins"; }
+for ds in "${datasets[@]}"; do
+  if [ -z "$(pin_of "$ds")" ] && { [ "$verify" = 1 ] || [[ $ds == clickbench.* ]]; }; then
+    refuse "$ds has no line in scripts/env/datasets.sha256"
+  fi
+done
+
+export LC_ALL=C
+
+# aggregate_of <dir>: `sha256sum *.parquet | sha256sum` of the directory, in C order.
+aggregate_of() {
+  local agg
+  agg=$(cd "$1" && printf '%s\0' *.parquet | xargs -0 -n 1 -P "$(nproc)" sha256sum | sort -k 2 | sha256sum)
+  echo "${agg%% *}"
+}
+
+# only_parquet <dataset>: the engine reads every file of a set's directory, so it holds parquet alone.
+only_parquet() {
+  local f
+  for f in "$data/$1"/* "$data/$1"/.[!.]*; do
+    [ -e "$f" ] || continue
+    [[ $f == *.parquet && -f $f ]] || die "$1: $f is not a parquet file of the set"
+  done
+}
+
+if [ "$verify" = 1 ]; then
+  for ds in "${datasets[@]}"; do
+    exec {lock}> "$data/.$ds.lock"
+    flock "$lock"
+    compgen -G "$data/$ds/*.parquet" > /dev/null || die "$ds: no $data/$ds/*.parquet"
+    only_parquet "$ds"
+    agg=$(aggregate_of "$data/$ds")
+    [ "$agg" = "$(pin_of "$ds")" ] || die "$ds: aggregate sha256 $agg, pinned $(pin_of "$ds")"
+    exec {lock}>&-
+    echo "$ds: verified, aggregate $agg"
+  done
+  exit 0
+fi
 
 # The keys, from the file alone, kept out of every environment but aws's.
 unset "${PEACOCK_STORAGE_KEYS[@]}"
@@ -66,7 +114,6 @@ done
 s3=()
 s3_args s3 || exit 2
 
-pins=$here/sf40.sha256
 pins_env=$root/docker/pins.env
 
 if [ -n "${AWS:-}" ]; then
@@ -134,11 +181,11 @@ for name, size in m.items():
     [ -n "${want[$name]:-}" ] || die "$ds: $f is not in s3://$bucket/manifest.json"
     [ "$(size_of "$f")" = "${want[$name]}" ] || die "$ds: $f is not ${want[$name]} bytes"
   done
-  agg=$(cd "$dir" && printf '%s\0' *.parquet | xargs -0 -n 1 -P "$(nproc)" sha256sum | sort -k 2 | sha256sum)
-  agg=${agg%% *}
-  pinned=$(awk -v ds="$ds" '$2 == ds { print $1 }' "$pins")
+  only_parquet "$ds"
+  agg=$(aggregate_of "$dir")
+  pinned=$(pin_of "$ds")
   if [ -z "$pinned" ]; then
-    echo "$ds: aggregate $agg, not pinned in scripts/env/sf40.sha256"
+    echo "$ds: aggregate $agg, not pinned in scripts/env/datasets.sha256"
   elif [ "$agg" != "$pinned" ]; then
     die "$ds: aggregate sha256 $agg, pinned $pinned"
   fi
@@ -146,7 +193,6 @@ for name, size in m.items():
   echo "$ds: fetched $fetched, kept $kept"
 }
 
-export LC_ALL=C
 umask 002
 for ds in "${datasets[@]}"; do
   fetch "$ds"

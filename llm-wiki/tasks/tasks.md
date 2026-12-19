@@ -212,7 +212,7 @@ Cures of what the session found, the end default, pages, the reference's fate, t
 
 ClickBench in the correctness corpus and the benchmark.
 
-### 1. [`clickbench.md`](clickbench.md) — closes no ticket — state: new
+### 1. [`clickbench.md`](clickbench.md) — closes no ticket — state: building
 
 `hits` prepared once by DuckDB into `clickbench.sf1` (10M rows) and `clickbench.sf10` (the full
 set), served from S3; the 43 queries in the corpus on CPU and GPU, refusals declared; the first

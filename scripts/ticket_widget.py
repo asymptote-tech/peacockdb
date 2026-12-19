@@ -65,8 +65,9 @@ DATASETS = {
     "TPC-H": ("testdata/goldens/tpch.sf1", "testdata/tpch-queries"),
     "TPC-DS": ("testdata/goldens/tpcds.sf1", "testdata/tpcds-queries"),
     "pbench": ("testdata/goldens/pbench.sf1", "testdata/pbench-queries"),
+    "ClickBench": ("testdata/goldens/clickbench.sf1", "testdata/clickbench-queries"),
 }
-REGISTRY_NAME = {"TPC-H": "tpch", "TPC-DS": "tpcds", "pbench": "pbench"}
+REGISTRY_NAME = {"TPC-H": "tpch", "TPC-DS": "tpcds", "pbench": "pbench", "ClickBench": "clickbench"}
 # What a fingerprint comparison checks (`test_support/fingerprint.rs`), for `duckdb_fingerprint`
 # and for a `duckdb(…)` line's `gpu: fingerprint` part alike.
 FINGERPRINT_HOW = ("Compared by fingerprint: the row count; each column's count of values; each "

@@ -440,6 +440,69 @@ def test_bootstrap_keeps_a_link_of_the_clone_s_own_and_names_it():
         assert sf1_links(m)["tpcds.sf1"] == str(m.data_dir / data_hash(m) / "tpcds.sf1"), sf1_links(m)
 
 
+# fetch-datasets.sh, recording its argv and umask, one call a line, and leaving <dir>/<dataset> as a
+# fetch does. FAKE_FETCH_STATUS other than 0 fails it before it writes anything.
+FAKE_FETCH = r'''#!/bin/sh
+printf "%s %s\n" "$(umask)" "$*" >> "$FAKE_FETCH_LOG"
+[ "${FAKE_FETCH_STATUS:-0}" = 0 ] || exit "$FAKE_FETCH_STATUS"
+mkdir -p "$2/$3"
+'''
+
+
+def with_fetch(m, env_file=True):
+    """Gives `m`'s clone the fake fetch, and the env file when `env_file`; returns the run's env."""
+    fetch = m.clone / "scripts" / "env" / "fetch-datasets.sh"
+    fetch.write_text(FAKE_FETCH)
+    fetch.chmod(0o755)
+    if env_file:
+        config = m.home / ".config" / "peacock"
+        config.mkdir(parents=True, exist_ok=True)
+        (config / "peacock.env").write_text("AWS_REGION=eu-north-1\n")
+    return {**whole_run_env(m), "FAKE_FETCH_LOG": str(m.home.parent / "fetch.log")}
+
+
+def fetch_calls(m):
+    log = m.home.parent / "fetch.log"
+    return log.read_text().splitlines() if log.exists() else []
+
+
+def test_bootstrap_fetches_clickbench_sf1_and_links_it():
+    with Machine() as m:
+        r = m.run("bootstrap-vm.sh", env=with_fetch(m))
+        assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+        assert fetch_calls(m) == [f"0002 --data-dir {m.data_dir} clickbench.sf1"], fetch_calls(m)
+        link = m.clone / "testdata" / "clickbench.sf1"
+        assert os.readlink(link) == str(m.data_dir / "clickbench.sf1"), os.readlink(link)
+        assert git(m.clone, "status", "--porcelain", "--untracked-files=all", "testdata") == "", "git sees the link"
+
+
+def test_bootstrap_without_the_env_file_fetches_nothing_and_names_the_file():
+    # Run by hand before the env file is copied: provision-vm.sh copies it before bootstrap runs.
+    with Machine() as m:
+        r = m.run("bootstrap-vm.sh", env=with_fetch(m, env_file=False))
+        assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+        assert fetch_calls(m) == [], fetch_calls(m)
+        assert not os.path.lexists(m.clone / "testdata" / "clickbench.sf1"), "a link to no set"
+        assert "clickbench.sf1" in r.stdout and "peacock.env" in r.stdout, r.stdout
+
+
+def test_bootstrap_names_a_fetch_that_fails():
+    with Machine() as m:
+        r = m.run("bootstrap-vm.sh", env={**with_fetch(m), "FAKE_FETCH_STATUS": "1"})
+        assert r.returncode == 2 and "cannot fetch clickbench.sf1" in r.stderr, (r.returncode, r.stderr)
+        assert not os.path.lexists(m.clone / "testdata" / "clickbench.sf1"), "a link to no set"
+
+
+def test_bootstrap_keeps_a_clickbench_set_of_the_clone_s_own():
+    with Machine() as m:
+        own = m.clone / "testdata" / "clickbench.sf1"
+        own.mkdir()
+        r = m.run("bootstrap-vm.sh", env=with_fetch(m))
+        assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+        assert own.is_dir() and not own.is_symlink(), own
+        assert str(own) in r.stdout and "kept" in r.stdout, r.stdout
+
+
 OLD_PLUGIN = {"version": "7.0.0", "gitCommitSha": "bb92a777" + "0" * 32}
 NEWER_PLUGIN = {"version": "9.9.9", "gitCommitSha": "99" * 20}
 

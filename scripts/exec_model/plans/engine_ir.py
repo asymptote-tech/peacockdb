@@ -45,6 +45,7 @@ class Kind(Enum):
 _KINDS = {
     "Boolean": Kind.BOOLEAN,
     "Int8": Kind.INTEGER,
+    "Int16": Kind.INTEGER,
     "Int32": Kind.INTEGER,
     "Int64": Kind.INTEGER,
     "UInt8": Kind.INTEGER,
@@ -354,6 +355,7 @@ _TIME_UNITS = {"Second": "s", "Millisecond": "ms", "Microsecond": "us", "Nanosec
 _RETURNS = {
     "substr": Kind.STRING, "upper": Kind.STRING, "lower": Kind.STRING, "concat": Kind.STRING,
     "round": Kind.FLOAT, "sqrt": Kind.FLOAT, "date_part": Kind.INTEGER,
+    "character_length": Kind.INTEGER, "regexp_replace": Kind.STRING, "date_trunc": Kind.DATE,
 }
 
 
@@ -588,6 +590,16 @@ class _Lowering:
             return X.Round(self.lower(args[0], Kind.FLOAT), places)
         if name == "date_part" and len(args) == 2 and isinstance(args[0], E.Literal):
             return X.DatePart(args[0].text, self.lower(args[1], Kind.DATE))
+        if name == "date_trunc" and len(args) == 2 and isinstance(args[0], E.Literal):
+            unit = args[0].text.lower()
+            if unit not in X.DateTrunc.FIXED and unit not in X.DateTrunc.PERIODS:
+                self.fail(f"`date_trunc` to `{args[0].text}` has no IR counterpart")
+            return X.DateTrunc(unit, self.lower(args[1], Kind.DATE))
+        if name == "character_length" and len(args) == 1:
+            return X.CharacterLength(self.lower(args[0], Kind.STRING))
+        if (name == "regexp_replace" and len(args) == 3
+                and isinstance(args[1], E.Literal) and isinstance(args[2], E.Literal)):
+            return X.RegexpReplace(self.lower(args[0], Kind.STRING), args[1].text, args[2].text)
         if name in ("upper", "lower") and len(args) == 1:
             return (X.Upper if name == "upper" else X.Lower)(self.lower(args[0], Kind.STRING))
         if name == "sqrt" and len(args) == 1:
