@@ -189,3 +189,15 @@ The outputs are:
 - **peak**: see [The peak](#the-peak).
 - **loaded bytes**: see [The planner](#the-planner).
 - **large table**, **processing**, **separate runs**: see [What it reports](#what-it-reports).
+
+## Signoff
+
+The task is solved under its constraints. On both benchmarks one cluster has all queries, and each
+table is read once. Additions and departures, each in `fused-plan-detail.md`:
+- The plan can drop the rows of a chunk that no query needs. The spec asks only for the tables
+  where this is possible. At sf40 the plan drops none.
+- The report also gives plans with smaller budgets, and the peak of a plan with no held rows.
+- The search keeps 24 partial plans, so it proves a plan best only at the lower bound. Both new
+  plans are there.
+- A query that does not fit alone can fit beside others, and the planner can then leave it out. At
+  the budget of 62.1 GiB every query fits.

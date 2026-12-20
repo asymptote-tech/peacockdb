@@ -222,7 +222,7 @@ sf10 benchmark run. The engine does not change.
 
 Chain R makes a batch of queries read each table once, or as few times as device memory allows.
 
-### 2. [`fused-plan.md`](fused-plan.md) — closes no ticket — state: building
+### 2. [`fused-plan.md`](fused-plan.md) — closes no ticket — state: completeness approved
 
 A CPU script that plans one fused batch for all of TPC-H, and one for all of TPC-DS, from the sizes
 that the H100 recorded at sf40. It shares the loads, replaces filters by bitmasks, and splits the
