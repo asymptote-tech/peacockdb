@@ -168,12 +168,6 @@ declares, which `device_answer::declared_class` reads off the binary's `CorpusDe
 test binary. The other queries of `filters_cases`, and q13 and q85 of the prune cases, declare
 `exact`, as the device corpus holds them.
 
-## Open
-
-- `filters_cases` on a device with the class fix, and the rest of the L40S list.
-- The time `filters_cases` adds to `gpu-tests` is not measured.
-- The pipeline on the final commit, with `gpu-tests` by a dispatch.
-
 ## Evidence
 
 CPU, in the build image, through `scripts/build-test.sh`:
@@ -189,3 +183,7 @@ CPU, in the build image, through `scripts/build-test.sh`:
   - `--test test_corpus_goldens`: 70 passed;
   - `cost-report --test test_source_formatting`: 61 passed.
 - The device tests: `--gpu --build --no-release-bench` builds and stages them with no warning.
+
+The pipeline, run 50525070612 on `a3a63acc`, green with `gpu-tests`:
+- `peacockdb_core_gpu_lib`: 784 passed. Its 14 `filters_cases` take about 38 s.
+- `test_gpu_corpus`: 2077 passed. The C++ plan tests: 143 passed.
