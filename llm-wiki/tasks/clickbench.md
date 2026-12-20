@@ -847,3 +847,14 @@ dataset.
 - **refusal**, **refusal class**: see "Words" and "Refusals".
 - **set**, **dataset**, **sf**: see "Words" and "The sets".
 - **source files**: see "Words".
+
+## Signoff
+
+The task is solved under its constraints. The engine does not change, and every refused query names
+its ticket. The pipeline is green with `gpu-tests`. `clickbench-detail.md` has each departure in
+"Departures from the spec". The main ones:
+- The report has no DuckDB time for clickbench sf10, because no 128-core CPU host exists (#329).
+- The CPU memory was measured under 11 GB, not 14 GB. CI's 16 GB runner holds the result.
+- The answer check covers every recorded mode, past what the spec asks. The sf40 `tp4_sized` answers
+  of tpch and tpcds are not recorded, so the check leaves them out.
+- The cause of the slow loads at `tp4_sized` is open (#330).

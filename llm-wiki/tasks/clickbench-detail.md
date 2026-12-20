@@ -191,6 +191,16 @@ meet their bars:
 - The 25.02 leg: `test_corpus_goldens` 66 passed, `test_cpu_corpus` 2895 in 463 s, and `--lib` 1269 with
   2 ignored.
 
+Run 50631052816, 2026-12-20, on `9f025db9`, green with `gpu-tests`. "Run Rust tests" takes 616 s on
+the 25.02 leg and 489 s on the 25.10 leg, under the same bars. On the L40S:
+
+| target | passed | failed |
+|---|--:|--:|
+| `peacockdb_core_gpu_lib` | 748 | 0 |
+| `test_gpu_corpus`, 169 of them clickbench | 1178 | 0 |
+
+The `gpu-tests` job takes 22 min.
+
 ## The device cycle
 
 2026-12-20, the L40S, cuDF 25.02, the binaries of run 50531749087, `PCK_WRITE_GPU_RESULT=1`:
