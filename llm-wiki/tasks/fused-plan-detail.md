@@ -126,6 +126,9 @@ applies nowhere. It is there for workloads where every query filters a table.
 - **The committed outputs count as code for the path filter of `pipeline.yml`.** Otherwise a change
   of the report alone would skip the test that compares it.
 
+Run 50678184815 on `b532c0bd` is green. The step "Fused-plan script tests (Python)" runs 17 files in
+35 s, and 174 tests pass. The job `gpu-tests` is skipped, because the change has no engine code.
+
 ## ClickBench
 
 This is an addition to the spec, which asks for TPC-H and TPC-DS. The plan has the same rules.

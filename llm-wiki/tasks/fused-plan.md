@@ -201,3 +201,4 @@ table is read once. Additions and departures, each in `fused-plan-detail.md`:
   plans are there.
 - A query that does not fit alone can fit beside others, and the planner can then leave it out. At
   the budget of 62.1 GiB every query fits.
+- The plan also has ClickBench at sf10. Its 34 queries read hits once, in one pass.
