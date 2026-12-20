@@ -217,3 +217,13 @@ ClickBench in the correctness corpus and the benchmark.
 `hits` prepared once by DuckDB into `clickbench.sf1` (10M rows) and `clickbench.sf10` (the full
 set), served from S3; the 43 queries in the corpus on CPU and GPU, refusals declared; the first
 sf10 benchmark run. The engine does not change.
+
+## Chain R (base: master)
+
+Chain R makes a batch of queries read each table once, or as few times as device memory allows.
+
+### 2. [`fused-plan.md`](fused-plan.md) — closes no ticket — state: building
+
+A CPU script that plans one fused batch for all of TPC-H, and one for all of TPC-DS, from the sizes
+that the H100 recorded at sf40. It shares the loads, replaces filters by bitmasks, and splits the
+queries into clusters where memory does not fit. Output: text plans, HTML pages, a short report.
