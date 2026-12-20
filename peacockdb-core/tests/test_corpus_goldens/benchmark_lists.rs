@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use peacockdb_core::test_support::{
-    CaseStatus, DEVICE_CASES_HEADER, FAILED, Measured, SKIPPED, device_cases_path, device_lines,
-    line_difference, ordered_sections, parse_device_cases, render_device_cases, testdata_root,
-    write_device_cases,
+    CaseStatus, DEVICE_CASES_HEADER, FAILED, Measured, SKIPPED, benchmark_sf, device_cases_path,
+    device_lines, line_difference, ordered_sections, parse_device_cases, render_device_cases,
+    testdata_root, write_device_cases,
 };
 
 use super::benchmark::{
@@ -335,7 +335,7 @@ const OTHER_ENGINES: &[&str] = &["duckdb-cpu128"];
 const H100: &str = "h100-80gb-hbm3";
 const H100_MODES: &[&str] = &["tp1_single", "tp4_sized"];
 
-/// The H100's `cases.csv` is what its tree measured of the main list's `tp1_single` lines, in the
+/// The H100's `cases.csv` is what its tree measured of the main list's lines at `H100_MODES`, in the
 /// list's order: `ok` where a section is timed, `skipped` with the reason where every one failed,
 /// and `wrong` kept from the file as it stands, since the tree knows no tickets. Under
 /// `UPDATE_CANONICAL=1` the file is written from the tree. No tree and no file passes; a tree
@@ -366,7 +366,10 @@ fn the_h100_list_is_the_lists_measured() {
         .collect();
     let mut lines: Vec<Case> = listed_cases()
         .into_iter()
-        .filter(|args| args[1] == "40" && modes(&args[3]).contains(H100_MODES[0]))
+        .filter(|args| {
+            let carried = modes(&args[3]);
+            args[1] == benchmark_sf(&args[0]) && H100_MODES.iter().any(|m| carried.contains(*m))
+        })
         .collect();
     lines.sort_by_key(|args| rank.get(&(args[0].clone(), args[2].clone())).copied());
     let candidates: Vec<(String, String, Vec<String>)> = lines
@@ -376,7 +379,10 @@ fn the_h100_list_is_the_lists_measured() {
         })
         .collect();
     let files = |dataset: &str, mode: &str| {
-        let file = tree.join(format!("{dataset}.sf40/{mode}.benchmark.txt"));
+        let file = tree.join(format!(
+            "{dataset}.sf{}/{mode}.benchmark.txt",
+            benchmark_sf(dataset)
+        ));
         let text = std::fs::read_to_string(file).ok()?;
         Some(
             ordered_sections(&text)

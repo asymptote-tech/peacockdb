@@ -29,8 +29,8 @@ use super::benchmark_prefill::{
 };
 use super::benchmark_section::{assert_dataset_present, case_timeout, measure_case, watch_case};
 use super::benchmark_trailer::run_section;
-use super::corpus::{line_row_order, plan_at};
-use super::corpus_golden::declared_sf;
+use super::corpus::plan_at;
+use super::corpus_golden::answer_order;
 use super::corpus_gpu::record_gpu_result;
 use super::device_answer::gpu_recording;
 use super::gpu_session::Session;
@@ -40,8 +40,8 @@ use super::record::{
 };
 use super::{
     BUILD, BenchmarkCase, Capture, CaseOutcome, GpuRecording, MEASURED_RUNS, Mode, NOT_TIMED,
-    RECORD_PATH_ENV, RESUME_ENV, Resume, RowOrder, RunMeta, RunTotals, SKIPPED, data_dir_for,
-    load_csv, mode_named, stem, testdata_root,
+    RECORD_PATH_ENV, RESUME_ENV, Resume, RunMeta, RunTotals, SKIPPED, data_dir_for, mode_named,
+    stem, testdata_root,
 };
 
 /// The sections a `(dataset, sf, mode)` file is declared to hold: the queries timed at
@@ -213,23 +213,6 @@ pub(crate) async fn benchmark_case(dataset: &str, sf: &str, query: &str, mode: &
             panic!("{what} failed, recorded in {}: {reason}", file.display())
         }
     }
-}
-
-/// The row order a benchmark case's answer is recorded in: its line's, from the registry row the
-/// benchmark's cell is declared at (sf1 for sf40, `declared_sf`).
-fn answer_order(dataset: &str, sf: &str, query: &str) -> RowOrder {
-    let row = load_csv()
-        .into_iter()
-        .find(|row| {
-            row.dataset == dataset && row.sf == declared_sf(sf) && stem(&row.query) == query
-        })
-        .unwrap_or_else(|| {
-            panic!(
-                "{dataset}/{query}: no sf{} registry row to read its row order from",
-                declared_sf(sf)
-            )
-        });
-    line_row_order(&row.duckdb_oracle, &row.gpu_oracle)
 }
 
 /// One case planned, warmed and run `MEASURED_RUNS` times: the section's body, and beside it the

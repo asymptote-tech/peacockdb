@@ -198,6 +198,16 @@ def test_answers_without_cases_is_2():
         assert not list(tmp.glob("*.sf1.duckdb"))
 
 
+def test_clickbench_is_a_dataset_with_no_minimal_set():
+    # The choice the sf10 run takes with --cases; an unknown name is refused as another fault.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = run("--dataset", "clickbench", directory=pathlib.Path(tmp))
+        assert r.returncode == 2 and "--dataset clickbench has no minimal query set" in r.stderr, \
+            (r.returncode, r.stderr)
+        r = run("--dataset", "ssb", directory=pathlib.Path(tmp))
+        assert r.returncode == 2 and "tpch, tpcds or clickbench" in r.stderr, (r.returncode, r.stderr)
+
+
 def test_build_only_runs_no_query():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = linked(pathlib.Path(tmp))

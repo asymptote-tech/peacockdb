@@ -707,6 +707,31 @@ async fn pbench_tp4_sized() {
     check("pbench", "1", mode_named("tp4_sized")).await;
 }
 
+#[tokio::test]
+async fn clickbench_tp1_single() {
+    check("clickbench", "1", mode_named("tp1_single")).await;
+}
+
+#[tokio::test]
+async fn clickbench_tp1_rowgroup() {
+    check("clickbench", "1", mode_named("tp1_rowgroup")).await;
+}
+
+#[tokio::test]
+async fn clickbench_tp4_single() {
+    check("clickbench", "1", mode_named("tp4_single")).await;
+}
+
+#[tokio::test]
+async fn clickbench_tp4_rowgroup() {
+    check("clickbench", "1", mode_named("tp4_rowgroup")).await;
+}
+
+#[tokio::test]
+async fn clickbench_tp4_sized() {
+    check("clickbench", "1", mode_named("tp4_sized")).await;
+}
+
 /// Each pbench query shows one ticket THROUGH one join shape, and the shape is DataFusion's
 /// choice rather than ours. A DataFusion drift that planned one differently would leave the
 /// query in the corpus, green, and showing something else — so the shape is pinned here,

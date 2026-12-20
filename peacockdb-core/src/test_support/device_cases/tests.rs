@@ -189,6 +189,20 @@ fn lines(
     device_lines(candidates, TWO_MODES, files, &BTreeMap::new())
 }
 
+/// A clickbench row is written at its benchmark set's sf, 10, and a tpch row at 40.
+#[test]
+fn a_clickbench_row_is_written_at_sf10() {
+    let timed = |_: &str, _: &str| Some(BTreeMap::from([("q2".to_string(), Measured::Timed)]));
+    let mut clickbench = candidate("q2", TWO_MODES);
+    clickbench.0 = "clickbench".to_string();
+    let rows = lines(&[clickbench, candidate("q2", TWO_MODES)], &timed).expect("two rows");
+    let sfs: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| (row.dataset.as_str(), row.sf.as_str()))
+        .collect();
+    assert_eq!(sfs, [("clickbench", "10"), ("tpch", "40")]);
+}
+
 #[test]
 fn a_timed_section_makes_an_ok_row() {
     let files = tree(vec![
@@ -298,6 +312,24 @@ fn a_missing_tp1_single_file_is_refused() {
         .expect_err("a tree with no file was written");
     assert!(
         problem.contains("q1") && problem.contains("tp1_single"),
+        "{problem}"
+    );
+}
+
+/// A candidate that carries `tp4_sized` alone, as clickbench q24 does, is written from that file.
+/// It owes `tp1_single` no file and no section.
+#[test]
+fn a_candidate_without_tp1_single_is_read_at_its_own_mode() {
+    let sized = candidate("q24", &["tp4_sized"]);
+    let files = tree(vec![("tp4_sized", vec![("q24", Measured::Timed)])]);
+    assert_eq!(
+        lines(&[sized.clone()], &files),
+        Ok(vec![case("q24", &["tp4_sized"], CaseStatus::Ok, "")])
+    );
+    let problem = lines(&[sized], &tree(vec![("tp4_sized", vec![])]))
+        .expect_err("q24 has no section at its one mode and was written");
+    assert!(
+        problem.contains("q24") && problem.contains("tp4_sized"),
         "{problem}"
     );
 }

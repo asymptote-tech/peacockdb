@@ -7,7 +7,9 @@ mod tests;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use super::{CaseStatus, DEVICE_CASES_HEADER, DeviceCase, MODES, Measured, Mode, testdata_root};
+use super::{
+    CaseStatus, DEVICE_CASES_HEADER, DeviceCase, MODES, Measured, Mode, benchmark_sf, testdata_root,
+};
 
 /// The one spelling of each status, read and written.
 const STATUSES: [(CaseStatus, &str); 3] = [
@@ -129,12 +131,9 @@ pub(crate) fn render(cases: &[DeviceCase]) -> String {
     text
 }
 
-/// Every candidate's mode: its file is considered even when absent, and a query that failed in
-/// it owes the later modes no section, since tp4-sized does not run it.
+/// Where a candidate carries this mode, its file is considered even when absent. A query that
+/// failed in it owes the later modes no section, since tp4-sized does not run it.
 const TP1_SINGLE: &str = "tp1_single";
-
-/// The sf a device list's rows are written at.
-const SF: &str = "40";
 
 pub(crate) fn lines(
     candidates: &[(String, String, Vec<String>)],
@@ -210,7 +209,7 @@ pub(crate) fn lines(
         };
         rows.push(DeviceCase {
             dataset: dataset.clone(),
-            sf: SF.to_string(),
+            sf: benchmark_sf(dataset).to_string(),
             query: query.clone(),
             modes: timed,
             status,

@@ -32,12 +32,13 @@
 #   benchmarks/duckdb_minimal.sh [--dir DIR] [--sf N] [--runs N] [--duckdb PATH]
 #                                [--bucket NAME] [--endpoint URL] [--region NAME]
 #                                [--threads N] [--skip-download] [--skip-verify]
-#                                [--force-import] [--s3-direct] [--dataset tpch|tpcds]
+#                                [--force-import] [--s3-direct] [--dataset tpch|tpcds|clickbench]
 #                                [--cases FILE [--answers FILE.duckdb]] [--results FILE.tsv]
 #                                [--build-only]
 #
-#   --dataset   tpch (default) or tpcds: the bucket <ds>-sf<N>, the db <dir>/<ds>.sf<N>.duckdb,
-#               and its tables, tpch's eight or every parquet file of tpcds.
+#   --dataset   tpch (default), tpcds or clickbench: the bucket <ds>-sf<N>, the db
+#               <dir>/<ds>.sf<N>.duckdb, and its tables, tpch's eight or every parquet file of the
+#               others.
 #   --cases     a device's cases.csv: the corpus query testdata/<ds>-queries/<q>.sql (`_` in the
 #               ident as `-`) of each of its `ok` and `wrong` rows of <ds>, in file order, read
 #               through scripts/calibration/device_cases.py, instead of the minimal set. There are
@@ -116,7 +117,8 @@ refuse() { echo "error: $*" >&2; exit 2; }
 case "$DATASET" in
   tpch) LABEL=TPC-H ;;
   tpcds) LABEL=TPC-DS ;;
-  *) refuse "--dataset $DATASET: tpch or tpcds" ;;
+  clickbench) LABEL=ClickBench ;;
+  *) refuse "--dataset $DATASET: tpch, tpcds or clickbench" ;;
 esac
 [ -z "$ANSWERS" ] || [ -n "$CASES" ] || refuse "--answers needs --cases: the minimal set is verified against its goldens"
 [ -z "$ANSWERS" ] || [ "$SKIP_VERIFY" -eq 0 ] || refuse "--answers is the threads=1 pass, which --skip-verify skips"
@@ -152,7 +154,7 @@ PARQUET_DIR="${DIR}/${DATASET}.sf${SF}"
 DB="${DIR}/${DATASET}.sf${SF}.duckdb"
 GOLDEN_DIR="${ROOT}/testdata/goldens/tpch.sf${SF}"
 PARAMS="${ROOT}/testdata/tpch-vec-queries/query_params.jsonl"
-# tpcds's tables are its parquet files', read once the source is listed (below).
+# tpcds's and clickbench's tables are their parquet files', read once the source is listed (below).
 TABLES="customer lineitem nation orders part partsupp region supplier"
 [ "$DATASET" = tpch ] || TABLES=""
 

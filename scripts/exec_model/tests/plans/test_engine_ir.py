@@ -34,7 +34,7 @@ def walk(node):
 
 def corpus_nodes():
     paths = engine_plan_paths()
-    assert {path.parent.name for path in paths} == {"tpch.sf1", "tpcds.sf1", "pbench.sf1"}, paths
+    assert {path.parent.name for path in paths} == {"tpch.sf1", "tpcds.sf1", "pbench.sf1", "clickbench.sf1"}, paths
     for path in paths:
         for name, plan in read_plans(path).items():
             if isinstance(plan, EngineNode):
@@ -154,6 +154,42 @@ def test_lowered_expressions_evaluate_over_a_frame_named_by_frame_names():
     assert lowered.evaluate(frame).fillna(False).tolist() == [True, False, True]
 
 
+def project(text, column, out):
+    """`exprs=[<text> as v]` over one input column `x` of type `column`, its output `v` of `out`."""
+    return lower_field(node("GpuProject", [scan(("x", column))], schema=[("v", out)], exprs=f"[{text} as v]"),
+                       "exprs")[0]
+
+
+def test_character_length_counts_characters_not_bytes():
+    lowered = project("character_length(x@0)", "Utf8", "Int32")
+    assert lowered == X.Alias(X.CharacterLength(X.Col("x")), "v")
+    counted = lowered.evaluate(pd.DataFrame({"x": ["abc", "дом", "", None]})).tolist()
+    assert counted[:3] == [3, 3, 0] and pd.isna(counted[3]), counted
+
+
+def test_regexp_replace_replaces_the_first_match_reading_a_backslash_digit_as_a_group():
+    lowered = project(r"regexp_replace(x@0, `^https?://(?:www\.)?([^/]+)/.*$`, \1)", "Utf8", "Utf8")
+    assert lowered == X.Alias(X.RegexpReplace(X.Col("x"), r"^https?://(?:www\.)?([^/]+)/.*$", r"\1"), "v")
+    frame = pd.DataFrame({"x": ["https://www.ya.ru/a/b", "http://x.org/", "no match", None]})
+    replaced = lowered.evaluate(frame).tolist()
+    assert replaced[:3] == ["ya.ru", "x.org", "no match"] and pd.isna(replaced[3]), replaced
+    first = project("regexp_replace(x@0, a, b)", "Utf8", "Utf8")
+    assert first.evaluate(pd.DataFrame({"x": ["aaa"]})).tolist() == ["baa"]
+
+
+def test_date_trunc_floors_a_timestamp_to_its_literal_unit():
+    times = pd.DataFrame({"x": pd.to_datetime(["2013-07-14 20:38:47.5", "2013-07-15 00:00:59.0", None])})
+    minute = project("date_trunc(minute, x@0)", "Timestamp(Microsecond, None)", "Timestamp(Microsecond, None)")
+    assert minute == X.Alias(X.DateTrunc("minute", X.Col("x")), "v")
+    floored = minute.evaluate(times).tolist()
+    assert floored[:2] == [pd.Timestamp("2013-07-14 20:38"), pd.Timestamp("2013-07-15 00:00")], floored
+    assert pd.isna(floored[2]), floored
+    month = project("date_trunc(month, x@0)", "Timestamp(Microsecond, None)", "Timestamp(Microsecond, None)")
+    assert month.evaluate(times).tolist()[:2] == [pd.Timestamp("2013-07-01")] * 2
+    with raises(EnginePlanFormatError, match=r"`date_trunc` to `fortnight` has no IR counterpart"):
+        project("date_trunc(fortnight, x@0)", "Timestamp(Microsecond, None)", "Timestamp(Microsecond, None)")
+
+
 def test_a_repeated_name_is_framed_by_ordinal_and_resolved_through_it():
     assert frame_names(["a", "b", "a"]) == ["a@0", "b", "a@2"]
     both = (("d_date_sk", "Int64"), ("x", "Int64"), ("d_date_sk", "Int64"))
@@ -231,6 +267,10 @@ def test_pbench_s_types_have_kinds_and_a_zoned_timestamp_has_none():
         assert kind_of(f"Timestamp({unit}, None)") is Kind.DATE, unit
     with raises(EnginePlanFormatError, match=r"has no kind here"):
         kind_of('Timestamp(Second, Some("UTC"))')
+
+
+def test_clickbench_s_int16_columns_are_integers():
+    assert kind_of("Int16") is Kind.INTEGER
 
 
 def test_a_like_against_a_column_lowers_to_a_pattern_per_row():

@@ -15,6 +15,7 @@ Tickets for MVP SQL functionality milestone
 - [#284 (limit over filter at tp4) a limit over a filter is refused above one lane](#t284)
 - [#264 (computed group key) the device refuses a group key that is not a bare column](#t264)
 - [#267 (tp4 single-mode aggregate) a Single-mode aggregate over a scan split into lanes is refused at tp4](#t267)
+- [#327 (expression sort key) the planner refuses a sort key that is an expression](#t327)
 
 <a id="t239"></a>
 ### #239 (date_part as Int16) `date_part` could declare cuDF's `Int16` in DataFusion instead of casting on the device
@@ -214,7 +215,8 @@ smallest fix is a planner one, and the device needs no new arm.
 (`GROUP BY arrow_cast(f_ts_s, 'Timestamp(Second, None)')`), its five device cells off here. Not on
 [#240](../archive/archived-tickets.md#t240): the timestamp key itself hashes on both engines since `repartition-keys`, which the
 three `timestamp-{ms,ns,us}-key-group` rows demonstrate at all five modes. This row carried `240`
-until this ticket had a number.
+until this ticket had a number. clickbench sf1 Q19 (`extract(minute FROM "EventTime")`), Q29
+(`regexp_replace`), Q36 (`"ClientIP" - 1` …) and Q40 (a `CASE`), their five device cells off here.
 
 <a id="t267"></a>
 ### #267 (tp4 single-mode aggregate) a Single-mode aggregate over a scan split into lanes is refused at tp4
@@ -230,3 +232,15 @@ The small-table rule hides it: a source under 5 MB plans one lane, so a larger o
 rewrite's `count(lit(1i32))` over `sub` is the Single aggregate. pbench turns the small-table rule off, so
 `sub` gets four lanes. Its tp1 cells answer on both engines. Found when join-backend lifted #160,
 which refused first.
+
+<a id="t327"></a>
+### #327 (expression sort key) the planner refuses a sort key that is an expression
+`column_ordinal_of` (`planner/translator/common.rs`) takes a sort key only as a column of the
+sort's input. A key over the projection, such as `ORDER BY date_trunc('minute', M)`, reaches the
+planner as that expression. So the planner refuses the plan, at every mode and for both engines:
+"unsupported: sort key date_trunc(minute, m@0) is an expression rather than a column".
+
+**Corpus queries:** clickbench sf1 Q43 (measured with the CLI at one partition), its
+plan cells `disabled` and its cpu and device cells off here. Its text stays ClickBench's. Its group key,
+`date_trunc` over `EventTime`, meets [#264](#t264) and then [#326](scalars.md#t326) on the device
+after this.

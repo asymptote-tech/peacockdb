@@ -35,16 +35,16 @@ def shipped(h):
     exe.parent.mkdir(parents=True, exist_ok=True)
     exe.write_text("staged")
     exe.chmod(0o755)
-    ok(h.gpu("prepare", "--no-sf40"))
+    ok(h.gpu("prepare", "--no-bench-sets"))
     ok(h.gpu("ship"))
     return h
 
 
 def test_a_sync_whose_transport_drops_is_retried():
     with Host() as h:
-        r = ok(h.gpu("prepare", "--no-sf40", env={"FAKE_NEBIUS_RSH_FAILS": "1"}))
+        r = ok(h.gpu("prepare", "--no-bench-sets", env={"FAKE_NEBIUS_RSH_FAILS": "1"}))
         assert "rsync: attempt 1 of 4 exited 255" in r.stderr, r.stderr
-        assert (h.vm_dir() / "scripts" / "env" / "fetch-sf40.sh").is_file()
+        assert (h.vm_dir() / "scripts" / "env" / "fetch-datasets.sh").is_file()
         ok(h.gpu("ship"))
         t = h.vm_dir() / "testdata" / "benchmark-results" / "h100" / "tpch.sf40"
         t.mkdir(parents=True)
@@ -58,7 +58,7 @@ def test_a_sync_whose_transport_drops_is_retried():
 
 def test_prepare_generates_sf1_at_a_container_path():
     with Host() as h:
-        ok(h.gpu("prepare", "--no-sf40"))
+        ok(h.gpu("prepare", "--no-bench-sets"))
         data_set = h.data / lib(h.tree, "data-inputs.sh", f'data_inputs "{h.tree}"')
         runs = [a for a in h.docker_calls() if a[0] == "run" and "-d" not in a]
         assert len(runs) == 2, runs
@@ -105,7 +105,7 @@ def test_every_card_s_driver_is_held_to_the_minimum():
         shipped(h)
         h.world(cards=[["550.54.15", "8.9"], ["530.30.02", "8.9"]])
         refused(h.gpu("run", "list"), 3, "530.30.02", DRIVER_MINIMUM)
-        refused(h.gpu("prepare", "--no-sf40"), 3, "530.30.02", DRIVER_MINIMUM)
+        refused(h.gpu("prepare", "--no-bench-sets"), 3, "530.30.02", DRIVER_MINIMUM)
         assert h.docker_runs() == []
 
 
@@ -220,7 +220,7 @@ def test_a_run_image_without_the_ptx_minimum_is_refused():
             else:
                 images[h.run_ref]["labels"]["peacockdb.driver-minimum-ptx"] = minimum
             h.world(images=images)
-            for args in (("run", "list"), ("prepare", "--no-sf40")):
+            for args in (("run", "list"), ("prepare", "--no-bench-sets")):
                 refused(h.gpu(*args), 2, "peacockdb.driver-minimum-ptx", "scripts/env/image.sh", h.run_ref)
             assert h.docker_runs() == []
 

@@ -88,7 +88,7 @@ def test_tp1_and_tp4_hold_the_same_clusters():
                 compared += 1
                 if sizes(plan) != sizes(tp1[name]):
                     differ.append((path.parent.name, name, sizes(tp1[name]), sizes(plan)))
-    # Every query both modes plan, over the three datasets: an empty sweep would pass.
+    # Every query both modes plan, over the four datasets: an empty sweep would pass.
     assert compared > 150, compared
     assert not differ, (len(differ), differ[:5])
 

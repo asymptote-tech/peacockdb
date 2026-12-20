@@ -78,6 +78,37 @@ TPCDS_FACT_SORT_KEYS = {
 }
 
 
+# --- ClickBench ---
+# One table per set, made by testdata/prepare_clickbench.sh. sf1 is source files 0..9, sf10 all
+# 100; the last holds 997,497 rows.
+CLICKBENCH_TABLES = ["hits"]
+CLICKBENCH_ROWS = {1: 10_000_000, 10: 99_997_497}
+CLICKBENCH_COLS = [
+    "WatchID", "JavaEnable", "Title", "GoodEvent", "EventTime", "EventDate", "CounterID",
+    "ClientIP", "RegionID", "UserID", "CounterClass", "OS", "UserAgent", "URL", "Referer",
+    "IsRefresh", "RefererCategoryID", "RefererRegionID", "URLCategoryID", "URLRegionID",
+    "ResolutionWidth", "ResolutionHeight", "ResolutionDepth", "FlashMajor", "FlashMinor",
+    "FlashMinor2", "NetMajor", "NetMinor", "UserAgentMajor", "UserAgentMinor", "CookieEnable",
+    "JavascriptEnable", "IsMobile", "MobilePhone", "MobilePhoneModel", "Params", "IPNetworkID",
+    "TraficSourceID", "SearchEngineID", "SearchPhrase", "AdvEngineID", "IsArtifical",
+    "WindowClientWidth", "WindowClientHeight", "ClientTimeZone", "ClientEventTime",
+    "SilverlightVersion1", "SilverlightVersion2", "SilverlightVersion3", "SilverlightVersion4",
+    "PageCharset", "CodeVersion", "IsLink", "IsDownload", "IsNotBounce", "FUniqID", "OriginalURL",
+    "HID", "IsOldCounter", "IsEvent", "IsParameter", "DontCountHits", "WithHash", "HitColor",
+    "LocalEventTime", "Age", "Sex", "Income", "Interests", "Robotness", "RemoteIP", "WindowName",
+    "OpenerName", "HistoryLength", "BrowserLanguage", "BrowserCountry", "SocialNetwork",
+    "SocialAction", "HTTPError", "SendTiming", "DNSTiming", "ConnectTiming",
+    "ResponseStartTiming", "ResponseEndTiming", "FetchTiming", "SocialSourceNetworkID",
+    "SocialSourcePage", "ParamPrice", "ParamOrderID", "ParamCurrency", "ParamCurrencyID",
+    "OpenstatServiceName", "OpenstatCampaignID", "OpenstatAdID", "OpenstatSourceID", "UTMSource",
+    "UTMMedium", "UTMCampaign", "UTMContent", "UTMTerm", "FromTag", "HasGCLID", "RefererHash",
+    "URLHash", "CLID",
+]
+# The three types preparation writes. A set published without it reads binary strings and
+# integer days and seconds.
+CLICKBENCH_TYPES = {"EventDate": "date32[day]", "EventTime": "timestamp[us]", "URL": "string"}
+
+
 def expected_rows(bench, table, sf):
     """(expected_rows, tolerance) for a table, or (None, 0) when we deliberately don't
     assert it. tolerance is a fraction (0 => exact)."""
@@ -91,6 +122,8 @@ def expected_rows(bench, table, sf):
     elif bench == "tpcds":
         if table in TPCDS_ROWS_FIXED:
             return TPCDS_ROWS_FIXED[table], 0.0
+    elif bench == "clickbench":
+        return CLICKBENCH_ROWS[sf], 0.0
     return None, 0.0
 
 
@@ -99,11 +132,18 @@ def expected_columns(bench, table):
     or None when there is no ordering requirement."""
     if bench == "tpch" and table in TPCH_STOCK_COLS:
         return TPCH_STOCK_COLS[table], TPCH_EMB_COLS[table]
+    if bench == "clickbench":
+        return CLICKBENCH_COLS, None
     return [], None
 
 
+def expected_types(bench, table):
+    """{column: arrow type name} a table's footer must hold."""
+    return CLICKBENCH_TYPES if bench == "clickbench" else {}
+
+
 def tables_for(bench):
-    return TPCH_TABLES if bench == "tpch" else TPCDS_TABLES
+    return {"tpch": TPCH_TABLES, "tpcds": TPCDS_TABLES, "clickbench": CLICKBENCH_TABLES}[bench]
 
 
 def embedding_dims_from_metadata(md):

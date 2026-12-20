@@ -13,6 +13,7 @@ These issues should be fixed on a pre-prod performance path.
 - [#286 (offset row-group skip) an OFFSET that reaches a scan still reads every row group it skips](#t286)
 - [#290 (stacked limits) a limit DataFusion pushed down and kept above becomes two adjacent `GpuLimit`s](#t290)
 - [#305 (snappy batch floor) a parquet load's Snappy decompression takes about 29 ms however few bytes it holds](#t305)
+- [#330 (load cost per call) a parquet load call costs 50 ms to 1 s even for a small batch, so many small batches are slow](#t330)
 - [#319 (result export copies) a large answer is copied about five times on the host on its way out, and the copies cost several times the transfer](#t319)
 
 <a id="t150"></a>
@@ -46,7 +47,7 @@ at the default size. The q1 figure this ticket used to cite, 76.5 s whole-table 
 streamed, ran over a pool and is libcudf 26.02's groupby cliff, #231. The gap was fixed three
 times already — `multi_gpu.cpp`, the gtest mains and the
 benchmark harness, the last two sharing `cpp/include/peacock/rmm_pool.hpp`
-([#151](archive/archived-tickets.md#t151)); the engine is the only one of the four that ships.
+([#151](../archive/archived-tickets.md#t151)); the engine is the only one of the four that ships.
 The second half is the same fix: `gpu_memory_limit` is documented as a bound, stored at
 `gpu_executor.cpp:99` and never read — the #132 shape one level up. Care: install per device
 before any cuDF call, and tear down on the owning thread (`set_per_device_resource(id, nullptr)`
@@ -184,13 +185,31 @@ On the H100 (tpch sf40, tp1-single, from the pinned cache) each load's decompres
 
 It is now the largest part of a small load: 81 % of `customer` (29.4 of 36.0 ms), and q8's four
 mid-size loads pay 119 ms of it together. The before profile shows the same 29 ms, so the cache
-did not cause it; it only stopped hiding it behind the host read.
+did not cause it; it only stopped hiding it behind the host read. Cost per call: [#330](#t330).
 
 One launch decompresses every page of the load as a batch, so its time follows its slowest page,
 not its bytes. Next: the page sizes per column chunk from the footers, and the launch's per-chunk
 time. If one large page sets it, it is a writer setting in `testdata/generate_testdata.sh`, as
 #150 is. The numbers are a `create_nsys_profile.sh --trace` capture's kernels inside each load's
 window, as `nsys_loads.py` draws it; the loads' times are in [#149](../archive/archived-tickets.md#t149).
+
+<a id="t330"></a>
+### #330 (load cost per call) a parquet load call costs 50 ms to 1 s even for a small batch, so many small batches are slow
+On the H100 (clickbench sf10, the pinned cache on, measured), q21 takes 63.2 s at tp4_sized, where it
+loads `URL` in 130 calls. At tp1_single it takes 1.15 s, with one call. In all, 34 queries take
+224.8 s at tp4_sized, 220.4 s (98 %) of it in 602 load calls. At tp1_single 33 queries take 11.8 s,
+10.3 s of it in 33 calls. A row below gives the range of its queries' mean time per call:
+
+| widest column loaded | queries at tp4_sized | ms per call |
+|---|---|--:|
+| a number or a date | q2-q5, q8-q10, q16, q20, q30, q33, q41, q42 | 51-73 |
+| `MobilePhoneModel`, or `Title` (q38) | q11, q12, q38 | 93-102 |
+| `SearchPhrase` | q6, q13-q15, q17, q25-q27, q31, q32 | 182-237 |
+| `URL` (q24 loads all 105 columns) | q21-q24, q34, q35, q37, q39 | 274-625 |
+
+q21's calls took 74 to 977 ms, and the time does not grow with a call's bytes (correlation -0.30).
+The calls are in the record `h100-80gb-hbm3/clickbench.sf10`. No profile of them exists, so the cause
+is open: Snappy's floor ([#305](#t305)) is a guess.
 
 <a id="t319"></a>
 ### #319 (result export copies) a large answer is copied about five times on the host on its way out, and the copies cost several times the transfer

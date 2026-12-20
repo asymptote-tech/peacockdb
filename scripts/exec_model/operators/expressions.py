@@ -223,6 +223,49 @@ class DatePart(Expr):
 
 
 @dataclass(frozen=True)
+class DateTrunc(Expr):
+    """`date_trunc(unit, ts)` with a literal unit: the timestamp floored to it. A week starts on
+    Monday, as DataFusion's does."""
+
+    unit: str
+    inner: Expr
+
+    #: The units a fixed frequency floors; the rest are calendar periods.
+    FIXED = {"microsecond": "us", "millisecond": "ms", "second": "s", "minute": "min", "hour": "h", "day": "D"}
+    PERIODS = {"week": "W-SUN", "month": "M", "quarter": "Q", "year": "Y"}
+
+    def evaluate(self, frame: pd.DataFrame) -> pd.Series:
+        values = pd.to_datetime(self.inner.evaluate(frame))
+        if self.unit in self.FIXED:
+            return values.dt.floor(self.FIXED[self.unit])
+        return values.dt.to_period(self.PERIODS[self.unit]).dt.start_time
+
+
+@dataclass(frozen=True)
+class CharacterLength(Expr):
+    """`character_length(s)`: the count of characters, not of bytes."""
+
+    inner: Expr
+
+    def evaluate(self, frame: pd.DataFrame) -> pd.Series:
+        return self.inner.evaluate(frame).str.len()
+
+
+@dataclass(frozen=True)
+class RegexpReplace(Expr):
+    """`regexp_replace(s, pattern, replacement)`: the first match replaced, `\\<n>` in the
+    replacement read as group n, as DataFusion reads it."""
+
+    inner: Expr
+    pattern: str
+    replacement: str
+
+    def evaluate(self, frame: pd.DataFrame) -> pd.Series:
+        replacement = re.sub(r"\\(\d+)", r"\\g<\1>", self.replacement)
+        return self.inner.evaluate(frame).str.replace(self.pattern, replacement, n=1, regex=True)
+
+
+@dataclass(frozen=True)
 class Substring(Expr):
     """`substr(col, start, length)`, 1-based as SQL is — `cudf::strings::slice_strings`
     (`expr.cpp` ~L680). q22 groups by the first two characters of a phone number."""

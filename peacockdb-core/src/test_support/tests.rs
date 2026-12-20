@@ -8,7 +8,7 @@ use super::*;
 /// pbench's tables are all under the small-table threshold, so the rule that stops splitting
 /// a small source would plan every pbench scan as one lane — and pbench exists to show
 /// multi-lane shapes. The override is per dataset and reaches pbench alone: planned with it,
-/// tpch and tpcds would move every one of their plan goldens.
+/// tpch, tpcds and clickbench would move every one of their plan goldens.
 #[test]
 fn pbench_alone_plans_with_the_small_table_rule_off() {
     for mode in &MODES {
@@ -18,7 +18,7 @@ fn pbench_alone_plans_with_the_small_table_rule_off() {
             "{}",
             mode.name
         );
-        for other in ["tpch", "tpcds"] {
+        for other in ["tpch", "tpcds", "clickbench"] {
             assert_eq!(
                 mode.knobs_for(other),
                 mode.knobs(),
@@ -30,15 +30,15 @@ fn pbench_alone_plans_with_the_small_table_rule_off() {
 }
 
 /// The one list. Every dataset loop in the plan goldens, the corpus golden checks and the
-/// cost-model test reads this rather than spelling the names again, so a fourth dataset is
+/// cost-model test reads this rather than spelling the names again, so a fifth dataset is
 /// one edit instead of a dozen a reader has to find.
 #[test]
-fn the_corpus_datasets_are_the_three() {
+fn the_corpus_datasets_are_the_four() {
     let names: Vec<&str> = CORPUS_DATASETS
         .iter()
         .map(|(dataset, _)| *dataset)
         .collect();
-    assert_eq!(names, ["tpch", "tpcds", "pbench"]);
+    assert_eq!(names, ["tpch", "tpcds", "pbench", "clickbench"]);
 }
 
 /// A dataset in the list has the three directories every tier derives from its name. The

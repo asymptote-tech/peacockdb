@@ -226,10 +226,10 @@ vm_cudf() {
   echo "==> $dst: the run image's /opt/cudf ($id)"
 }
 
-# vm_ship_ready <i> [?]<dataset>:<path under the data dir>…: refuses while a run is in progress, or
-# while a dataset is missing, unless it is marked ? (sf40, which prepare --no-sf40 leaves out);
-# links each one present into ~/peacock/<i>/testdata/ at its absolute path, which run mounts at its
-# own path, and drops the link of one absent.
+# vm_ship_ready <i> [?]<dataset>:<path under the data dir>…: refuses while a run is in progress.
+# It refuses a missing dataset too, unless it is marked ? (a benchmark set, which
+# prepare --no-bench-sets leaves out). It links each one present into ~/peacock/<i>/testdata/ at
+# its absolute path, which run mounts at its own path, and drops the link of one absent.
 vm_ship_ready() {
   local base=$HOME/peacock/$1 data=${PEACOCK_DATA_DIR:-/var/lib/peacock} pair target name
   vm_docker

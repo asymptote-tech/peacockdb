@@ -178,6 +178,34 @@ class RowOrder(unittest.TestCase):
             self.assertEqual(dr.ordered_queries("tpcds", registry), {"q61", "q2"})
 
 
+# One answer both sides pin: `result_text/tests.rs` reads the lines `render` writes here, and
+# holds its own fingerprint of these rows to ESCAPED_HASH.
+ESCAPED_ROWS = [("a|b",), ("x\\y",), ("l\nm",)]
+ESCAPED_HASH = "812233241c542e0e059c3b7bf0b50df161f2d3eaf168022a7c382c2b7042a77d"
+
+
+class Escape(unittest.TestCase):
+    """A cell's `|`, `\\` and line break are escaped in the table, so `split_cells` reads one
+    cell per column and one row per line; the fingerprint hashes the value itself."""
+
+    def data_line(self, value):
+        return dr.render(["s"], [(value,)]).splitlines()[3]
+
+    def test_a_pipe_in_a_cell_is_escaped(self):
+        self.assertEqual(self.data_line("a|b"), "| a\\|b |")
+
+    def test_a_backslash_in_a_cell_is_escaped(self):
+        self.assertEqual(self.data_line("x\\y"), "| x\\\\y |")
+
+    def test_a_line_break_in_a_cell_is_escaped(self):
+        self.assertEqual(dr.render(["s"], [("l\nm",)]).splitlines(),
+                         ["+------+", "| s    |", "+------+", "| l\\nm |", "+------+"])
+
+    def test_the_fingerprint_hashes_the_unescaped_cells(self):
+        self.assertEqual(dr.fingerprint(["s"], ["VARCHAR"], ESCAPED_ROWS),
+                         f"fingerprint: rows=3\ncol 0: nonnull=3\nhash: {ESCAPED_HASH}\n")
+
+
 class QueryFiles(unittest.TestCase):
     """The one thing an empty answer file cannot be told apart from: a dataset whose query
     directory is missing or holds nothing. `generate` used to write the golden from whatever
@@ -185,10 +213,10 @@ class QueryFiles(unittest.TestCase):
     `duckdb-result.txt` — a golden every later comparison reads as "DuckDB answers nothing",
     which is a worse error than argparse refusing the name."""
 
-    def test_the_three_datasets_resolve_their_queries(self):
-        """The two benchmarks are a fixed set; pbench grows as the join-rewrite chain lands its
+    def test_the_four_datasets_resolve_their_queries(self):
+        """The three benchmarks are a fixed set; pbench grows as the join-rewrite chain lands its
         queries, so it gets a floor rather than a count nobody would remember to update."""
-        for dataset, count in [("tpch", 48), ("tpcds", 99)]:
+        for dataset, count in [("tpch", 48), ("tpcds", 99), ("clickbench", 43)]:
             self.assertEqual(len(dr.query_files(dataset, None)), count, dataset)
         pbench = [q.stem for q in dr.query_files("pbench", None)]
         self.assertGreater(len(pbench), 50)

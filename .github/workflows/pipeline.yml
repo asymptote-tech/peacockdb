@@ -167,6 +167,55 @@ jobs:
           # page would silently canonicalize (llm-wiki/tasks/pbench.md).
           scripts/build-test.sh -- testdata/generate_pbench.sh --check
 
+      # clickbench.sf1 is fetched, not generated: its sources are ClickHouse's, and no CI step reads
+      # them. The cache holds the set under its pin, so a pull request from another repo, which has
+      # no secrets, reads what master's runs saved. The fetch saves at once: actions/cache saves only
+      # in its post step, and only when the job succeeds.
+      - name: The ClickBench sf1 pin
+        id: clickbench-pin
+        run: |
+          pin=$(awk '$2 == "clickbench.sf1" { print $1 }' scripts/env/datasets.sha256)
+          [ -n "$pin" ] || { echo "scripts/env/datasets.sha256 has no clickbench.sf1 line" >&2; exit 1; }
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the ClickBench sf1 set
+        id: clickbench-cache
+        uses: actions/cache/restore@v4
+        with:
+          key: clickbench-sf1-${{ steps.clickbench-pin.outputs.pin }}
+          path: testdata/clickbench.sf1/
+
+      # On the runner, with its aws CLI: build-test.sh gives the image no stdin off a terminal, and
+      # the keys reach the script on stdin alone. printf is a builtin, so no argv holds them.
+      - name: Fetch the ClickBench sf1 set
+        id: clickbench-fetch
+        if: >-
+          steps.clickbench-cache.outputs.cache-hit != 'true' &&
+          (github.event_name != 'pull_request' ||
+           github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: |
+          printf '%s\n' "AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID" "AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY" \
+              AWS_ENDPOINT_URL=https://storage.eu-north1.nebius.cloud:443 AWS_REGION=eu-north-1 \
+            | scripts/env/fetch-datasets.sh --env - --data-dir testdata clickbench.sf1
+
+      - name: Save the ClickBench sf1 set
+        if: steps.clickbench-fetch.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          key: clickbench-sf1-${{ steps.clickbench-pin.outputs.pin }}
+          path: testdata/clickbench.sf1/
+
+      # Every run: a restored set is checked as a fetched one is. A pull request from another repo
+      # whose cache is gone fails here, naming the missing file. cost-report's ci_coverage.rs fails
+      # if this line or the fetch's goes.
+      - name: Check the ClickBench sf1 set
+        run: |
+          scripts/build-test.sh -- scripts/env/fetch-datasets.sh --verify --data-dir testdata clickbench.sf1
+          df -h .
+
       # duckdb_minimal.sh, the DuckDB timing script the 128-core VM runs at sf40, over the sf1
       # generated above: the import, the timing loop, the answers pass and the results file's
       # shape. Python and DuckDB only, which cannot see cuDF, so one leg.
@@ -482,13 +531,27 @@ jobs:
           echo "::error::nebius-gpu did not start within 30 minutes: no capacity"
           exit 75
 
-      # Docker and the NVIDIA Container Toolkit if missing, the two images, and sf1, generated
-      # in the build image once per generator inputs. All of it is kept on the VM, so a run
-      # whose images and data the VM already holds only checks them. --no-sf40: the L40S list
-      # reads no sf40 and needs none of Nsight's setup.
+      # prepare's fetch of clickbench.sf1 reads the storage keys from the env file, which
+      # run-gpu.sh sends on ssh's stdin. Written from the secrets by builtins alone, so no argv
+      # holds a key, and readable by the runner's user alone.
+      - name: The env file
+        env:
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p -m 700 ~/.config/peacock
+          (umask 077 && printf '%s\n' "AWS_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID" "AWS_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY" \
+            AWS_ENDPOINT_URL=https://storage.eu-north1.nebius.cloud:443 AWS_REGION=eu-north-1 \
+            > ~/.config/peacock/peacock.env)
+
+      # Docker and the NVIDIA Container Toolkit if missing, and the two images. sf1 is generated in
+      # the build image once per generator inputs, and clickbench.sf1 is fetched once per pin. All
+      # of it is kept on the VM, so a run whose images and data the VM already holds only checks them.
+      # --no-bench-sets: the L40S list reads no benchmark set and needs none of Nsight's setup.
       - name: Prepare nebius-gpu
         timeout-minutes: 40
-        run: scripts/env/run-gpu.sh --instance-id computeinstance-e00tnrse7ayntnzcyt --dir ci prepare --no-sf40
+        run: scripts/env/run-gpu.sh --instance-id computeinstance-e00tnrse7ayntnzcyt --dir ci prepare --no-bench-sets
 
       - name: Ship the staged install
         # The install and the committed testdata into ~/peacock/ci/ on the VM, which persists
@@ -573,7 +636,8 @@ jobs:
 
       # Guard the two DuckDB generators' logic on every PR (before generating), so a
       # broken classifier/normalizer, or a result rendering that drifted from arrow-rs,
-      # fails CI fast. Neither file needs duckdb or parquet.
+      # fails CI fast. test_prepare_clickbench.py prepares two small sources with the image's
+      # DuckDB CLI and reads its parquet with pyarrow; the others need neither.
       #
       # Enumerated by glob for the reason the exec-model step below gives: there is no meta
       # guard over python files, so a hand-written list rots the way the CI coverage
@@ -701,7 +765,7 @@ jobs:
       # needs_docker are the three that build or run the images themselves: by hand
       # (build-test.md, "Images"); images.yml's run job runs test_run_tests.py. on_runner are
       # stdlib only and need what the image cannot give the runner's uid: a locale that sorts
-      # unlike C, en_US.UTF-8 (#309: test_fetch_sf40.py, test_image.py), or a user name, which
+      # unlike C, en_US.UTF-8 (#309: test_fetch_datasets.py, test_image.py), or a user name, which
       # bootstrap-vm.sh and provision-vm.sh read as the VM's or laptop's own user, and real ssh
       # needs (test_ssh_retry.py). Both named, and a missing one is an error, as the exec-model
       # step's elsewhere list is.
@@ -710,7 +774,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           needs_docker=(test_image_any_user.py test_run_image.py test_run_tests.py)
-          on_runner=(test_fetch_sf40.py test_image.py test_bootstrap.py test_provision.py test_ssh_retry.py)
+          on_runner=(test_fetch_datasets.py test_image.py test_bootstrap.py test_provision.py test_ssh_retry.py)
           for n in "${needs_docker[@]}" "${on_runner[@]}"; do
             [ -f "scripts/env/tests/$n" ] || { echo "scripts/env/tests/$n is missing; is it still named here?"; exit 1; }
           done

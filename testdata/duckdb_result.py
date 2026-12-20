@@ -23,7 +23,7 @@ the 128-core VM) and stores each answer as a table; `--answers` renders those in
 `goldens/<dataset>.sf<sf>/duckdb-result.txt` by the same rules.
 
 Usage (DuckDB 1.5.4, the version CI pins for generate_testdata.sh):
-    python3 testdata/duckdb_result.py [--dataset tpch|tpcds|pbench] [--only q1,q2]
+    python3 testdata/duckdb_result.py [--dataset tpch|tpcds|pbench|clickbench] [--only q1,q2]
     python3 testdata/duckdb_result.py --dataset <ds> --sf 40 --answers <answers.duckdb> [--only …]
                                       [--out <file>]
 
@@ -232,10 +232,18 @@ def fingerprint_stream(names, types, batches):
     return fingerprint_text(rows, approximate, nonnull, values, digest.hexdigest())
 
 
+def escaped(text):
+    """A cell as the table writes it: `\\` as `\\\\`, `|` as `\\|` and a line break as `\\n`, so
+    `result_text.rs`'s `split_cells` reads one cell per column and one row per line. The
+    fingerprint hashes the value itself, not this."""
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n")
+
+
 def render(names, rows, keep_order=False):
     """The table, its data rows sorted as text — or in DuckDB's order under `keep_order`, for a
     query whose line says `no_sort`."""
-    cells = [[cell(v) for v in row] for row in rows]
+    names = [escaped(n) for n in names]
+    cells = [[escaped(cell(v)) for v in row] for row in rows]
     widths = [len(n) for n in names]
     for row in cells:
         for i, c in enumerate(row):
@@ -433,7 +441,7 @@ def generate(dataset, sf, only, answers=None, root=ROOT, out=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dataset", choices=["tpch", "tpcds", "pbench"], action="append")
+    parser.add_argument("--dataset", choices=["tpch", "tpcds", "pbench", "clickbench"], action="append")
     parser.add_argument("--only", help="comma-separated query stems")
     parser.add_argument("--sf", help="the scale --answers was stored at; sf1 without it")
     parser.add_argument("--answers", type=pathlib.Path,
@@ -455,7 +463,7 @@ def main():
     if duckdb.__version__ != PINNED:
         sys.exit(f"duckdb {duckdb.__version__}; the oracle is pinned at {PINNED}")
     only = set(args.only.split(",")) if args.only else None
-    for dataset in args.dataset or ["tpch", "tpcds", "pbench"]:
+    for dataset in args.dataset or ["tpch", "tpcds", "pbench", "clickbench"]:
         generate(dataset, args.sf or "1", only, answers=args.answers, out=args.out)
 
 if __name__ == "__main__":

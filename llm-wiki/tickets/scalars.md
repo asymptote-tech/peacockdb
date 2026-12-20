@@ -20,6 +20,7 @@ Tickets related to scalars and functions. These tickets are tied to a milestone 
 - [#255 (nested column panic) the planner panics on a Struct or Interval column instead of refusing it](#t255)
 - [#292 (pre-1970 timestamp cast) a pre-1970 timestamp cast to a coarser unit answers differently on the cpu and the device](#t292)
 - [#293 (LIKE backslash escape) a backslash in a LIKE pattern escapes on the cpu and is literal on the device](#t293)
+- [#326 (length, regex, date_trunc) the device has no `character_length`, `regexp_replace` or `date_trunc`](#t326)
 
 <a id="t224"></a>
 ### #224 (int to date cast) the device cannot cast an integer to a date
@@ -274,3 +275,14 @@ matches only `a%` on the cpu, and every value starting `a\` on the device.
 
 **Corpus queries:** none; no corpus pattern holds a backslash. The prototype matches it literally
 (`expressions.Like`).
+
+<a id="t326"></a>
+### #326 (length, regex, date_trunc) the device has no `character_length`, `regexp_replace` or `date_trunc`
+The device's scalar functions are `date_part`, `substr`, `abs`, `round`, `lower`, `upper`, `concat`
+and `coalesce` (`cpp/src/expr.cpp`). Any other function name throws "unsupported scalar function in
+column path: <name>". The cpu answers all three through DataFusion.
+
+**Corpus queries:** clickbench sf1 Q28 (`AVG(length("URL"))`), its five device cells off here. Q29
+(`regexp_replace` as a group key, `AVG(length("Referer"))`) meets
+[#264](complete-coverage.md#t264) first, and this ticket after it. The prototype lowers all three
+(`expressions.CharacterLength`, `RegexpReplace`, `DateTrunc`).

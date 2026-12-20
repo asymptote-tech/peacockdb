@@ -85,7 +85,7 @@ def test_run_gpu_runs_cis_sequence_on_nebius_gpu():
     finds the run ended."""
     ci = {"PEACOCK_TREE_ID": "ci"}
     with Host() as h:
-        ok(h.gpu(*L40S, "--dir", "ci", "prepare", "--no-sf40", env=ci, vm=None))
+        ok(h.gpu(*L40S, "--dir", "ci", "prepare", "--no-bench-sets", env=ci, vm=None))
         ok(h.gpu(*L40S, "--dir", "ci", "ship", "--install", "cpp/install", env=ci, vm=None))
         r = ok(h.gpu(*L40S, "--dir", "ci", "run", "list", env=ci, vm=None))
         assert "run-tests.sh list: green" in r.stdout, r.stdout
@@ -143,7 +143,8 @@ def test_run_gpu_refuses_an_unknown_verb_or_option():
 def test_prepare_readies_the_vm():
     with Host() as h:
         r = ok(h.gpu(*H100, "prepare"))
-        assert "tpch.sf40: fetched" in r.stdout and "tpcds.sf40: fetched" in r.stdout, r.stdout
+        for ds in ("tpch.sf40", "tpcds.sf40", "clickbench.sf10", "clickbench.sf1"):
+            assert f"{ds}: fetched" in r.stdout, (ds, r.stdout)
         conf = h.root / "etc/modprobe.d/peacock-profiling.conf"
         assert conf.read_text() == "options nvidia NVreg_RestrictProfilingToAdminUsers=0\n", conf.read_text()
         sets = h.data / data_hash(h)
@@ -178,20 +179,28 @@ def test_a_given_image_is_checked_like_the_tag():
         refused(h.gpu("prepare", env={"PEACOCK_RUN_IMAGE": GIVEN_RUN}), 2, "docker/run-tests.sh", GIVEN_RUN)
 
 
-def test_prepare_no_sf40_reads_no_env_file():
+def test_prepare_no_bench_sets_fetches_clickbench_sf1_alone():
+    with Host() as h:
+        ok(h.gpu("prepare", "--no-bench-sets"))
+        fetches = h.fetches()
+        assert [f["argv"] for f in fetches] == [["--env", "-", "clickbench.sf1"]], fetches
+        assert (h.data / data_hash(h) / "tpch.sf1" / "generated").is_file()
+        assert (h.data / "clickbench.sf1").is_dir()
+        assert not (h.data / "tpch.sf40").exists() and not (h.data / "clickbench.sf10").exists()
+
+
+def test_prepare_no_bench_sets_needs_the_env_file():
     with Host() as h:
         (h.laptop / ".config/peacock/peacock.env").unlink()
-        ok(h.gpu("prepare", "--no-sf40"))
-        assert h.fetches() == []
-        assert (h.data / data_hash(h) / "tpch.sf1" / "generated").is_file()
-        assert not (h.data / "tpch.sf40").exists() and not (h.data / "tpcds.sf40").exists()
+        refused(h.gpu("prepare", "--no-bench-sets"), 2, "peacock.env")
+        assert h.nebius_calls() == [] and h.fetches() == []
 
 
-def test_prepare_no_sf40_skips_the_nsight_setup():
+def test_prepare_no_bench_sets_skips_the_nsight_setup():
     with Host() as h:
         h.params.write_text("RmProfilingAdminOnly: 1\n")
         (h.host_bin / "nsys").unlink()
-        ok(h.gpu("prepare", "--no-sf40"))
+        ok(h.gpu("prepare", "--no-bench-sets"))
         assert not (h.root / "etc/modprobe.d/peacock-profiling.conf").exists()
         assert not (h.home / "peacock" / "cudf-25.02").exists()
         assert not any(a[0] in ("create", "cp") for a in h.docker_calls()), h.docker_calls()
@@ -216,7 +225,7 @@ def test_prepare_sends_keys_on_stdin_only():
         fetches = h.fetches()
         assert len(fetches) == 1, fetches
         assert fetches[0]["argv"][:2] == ["--env", "-"], fetches
-        assert set(fetches[0]["argv"][2:]) == {"tpch.sf40", "tpcds.sf40"}, fetches
+        assert set(fetches[0]["argv"][2:]) == {"tpch.sf40", "tpcds.sf40", "clickbench.sf10", "clickbench.sf1"}, fetches
         for secret in SECRETS:
             assert secret in fetches[0]["stdin"]
         argvs = [json.dumps(a) for a in h.nebius_calls() + h.docker_calls()] + h.host_lines()
@@ -269,7 +278,7 @@ def test_prepare_names_the_publish_of_an_unpublished_image():
             images = h.world()["images"]
             images.pop(ref)
             h.world(images=images)
-            r = h.gpu("prepare", "--no-sf40")
+            r = h.gpu("prepare", "--no-bench-sets")
             refused(r, 2, f"{ref} is not published",
                     f"gh workflow run images.yml --ref master -f kind={kind} -f cudf=25.02")
             assert h.docker_runs() == [] and not any(h.data.iterdir())
@@ -277,7 +286,7 @@ def test_prepare_names_the_publish_of_an_unpublished_image():
         images = h.world()["images"]
         images.pop(h.run_ref)
         h.world(images=images, pull_error=UNPUBLISHED[1].format(ref=h.run_ref))
-        refused(h.gpu("prepare", "--no-sf40"), 2, f"{h.run_ref} is not published")
+        refused(h.gpu("prepare", "--no-bench-sets"), 2, f"{h.run_ref} is not published")
 
 
 def test_prepare_names_a_pull_that_failed_otherwise():
@@ -285,7 +294,7 @@ def test_prepare_names_a_pull_that_failed_otherwise():
         images = h.world()["images"]
         images.pop(h.run_ref)
         h.world(images=images, pull_error=NO_HOST)
-        refused(h.gpu("prepare", "--no-sf40"), 1, f"cannot pull {h.run_ref}", NO_HOST,
+        refused(h.gpu("prepare", "--no-bench-sets"), 1, f"cannot pull {h.run_ref}", NO_HOST,
                 "gh workflow run images.yml --ref master -f kind=run -f cudf=25.02")
 
 
@@ -297,7 +306,7 @@ def test_prepare_names_a_full_disk_on_the_vm():
             images = h.world()["images"]
             images.pop(ref)
             h.world(images=images, pull_error=NO_SPACE)
-            r = h.gpu("prepare", "--no-sf40")
+            r = h.gpu("prepare", "--no-bench-sets")
             refused(r, 2, f"cannot pull {ref}", "disk is full", NO_SPACE,
                     f"scripts/nebius.sh {' '.join(H100)} ssh 'docker system df; df -h; df -i'")
             assert "try again" not in r.stderr and "images.yml" not in r.stderr, r.stderr
@@ -309,7 +318,7 @@ def test_prepare_names_a_vm_lost_mid_pull():
     for kind in ("build", "run"):
         with Host() as h:
             ref = h.run_ref if kind == "run" else h.build_ref
-            r = h.gpu("prepare", "--no-sf40", env={"FAKE_NEBIUS_RC": "255", "FAKE_NEBIUS_RC_ON": f" pull {ref}"})
+            r = h.gpu("prepare", "--no-bench-sets", env={"FAKE_NEBIUS_RC": "255", "FAKE_NEBIUS_RC_ON": f" pull {ref}"})
             refused(r, 255, f"cannot pull {ref}", "the ssh to the VM dropped",
                     f"scripts/nebius.sh {' '.join(H100)} status", "run this step again")
             assert "registry or network" not in r.stderr and "images.yml" not in r.stderr, r.stderr
@@ -319,7 +328,7 @@ def test_prepare_names_a_vm_lost_mid_pull():
 def test_a_dropped_ssh_at_any_step_names_the_stopped_vm():
     # sf1's generation, minutes long, is not a pull: every ssh that drops gets the same hint.
     with Host() as h:
-        r = h.gpu("prepare", "--no-sf40", env={"FAKE_NEBIUS_RC": "255", "FAKE_NEBIUS_RC_ON": "vm_data_set"})
+        r = h.gpu("prepare", "--no-bench-sets", env={"FAKE_NEBIUS_RC": "255", "FAKE_NEBIUS_RC_ON": "vm_data_set"})
         refused(r, 255, "the ssh to the VM dropped", "may have been stopped",
                 f"scripts/nebius.sh {' '.join(H100)} status", f"scripts/nebius.sh {' '.join(H100)} start",
                 "run this step again")
@@ -327,7 +336,7 @@ def test_a_dropped_ssh_at_any_step_names_the_stopped_vm():
 
 def test_prepare_names_a_vm_stopped_before_the_pull():
     with Host() as h:
-        r = h.gpu("prepare", "--no-sf40", env={"FAKE_NEBIUS_RC": "1", "FAKE_NEBIUS_RC_ON": f" pull {h.build_ref}",
+        r = h.gpu("prepare", "--no-bench-sets", env={"FAKE_NEBIUS_RC": "1", "FAKE_NEBIUS_RC_ON": f" pull {h.build_ref}",
                                                 "FAKE_NEBIUS_RC_TEXT": f"nebius: {H100[1]} is not RUNNING; refusing to ssh"})
         refused(r, 1, f"cannot pull {h.build_ref}", "is not RUNNING", f"scripts/nebius.sh {' '.join(H100)} start",
                 "run this step again")
@@ -393,19 +402,28 @@ def test_ship_sends_the_committed_testdata_and_links_the_data():
         hashed = h.data / data_hash(h)
         for ds in ("tpch.sf1", "tpcds.sf1"):
             assert os.readlink(t / ds) == str(hashed / ds), os.readlink(t / ds)
-        for ds in ("tpch.sf40", "tpcds.sf40"):
+        for ds in ("tpch.sf40", "tpcds.sf40", "clickbench.sf10", "clickbench.sf1"):
             assert os.readlink(t / ds) == str(h.data / ds), os.readlink(t / ds)
         assert not (hashed / "tpch.sf1" / "lineitem.parquet").exists(), "the tree's own dataset shipped"
 
 
-def test_ship_after_prepare_no_sf40_links_sf1_alone():
+def test_ship_after_prepare_no_bench_sets_links_the_sf1_sets_alone():
     with Host() as h:
-        ok(h.gpu("prepare", "--no-sf40"))
+        ok(h.gpu("prepare", "--no-bench-sets"))
         ok(h.gpu("ship"))
         t = h.vm_dir() / "testdata"
         for ds in ("tpch.sf1", "tpcds.sf1"):
             assert os.readlink(t / ds) == str(h.data / data_hash(h) / ds)
-        assert not os.path.lexists(t / "tpch.sf40") and not os.path.lexists(t / "tpcds.sf40")
+        assert os.readlink(t / "clickbench.sf1") == str(h.data / "clickbench.sf1")
+        for ds in ("tpch.sf40", "tpcds.sf40", "clickbench.sf10"):
+            assert not os.path.lexists(t / ds), ds
+
+
+def test_ship_refuses_a_vm_without_clickbench_sf1():
+    with Host() as h:
+        ok(h.gpu("prepare", "--no-bench-sets"))
+        shutil.rmtree(h.data / "clickbench.sf1")
+        refused(h.gpu("ship"), 2, "clickbench.sf1")
 
 
 def test_ship_before_prepare_says_so():

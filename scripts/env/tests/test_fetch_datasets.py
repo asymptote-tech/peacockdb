@@ -1,6 +1,7 @@
-"""`fetch-sf40.sh`: the sf40 sets from their buckets onto a VM, each object checked.
+"""`fetch-datasets.sh`: the benchmark and clickbench sets from their buckets onto a machine, each
+object checked, and `--verify`, which reads no bucket.
 
-It runs from a copy of itself whose `scripts/env/sf40.sha256` and `docker/pins.env` pin small
+It runs from a copy of itself whose `scripts/env/datasets.sha256` and `docker/pins.env` pin small
 stand-ins. `aws` is a fake on PATH that records its argv, refuses without the storage keys in its
 environment, and serves objects from a directory per bucket. `curl` is a fake that serves the aws
 CLI's zip, a stand-in whose installer puts the fake aws where the real one would go. Where strace
@@ -24,7 +25,7 @@ from harness import main  # noqa: E402
 from machine import path_without  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
-TREE = ["scripts/env/fetch-sf40.sh", "scripts/lib/s3.sh", "scripts/lib/peacock-config.sh",
+TREE = ["scripts/env/fetch-datasets.sh", "scripts/lib/s3.sh", "scripts/lib/peacock-config.sh",
         "scripts/lib/pinned.sh"]
 ENDPOINT = "https://s3.elsewhere.example.test:8443"
 REGION = "test-south4"
@@ -35,6 +36,7 @@ ENV_FILE = (f"# the storage keys\nAWS_ACCESS_KEY_ID={KEY_ID}\nAWS_SECRET_ACCESS_
 AWS_CLI_VERSION = "2.38.3"
 TPCH = {"lineitem.parquet": b"L" * 1000, "nation.parquet": b"N" * 25}
 TPCDS = {"call_center.parquet": b"C" * 40, "store_sales.parquet": b"S" * 300}
+HITS = {"hits.parquet": b"H" * 70}
 
 FAKE_AWS = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
@@ -130,10 +132,10 @@ class Vm:
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             if (REPO / rel).exists():
                 shutil.copy2(REPO / rel, self.root / rel)
-        self.script = self.root / "scripts/env/fetch-sf40.sh"
+        self.script = self.root / "scripts/env/fetch-datasets.sh"
         if pins is None:
-            pins = {"tpcds.sf40": aggregate(TPCDS)}
-        (self.root / "scripts/env/sf40.sha256").write_text("".join(f"{s}  {d}\n" for d, s in pins.items()))
+            pins = {"tpcds.sf40": aggregate(TPCDS), "clickbench.sf1": aggregate(HITS)}
+        (self.root / "scripts/env/datasets.sha256").write_text("".join(f"{s}  {d}\n" for d, s in pins.items()))
         (self.root / "docker").mkdir()
         (self.root / "docker/pins.env").write_text(
             f"AWS_CLI_VERSION={AWS_CLI_VERSION}\nAWS_CLI_SHA256={aws_zip_sha or hashlib.sha256(AWS_ZIP).hexdigest()}\n")
@@ -143,7 +145,7 @@ class Vm:
         self.data = tmp / "data"
         self.data.mkdir()
         self.buckets = tmp / "buckets"
-        for bucket, files in (("tpch-sf40", TPCH), ("tpcds-sf40", TPCDS)):
+        for bucket, files in (("tpch-sf40", TPCH), ("tpcds-sf40", TPCDS), ("clickbench-sf1", HITS)):
             self.bucket(bucket, files)
         self.served = tmp / "served"
         self.served.mkdir()
@@ -230,7 +232,7 @@ def test_fetch_takes_endpoint_and_region_from_env():
         assert KEY_ID not in r.stdout + r.stderr and SECRET not in r.stdout + r.stderr
         if trace:
             execs = [ln for ln in trace.read_text().splitlines() if "execve(" in ln]
-            assert any("fetch-sf40.sh" in ln for ln in execs), execs[:3]
+            assert any("fetch-datasets.sh" in ln for ln in execs), execs[:3]
             assert not [ln for ln in execs if KEY_ID in ln or SECRET in ln], "a key in some argv"
 
 
@@ -324,6 +326,17 @@ def test_fetch_refuses_a_parquet_the_manifest_does_not_name():
         r = vm.fetch("tpch.sf40")
         assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
         assert "stale.parquet" in r.stderr and "tpch.sf40" in r.stderr, r.stderr
+
+
+def test_fetch_refuses_a_file_beside_the_parquet():
+    """The engine reads every file of a set's directory, so a set holds its parquet alone."""
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        (vm.data / "clickbench.sf1").mkdir()
+        (vm.data / "clickbench.sf1/manifest.json").write_text("{}")
+        r = vm.fetch("clickbench.sf1")
+        assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+        assert "manifest.json" in r.stderr and "clickbench.sf1" in r.stderr, r.stderr
 
 
 def test_fetch_refuses_a_manifest_naming_a_path():
@@ -450,11 +463,149 @@ def test_fetch_takes_aws_from_the_environment():
         assert all(c["exe"] == str(elsewhere / "aws") for c in vm.aws_calls()), vm.aws_calls()
 
 
+def test_fetch_accepts_a_pinned_clickbench_set():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        r = ok(vm.fetch("clickbench.sf1"))
+        held(vm, "clickbench.sf1", HITS)
+        assert "clickbench.sf1: fetched 1, kept 0" in r.stdout.splitlines(), r.stdout
+
+
+def test_fetch_refuses_an_unpinned_clickbench_set():
+    """tpch and tpcds print an unpinned aggregate; a clickbench set, which CI reads, must have its pin."""
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp, pins={"tpcds.sf40": aggregate(TPCDS)})
+        r = vm.fetch("clickbench.sf1")
+        assert r.returncode == 2, (r.returncode, r.stdout, r.stderr)
+        assert "clickbench.sf1" in r.stderr and "datasets.sha256" in r.stderr, r.stderr
+        assert vm.aws_calls() == [], vm.aws_calls()
+
+
+def test_fetch_refuses_an_unknown_clickbench_set():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        for name in ("clickbench.sf2", "clickbench.sf40", "clickbench"):
+            r = vm.fetch(name)
+            assert r.returncode == 2 and name in r.stderr, (name, r.returncode, r.stderr)
+        assert vm.aws_calls() == [], vm.aws_calls()
+
+
+def verify(vm, *datasets):
+    """`--verify` with no env file and no aws: it must need neither."""
+    (vm.home / ".config/peacock/peacock.env").unlink(missing_ok=True)
+    (vm.bin / "aws").unlink(missing_ok=True)
+    return vm.run("--verify", "--data-dir", str(vm.data), *datasets)
+
+
+def test_verify_accepts_a_pinned_set_and_reads_no_bucket():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        ok(vm.fetch("clickbench.sf1", "tpcds.sf40"))
+        vm.aws_log.unlink()
+        r = ok(verify(vm, "clickbench.sf1", "tpcds.sf40"))
+        assert "clickbench.sf1: verified" in r.stdout and "tpcds.sf40: verified" in r.stdout, r.stdout
+        assert vm.aws_calls() == [] and vm.curl_calls() == []
+
+
+def test_verify_refuses_a_missing_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        ok(vm.fetch("clickbench.sf1"))
+        (vm.data / "clickbench.sf1/hits.parquet").unlink()
+        r = verify(vm, "clickbench.sf1")
+        assert r.returncode == 1 and "clickbench.sf1" in r.stderr, (r.returncode, r.stderr)
+        r = verify(vm, "tpcds.sf40")
+        assert r.returncode == 1 and "tpcds.sf40" in r.stderr, (r.returncode, r.stderr)
+
+
+def test_verify_refuses_another_aggregate():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        ok(vm.fetch("clickbench.sf1"))
+        (vm.data / "clickbench.sf1/hits.parquet").write_bytes(b"h" * 70)
+        r = verify(vm, "clickbench.sf1")
+        assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+        assert aggregate(HITS) in r.stderr and aggregate({"hits.parquet": b"h" * 70}) in r.stderr, r.stderr
+
+
+def test_verify_refuses_a_set_with_no_pin_line():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp, pins={"clickbench.sf1": aggregate(HITS)})
+        ok(vm.fetch("tpch.sf40"))
+        r = verify(vm, "tpch.sf40")
+        assert r.returncode == 2 and "tpch.sf40" in r.stderr and "datasets.sha256" in r.stderr, (r.returncode, r.stderr)
+
+
+def test_verify_refuses_a_file_beside_the_parquet():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        ok(vm.fetch("clickbench.sf1"))
+        (vm.data / "clickbench.sf1/manifest.json").write_text("{}")
+        r = verify(vm, "clickbench.sf1")
+        assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+        assert "manifest.json" in r.stderr and "clickbench.sf1" in r.stderr, r.stderr
+
+
+def test_verify_takes_no_env_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = Vm(tmp)
+        r = vm.run("--verify", "--env", "-", "--data-dir", str(vm.data), "clickbench.sf1", stdin=ENV_FILE)
+        assert r.returncode == 2 and "--verify" in r.stderr and "--env" in r.stderr, (r.returncode, r.stderr)
+
+
+# `upload_datasets.sh` against a fake aws: `s3 sync` of the parquet, `s3api list-objects-v2`,
+# then `s3 cp` of the manifest, each into a directory per bucket.
+FAKE_UPLOAD_AWS = r'''#!/usr/bin/env python3
+import json, os, pathlib, shutil, sys
+args, rest, i = sys.argv[1:], [], 0
+while i < len(args):
+    if args[i] in ("--endpoint-url", "--region"):
+        i += 2
+        continue
+    rest.append(args[i])
+    i += 1
+buckets = pathlib.Path(os.environ["FAKE_BUCKETS"])
+if rest[:2] == ["s3", "sync"]:
+    src, bucket = pathlib.Path(rest[2]), rest[3][len("s3://"):].strip("/")
+    (buckets / bucket).mkdir(parents=True, exist_ok=True)
+    for f in src.glob("*.parquet"):
+        shutil.copyfile(f, buckets / bucket / f.name)
+elif rest[:2] == ["s3api", "list-objects-v2"]:
+    d = buckets / rest[rest.index("--bucket") + 1]
+    print(json.dumps({"Contents": [{"Key": f.name, "Size": f.stat().st_size} for f in d.iterdir()]}))
+elif rest[:2] == ["s3", "cp"] and rest[3].startswith("s3://"):
+    bucket, _, key = rest[3][len("s3://"):].partition("/")
+    shutil.copyfile(rest[2], buckets / bucket / key)
+else:
+    print(f"fake aws: unexpected {rest}", file=sys.stderr)
+    sys.exit(2)
+'''
+
+
+def test_upload_leaves_the_set_s_directory_as_it_was():
+    """The upload's manifest goes to the bucket alone: a set uploaded from testdata stays readable."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        (tmp / "base/clickbench.sf1").mkdir(parents=True)
+        (tmp / "base/clickbench.sf1/hits.parquet").write_bytes(HITS["hits.parquet"])
+        (tmp / "aws").write_text(FAKE_UPLOAD_AWS)
+        (tmp / "aws").chmod(0o755)
+        r = subprocess.run(["bash", str(REPO / "scripts/upload_datasets.sh"), "clickbench.sf1"],
+                           capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "AWS": str(tmp / "aws"), "BASE": str(tmp / "base"),
+                                "FAKE_BUCKETS": str(tmp / "buckets")})
+        ok(r)
+        assert sorted(p.name for p in (tmp / "base/clickbench.sf1").iterdir()) == ["hits.parquet"]
+        bucket = tmp / "buckets/clickbench-sf1"
+        assert sorted(p.name for p in bucket.iterdir()) == ["hits.parquet", "manifest.json"]
+        assert json.loads((bucket / "manifest.json").read_text()) == {"hits.parquet": 70}
+
+
 def test_committed_pin_is_tpcds_sf40s():
-    lines = (REPO / "scripts/env/sf40.sha256").read_text().splitlines()
+    lines = (REPO / "scripts/env/datasets.sha256").read_text().splitlines()
     pins = dict(reversed(re.fullmatch(r"([0-9a-f]{64})  (\S+)", ln).groups()) for ln in lines)
     assert pins.get("tpcds.sf40") == "58610fc16152a12ea9769d645a6e72a4e03002e2498ec8d357862fcbd9bebb36", pins
-    assert set(pins) <= {"tpch.sf40", "tpcds.sf40"}, pins
+    assert set(pins) <= {"tpch.sf40", "tpcds.sf40", "clickbench.sf1", "clickbench.sf10"}, pins
 
 
 if __name__ == "__main__":

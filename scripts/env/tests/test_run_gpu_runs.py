@@ -37,7 +37,7 @@ def refused(r, code, *words):
 
 def shipped(h, *dirs):
     """Prepared, and shipped to each of <dirs> (the tree's own by default)."""
-    ok(h.gpu("prepare", "--no-sf40"))
+    ok(h.gpu("prepare", "--no-bench-sets"))
     for d in dirs or (None,):
         ok(h.gpu(*(("--dir", d) if d else ()), "ship"))
     return h

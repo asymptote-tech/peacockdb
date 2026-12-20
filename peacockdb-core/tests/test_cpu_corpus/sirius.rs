@@ -7,7 +7,7 @@ use peacockdb_core::test_support::{
     testdata_root, write_sirius_results,
 };
 
-use super::SF40_DEVICE;
+use super::BENCH_ANSWER_DEVICE;
 
 const SIRIUS_REWRITE: &str = "UPDATE_CANONICAL=1 cargo test --features rust-only -p \
                               peacockdb-core --test test_cpu_corpus -- \
@@ -22,7 +22,7 @@ async fn every_sf40_sirius_status_meets_its_answer() {
     let update = std::env::var("UPDATE_CANONICAL").is_ok();
     let mut problems = Vec::new();
     for dataset in sirius_datasets() {
-        let path = sirius_results_path(SF40_DEVICE, &dataset, "40");
+        let path = sirius_results_path(BENCH_ANSWER_DEVICE, &dataset, "40");
         let text =
             std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let recorded = parse_sirius_results(&text);
@@ -38,9 +38,12 @@ async fn every_sf40_sirius_status_meets_its_answer() {
         let (set, unset) = sirius_statuses_set(&dataset, &recorded, verdicts);
         problems.extend(unset);
         match update {
-            true if set != recorded => {
-                replace_sirius_results(SF40_DEVICE, &dataset, "40", &write_sirius_results(&set))
-            }
+            true if set != recorded => replace_sirius_results(
+                BENCH_ANSWER_DEVICE,
+                &dataset,
+                "40",
+                &write_sirius_results(&set),
+            ),
             true => {}
             false => problems.extend(sirius_status_moves(&dataset, &recorded, &set)),
         }
@@ -50,7 +53,7 @@ async fn every_sf40_sirius_status_meets_its_answer() {
 
 /// The datasets whose sf40 directory in the H100's tree holds a `sirius.tsv`, by name.
 fn sirius_datasets() -> Vec<String> {
-    let list = device_cases_path(SF40_DEVICE);
+    let list = device_cases_path(BENCH_ANSWER_DEVICE);
     let tree = list.parent().expect("a device directory");
     let Ok(entries) = std::fs::read_dir(tree) else {
         return Vec::new();
@@ -58,7 +61,7 @@ fn sirius_datasets() -> Vec<String> {
     let mut datasets: Vec<String> = entries
         .map(|entry| entry.expect("a readable device directory").file_name())
         .filter_map(|name| Some(name.to_str()?.strip_suffix(".sf40")?.to_string()))
-        .filter(|dataset| sirius_results_path(SF40_DEVICE, dataset, "40").is_file())
+        .filter(|dataset| sirius_results_path(BENCH_ANSWER_DEVICE, dataset, "40").is_file())
         .collect();
     datasets.sort();
     datasets

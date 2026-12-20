@@ -161,6 +161,8 @@ if sys.argv[1:3] == ["auth", "login"]:
 STUB_BOOTSTRAP = '''#!/usr/bin/env bash
 set -eu
 printf '%s %s\\n' "$(id -un)" "$*" >> "$FAKE_VM/bootstrap.log"
+if [ -f "$HOME/.config/peacock/peacock.env" ]; then env=env; else env=none; fi
+echo "$env" >> "$FAKE_VM/bootstrap-env.log"
 [ -z "${FAKE_BOOTSTRAP_RC:-}" ] || exit "$FAKE_BOOTSTRAP_RC"
 mkdir -p "$HOME/.local/bin"
 cp "$FAKE_CLAUDE" "$HOME/.local/bin/claude"

@@ -14,6 +14,7 @@ Tests, CI, hosts, testdata etc
 - [#312 (start waits out a refusal) `nebius.sh start` waits its full 900 s after the API has already refused the start](#t312)
 - [#314 (bootstrap skips the clone) `bootstrap-vm.sh` never updates an existing clone, so a pin or script bumped in git reaches a VM only by hand](#t314)
 - [#315 (no free-space check) neither `bootstrap-vm.sh` nor `build-test.sh` checks free space first, so a small disk fails mid-build](#t315)
+- [#328 (cpu cell over runner RAM) a cpu corpus cell can need more memory than a CI runner has](#t328)
 
 <a id="t178"></a>
 ### #178 (shared shad-gpu pool) the GPU host is shared, and a pool that cannot be built is a neighbour's fault
@@ -70,22 +71,20 @@ accepts a permutation of tied rows. The fix needs the sort keys, which the oracl
 
 <a id="t309"></a>
 ### #309 (no en_US in build image) the build image has no en_US.UTF-8 locale and no name for a foreign uid, so five script test files cannot run in it
-Two tests need a locale that sorts unlike C, and fail without one.
-`test_fetch_sf40.py::test_fetch_aggregate_is_in_the_c_locales_order` proves `fetch-sf40.sh` checks
-an sf40 set in C order under en_US. `test_image.py::test_the_inputs_are_the_same_in_every_locale`
-proves an image's label is the same in every locale. In the build image `locale -a` lists `C`,
-`C.utf8` and `POSIX`, and there are no locale sources to build one. So the cost-report job runs
-both files on the runner, its `on_runner` list.
+The cost-report job runs the five on the runner instead, its `on_runner` list.
 
-`test_bootstrap.py` and `test_provision.py` need a user name (`id -un`), and `test_ssh_retry.py`
-runs the real ssh, which refuses a uid with no name. In the image the runner's uid 1001 has none:
-only uid 1000, `peacock`, does. So they run on the runner too, and any developer whose uid is not
-1000 hits the same. The fix is a passwd entry made at run time for the caller's uid; it too
-changes the build image's inputs.
+Two need a locale that sorts unlike C, and the image has `C`, `C.utf8` and `POSIX` alone, with no
+locale sources. `test_fetch_datasets.py::test_fetch_aggregate_is_in_the_c_locales_order` proves a
+set is checked in C order. `test_image.py::test_the_inputs_are_the_same_in_every_locale` proves an
+image's label is the same in every locale.
 
-The fix: the `locales` package and `en_US.UTF-8` generated in `docker/build.Dockerfile`, then the
-files join the in-image loop and their `RUNNER_SIDE` entry in `ci_images.rs` goes. It changes the
-build image's inputs, so it needs a publication of its own.
+Three need a name for the uid: `test_bootstrap.py` and `test_provision.py` call `id -un`, and
+`test_ssh_retry.py` runs the real ssh. The image names only uid 1000, `peacock`, so the runner's
+1001 and a developer's other uid fail.
+
+The fix: install `locales` and generate `en_US.UTF-8` in `docker/build.Dockerfile`, and make a passwd
+entry for the caller's uid at run time. Then the files join the in-image loop, and their
+`RUNNER_SIDE` entry in `ci_images.rs` goes. Both change the image's inputs, so it is published again.
 
 <a id="t310"></a>
 ### #310 (nebius-gpu fills with images) `gpu-tests` keeps every image and sf1 set it pulls, so nebius-gpu's disk runs out
@@ -105,6 +104,7 @@ tpch `scan-limit` is a `LIMIT 10` with no `ORDER BY`, so any ten rows of the sca
 answer. Its oracle is `duckdb(sort, exact)` (`corpus_cases.inc`), and DuckDB's stored answer holds
 only the ten DuckDB returned. Sirius's sf40 answer (sirius-bench, 2026-11-10) shares none of them
 and is `wrong #316` in its `sirius.tsv`. peacockdb passes only because its scan returns the same ten.
+clickbench sf1 Q18 is the same shape over a `GROUP BY`, so its cpu and device cells are off here.
 
 The fix: an oracle for a bare `LIMIT` that checks the row count and that each row is in the
 unlimited result, as `data_fusion_subset` does on the CPU side.
@@ -140,3 +140,15 @@ below 25 GB up front (`need_gb`).
 
 The fix: `bootstrap-vm.sh` and `build-test.sh` refuse below a stated free-space floor before the
 pull or the build, naming the space free, the floor and `docker system df`.
+
+<a id="t328"></a>
+### #328 (cpu cell over runner RAM) a cpu corpus cell can need more memory than a CI runner has
+`run_cpu` runs a cell with no memory budget (`test_support/corpus.rs`), so a cell too large for
+the runner kills the whole `test_cpu_corpus` process. The runner has 16 GB, and the test runs four
+cells at once, in name order, so a query's five modes run side by side.
+
+**Corpus queries:** clickbench sf1 Q24, `SELECT *` over the `URL LIKE '%google%'` rows, at
+`tp1-single`, its cpu and device cells off here. Measured in the build image at one test thread:
+`tp1-single` was killed at an 11 GB cap. `tp4-single` peaked at 8.83 GB and `tp4-sized`
+at 4.82 GB, so in CI `tp1-single` runs beside at least 13.6 GB of its neighbours. The fix: a memory
+budget for the cpu run, as the device has.

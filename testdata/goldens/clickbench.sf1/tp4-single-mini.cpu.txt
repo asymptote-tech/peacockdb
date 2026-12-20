@@ -1,0 +1,936 @@
+== q1
+skipped: not enabled at this mode
+== q2
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=9
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+  GpuAggregateBatches: group_by=[], aggs=[sum(count(*)@0) as count(*)], final=[count(*)@0], lanes=1, batches=single, output_rows=1, output_bytes=9
+    in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[9]]
+    GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=36
+      in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[9,9,9,9]]
+      GpuAggregateBatches: group_by=[], aggs=[sum(count(*)@0) as count(*)], lanes=4, batches=single, output_rows=4, output_bytes=36
+        in_rows=[[1,1,1,1]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+        GpuAggregate: group_by=[], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=4, output_bytes=36
+          in_rows=[[21306,153655,15156,12017]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+          GpuProject: exprs=[0 as __rowmarker__], lanes=4, batches=multiple, output_rows=202134, output_bytes=227403
+            in_rows=[[21306,153655,15156,12017]] batch_rows=[[21306],[153655],[15156],[12017]] batch_bytes=[[23970],[172862],[17051],[13520]]
+            GpuFilter: predicate=AdvEngineID@0 != 0, lanes=4, batches=multiple, output_rows=202134, output_bytes=429537
+              in_rows=[[2336590,2339826,2462734,2369330]] batch_rows=[[21306],[153655],[15156],[12017]] batch_bytes=[[45276],[326517],[32207],[25537]]
+              GpuLoadParquet: table=hits, projections=[AdvEngineID@40], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,11,12,13,16,17,18,19,20,21]],[[22,23,24,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,41]],[[42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61]],[[62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=9508480, output_bytes=20205522
+                in_rows=[] batch_rows=[[2336590],[2339826],[2462734],[2369330]] batch_bytes=[[4965254],[4972131],[5233310],[5034827]]
+== q3
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=27
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[27]]
+  GpuAggregateBatches: group_by=[], aggs=[sum(sum(hits.AdvEngineID)@0) as sum(hits.AdvEngineID), sum(count(*)@1) as count(*), sum(avg(hits.ResolutionWidth)$sum@2) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@3) as avg(hits.ResolutionWidth)$count], final=[sum(hits.AdvEngineID)@0, count(*)@1, CAST(avg(hits.ResolutionWidth)$sum@2 AS Float64) / CAST(avg(hits.ResolutionWidth)$count@3 AS Float64) as avg(hits.ResolutionWidth)], lanes=1, batches=single, output_rows=1, output_bytes=27
+    in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[27]]
+    GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=144
+      in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[36,36,36,36]]
+      GpuAggregateBatches: group_by=[], aggs=[sum(sum(hits.AdvEngineID)@0) as sum(hits.AdvEngineID), sum(count(*)@1) as count(*), sum(avg(hits.ResolutionWidth)$sum@2) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@3) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, output_rows=4, output_bytes=144
+        in_rows=[[1,1,1,1]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[36],[36],[36],[36]]
+        GpuAggregate: group_by=[], aggs=[sum(CAST(AdvEngineID@1 AS Int64)) as sum(hits.AdvEngineID), count(1) as count(*), sum(CAST(ResolutionWidth@0 AS Float64)) as avg(hits.ResolutionWidth)$sum, count(CAST(ResolutionWidth@0 AS Float64)) as avg(hits.ResolutionWidth)$count], lanes=4, batches=multiple, output_rows=4, output_bytes=144
+          in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[36],[36],[36],[36]]
+          GpuLoadParquet: table=hits, projections=[ResolutionWidth@20, AdvEngineID@40], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=42500002
+            in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[10452748],[10462208],[10993152],[10591894]]
+== q4
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=9
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+  GpuAggregateBatches: group_by=[], aggs=[sum(avg(hits.UserID)$sum@0) as avg(hits.UserID)$sum, sum(avg(hits.UserID)$count@1) as avg(hits.UserID)$count], final=[CAST(avg(hits.UserID)$sum@0 AS Float64) / CAST(avg(hits.UserID)$count@1 AS Float64) as avg(hits.UserID)], lanes=1, batches=single, output_rows=1, output_bytes=9
+    in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[9]]
+    GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=72
+      in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[18,18,18,18]]
+      GpuAggregateBatches: group_by=[], aggs=[sum(avg(hits.UserID)$sum@0) as avg(hits.UserID)$sum, sum(avg(hits.UserID)$count@1) as avg(hits.UserID)$count], lanes=4, batches=single, output_rows=4, output_bytes=72
+        in_rows=[[1,1,1,1]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[18],[18],[18],[18]]
+        GpuAggregate: group_by=[], aggs=[sum(CAST(UserID@0 AS Float64)) as avg(hits.UserID)$sum, count(CAST(UserID@0 AS Float64)) as avg(hits.UserID)$count], lanes=4, batches=multiple, output_rows=4, output_bytes=72
+          in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[18],[18],[18],[18]]
+          GpuLoadParquet: table=hits, projections=[UserID@9], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=81250001
+            in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[19983194],[20001280],[21016320],[20249207]]
+== q5
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=9
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+  GpuProject: exprs=[count(alias1)@0 as `count(DISTINCT hits.UserID)`], lanes=1, batches=single, output_rows=1, output_bytes=9
+    in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+    GpuAggregateBatches: group_by=[], aggs=[sum(count(alias1)@0) as count(alias1)], final=[count(alias1)@0], lanes=1, batches=single, output_rows=1, output_bytes=9
+      in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[9]]
+      GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=36
+        in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[9,9,9,9]]
+        GpuAggregate: group_by=[], aggs=[count(alias1@0) as count(alias1)], lanes=4, batches=single, output_rows=4, output_bytes=36
+          in_rows=[[382485,382925,382869,382055]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+          GpuAggregateBatches: group_by=[alias1@0], aggs=[], final=[], lanes=4, batches=single, hashed_on=[alias1@0], output_rows=1530334, output_bytes=12433965
+            in_rows=[[396038,396500,396585,395526]] batch_rows=[[382485],[382925],[382869],[382055]] batch_bytes=[[3107691],[3111266],[3110811],[3104197]]
+            GpuEmitPartitions: hash=[alias1@0], lanes=4, batches=multiple, hashed_on=[alias1@0], output_rows=1584649, output_bytes=12875275
+              in_rows=[[1584649]] batch_rows=[[396038],[396500],[396585],[395526]] batch_bytes=[[3217809],[3221563],[3222254],[3213649]]
+              GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1584649, output_bytes=12875274
+                in_rows=[[1584649]] batch_rows=[[1584649]] batch_bytes=[[12875274]]
+                GpuMergePartitions: lanes=1, batches=multiple, output_rows=1584649, output_bytes=12875276
+                  in_rows=[[431643,649563,200522,302921]] batch_rows=[[431643,649563,200522,302921]] batch_bytes=[[3507100,5277700,1629242,2461234]]
+                  GpuAggregateBatches: group_by=[alias1@0], aggs=[], lanes=4, batches=single, output_rows=1584649, output_bytes=12875276
+                    in_rows=[[431643,649563,200522,302921]] batch_rows=[[431643],[649563],[200522],[302921]] batch_bytes=[[3507100],[5277700],[1629242],[2461234]]
+                    GpuAggregate: group_by=[UserID@0], aggs=[], lanes=4, batches=multiple, output_rows=1584649, output_bytes=12875276
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[431643],[649563],[200522],[302921]] batch_bytes=[[3507100],[5277700],[1629242],[2461234]]
+                      GpuLoadParquet: table=hits, projections=[UserID@9], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=81250001
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[19983194],[20001280],[21016320],[20249207]]
+== q6
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=9
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+  GpuProject: exprs=[count(alias1)@0 as `count(DISTINCT hits.SearchPhrase)`], lanes=1, batches=single, output_rows=1, output_bytes=9
+    in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+    GpuAggregateBatches: group_by=[], aggs=[sum(count(alias1)@0) as count(alias1)], final=[count(alias1)@0], lanes=1, batches=single, output_rows=1, output_bytes=9
+      in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[9]]
+      GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=36
+        in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[9,9,9,9]]
+        GpuAggregate: group_by=[], aggs=[count(alias1@0) as count(alias1)], lanes=4, batches=single, output_rows=4, output_bytes=36
+          in_rows=[[209034,208238,208205,209616]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+          GpuAggregateBatches: group_by=[alias1@0], aggs=[], final=[], lanes=4, batches=single, hashed_on=[alias1@0], output_rows=835093, output_bytes=56352141
+            in_rows=[[218418,217634,217349,219033]] batch_rows=[[209034],[208238],[208205],[209616]] batch_bytes=[[14099530],[14055498],[14049329],[14147784]]
+            GpuEmitPartitions: hash=[alias1@0], lanes=4, batches=multiple, hashed_on=[alias1@0], output_rows=872434, output_bytes=58427638
+              in_rows=[[872434]] batch_rows=[[218418],[217634],[217349],[219033]] batch_bytes=[[14619295],[14577206],[14557037],[14674100]]
+              GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=872434, output_bytes=58427624
+                in_rows=[[872434]] batch_rows=[[872434]] batch_bytes=[[58427624]]
+                GpuMergePartitions: lanes=1, batches=multiple, output_rows=872434, output_bytes=58427637
+                  in_rows=[[218667,403383,108002,142382]] batch_rows=[[218667,403383,108002,142382]] batch_bytes=[[14513708,26333022,7674939,9905968]]
+                  GpuAggregateBatches: group_by=[alias1@0], aggs=[], lanes=4, batches=single, output_rows=872434, output_bytes=58427637
+                    in_rows=[[218667,403383,108002,142382]] batch_rows=[[218667],[403383],[108002],[142382]] batch_bytes=[[14513708],[26333022],[7674939],[9905968]]
+                    GpuAggregate: group_by=[SearchPhrase@0], aggs=[], lanes=4, batches=multiple, output_rows=872434, output_bytes=58427637
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[218667],[403383],[108002],[142382]] batch_bytes=[[14513708],[26333022],[7674939],[9905968]]
+                      GpuLoadParquet: table=hits, projections=[SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=122688683
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30432343],[43776561],[22967323],[25512456]]
+== q7
+skipped: not enabled at this mode
+== q8
+early_exit=none
+GpuUnload: output_rows=8, output_bytes=82
+  in_rows=[[8]] batch_rows=[[8]] batch_bytes=[[82]]
+  GpuMergeSortedPartitions: by=[count(*)@1 desc nulls_first], lanes=1, batches=single, sorted_on=[count(*)@1 desc nulls_first], output_rows=8, output_bytes=82
+    in_rows=[[4,0,2,2]] batch_rows=[[8]] batch_bytes=[[82]]
+    GpuSort: by=[count(*)@1 desc nulls_first], lanes=4, batches=single, hashed_on=[AdvEngineID@0], sorted_on=[count(*)@1 desc nulls_first], output_rows=8, output_bytes=86
+      in_rows=[[4,0,2,2]] batch_rows=[[4],[],[2],[2]] batch_bytes=[[42],[],[22],[22]]
+      GpuAggregateBatches: group_by=[AdvEngineID@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[AdvEngineID@0], output_rows=8, output_bytes=86
+        in_rows=[[8,0,8,5]] batch_rows=[[4],[],[2],[2]] batch_bytes=[[42],[],[22],[22]]
+        GpuEmitPartitions: hash=[AdvEngineID@0], lanes=4, batches=multiple, hashed_on=[AdvEngineID@0], output_rows=21, output_bytes=216
+          in_rows=[[21]] batch_rows=[[8],[],[8],[5]] batch_bytes=[[82],[],[82],[52]]
+          GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=21, output_bytes=216
+            in_rows=[[21]] batch_rows=[[21]] batch_bytes=[[216]]
+            GpuMergePartitions: lanes=1, batches=multiple, output_rows=21, output_bytes=218
+              in_rows=[[7,5,4,5]] batch_rows=[[7,5,4,5]] batch_bytes=[[72,52,42,52]]
+              GpuAggregateBatches: group_by=[AdvEngineID@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=21, output_bytes=218
+                in_rows=[[7,5,4,5]] batch_rows=[[7],[5],[4],[5]] batch_bytes=[[72],[52],[42],[52]]
+                GpuAggregate: group_by=[AdvEngineID@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=21, output_bytes=218
+                  in_rows=[[21306,153655,15156,12017]] batch_rows=[[7],[5],[4],[5]] batch_bytes=[[72],[52],[42],[52]]
+                  GpuFilter: predicate=AdvEngineID@0 != 0, lanes=4, batches=multiple, output_rows=202134, output_bytes=429537
+                    in_rows=[[2336590,2339826,2462734,2369330]] batch_rows=[[21306],[153655],[15156],[12017]] batch_bytes=[[45276],[326517],[32207],[25537]]
+                    GpuLoadParquet: table=hits, projections=[AdvEngineID@40], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,11,12,13,16,17,18,19,20,21]],[[22,23,24,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,41]],[[42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61]],[[62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=9508480, output_bytes=20205522
+                      in_rows=[] batch_rows=[[2336590],[2339826],[2462734],[2369330]] batch_bytes=[[4965254],[4972131],[5233310],[5034827]]
+== q9
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=124
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[124]]
+  GpuMergeSortedPartitions: by=[u@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[u@1 desc nulls_first], output_rows=10, output_bytes=124
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[124]]
+    GpuSort: by=[u@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[RegionID@0], sorted_on=[u@1 desc nulls_first], output_rows=40, output_bytes=496
+      in_rows=[[873,893,934,886]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[124],[124],[124],[124]]
+      GpuProject: exprs=[RegionID@0, count(alias1)@1 as u], lanes=4, batches=single, hashed_on=[RegionID@0], output_rows=3586, output_bytes=43932
+        in_rows=[[873,893,934,886]] batch_rows=[[873],[893],[934],[886]] batch_bytes=[[10696],[10940],[11442],[10854]]
+        GpuAggregateBatches: group_by=[RegionID@0], aggs=[sum(count(alias1)@1) as count(alias1)], final=[count(alias1)@1], lanes=4, batches=single, hashed_on=[RegionID@0], output_rows=3586, output_bytes=43932
+          in_rows=[[2224,2272,2368,2180]] batch_rows=[[873],[893],[934],[886]] batch_bytes=[[10696],[10940],[11442],[10854]]
+          GpuEmitPartitions: hash=[RegionID@0], lanes=4, batches=multiple, hashed_on=[RegionID@0], output_rows=9044, output_bytes=110790
+            in_rows=[[9044]] batch_rows=[[2224],[2272],[2368],[2180]] batch_bytes=[[27244],[27832],[29008],[26706]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=9044, output_bytes=110790
+              in_rows=[[9044]] batch_rows=[[9044]] batch_bytes=[[110790]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=9044, output_bytes=110794
+                in_rows=[[2270,2252,2281,2241]] batch_rows=[[2270,2252,2281,2241]] batch_bytes=[[27808,27588,27944,27454]]
+                GpuAggregate: group_by=[RegionID@0], aggs=[count(alias1@1) as count(alias1)], lanes=4, batches=single, output_rows=9044, output_bytes=110794
+                  in_rows=[[385604,383760,384092,385530]] batch_rows=[[2270],[2252],[2281],[2241]] batch_bytes=[[27808],[27588],[27944],[27454]]
+                  GpuAggregateBatches: group_by=[RegionID@0, alias1@1], aggs=[], final=[], lanes=4, batches=single, hashed_on=[RegionID@0, alias1@1], output_rows=1538986, output_bytes=18852582
+                    in_rows=[[398838,397040,397192,398610]] batch_rows=[[385604],[383760],[384092],[385530]] batch_bytes=[[4723650],[4701060],[4705128],[4722744]]
+                    GpuEmitPartitions: hash=[RegionID@0, alias1@1], lanes=4, batches=multiple, hashed_on=[RegionID@0, alias1@1], output_rows=1591680, output_bytes=19498082
+                      in_rows=[[1591680]] batch_rows=[[398838],[397040],[397192],[398610]] batch_bytes=[[4885766],[4863740],[4865602],[4882974]]
+                      GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1591680, output_bytes=19498080
+                        in_rows=[[1591680]] batch_rows=[[1591680]] batch_bytes=[[19498080]]
+                        GpuMergePartitions: lanes=1, batches=multiple, output_rows=1591680, output_bytes=19498084
+                          in_rows=[[434730,651756,201114,304080]] batch_rows=[[434730,651756,201114,304080]] batch_bytes=[[5325444,7984012,2463648,3724980]]
+                          GpuAggregateBatches: group_by=[RegionID@0, alias1@1], aggs=[], lanes=4, batches=single, output_rows=1591680, output_bytes=19498084
+                            in_rows=[[434730,651756,201114,304080]] batch_rows=[[434730],[651756],[201114],[304080]] batch_bytes=[[5325444],[7984012],[2463648],[3724980]]
+                            GpuAggregate: group_by=[RegionID@0, UserID@1], aggs=[], lanes=4, batches=multiple, output_rows=1591680, output_bytes=19498084
+                              in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[434730],[651756],[201114],[304080]] batch_bytes=[[5325444],[7984012],[2463648],[3724980]]
+                              GpuLoadParquet: table=hits, projections=[RegionID@8, UserID@9], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=122500002
+                                in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30128508],[30155776],[31686144],[30529574]]
+== q10
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=370
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[370]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first], output_rows=10, output_bytes=370
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[370]]
+    GpuSort: by=[c@2 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[RegionID@0], sorted_on=[c@2 desc nulls_first], output_rows=40, output_bytes=1480
+      in_rows=[[873,893,934,886]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[370],[370],[370],[370]]
+      GpuProject: exprs=[RegionID@0, sum(hits.AdvEngineID)@1, count(*)@2 as c, avg(hits.ResolutionWidth)@3, `count(DISTINCT hits.UserID)`@4], lanes=4, batches=single, hashed_on=[RegionID@0], output_rows=3586, output_bytes=131346
+        in_rows=[[873,893,934,886]] batch_rows=[[873],[893],[934],[886]] batch_bytes=[[31978],[32708],[34209],[32451]]
+        GpuAggregateBatches: group_by=[RegionID@0], aggs=[sum(sum(hits.AdvEngineID)@1) as sum(hits.AdvEngineID), sum(count(*)@2) as count(*), sum(avg(hits.ResolutionWidth)$sum@3) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@4) as avg(hits.ResolutionWidth)$count, sum(`count(DISTINCT hits.UserID)`@5) as `count(DISTINCT hits.UserID)`], final=[sum(hits.AdvEngineID)@1, CASE WHEN count(*)@2 IS NULL THEN 0 ELSE count(*)@2 END as count(*), CAST(avg(hits.ResolutionWidth)$sum@3 AS Float64) / CAST(avg(hits.ResolutionWidth)$count@4 AS Float64) as avg(hits.ResolutionWidth), CASE WHEN `count(DISTINCT hits.UserID)`@5 IS NULL THEN 0 ELSE `count(DISTINCT hits.UserID)`@5 END as `count(DISTINCT hits.UserID)`], lanes=4, batches=single, hashed_on=[RegionID@0], output_rows=3586, output_bytes=131346
+          in_rows=[[873,893,934,886]] batch_rows=[[873],[893],[934],[886]] batch_bytes=[[31978],[32708],[34209],[32451]]
+          GpuAggregate: group_by=[RegionID@1], aggs=[sum(sum(hits.AdvEngineID)@2) as sum(hits.AdvEngineID), sum(count(*)@3) as count(*), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count, count(__distinct_arg@0) as `count(DISTINCT hits.UserID)`], lanes=4, batches=single, hashed_on=[RegionID@0], output_rows=3586, output_bytes=160484
+            in_rows=[[403918,349323,497915,287830]] batch_rows=[[873],[893],[934],[886]] batch_bytes=[[39072],[39964],[41798],[39650]]
+            GpuAggregateBatches: group_by=[__distinct_arg@0, RegionID@1], aggs=[sum(sum(hits.AdvEngineID)@2) as sum(hits.AdvEngineID), sum(count(*)@3) as count(*), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, hashed_on=[RegionID@1], output_rows=1538986, output_bytes=68869634
+              in_rows=[[416962,361491,516377,296850]] batch_rows=[[403918],[349323],[497915],[287830]] batch_bytes=[[18075332],[15632208],[22281700],[12880394]]
+              GpuEmitPartitions: hash=[RegionID@1], lanes=4, batches=multiple, hashed_on=[RegionID@1], output_rows=1591680, output_bytes=71227698
+                in_rows=[[1591680]] batch_rows=[[416962],[361491],[516377],[296850]] batch_bytes=[[18659054],[16176726],[23107876],[13284042]]
+                GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1591680, output_bytes=71227680
+                  in_rows=[[1591680]] batch_rows=[[1591680]] batch_bytes=[[71227680]]
+                  GpuMergePartitions: lanes=1, batches=multiple, output_rows=1591680, output_bytes=71227692
+                    in_rows=[[434730,651756,201114,304080]] batch_rows=[[434730,651756,201114,304080]] batch_bytes=[[19454172,29166084,8999856,13607580]]
+                    GpuAggregateBatches: group_by=[__distinct_arg@0, RegionID@1], aggs=[sum(sum(hits.AdvEngineID)@2) as sum(hits.AdvEngineID), sum(count(*)@3) as count(*), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, output_rows=1591680, output_bytes=71227692
+                      in_rows=[[434730,651756,201114,304080]] batch_rows=[[434730],[651756],[201114],[304080]] batch_bytes=[[19454172],[29166084],[8999856],[13607580]]
+                      GpuAggregate: group_by=[UserID@1, RegionID@0], aggs=[sum(CAST(AdvEngineID@3 AS Int64)) as sum(hits.AdvEngineID), count(1) as count(*), sum(CAST(ResolutionWidth@2 AS Float64)) as avg(hits.ResolutionWidth)$sum, count(CAST(ResolutionWidth@2 AS Float64)) as avg(hits.ResolutionWidth)$count], lanes=4, batches=multiple, output_rows=1591680, output_bytes=71227692
+                        in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[434730],[651756],[201114],[304080]] batch_bytes=[[19454172],[29166084],[8999856],[13607580]]
+                        GpuLoadParquet: table=hits, projections=[RegionID@8, UserID@9, ResolutionWidth@20, AdvEngineID@40], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=165000004
+                          in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[40581256],[40617984],[42679296],[41121468]]
+== q11
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=197
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[197]]
+  GpuMergeSortedPartitions: by=[u@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[u@1 desc nulls_first], output_rows=10, output_bytes=197
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[197]]
+    GpuSort: by=[u@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[MobilePhoneModel@0], sorted_on=[u@1 desc nulls_first], output_rows=40, output_bytes=815
+      in_rows=[[14,19,33,24]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[200],[202],[211],[202]]
+      GpuProject: exprs=[MobilePhoneModel@0, count(alias1)@1 as u], lanes=4, batches=single, hashed_on=[MobilePhoneModel@0], output_rows=90, output_bytes=1828
+        in_rows=[[14,19,33,24]] batch_rows=[[14],[19],[33],[24]] batch_bytes=[[282],[365],[705],[476]]
+        GpuAggregateBatches: group_by=[MobilePhoneModel@0], aggs=[sum(count(alias1)@1) as count(alias1)], final=[count(alias1)@1], lanes=4, batches=single, hashed_on=[MobilePhoneModel@0], output_rows=90, output_bytes=1828
+          in_rows=[[36,54,97,75]] batch_rows=[[14],[19],[33],[24]] batch_bytes=[[282],[365],[705],[476]]
+          GpuEmitPartitions: hash=[MobilePhoneModel@0], lanes=4, batches=multiple, hashed_on=[MobilePhoneModel@0], output_rows=262, output_bytes=5269
+            in_rows=[[262]] batch_rows=[[36],[54],[97],[75]] batch_bytes=[[706],[1047],[2048],[1468]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=262, output_bytes=5253
+              in_rows=[[262]] batch_rows=[[262]] batch_bytes=[[5253]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=262, output_bytes=5269
+                in_rows=[[61,66,66,69]] batch_rows=[[61,66,66,69]] batch_bytes=[[1225,1329,1334,1381]]
+                GpuAggregate: group_by=[MobilePhoneModel@0], aggs=[count(alias1@1) as count(alias1)], lanes=4, batches=single, output_rows=262, output_bytes=5269
+                  in_rows=[[20551,20518,20472,20483]] batch_rows=[[61],[66],[66],[69]] batch_bytes=[[1225],[1329],[1334],[1381]]
+                  GpuAggregateBatches: group_by=[MobilePhoneModel@0, alias1@1], aggs=[], final=[], lanes=4, batches=single, hashed_on=[MobilePhoneModel@0, alias1@1], output_rows=82024, output_bytes=1349701
+                    in_rows=[[20899,20884,20846,20858]] batch_rows=[[20551],[20518],[20472],[20483]] batch_bytes=[[338134],[337482],[337112],[336973]]
+                    GpuEmitPartitions: hash=[MobilePhoneModel@0, alias1@1], lanes=4, batches=multiple, hashed_on=[MobilePhoneModel@0, alias1@1], output_rows=83487, output_bytes=1373736
+                      in_rows=[[83487]] batch_rows=[[20899],[20884],[20846],[20858]] batch_bytes=[[343845],[343477],[343269],[343145]]
+                      GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=83487, output_bytes=1373720
+                        in_rows=[[83487]] batch_rows=[[83487]] batch_bytes=[[1373720]]
+                        GpuMergePartitions: lanes=1, batches=multiple, output_rows=83487, output_bytes=1373734
+                          in_rows=[[19368,41910,5632,16577]] batch_rows=[[19368,41910,5632,16577]] batch_bytes=[[318396,689348,92682,273308]]
+                          GpuAggregateBatches: group_by=[MobilePhoneModel@0, alias1@1], aggs=[], lanes=4, batches=single, output_rows=83487, output_bytes=1373734
+                            in_rows=[[19368,41910,5632,16577]] batch_rows=[[19368],[41910],[5632],[16577]] batch_bytes=[[318396],[689348],[92682],[273308]]
+                            GpuAggregate: group_by=[MobilePhoneModel@1, UserID@0], aggs=[], lanes=4, batches=multiple, output_rows=83487, output_bytes=1373734
+                              in_rows=[[71351,118894,66178,93411]] batch_rows=[[19368],[41910],[5632],[16577]] batch_bytes=[[318396],[689348],[92682],[273308]]
+                              GpuFilter: predicate=MobilePhoneModel@1 != ``, lanes=4, batches=multiple, output_rows=349834, output_bytes=5764268
+                                in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[71351],[118894],[66178],[93411]] batch_bytes=[[1174353],[1959903],[1091087],[1538925]]
+                                GpuLoadParquet: table=hits, projections=[UserID@9, MobilePhoneModel@34], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=123978800
+                                  in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30428811],[30659227],[31966549],[30924213]]
+== q12
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=194
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[194]]
+  GpuMergeSortedPartitions: by=[u@2 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[u@2 desc nulls_first], output_rows=10, output_bytes=194
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[194]]
+    GpuSort: by=[u@2 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[MobilePhone@0, MobilePhoneModel@1], sorted_on=[u@2 desc nulls_first], output_rows=40, output_bytes=845
+      in_rows=[[37,38,41,37]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[216],[208],[207],[214]]
+      GpuProject: exprs=[MobilePhone@0, MobilePhoneModel@1, count(alias1)@2 as u], lanes=4, batches=single, hashed_on=[MobilePhone@0, MobilePhoneModel@1], output_rows=153, output_bytes=3277
+        in_rows=[[37,38,41,37]] batch_rows=[[37],[38],[41],[37]] batch_bytes=[[807],[817],[875],[778]]
+        GpuAggregateBatches: group_by=[MobilePhone@0, MobilePhoneModel@1], aggs=[sum(count(alias1)@2) as count(alias1)], final=[count(alias1)@2], lanes=4, batches=single, hashed_on=[MobilePhone@0, MobilePhoneModel@1], output_rows=153, output_bytes=3277
+          in_rows=[[103,109,104,115]] batch_rows=[[37],[38],[41],[37]] batch_bytes=[[807],[817],[875],[778]]
+          GpuEmitPartitions: hash=[MobilePhone@0, MobilePhoneModel@1], lanes=4, batches=multiple, hashed_on=[MobilePhone@0, MobilePhoneModel@1], output_rows=431, output_bytes=9172
+            in_rows=[[431]] batch_rows=[[103],[109],[104],[115]] batch_bytes=[[2227],[2325],[2228],[2392]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=431, output_bytes=9157
+              in_rows=[[431]] batch_rows=[[431]] batch_bytes=[[9157]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=431, output_bytes=9175
+                in_rows=[[107,113,108,103]] batch_rows=[[107,113,108,103]] batch_bytes=[[2275,2389,2312,2199]]
+                GpuAggregate: group_by=[MobilePhone@0, MobilePhoneModel@1], aggs=[count(alias1@2) as count(alias1)], lanes=4, batches=single, output_rows=431, output_bytes=9175
+                  in_rows=[[20563,20516,20416,20529]] batch_rows=[[107],[113],[108],[103]] batch_bytes=[[2275],[2389],[2312],[2199]]
+                  GpuAggregateBatches: group_by=[MobilePhone@0, MobilePhoneModel@1, alias1@2], aggs=[], final=[], lanes=4, batches=single, hashed_on=[MobilePhone@0, MobilePhoneModel@1, alias1@2], output_rows=82024, output_bytes=1524006
+                    in_rows=[[20933,20884,20791,20879]] batch_rows=[[20563],[20516],[20416],[20529]] batch_bytes=[[382120],[380908],[379436],[381542]]
+                    GpuEmitPartitions: hash=[MobilePhone@0, MobilePhoneModel@1, alias1@2], lanes=4, batches=multiple, hashed_on=[MobilePhone@0, MobilePhoneModel@1, alias1@2], output_rows=83487, output_bytes=1551145
+                      in_rows=[[83487]] batch_rows=[[20933],[20884],[20791],[20879]] batch_bytes=[[388988],[387722],[386387],[388048]]
+                      GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=83487, output_bytes=1551130
+                        in_rows=[[83487]] batch_rows=[[83487]] batch_bytes=[[1551130]]
+                        GpuMergePartitions: lanes=1, batches=multiple, output_rows=83487, output_bytes=1551145
+                          in_rows=[[19368,41910,5632,16577]] batch_rows=[[19368,41910,5632,16577]] batch_bytes=[[359553,778407,104650,308535]]
+                          GpuAggregateBatches: group_by=[MobilePhone@0, MobilePhoneModel@1, alias1@2], aggs=[], lanes=4, batches=single, output_rows=83487, output_bytes=1551145
+                            in_rows=[[19368,41910,5632,16577]] batch_rows=[[19368],[41910],[5632],[16577]] batch_bytes=[[359553],[778407],[104650],[308535]]
+                            GpuAggregate: group_by=[MobilePhone@1, MobilePhoneModel@2, UserID@0], aggs=[], lanes=4, batches=multiple, output_rows=83487, output_bytes=1551145
+                              in_rows=[[71351,118894,66178,93411]] batch_rows=[[19368],[41910],[5632],[16577]] batch_bytes=[[359553],[778407],[104650],[308535]]
+                              GpuFilter: predicate=MobilePhoneModel@2 != ``, lanes=4, batches=multiple, output_rows=349834, output_bytes=6507667
+                                in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[71351],[118894],[66178],[93411]] batch_bytes=[[1325974],[2212553],[1231716],[1737424]]
+                                GpuLoadParquet: table=hits, projections=[UserID@9, MobilePhone@33, MobilePhoneModel@34], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=145228801
+                                  in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[35655185],[35890331],[37463125],[36220160]]
+== q13
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=513
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[513]]
+  GpuMergeSortedPartitions: by=[c@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@1 desc nulls_first], output_rows=10, output_bytes=513
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[513]]
+    GpuSort: by=[c@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[SearchPhrase@0], sorted_on=[c@1 desc nulls_first], output_rows=40, output_bytes=1729
+      in_rows=[[209033,208238,208205,209616]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[477],[386],[451],[415]]
+      GpuProject: exprs=[SearchPhrase@0, count(*)@1 as c], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=835092, output_bytes=63137261
+        in_rows=[[209033,208238,208205,209616]] batch_rows=[[209033],[208238],[208205],[209616]] batch_bytes=[[15797920],[15747432],[15740995],[15850914]]
+        GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=835092, output_bytes=63137261
+          in_rows=[[218414,217634,217349,219033]] batch_rows=[[209033],[208238],[208205],[209616]] batch_bytes=[[15797920],[15747432],[15740995],[15850914]]
+          GpuEmitPartitions: hash=[SearchPhrase@0], lanes=4, batches=multiple, hashed_on=[SearchPhrase@0], output_rows=872430, output_bytes=65516117
+            in_rows=[[872430]] batch_rows=[[218414],[217634],[217349],[219033]] batch_bytes=[[16393892],[16345483],[16322998],[16453744]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=872430, output_bytes=65516101
+              in_rows=[[872430]] batch_rows=[[872430]] batch_bytes=[[65516101]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=872430, output_bytes=65516117
+                in_rows=[[218666,403382,108001,142381]] batch_rows=[[218666,403382,108001,142381]] batch_bytes=[[16290366,29610497,8552444,11062810]]
+                GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=872430, output_bytes=65516117
+                  in_rows=[[218666,403382,108001,142381]] batch_rows=[[218666],[403382],[108001],[142381]] batch_bytes=[[16290366],[29610497],[8552444],[11062810]]
+                  GpuAggregate: group_by=[SearchPhrase@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=872430, output_bytes=65516117
+                    in_rows=[[351639,580412,190769,251313]] batch_rows=[[218666],[403382],[108001],[142381]] batch_bytes=[[16290366],[29610497],[8552444],[11062810]]
+                    GpuFilter: predicate=SearchPhrase@0 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=87106983
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[21737540],[36016265],[13084422],[16268756]]
+                      GpuLoadParquet: table=hits, projections=[SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=122688683
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30432343],[43776561],[22967323],[25512456]]
+== q14
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=496
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[496]]
+  GpuMergeSortedPartitions: by=[u@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[u@1 desc nulls_first], output_rows=10, output_bytes=496
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[496]]
+    GpuSort: by=[u@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[SearchPhrase@0], sorted_on=[u@1 desc nulls_first], output_rows=40, output_bytes=1744
+      in_rows=[[209033,208238,208205,209616]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[477],[410],[402],[455]]
+      GpuProject: exprs=[SearchPhrase@0, count(alias1)@1 as u], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=835092, output_bytes=63137261
+        in_rows=[[209033,208238,208205,209616]] batch_rows=[[209033],[208238],[208205],[209616]] batch_bytes=[[15797920],[15747432],[15740995],[15850914]]
+        GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[sum(count(alias1)@1) as count(alias1)], final=[count(alias1)@1], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=835092, output_bytes=63137261
+          in_rows=[[230170,229269,228748,230429]] batch_rows=[[209033],[208238],[208205],[209616]] batch_bytes=[[15797920],[15747432],[15740995],[15850914]]
+          GpuEmitPartitions: hash=[SearchPhrase@0], lanes=4, batches=multiple, hashed_on=[SearchPhrase@0], output_rows=918616, output_bytes=68196560
+            in_rows=[[918616]] batch_rows=[[230170],[229269],[228748],[230429]] batch_bytes=[[17075205],[17020780],[16985577],[17114998]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=918616, output_bytes=68196544
+              in_rows=[[918616]] batch_rows=[[918616]] batch_bytes=[[68196544]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=918616, output_bytes=68196560
+                in_rows=[[229533,229682,229803,229598]] batch_rows=[[229533,229682,229803,229598]] batch_bytes=[[17024469,17065424,17038057,17068610]]
+                GpuAggregate: group_by=[SearchPhrase@0], aggs=[count(alias1@1) as count(alias1)], lanes=4, batches=single, output_rows=918616, output_bytes=68196560
+                  in_rows=[[271071,271222,271016,270974]] batch_rows=[[229533],[229682],[229803],[229598]] batch_bytes=[[17024469],[17065424],[17038057],[17068610]]
+                  GpuAggregateBatches: group_by=[SearchPhrase@0, alias1@1], aggs=[], final=[], lanes=4, batches=single, hashed_on=[SearchPhrase@0, alias1@1], output_rows=1084283, output_bytes=77209821
+                    in_rows=[[272833,273019,272728,272730]] batch_rows=[[271071],[271222],[271016],[270974]] batch_bytes=[[19278528],[19328201],[19283192],[19319900]]
+                    GpuEmitPartitions: hash=[SearchPhrase@0, alias1@1], lanes=4, batches=multiple, hashed_on=[SearchPhrase@0, alias1@1], output_rows=1091310, output_bytes=77746085
+                      in_rows=[[1091310]] batch_rows=[[272833],[273019],[272728],[272730]] batch_bytes=[[19411359],[19465753],[19414606],[19454367]]
+                      GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1091310, output_bytes=77746069
+                        in_rows=[[1091310]] batch_rows=[[1091310]] batch_bytes=[[77746069]]
+                        GpuMergePartitions: lanes=1, batches=multiple, output_rows=1091310, output_bytes=77746083
+                          in_rows=[[266379,500616,130533,193782]] batch_rows=[[266379,500616,130533,193782]] batch_bytes=[[18845304,34955698,9967452,13977629]]
+                          GpuAggregateBatches: group_by=[SearchPhrase@0, alias1@1], aggs=[], lanes=4, batches=single, output_rows=1091310, output_bytes=77746083
+                            in_rows=[[266379,500616,130533,193782]] batch_rows=[[266379],[500616],[130533],[193782]] batch_bytes=[[18845304],[34955698],[9967452],[13977629]]
+                            GpuAggregate: group_by=[SearchPhrase@1, UserID@0], aggs=[], lanes=4, batches=multiple, output_rows=1091310, output_bytes=77746083
+                              in_rows=[[351639,580412,190769,251313]] batch_rows=[[266379],[500616],[130533],[193782]] batch_bytes=[[18845304],[34955698],[9967452],[13977629]]
+                              GpuFilter: predicate=SearchPhrase@1 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=98271816
+                                in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[24594607],[40732113],[14634421],[18310675]]
+                                GpuLoadParquet: table=hits, projections=[UserID@9, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=203938684
+                                  in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[50415537],[63777841],[43983643],[45761663]]
+== q15
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=535
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[535]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first], output_rows=10, output_bytes=535
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[535]]
+    GpuSort: by=[c@2 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[SearchEngineID@0, SearchPhrase@1], sorted_on=[c@2 desc nulls_first], output_rows=40, output_bytes=1894
+      in_rows=[[220613,220186,220566,220376]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[514],[413],[482],[485]]
+      GpuProject: exprs=[SearchEngineID@0, SearchPhrase@1, count(*)@2 as c], lanes=4, batches=single, hashed_on=[SearchEngineID@0, SearchPhrase@1], output_rows=881741, output_bytes=67615110
+        in_rows=[[220613,220186,220566,220376]] batch_rows=[[220613],[220186],[220566],[220376]] batch_bytes=[[16945590],[16869493],[16915999],[16884028]]
+        GpuAggregateBatches: group_by=[SearchEngineID@0, SearchPhrase@1], aggs=[sum(count(*)@2) as count(*)], final=[count(*)@2], lanes=4, batches=single, hashed_on=[SearchEngineID@0, SearchPhrase@1], output_rows=881741, output_bytes=67615110
+          in_rows=[[228658,228168,228731,228505]] batch_rows=[[220613],[220186],[220566],[220376]] batch_bytes=[[16945590],[16869493],[16915999],[16884028]]
+          GpuEmitPartitions: hash=[SearchEngineID@0, SearchPhrase@1], lanes=4, batches=multiple, hashed_on=[SearchEngineID@0, SearchPhrase@1], output_rows=914062, output_bytes=69758766
+            in_rows=[[914062]] batch_rows=[[228658],[228168],[228731],[228505]] batch_bytes=[[17477448],[17398155],[17455807],[17427356]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=914062, output_bytes=69758748
+              in_rows=[[914062]] batch_rows=[[914062]] batch_bytes=[[69758748]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=914062, output_bytes=69758763
+                in_rows=[[225999,425583,112484,149996]] batch_rows=[[225999,425583,112484,149996]] batch_bytes=[[17170138,31705669,9071168,11811788]]
+                GpuAggregateBatches: group_by=[SearchEngineID@0, SearchPhrase@1], aggs=[sum(count(*)@2) as count(*)], lanes=4, batches=single, output_rows=914062, output_bytes=69758763
+                  in_rows=[[225999,425583,112484,149996]] batch_rows=[[225999],[425583],[112484],[149996]] batch_bytes=[[17170138],[31705669],[9071168],[11811788]]
+                  GpuAggregate: group_by=[SearchEngineID@0, SearchPhrase@1], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=914062, output_bytes=69758763
+                    in_rows=[[351639,580412,190769,251313]] batch_rows=[[225999],[425583],[112484],[149996]] batch_bytes=[[17170138],[31705669],[9071168],[11811788]]
+                    GpuFilter: predicate=SearchPhrase@1 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=90027018
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[22484773],[37249641],[13489807],[16802797]]
+                      GpuLoadParquet: table=hits, projections=[SearchEngineID@38, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=143938684
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[35658717],[49007665],[28463899],[30808403]]
+== q16
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=164
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[164]]
+  GpuMergeSortedPartitions: by=[count(*)@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[count(*)@1 desc nulls_first], output_rows=10, output_bytes=164
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[164]]
+    GpuSort: by=[count(*)@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[UserID@0], sorted_on=[count(*)@1 desc nulls_first], output_rows=40, output_bytes=656
+      in_rows=[[382485,382925,382869,382055]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[164],[164],[164],[164]]
+      GpuAggregateBatches: group_by=[UserID@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[UserID@0], output_rows=1530334, output_bytes=24867930
+        in_rows=[[396038,396500,396585,395526]] batch_rows=[[382485],[382925],[382869],[382055]] batch_bytes=[[6215382],[6222532],[6221622],[6208394]]
+        GpuEmitPartitions: hash=[UserID@0], lanes=4, batches=multiple, hashed_on=[UserID@0], output_rows=1584649, output_bytes=25750550
+          in_rows=[[1584649]] batch_rows=[[396038],[396500],[396585],[395526]] batch_bytes=[[6435618],[6443126],[6444508],[6427298]]
+          GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1584649, output_bytes=25750548
+            in_rows=[[1584649]] batch_rows=[[1584649]] batch_bytes=[[25750548]]
+            GpuMergePartitions: lanes=1, batches=multiple, output_rows=1584649, output_bytes=25750552
+              in_rows=[[431643,649563,200522,302921]] batch_rows=[[431643,649563,200522,302921]] batch_bytes=[[7014200,10555400,3258484,4922468]]
+              GpuAggregateBatches: group_by=[UserID@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=1584649, output_bytes=25750552
+                in_rows=[[431643,649563,200522,302921]] batch_rows=[[431643],[649563],[200522],[302921]] batch_bytes=[[7014200],[10555400],[3258484],[4922468]]
+                GpuAggregate: group_by=[UserID@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=1584649, output_bytes=25750552
+                  in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[431643],[649563],[200522],[302921]] batch_bytes=[[7014200],[10555400],[3258484],[4922468]]
+                  GpuLoadParquet: table=hits, projections=[UserID@9], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=81250001
+                    in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[19983194],[20001280],[21016320],[20249207]]
+== q17
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=210
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[210]]
+  GpuMergeSortedPartitions: by=[count(*)@2 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[count(*)@2 desc nulls_first], output_rows=10, output_bytes=210
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[210]]
+    GpuSort: by=[count(*)@2 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[UserID@0, SearchPhrase@1], sorted_on=[count(*)@2 desc nulls_first], output_rows=40, output_bytes=840
+      in_rows=[[531569,531242,530779,531317]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[210],[210],[210],[210]]
+      GpuAggregateBatches: group_by=[UserID@0, SearchPhrase@1], aggs=[sum(count(*)@2) as count(*)], final=[count(*)@2], lanes=4, batches=single, hashed_on=[UserID@0, SearchPhrase@1], output_rows=2124907, output_bytes=107222341
+        in_rows=[[540691,540250,539977,540629]] batch_rows=[[531569],[531242],[530779],[531317]] batch_bytes=[[26791102],[26783716],[26835323],[26812200]]
+        GpuEmitPartitions: hash=[UserID@0, SearchPhrase@1], lanes=4, batches=multiple, hashed_on=[UserID@0, SearchPhrase@1], output_rows=2161547, output_bytes=108419061
+          in_rows=[[2161547]] batch_rows=[[540691],[540250],[539977],[540629]] batch_bytes=[[27084368],[27079718],[27137232],[27117743]]
+          GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=2161547, output_bytes=108419043
+            in_rows=[[2161547]] batch_rows=[[2161547]] batch_bytes=[[108419043]]
+            GpuMergePartitions: lanes=1, batches=multiple, output_rows=2161547, output_bytes=108419058
+              in_rows=[[560247,882064,311395,407841]] batch_rows=[[560247,882064,311395,407841]] batch_bytes=[[26997193,46795206,14713097,19913562]]
+              GpuAggregateBatches: group_by=[UserID@0, SearchPhrase@1], aggs=[sum(count(*)@2) as count(*)], lanes=4, batches=single, output_rows=2161547, output_bytes=108419058
+                in_rows=[[560247,882064,311395,407841]] batch_rows=[[560247],[882064],[311395],[407841]] batch_bytes=[[26997193],[46795206],[14713097],[19913562]]
+                GpuAggregate: group_by=[UserID@0, SearchPhrase@1], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=2161547, output_bytes=108419058
+                  in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[560247],[882064],[311395],[407841]] batch_bytes=[[26997193],[46795206],[14713097],[19913562]]
+                  GpuLoadParquet: table=hits, projections=[UserID@9, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=203938684
+                    in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[50415537],[63777841],[43983643],[45761663]]
+== q18
+skipped: not enabled at this mode
+== q19
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=252
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[252]]
+  GpuMergeSortedPartitions: by=[count(*)@3 desc nulls_first, UserID@0 asc nulls_last, m@1 asc nulls_last, SearchPhrase@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[count(*)@3 desc nulls_first, UserID@0 asc nulls_last, m@1 asc nulls_last, SearchPhrase@2 asc nulls_last], output_rows=10, output_bytes=252
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[252]]
+    GpuSort: by=[count(*)@3 desc nulls_first, UserID@0 asc nulls_last, m@1 asc nulls_last, SearchPhrase@2 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[UserID@0, m@1, SearchPhrase@2], sorted_on=[count(*)@3 desc nulls_first, UserID@0 asc nulls_last, m@1 asc nulls_last, SearchPhrase@2 asc nulls_last], output_rows=40, output_bytes=1008
+      in_rows=[[1226591,1226023,1226268,1226760]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[252],[252],[252],[252]]
+      GpuProject: exprs=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1 as m, SearchPhrase@2, count(*)@3], lanes=4, batches=single, hashed_on=[UserID@0, m@1, SearchPhrase@2], output_rows=4905642, output_bytes=197228409
+        in_rows=[[1226591,1226023,1226268,1226760]] batch_rows=[[1226591],[1226023],[1226268],[1226760]] batch_bytes=[[49283080],[49356970],[49259600],[49328759]]
+        GpuAggregateBatches: group_by=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1, SearchPhrase@2], aggs=[sum(count(*)@3) as count(*)], final=[count(*)@3], lanes=4, batches=single, hashed_on=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1, SearchPhrase@2], output_rows=4905642, output_bytes=197228409
+          in_rows=[[1230502,1229957,1230130,1230564]] batch_rows=[[1226591],[1226023],[1226268],[1226760]] batch_bytes=[[49283080],[49356970],[49259600],[49328759]]
+          GpuEmitPartitions: hash=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1, SearchPhrase@2], lanes=4, batches=multiple, hashed_on=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1, SearchPhrase@2], output_rows=4921153, output_bytes=197619761
+            in_rows=[[4921153]] batch_rows=[[1230502],[1229957],[1230130],[1230564]] batch_bytes=[[49382374],[49455974],[49357230],[49424183]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=4921153, output_bytes=197619745
+              in_rows=[[4921153]] batch_rows=[[4921153]] batch_bytes=[[197619745]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=4921153, output_bytes=197619761
+                in_rows=[[1298215,1527241,1003828,1091869]] batch_rows=[[1298215,1527241,1003828,1091869]] batch_bytes=[[49943119,70189893,36160143,41326606]]
+                GpuAggregateBatches: group_by=[UserID@0, `date_part(Utf8("MINUTE"),hits.EventTime)`@1, SearchPhrase@2], aggs=[sum(count(*)@3) as count(*)], lanes=4, batches=single, output_rows=4921153, output_bytes=197619761
+                  in_rows=[[1298215,1527241,1003828,1091869]] batch_rows=[[1298215],[1527241],[1003828],[1091869]] batch_bytes=[[49943119],[70189893],[36160143],[41326606]]
+                  GpuAggregate: group_by=[UserID@1, date_part(MINUTE, EventTime@0), SearchPhrase@2], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=4921153, output_bytes=197619761
+                    in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[1298215],[1527241],[1003828],[1091869]] batch_bytes=[[49943119],[70189893],[36160143],[41326606]]
+                    GpuLoadParquet: table=hits, projections=[EventTime@4, UserID@9, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=285188685
+                      in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[70398731],[83779121],[64999963],[66010870]]
+== q20
+early_exit=none
+GpuUnload: output_rows=0, output_bytes=0
+  in_rows=[[0,0,0,0]] batch_rows=[[0],[0],[0],[0]] batch_bytes=[[0],[0],[0],[0]]
+  GpuFilter: predicate=UserID@0 = 435090932899640449, lanes=4, batches=multiple, output_rows=0, output_bytes=0
+    in_rows=[[983040,862066,984796,892722]] batch_rows=[[0],[0],[0],[0]] batch_bytes=[[0],[0],[0],[0]]
+    GpuLoadParquet: table=hits, projections=[UserID@9], partition_groups=[[[0,4,5,9,10,11,13,14]],[[15,16,17,20,21,23,24]],[[26,27,28,29,30,31,33,34]],[[39,64,65,67,78,79,80,81]]], lanes=4, batches=multiple, output_rows=3722624, output_bytes=30246322
+      in_rows=[] batch_rows=[[983040],[862066],[984796],[892722]] batch_bytes=[[7987200],[7004287],[8001468],[7253367]]
+== q21
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=9
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[9]]
+  GpuAggregateBatches: group_by=[], aggs=[sum(count(*)@0) as count(*)], final=[count(*)@0], lanes=1, batches=single, output_rows=1, output_bytes=9
+    in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[9]]
+    GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=36
+      in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[9,9,9,9]]
+      GpuAggregateBatches: group_by=[], aggs=[sum(count(*)@0) as count(*)], lanes=4, batches=single, output_rows=4, output_bytes=36
+        in_rows=[[1,1,1,1]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+        GpuAggregate: group_by=[], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=4, output_bytes=36
+          in_rows=[[257,161,130,98]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[9],[9],[9],[9]]
+          GpuProject: exprs=[0 as __rowmarker__], lanes=4, batches=multiple, output_rows=646, output_bytes=730
+            in_rows=[[257,161,130,98]] batch_rows=[[257],[161],[130],[98]] batch_bytes=[[290],[182],[147],[111]]
+            GpuFilter: predicate=URL@0 LIKE %google%, lanes=4, batches=multiple, output_rows=646, output_bytes=124205
+              in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[257],[161],[130],[98]] batch_bytes=[[57596],[32198],[17546],[16865]]
+              GpuLoadParquet: table=hits, projections=[URL@13], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=903954020
+                in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[220888885],[228075652],[238730627],[216258856]]
+== q22
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=1728
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[1728]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first, SearchPhrase@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first, SearchPhrase@0 asc nulls_last], output_rows=10, output_bytes=1728
+    in_rows=[[10,10,10,7]] batch_rows=[[10]] batch_bytes=[[1728]]
+    GpuSort: by=[c@2 desc nulls_first, SearchPhrase@0 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[SearchPhrase@0], sorted_on=[c@2 desc nulls_first, SearchPhrase@0 asc nulls_last], output_rows=37, output_bytes=6103
+      in_rows=[[11,11,10,7]] batch_rows=[[10],[10],[10],[7]] batch_bytes=[[1690],[1783],[1597],[1033]]
+      GpuProject: exprs=[SearchPhrase@0, min(hits.URL)@1, count(*)@2 as c], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=39, output_bytes=6455
+        in_rows=[[11,11,10,7]] batch_rows=[[11],[11],[10],[7]] batch_bytes=[[1873],[1952],[1597],[1033]]
+        GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[min(min(hits.URL)@1) as min(hits.URL), sum(count(*)@2) as count(*)], final=[min(hits.URL)@1, count(*)@2], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=39, output_bytes=6455
+          in_rows=[[11,11,10,7]] batch_rows=[[11],[11],[10],[7]] batch_bytes=[[1873],[1952],[1597],[1033]]
+          GpuEmitPartitions: hash=[SearchPhrase@0], lanes=4, batches=multiple, hashed_on=[SearchPhrase@0], output_rows=39, output_bytes=6455
+            in_rows=[[39]] batch_rows=[[11],[11],[10],[7]] batch_bytes=[[1873],[1952],[1597],[1033]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=39, output_bytes=6425
+              in_rows=[[39]] batch_rows=[[39]] batch_bytes=[[6425]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=39, output_bytes=6455
+                in_rows=[[23,12,1,3]] batch_rows=[[23,12,1,3]] batch_bytes=[[3727,1978,233,517]]
+                GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[min(min(hits.URL)@1) as min(hits.URL), sum(count(*)@2) as count(*)], lanes=4, batches=single, output_rows=39, output_bytes=6455
+                  in_rows=[[23,12,1,3]] batch_rows=[[23],[12],[1],[3]] batch_bytes=[[3727],[1978],[233],[517]]
+                  GpuAggregate: group_by=[SearchPhrase@1], aggs=[min(URL@0) as min(hits.URL), count(1) as count(*)], lanes=4, batches=multiple, output_rows=39, output_bytes=6455
+                    in_rows=[[28,12,1,3]] batch_rows=[[23],[12],[1],[3]] batch_bytes=[[3727],[1978],[233],[517]]
+                    GpuFilter: predicate=URL@0 LIKE %google% AND (SearchPhrase@1 != ``), lanes=4, batches=multiple, output_rows=44, output_bytes=6868
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[28],[12],[1],[3]] batch_bytes=[[4272],[1880],[224],[492]]
+                      GpuLoadParquet: table=hits, projections=[URL@13, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=1026642703
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[251321228],[271852213],[261697950],[241771312]]
+== q23
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=4673
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[4673]]
+  GpuMergeSortedPartitions: by=[c@3 desc nulls_first, SearchPhrase@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[c@3 desc nulls_first, SearchPhrase@0 asc nulls_last], output_rows=10, output_bytes=4673
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[4673]]
+    GpuSort: by=[c@3 desc nulls_first, SearchPhrase@0 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[SearchPhrase@0], sorted_on=[c@3 desc nulls_first, SearchPhrase@0 asc nulls_last], output_rows=40, output_bytes=16752
+      in_rows=[[178,175,168,168]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[4135],[5166],[4516],[2935]]
+      GpuProject: exprs=[SearchPhrase@0, min(hits.URL)@1, min(hits.Title)@2, count(*)@3 as c, `count(DISTINCT hits.UserID)`@4], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=689, output_bytes=237252
+        in_rows=[[178,175,168,168]] batch_rows=[[178],[175],[168],[168]] batch_bytes=[[62749],[61822],[57830],[54851]]
+        GpuAggregateBatches: group_by=[SearchPhrase@0], aggs=[min(min(hits.URL)@1) as min(hits.URL), min(min(hits.Title)@2) as min(hits.Title), sum(count(*)@3) as count(*), sum(`count(DISTINCT hits.UserID)`@4) as `count(DISTINCT hits.UserID)`], final=[min(hits.URL)@1, min(hits.Title)@2, CASE WHEN count(*)@3 IS NULL THEN 0 ELSE count(*)@3 END as count(*), CASE WHEN `count(DISTINCT hits.UserID)`@4 IS NULL THEN 0 ELSE `count(DISTINCT hits.UserID)`@4 END as `count(DISTINCT hits.UserID)`], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=689, output_bytes=237252
+          in_rows=[[178,175,168,168]] batch_rows=[[178],[175],[168],[168]] batch_bytes=[[62749],[61822],[57830],[54851]]
+          GpuAggregate: group_by=[SearchPhrase@1], aggs=[min(min(hits.URL)@2) as min(hits.URL), min(min(hits.Title)@3) as min(hits.Title), sum(count(*)@4) as count(*), count(__distinct_arg@0) as `count(DISTINCT hits.UserID)`], lanes=4, batches=single, hashed_on=[SearchPhrase@0], output_rows=689, output_bytes=237252
+            in_rows=[[238,211,188,183]] batch_rows=[[178],[175],[168],[168]] batch_bytes=[[62749],[61822],[57830],[54851]]
+            GpuAggregateBatches: group_by=[__distinct_arg@0, SearchPhrase@1], aggs=[min(min(hits.URL)@2) as min(hits.URL), min(min(hits.Title)@3) as min(hits.Title), sum(count(*)@4) as count(*)], lanes=4, batches=single, hashed_on=[SearchPhrase@1], output_rows=820, output_bytes=288887
+              in_rows=[[238,211,188,183]] batch_rows=[[238],[211],[188],[183]] batch_bytes=[[88441],[74992],[66739],[58715]]
+              GpuEmitPartitions: hash=[SearchPhrase@1], lanes=4, batches=multiple, hashed_on=[SearchPhrase@1], output_rows=820, output_bytes=288887
+                in_rows=[[820]] batch_rows=[[238],[211],[188],[183]] batch_bytes=[[88441],[74992],[66739],[58715]]
+                GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=820, output_bytes=288846
+                  in_rows=[[820]] batch_rows=[[820]] batch_bytes=[[288846]]
+                  GpuMergePartitions: lanes=1, batches=multiple, output_rows=820, output_bytes=288887
+                    in_rows=[[227,357,132,104]] batch_rows=[[227,357,132,104]] batch_bytes=[[104856,118999,35266,29766]]
+                    GpuAggregateBatches: group_by=[__distinct_arg@0, SearchPhrase@1], aggs=[min(min(hits.URL)@2) as min(hits.URL), min(min(hits.Title)@3) as min(hits.Title), sum(count(*)@4) as count(*)], lanes=4, batches=single, output_rows=820, output_bytes=288887
+                      in_rows=[[227,357,132,104]] batch_rows=[[227],[357],[132],[104]] batch_bytes=[[104856],[118999],[35266],[29766]]
+                      GpuAggregate: group_by=[UserID@1, SearchPhrase@3], aggs=[min(URL@2) as min(hits.URL), min(Title@0) as min(hits.Title), count(1) as count(*)], lanes=4, batches=multiple, output_rows=820, output_bytes=288887
+                        in_rows=[[373,413,177,128]] batch_rows=[[227],[357],[132],[104]] batch_bytes=[[104856],[118999],[35266],[29766]]
+                        GpuFilter: predicate=(Title@0 LIKE %Google% AND URL@2 NOT LIKE %.google.%) AND (SearchPhrase@3 != ``), lanes=4, batches=multiple, output_rows=1091, output_bytes=406086
+                          in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[373],[413],[177],[128]] batch_bytes=[[190774],[134189],[46232],[34891]]
+                          GpuLoadParquet: table=hits, projections=[Title@2, UserID@9, URL@13, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=2249171019
+                            in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[574414452],[573773238],[563157527],[537825802]]
+== q24
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=12125
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[12125]]
+  GpuMergeSortedPartitions: by=[EventTime@4 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[EventTime@4 asc nulls_last], output_rows=10, output_bytes=12125
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[12125]]
+    GpuSort: by=[EventTime@4 asc nulls_last], fetch=10, lanes=4, batches=multiple, sorted_on=[EventTime@4 asc nulls_last], output_rows=40, output_bytes=43162
+      in_rows=[[257,161,130,98]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[15458],[10786],[9018],[7900]]
+      GpuFilter: predicate=URL@13 LIKE %google%, lanes=4, batches=multiple, output_rows=646, output_bytes=598241
+        in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[257],[161],[130],[98]] batch_bytes=[[245046],[158483],[106472],[88240]]
+        GpuLoadParquet: table=hits, projections=[WatchID@0, JavaEnable@1, Title@2, GoodEvent@3, EventTime@4, EventDate@5, CounterID@6, ClientIP@7, RegionID@8, UserID@9, CounterClass@10, OS@11, UserAgent@12, URL@13, Referer@14, IsRefresh@15, RefererCategoryID@16, RefererRegionID@17, URLCategoryID@18, URLRegionID@19, ResolutionWidth@20, ResolutionHeight@21, ResolutionDepth@22, FlashMajor@23, FlashMinor@24, FlashMinor2@25, NetMajor@26, NetMinor@27, UserAgentMajor@28, UserAgentMinor@29, CookieEnable@30, JavascriptEnable@31, IsMobile@32, MobilePhone@33, MobilePhoneModel@34, Params@35, IPNetworkID@36, TraficSourceID@37, SearchEngineID@38, SearchPhrase@39, AdvEngineID@40, IsArtifical@41, WindowClientWidth@42, WindowClientHeight@43, ClientTimeZone@44, ClientEventTime@45, SilverlightVersion1@46, SilverlightVersion2@47, SilverlightVersion3@48, SilverlightVersion4@49, PageCharset@50, CodeVersion@51, IsLink@52, IsDownload@53, IsNotBounce@54, FUniqID@55, OriginalURL@56, HID@57, IsOldCounter@58, IsEvent@59, IsParameter@60, DontCountHits@61, WithHash@62, HitColor@63, LocalEventTime@64, Age@65, Sex@66, Income@67, Interests@68, Robotness@69, RemoteIP@70, WindowName@71, OpenerName@72, HistoryLength@73, BrowserLanguage@74, BrowserCountry@75, SocialNetwork@76, SocialAction@77, HTTPError@78, SendTiming@79, DNSTiming@80, ConnectTiming@81, ResponseStartTiming@82, ResponseEndTiming@83, FetchTiming@84, SocialSourceNetworkID@85, SocialSourcePage@86, ParamPrice@87, ParamOrderID@88, ParamCurrency@89, ParamCurrencyID@90, OpenstatServiceName@91, OpenstatCampaignID@92, OpenstatAdID@93, OpenstatSourceID@94, UTMSource@95, UTMMedium@96, UTMCampaign@97, UTMContent@98, UTMTerm@99, FromTag@100, HasGCLID@101, RefererHash@102, URLHash@103, CLID@104], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=7206358274
+          in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[1824790085],[1839070206],[1813617529],[1728880454]]
+== q25
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=775
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[775]]
+  GpuProject: exprs=[SearchPhrase@0], lanes=1, batches=single, output_rows=10, output_bytes=775
+    in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[775]]
+    GpuMergeSortedPartitions: by=[EventTime@1 asc nulls_last, WatchID@2 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[EventTime@1 asc nulls_last, WatchID@2 asc nulls_last], output_rows=10, output_bytes=939
+      in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[939]]
+      GpuSort: by=[EventTime@1 asc nulls_last, WatchID@2 asc nulls_last], fetch=10, lanes=4, batches=multiple, sorted_on=[EventTime@1 asc nulls_last, WatchID@2 asc nulls_last], output_rows=40, output_bytes=3514
+        in_rows=[[351639,580412,190769,251313]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[892],[910],[773],[939]]
+        GpuProject: exprs=[SearchPhrase@2, EventTime@1, WatchID@0], lanes=4, batches=multiple, output_rows=1374133, output_bytes=109436649
+          in_rows=[[351639,580412,190769,251313]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[27451674],[45447961],[16184420],[20352594]]
+          GpuFilter: predicate=SearchPhrase@2 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=109436649
+            in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[27451674],[45447961],[16184420],[20352594]]
+            GpuLoadParquet: table=hits, projections=[WatchID@0, EventTime@4, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=285188685
+              in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[70398731],[83779121],[64999963],[66010870]]
+== q26
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=355
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[355]]
+  GpuMergeSortedPartitions: by=[SearchPhrase@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[SearchPhrase@0 asc nulls_last], output_rows=10, output_bytes=355
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[355]]
+    GpuSort: by=[SearchPhrase@0 asc nulls_last], fetch=10, lanes=4, batches=multiple, sorted_on=[SearchPhrase@0 asc nulls_last], output_rows=40, output_bytes=1724
+      in_rows=[[351639,580412,190769,251313]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[456],[379],[411],[478]]
+      GpuFilter: predicate=SearchPhrase@0 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=87106983
+        in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[21737540],[36016265],[13084422],[16268756]]
+        GpuLoadParquet: table=hits, projections=[SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=122688683
+          in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30432343],[43776561],[22967323],[25512456]]
+== q27
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=775
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[775]]
+  GpuProject: exprs=[SearchPhrase@0], lanes=1, batches=single, output_rows=10, output_bytes=775
+    in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[775]]
+    GpuMergeSortedPartitions: by=[EventTime@1 asc nulls_last, SearchPhrase@0 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[EventTime@1 asc nulls_last, SearchPhrase@0 asc nulls_last], output_rows=10, output_bytes=857
+      in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[857]]
+      GpuSort: by=[EventTime@1 asc nulls_last, SearchPhrase@0 asc nulls_last], fetch=10, lanes=4, batches=multiple, sorted_on=[EventTime@1 asc nulls_last, SearchPhrase@0 asc nulls_last], output_rows=40, output_bytes=3214
+        in_rows=[[351639,580412,190769,251313]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[806],[828],[723],[857]]
+        GpuProject: exprs=[SearchPhrase@1, EventTime@0], lanes=4, batches=multiple, output_rows=1374133, output_bytes=98271816
+          in_rows=[[351639,580412,190769,251313]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[24594607],[40732113],[14634421],[18310675]]
+          GpuFilter: predicate=SearchPhrase@1 != ``, lanes=4, batches=multiple, output_rows=1374133, output_bytes=98271816
+            in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[24594607],[40732113],[14634421],[18310675]]
+            GpuLoadParquet: table=hits, projections=[EventTime@4, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=203938684
+              in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[50415537],[63777841],[43983643],[45761663]]
+== q28
+early_exit=none
+GpuUnload: output_rows=12, output_bytes=246
+  in_rows=[[12]] batch_rows=[[12]] batch_bytes=[[246]]
+  GpuMergeSortedPartitions: by=[l@1 desc nulls_first], fetch=25, lanes=1, batches=single, sorted_on=[l@1 desc nulls_first], output_rows=12, output_bytes=246
+    in_rows=[[4,5,0,3]] batch_rows=[[12]] batch_bytes=[[246]]
+    GpuSort: by=[l@1 desc nulls_first], fetch=25, lanes=4, batches=single, hashed_on=[CounterID@0], sorted_on=[l@1 desc nulls_first], output_rows=12, output_bytes=249
+      in_rows=[[4,5,0,3]] batch_rows=[[4],[5],[0],[3]] batch_bytes=[[83],[103],[0],[63]]
+      GpuProject: exprs=[CounterID@0, avg(character_length(hits.URL))@1 as l, count(*)@2 as c], lanes=4, batches=single, hashed_on=[CounterID@0], output_rows=12, output_bytes=249
+        in_rows=[[4,5,0,3]] batch_rows=[[4],[5],[0],[3]] batch_bytes=[[83],[103],[0],[63]]
+        GpuFilter: predicate=count(*)@2 > 100000, lanes=4, batches=single, hashed_on=[CounterID@0], output_rows=12, output_bytes=249
+          in_rows=[[30,29,26,27]] batch_rows=[[4],[5],[0],[3]] batch_bytes=[[83],[103],[0],[63]]
+          GpuAggregateBatches: group_by=[CounterID@0], aggs=[sum(avg(character_length(hits.URL))$sum@1) as avg(character_length(hits.URL))$sum, sum(avg(character_length(hits.URL))$count@2) as avg(character_length(hits.URL))$count, sum(count(*)@3) as count(*)], final=[CAST(avg(character_length(hits.URL))$sum@1 AS Float64) / CAST(avg(character_length(hits.URL))$count@2 AS Float64) as avg(character_length(hits.URL)), count(*)@3], lanes=4, batches=single, hashed_on=[CounterID@0], output_rows=112, output_bytes=2288
+            in_rows=[[30,32,26,27]] batch_rows=[[30],[29],[26],[27]] batch_bytes=[[612],[592],[532],[552]]
+            GpuEmitPartitions: hash=[CounterID@0], lanes=4, batches=multiple, hashed_on=[CounterID@0], output_rows=115, output_bytes=3284
+              in_rows=[[115]] batch_rows=[[30],[32],[26],[27]] batch_bytes=[[856],[912],[744],[772]]
+              GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=115, output_bytes=3280
+                in_rows=[[115]] batch_rows=[[115]] batch_bytes=[[3280]]
+                GpuMergePartitions: lanes=1, batches=multiple, output_rows=115, output_bytes=3284
+                  in_rows=[[16,61,1,37]] batch_rows=[[16,61,1,37]] batch_bytes=[[456,1740,32,1056]]
+                  GpuAggregateBatches: group_by=[CounterID@0], aggs=[sum(avg(character_length(hits.URL))$sum@1) as avg(character_length(hits.URL))$sum, sum(avg(character_length(hits.URL))$count@2) as avg(character_length(hits.URL))$count, sum(count(*)@3) as count(*)], lanes=4, batches=single, output_rows=115, output_bytes=3284
+                    in_rows=[[16,61,1,37]] batch_rows=[[16],[61],[1],[37]] batch_bytes=[[456],[1740],[32],[1056]]
+                    GpuAggregate: group_by=[CounterID@0], aggs=[sum(CAST(character_length(URL@1) AS Float64)) as avg(character_length(hits.URL))$sum, count(CAST(character_length(URL@1) AS Float64)) as avg(character_length(hits.URL))$count, count(1) as count(*)], lanes=4, batches=multiple, output_rows=115, output_bytes=3284
+                      in_rows=[[2459183,2461339,2586624,2492210]] batch_rows=[[16],[61],[1],[37]] batch_bytes=[[456],[1740],[32],[1056]]
+                      GpuFilter: predicate=URL@1 != ``, lanes=4, batches=multiple, output_rows=9999356, output_bytes=945198709
+                        in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459183],[2461339],[2586624],[2492210]] batch_bytes=[[231031831],[238227204],[249400451],[226539223]]
+                        GpuLoadParquet: table=hits, projections=[CounterID@6, URL@13], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=945204021
+                          in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[231034199],[238230148],[249400451],[226539223]]
+== q29
+early_exit=none
+GpuUnload: output_rows=15, output_bytes=1589
+  in_rows=[[15]] batch_rows=[[15]] batch_bytes=[[1589]]
+  GpuMergeSortedPartitions: by=[l@1 desc nulls_first], fetch=25, lanes=1, batches=single, sorted_on=[l@1 desc nulls_first], output_rows=15, output_bytes=1589
+    in_rows=[[2,6,4,3]] batch_rows=[[15]] batch_bytes=[[1589]]
+    GpuSort: by=[l@1 desc nulls_first], fetch=25, lanes=4, batches=single, hashed_on=[k@0], sorted_on=[l@1 desc nulls_first], output_rows=15, output_bytes=1621
+      in_rows=[[2,6,4,3]] batch_rows=[[2],[6],[4],[3]] batch_bytes=[[137],[522],[327],[635]]
+      GpuProject: exprs=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0 as k, avg(character_length(hits.Referer))@1 as l, count(*)@2 as c, min(hits.Referer)@3], lanes=4, batches=single, hashed_on=[k@0], output_rows=15, output_bytes=1621
+        in_rows=[[2,6,4,3]] batch_rows=[[2],[6],[4],[3]] batch_bytes=[[137],[522],[327],[635]]
+        GpuFilter: predicate=count(*)@2 > 100000, lanes=4, batches=single, hashed_on=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], output_rows=15, output_bytes=1621
+          in_rows=[[100594,101320,100688,101157]] batch_rows=[[2],[6],[4],[3]] batch_bytes=[[137],[522],[327],[635]]
+          GpuAggregateBatches: group_by=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], aggs=[sum(avg(character_length(hits.Referer))$sum@1) as avg(character_length(hits.Referer))$sum, sum(avg(character_length(hits.Referer))$count@2) as avg(character_length(hits.Referer))$count, sum(count(*)@3) as count(*), min(min(hits.Referer)@4) as min(hits.Referer)], final=[CAST(avg(character_length(hits.Referer))$sum@1 AS Float64) / CAST(avg(character_length(hits.Referer))$count@2 AS Float64) as avg(character_length(hits.Referer)), count(*)@3, min(hits.Referer)@4], lanes=4, batches=single, hashed_on=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], output_rows=403759, output_bytes=123076408
+            in_rows=[[110337,111039,110499,110725]] batch_rows=[[100594],[101320],[100688],[101157]] batch_bytes=[[30617479],[30964906],[30697951],[30796072]]
+            GpuEmitPartitions: hash=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], lanes=4, batches=multiple, hashed_on=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], output_rows=442600, output_bytes=133279181
+              in_rows=[[442600]] batch_rows=[[110337],[111039],[110499],[110725]] batch_bytes=[[33148175],[33550162],[33254649],[33326195]]
+              GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=442600, output_bytes=133279147
+                in_rows=[[442600]] batch_rows=[[442600]] batch_bytes=[[133279147]]
+                GpuMergePartitions: lanes=1, batches=multiple, output_rows=442600, output_bytes=133279176
+                  in_rows=[[95678,197214,65333,84375]] batch_rows=[[95678,197214,65333,84375]] batch_bytes=[[26217244,69868683,16629922,20563327]]
+                  GpuAggregateBatches: group_by=[`regexp_replace(hits.Referer,Utf8("^https?://(?:www\.)?([^/]+)/.*$"),Utf8("\1"))`@0], aggs=[sum(avg(character_length(hits.Referer))$sum@1) as avg(character_length(hits.Referer))$sum, sum(avg(character_length(hits.Referer))$count@2) as avg(character_length(hits.Referer))$count, sum(count(*)@3) as count(*), min(min(hits.Referer)@4) as min(hits.Referer)], lanes=4, batches=single, output_rows=442600, output_bytes=133279176
+                    in_rows=[[95678,197214,65333,84375]] batch_rows=[[95678],[197214],[65333],[84375]] batch_bytes=[[26217244],[69868683],[16629922],[20563327]]
+                    GpuAggregate: group_by=[regexp_replace(Referer@0, `^https?://(?:www\.)?([^/]+)/.*$`, \1)], aggs=[sum(CAST(character_length(Referer@0) AS Float64)) as avg(character_length(hits.Referer))$sum, count(CAST(character_length(Referer@0) AS Float64)) as avg(character_length(hits.Referer))$count, count(1) as count(*), min(Referer@0) as min(hits.Referer)], lanes=4, batches=multiple, output_rows=442600, output_bytes=133279176
+                      in_rows=[[2276014,2107676,2193448,2105785]] batch_rows=[[95678],[197214],[65333],[84375]] batch_bytes=[[26217244],[69868683],[16629922],[20563327]]
+                      GpuFilter: predicate=Referer@0 != ``, lanes=4, batches=multiple, output_rows=8682923, output_bytes=871488441
+                        in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2276014],[2107676],[2193448],[2105785]] batch_bytes=[[214559836],[249039164],[210683302],[197206139]]
+                        GpuLoadParquet: table=hits, projections=[Referer@14], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=876921383
+                          in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[215316592],[250499496],[212305153],[198800142]]
+== q30
+early_exit=none
+GpuUnload: output_rows=1, output_bytes=810
+  in_rows=[[1]] batch_rows=[[1]] batch_bytes=[[810]]
+  GpuAggregateBatches: group_by=[], aggs=[sum(sum(hits.ResolutionWidth)@0) as sum(hits.ResolutionWidth), sum(`sum(hits.ResolutionWidth + Int64(1))`@1) as `sum(hits.ResolutionWidth + Int64(1))`, sum(`sum(hits.ResolutionWidth + Int64(2))`@2) as `sum(hits.ResolutionWidth + Int64(2))`, sum(`sum(hits.ResolutionWidth + Int64(3))`@3) as `sum(hits.ResolutionWidth + Int64(3))`, sum(`sum(hits.ResolutionWidth + Int64(4))`@4) as `sum(hits.ResolutionWidth + Int64(4))`, sum(`sum(hits.ResolutionWidth + Int64(5))`@5) as `sum(hits.ResolutionWidth + Int64(5))`, sum(`sum(hits.ResolutionWidth + Int64(6))`@6) as `sum(hits.ResolutionWidth + Int64(6))`, sum(`sum(hits.ResolutionWidth + Int64(7))`@7) as `sum(hits.ResolutionWidth + Int64(7))`, sum(`sum(hits.ResolutionWidth + Int64(8))`@8) as `sum(hits.ResolutionWidth + Int64(8))`, sum(`sum(hits.ResolutionWidth + Int64(9))`@9) as `sum(hits.ResolutionWidth + Int64(9))`, sum(`sum(hits.ResolutionWidth + Int64(10))`@10) as `sum(hits.ResolutionWidth + Int64(10))`, sum(`sum(hits.ResolutionWidth + Int64(11))`@11) as `sum(hits.ResolutionWidth + Int64(11))`, sum(`sum(hits.ResolutionWidth + Int64(12))`@12) as `sum(hits.ResolutionWidth + Int64(12))`, sum(`sum(hits.ResolutionWidth + Int64(13))`@13) as `sum(hits.ResolutionWidth + Int64(13))`, sum(`sum(hits.ResolutionWidth + Int64(14))`@14) as `sum(hits.ResolutionWidth + Int64(14))`, sum(`sum(hits.ResolutionWidth + Int64(15))`@15) as `sum(hits.ResolutionWidth + Int64(15))`, sum(`sum(hits.ResolutionWidth + Int64(16))`@16) as `sum(hits.ResolutionWidth + Int64(16))`, sum(`sum(hits.ResolutionWidth + Int64(17))`@17) as `sum(hits.ResolutionWidth + Int64(17))`, sum(`sum(hits.ResolutionWidth + Int64(18))`@18) as `sum(hits.ResolutionWidth + Int64(18))`, sum(`sum(hits.ResolutionWidth + Int64(19))`@19) as `sum(hits.ResolutionWidth + Int64(19))`, sum(`sum(hits.ResolutionWidth + Int64(20))`@20) as `sum(hits.ResolutionWidth + Int64(20))`, sum(`sum(hits.ResolutionWidth + Int64(21))`@21) as `sum(hits.ResolutionWidth + Int64(21))`, sum(`sum(hits.ResolutionWidth + Int64(22))`@22) as `sum(hits.ResolutionWidth + Int64(22))`, sum(`sum(hits.ResolutionWidth + Int64(23))`@23) as `sum(hits.ResolutionWidth + Int64(23))`, sum(`sum(hits.ResolutionWidth + Int64(24))`@24) as `sum(hits.ResolutionWidth + Int64(24))`, sum(`sum(hits.ResolutionWidth + Int64(25))`@25) as `sum(hits.ResolutionWidth + Int64(25))`, sum(`sum(hits.ResolutionWidth + Int64(26))`@26) as `sum(hits.ResolutionWidth + Int64(26))`, sum(`sum(hits.ResolutionWidth + Int64(27))`@27) as `sum(hits.ResolutionWidth + Int64(27))`, sum(`sum(hits.ResolutionWidth + Int64(28))`@28) as `sum(hits.ResolutionWidth + Int64(28))`, sum(`sum(hits.ResolutionWidth + Int64(29))`@29) as `sum(hits.ResolutionWidth + Int64(29))`, sum(`sum(hits.ResolutionWidth + Int64(30))`@30) as `sum(hits.ResolutionWidth + Int64(30))`, sum(`sum(hits.ResolutionWidth + Int64(31))`@31) as `sum(hits.ResolutionWidth + Int64(31))`, sum(`sum(hits.ResolutionWidth + Int64(32))`@32) as `sum(hits.ResolutionWidth + Int64(32))`, sum(`sum(hits.ResolutionWidth + Int64(33))`@33) as `sum(hits.ResolutionWidth + Int64(33))`, sum(`sum(hits.ResolutionWidth + Int64(34))`@34) as `sum(hits.ResolutionWidth + Int64(34))`, sum(`sum(hits.ResolutionWidth + Int64(35))`@35) as `sum(hits.ResolutionWidth + Int64(35))`, sum(`sum(hits.ResolutionWidth + Int64(36))`@36) as `sum(hits.ResolutionWidth + Int64(36))`, sum(`sum(hits.ResolutionWidth + Int64(37))`@37) as `sum(hits.ResolutionWidth + Int64(37))`, sum(`sum(hits.ResolutionWidth + Int64(38))`@38) as `sum(hits.ResolutionWidth + Int64(38))`, sum(`sum(hits.ResolutionWidth + Int64(39))`@39) as `sum(hits.ResolutionWidth + Int64(39))`, sum(`sum(hits.ResolutionWidth + Int64(40))`@40) as `sum(hits.ResolutionWidth + Int64(40))`, sum(`sum(hits.ResolutionWidth + Int64(41))`@41) as `sum(hits.ResolutionWidth + Int64(41))`, sum(`sum(hits.ResolutionWidth + Int64(42))`@42) as `sum(hits.ResolutionWidth + Int64(42))`, sum(`sum(hits.ResolutionWidth + Int64(43))`@43) as `sum(hits.ResolutionWidth + Int64(43))`, sum(`sum(hits.ResolutionWidth + Int64(44))`@44) as `sum(hits.ResolutionWidth + Int64(44))`, sum(`sum(hits.ResolutionWidth + Int64(45))`@45) as `sum(hits.ResolutionWidth + Int64(45))`, sum(`sum(hits.ResolutionWidth + Int64(46))`@46) as `sum(hits.ResolutionWidth + Int64(46))`, sum(`sum(hits.ResolutionWidth + Int64(47))`@47) as `sum(hits.ResolutionWidth + Int64(47))`, sum(`sum(hits.ResolutionWidth + Int64(48))`@48) as `sum(hits.ResolutionWidth + Int64(48))`, sum(`sum(hits.ResolutionWidth + Int64(49))`@49) as `sum(hits.ResolutionWidth + Int64(49))`, sum(`sum(hits.ResolutionWidth + Int64(50))`@50) as `sum(hits.ResolutionWidth + Int64(50))`, sum(`sum(hits.ResolutionWidth + Int64(51))`@51) as `sum(hits.ResolutionWidth + Int64(51))`, sum(`sum(hits.ResolutionWidth + Int64(52))`@52) as `sum(hits.ResolutionWidth + Int64(52))`, sum(`sum(hits.ResolutionWidth + Int64(53))`@53) as `sum(hits.ResolutionWidth + Int64(53))`, sum(`sum(hits.ResolutionWidth + Int64(54))`@54) as `sum(hits.ResolutionWidth + Int64(54))`, sum(`sum(hits.ResolutionWidth + Int64(55))`@55) as `sum(hits.ResolutionWidth + Int64(55))`, sum(`sum(hits.ResolutionWidth + Int64(56))`@56) as `sum(hits.ResolutionWidth + Int64(56))`, sum(`sum(hits.ResolutionWidth + Int64(57))`@57) as `sum(hits.ResolutionWidth + Int64(57))`, sum(`sum(hits.ResolutionWidth + Int64(58))`@58) as `sum(hits.ResolutionWidth + Int64(58))`, sum(`sum(hits.ResolutionWidth + Int64(59))`@59) as `sum(hits.ResolutionWidth + Int64(59))`, sum(`sum(hits.ResolutionWidth + Int64(60))`@60) as `sum(hits.ResolutionWidth + Int64(60))`, sum(`sum(hits.ResolutionWidth + Int64(61))`@61) as `sum(hits.ResolutionWidth + Int64(61))`, sum(`sum(hits.ResolutionWidth + Int64(62))`@62) as `sum(hits.ResolutionWidth + Int64(62))`, sum(`sum(hits.ResolutionWidth + Int64(63))`@63) as `sum(hits.ResolutionWidth + Int64(63))`, sum(`sum(hits.ResolutionWidth + Int64(64))`@64) as `sum(hits.ResolutionWidth + Int64(64))`, sum(`sum(hits.ResolutionWidth + Int64(65))`@65) as `sum(hits.ResolutionWidth + Int64(65))`, sum(`sum(hits.ResolutionWidth + Int64(66))`@66) as `sum(hits.ResolutionWidth + Int64(66))`, sum(`sum(hits.ResolutionWidth + Int64(67))`@67) as `sum(hits.ResolutionWidth + Int64(67))`, sum(`sum(hits.ResolutionWidth + Int64(68))`@68) as `sum(hits.ResolutionWidth + Int64(68))`, sum(`sum(hits.ResolutionWidth + Int64(69))`@69) as `sum(hits.ResolutionWidth + Int64(69))`, sum(`sum(hits.ResolutionWidth + Int64(70))`@70) as `sum(hits.ResolutionWidth + Int64(70))`, sum(`sum(hits.ResolutionWidth + Int64(71))`@71) as `sum(hits.ResolutionWidth + Int64(71))`, sum(`sum(hits.ResolutionWidth + Int64(72))`@72) as `sum(hits.ResolutionWidth + Int64(72))`, sum(`sum(hits.ResolutionWidth + Int64(73))`@73) as `sum(hits.ResolutionWidth + Int64(73))`, sum(`sum(hits.ResolutionWidth + Int64(74))`@74) as `sum(hits.ResolutionWidth + Int64(74))`, sum(`sum(hits.ResolutionWidth + Int64(75))`@75) as `sum(hits.ResolutionWidth + Int64(75))`, sum(`sum(hits.ResolutionWidth + Int64(76))`@76) as `sum(hits.ResolutionWidth + Int64(76))`, sum(`sum(hits.ResolutionWidth + Int64(77))`@77) as `sum(hits.ResolutionWidth + Int64(77))`, sum(`sum(hits.ResolutionWidth + Int64(78))`@78) as `sum(hits.ResolutionWidth + Int64(78))`, sum(`sum(hits.ResolutionWidth + Int64(79))`@79) as `sum(hits.ResolutionWidth + Int64(79))`, sum(`sum(hits.ResolutionWidth + Int64(80))`@80) as `sum(hits.ResolutionWidth + Int64(80))`, sum(`sum(hits.ResolutionWidth + Int64(81))`@81) as `sum(hits.ResolutionWidth + Int64(81))`, sum(`sum(hits.ResolutionWidth + Int64(82))`@82) as `sum(hits.ResolutionWidth + Int64(82))`, sum(`sum(hits.ResolutionWidth + Int64(83))`@83) as `sum(hits.ResolutionWidth + Int64(83))`, sum(`sum(hits.ResolutionWidth + Int64(84))`@84) as `sum(hits.ResolutionWidth + Int64(84))`, sum(`sum(hits.ResolutionWidth + Int64(85))`@85) as `sum(hits.ResolutionWidth + Int64(85))`, sum(`sum(hits.ResolutionWidth + Int64(86))`@86) as `sum(hits.ResolutionWidth + Int64(86))`, sum(`sum(hits.ResolutionWidth + Int64(87))`@87) as `sum(hits.ResolutionWidth + Int64(87))`, sum(`sum(hits.ResolutionWidth + Int64(88))`@88) as `sum(hits.ResolutionWidth + Int64(88))`, sum(`sum(hits.ResolutionWidth + Int64(89))`@89) as `sum(hits.ResolutionWidth + Int64(89))`], final=[sum(hits.ResolutionWidth)@0, `sum(hits.ResolutionWidth + Int64(1))`@1, `sum(hits.ResolutionWidth + Int64(2))`@2, `sum(hits.ResolutionWidth + Int64(3))`@3, `sum(hits.ResolutionWidth + Int64(4))`@4, `sum(hits.ResolutionWidth + Int64(5))`@5, `sum(hits.ResolutionWidth + Int64(6))`@6, `sum(hits.ResolutionWidth + Int64(7))`@7, `sum(hits.ResolutionWidth + Int64(8))`@8, `sum(hits.ResolutionWidth + Int64(9))`@9, `sum(hits.ResolutionWidth + Int64(10))`@10, `sum(hits.ResolutionWidth + Int64(11))`@11, `sum(hits.ResolutionWidth + Int64(12))`@12, `sum(hits.ResolutionWidth + Int64(13))`@13, `sum(hits.ResolutionWidth + Int64(14))`@14, `sum(hits.ResolutionWidth + Int64(15))`@15, `sum(hits.ResolutionWidth + Int64(16))`@16, `sum(hits.ResolutionWidth + Int64(17))`@17, `sum(hits.ResolutionWidth + Int64(18))`@18, `sum(hits.ResolutionWidth + Int64(19))`@19, `sum(hits.ResolutionWidth + Int64(20))`@20, `sum(hits.ResolutionWidth + Int64(21))`@21, `sum(hits.ResolutionWidth + Int64(22))`@22, `sum(hits.ResolutionWidth + Int64(23))`@23, `sum(hits.ResolutionWidth + Int64(24))`@24, `sum(hits.ResolutionWidth + Int64(25))`@25, `sum(hits.ResolutionWidth + Int64(26))`@26, `sum(hits.ResolutionWidth + Int64(27))`@27, `sum(hits.ResolutionWidth + Int64(28))`@28, `sum(hits.ResolutionWidth + Int64(29))`@29, `sum(hits.ResolutionWidth + Int64(30))`@30, `sum(hits.ResolutionWidth + Int64(31))`@31, `sum(hits.ResolutionWidth + Int64(32))`@32, `sum(hits.ResolutionWidth + Int64(33))`@33, `sum(hits.ResolutionWidth + Int64(34))`@34, `sum(hits.ResolutionWidth + Int64(35))`@35, `sum(hits.ResolutionWidth + Int64(36))`@36, `sum(hits.ResolutionWidth + Int64(37))`@37, `sum(hits.ResolutionWidth + Int64(38))`@38, `sum(hits.ResolutionWidth + Int64(39))`@39, `sum(hits.ResolutionWidth + Int64(40))`@40, `sum(hits.ResolutionWidth + Int64(41))`@41, `sum(hits.ResolutionWidth + Int64(42))`@42, `sum(hits.ResolutionWidth + Int64(43))`@43, `sum(hits.ResolutionWidth + Int64(44))`@44, `sum(hits.ResolutionWidth + Int64(45))`@45, `sum(hits.ResolutionWidth + Int64(46))`@46, `sum(hits.ResolutionWidth + Int64(47))`@47, `sum(hits.ResolutionWidth + Int64(48))`@48, `sum(hits.ResolutionWidth + Int64(49))`@49, `sum(hits.ResolutionWidth + Int64(50))`@50, `sum(hits.ResolutionWidth + Int64(51))`@51, `sum(hits.ResolutionWidth + Int64(52))`@52, `sum(hits.ResolutionWidth + Int64(53))`@53, `sum(hits.ResolutionWidth + Int64(54))`@54, `sum(hits.ResolutionWidth + Int64(55))`@55, `sum(hits.ResolutionWidth + Int64(56))`@56, `sum(hits.ResolutionWidth + Int64(57))`@57, `sum(hits.ResolutionWidth + Int64(58))`@58, `sum(hits.ResolutionWidth + Int64(59))`@59, `sum(hits.ResolutionWidth + Int64(60))`@60, `sum(hits.ResolutionWidth + Int64(61))`@61, `sum(hits.ResolutionWidth + Int64(62))`@62, `sum(hits.ResolutionWidth + Int64(63))`@63, `sum(hits.ResolutionWidth + Int64(64))`@64, `sum(hits.ResolutionWidth + Int64(65))`@65, `sum(hits.ResolutionWidth + Int64(66))`@66, `sum(hits.ResolutionWidth + Int64(67))`@67, `sum(hits.ResolutionWidth + Int64(68))`@68, `sum(hits.ResolutionWidth + Int64(69))`@69, `sum(hits.ResolutionWidth + Int64(70))`@70, `sum(hits.ResolutionWidth + Int64(71))`@71, `sum(hits.ResolutionWidth + Int64(72))`@72, `sum(hits.ResolutionWidth + Int64(73))`@73, `sum(hits.ResolutionWidth + Int64(74))`@74, `sum(hits.ResolutionWidth + Int64(75))`@75, `sum(hits.ResolutionWidth + Int64(76))`@76, `sum(hits.ResolutionWidth + Int64(77))`@77, `sum(hits.ResolutionWidth + Int64(78))`@78, `sum(hits.ResolutionWidth + Int64(79))`@79, `sum(hits.ResolutionWidth + Int64(80))`@80, `sum(hits.ResolutionWidth + Int64(81))`@81, `sum(hits.ResolutionWidth + Int64(82))`@82, `sum(hits.ResolutionWidth + Int64(83))`@83, `sum(hits.ResolutionWidth + Int64(84))`@84, `sum(hits.ResolutionWidth + Int64(85))`@85, `sum(hits.ResolutionWidth + Int64(86))`@86, `sum(hits.ResolutionWidth + Int64(87))`@87, `sum(hits.ResolutionWidth + Int64(88))`@88, `sum(hits.ResolutionWidth + Int64(89))`@89], lanes=1, batches=single, output_rows=1, output_bytes=810
+    in_rows=[[4]] batch_rows=[[1]] batch_bytes=[[810]]
+    GpuMergePartitions: lanes=1, batches=multiple, output_rows=4, output_bytes=3240
+      in_rows=[[1,1,1,1]] batch_rows=[[1,1,1,1]] batch_bytes=[[810,810,810,810]]
+      GpuAggregateBatches: group_by=[], aggs=[sum(sum(hits.ResolutionWidth)@0) as sum(hits.ResolutionWidth), sum(`sum(hits.ResolutionWidth + Int64(1))`@1) as `sum(hits.ResolutionWidth + Int64(1))`, sum(`sum(hits.ResolutionWidth + Int64(2))`@2) as `sum(hits.ResolutionWidth + Int64(2))`, sum(`sum(hits.ResolutionWidth + Int64(3))`@3) as `sum(hits.ResolutionWidth + Int64(3))`, sum(`sum(hits.ResolutionWidth + Int64(4))`@4) as `sum(hits.ResolutionWidth + Int64(4))`, sum(`sum(hits.ResolutionWidth + Int64(5))`@5) as `sum(hits.ResolutionWidth + Int64(5))`, sum(`sum(hits.ResolutionWidth + Int64(6))`@6) as `sum(hits.ResolutionWidth + Int64(6))`, sum(`sum(hits.ResolutionWidth + Int64(7))`@7) as `sum(hits.ResolutionWidth + Int64(7))`, sum(`sum(hits.ResolutionWidth + Int64(8))`@8) as `sum(hits.ResolutionWidth + Int64(8))`, sum(`sum(hits.ResolutionWidth + Int64(9))`@9) as `sum(hits.ResolutionWidth + Int64(9))`, sum(`sum(hits.ResolutionWidth + Int64(10))`@10) as `sum(hits.ResolutionWidth + Int64(10))`, sum(`sum(hits.ResolutionWidth + Int64(11))`@11) as `sum(hits.ResolutionWidth + Int64(11))`, sum(`sum(hits.ResolutionWidth + Int64(12))`@12) as `sum(hits.ResolutionWidth + Int64(12))`, sum(`sum(hits.ResolutionWidth + Int64(13))`@13) as `sum(hits.ResolutionWidth + Int64(13))`, sum(`sum(hits.ResolutionWidth + Int64(14))`@14) as `sum(hits.ResolutionWidth + Int64(14))`, sum(`sum(hits.ResolutionWidth + Int64(15))`@15) as `sum(hits.ResolutionWidth + Int64(15))`, sum(`sum(hits.ResolutionWidth + Int64(16))`@16) as `sum(hits.ResolutionWidth + Int64(16))`, sum(`sum(hits.ResolutionWidth + Int64(17))`@17) as `sum(hits.ResolutionWidth + Int64(17))`, sum(`sum(hits.ResolutionWidth + Int64(18))`@18) as `sum(hits.ResolutionWidth + Int64(18))`, sum(`sum(hits.ResolutionWidth + Int64(19))`@19) as `sum(hits.ResolutionWidth + Int64(19))`, sum(`sum(hits.ResolutionWidth + Int64(20))`@20) as `sum(hits.ResolutionWidth + Int64(20))`, sum(`sum(hits.ResolutionWidth + Int64(21))`@21) as `sum(hits.ResolutionWidth + Int64(21))`, sum(`sum(hits.ResolutionWidth + Int64(22))`@22) as `sum(hits.ResolutionWidth + Int64(22))`, sum(`sum(hits.ResolutionWidth + Int64(23))`@23) as `sum(hits.ResolutionWidth + Int64(23))`, sum(`sum(hits.ResolutionWidth + Int64(24))`@24) as `sum(hits.ResolutionWidth + Int64(24))`, sum(`sum(hits.ResolutionWidth + Int64(25))`@25) as `sum(hits.ResolutionWidth + Int64(25))`, sum(`sum(hits.ResolutionWidth + Int64(26))`@26) as `sum(hits.ResolutionWidth + Int64(26))`, sum(`sum(hits.ResolutionWidth + Int64(27))`@27) as `sum(hits.ResolutionWidth + Int64(27))`, sum(`sum(hits.ResolutionWidth + Int64(28))`@28) as `sum(hits.ResolutionWidth + Int64(28))`, sum(`sum(hits.ResolutionWidth + Int64(29))`@29) as `sum(hits.ResolutionWidth + Int64(29))`, sum(`sum(hits.ResolutionWidth + Int64(30))`@30) as `sum(hits.ResolutionWidth + Int64(30))`, sum(`sum(hits.ResolutionWidth + Int64(31))`@31) as `sum(hits.ResolutionWidth + Int64(31))`, sum(`sum(hits.ResolutionWidth + Int64(32))`@32) as `sum(hits.ResolutionWidth + Int64(32))`, sum(`sum(hits.ResolutionWidth + Int64(33))`@33) as `sum(hits.ResolutionWidth + Int64(33))`, sum(`sum(hits.ResolutionWidth + Int64(34))`@34) as `sum(hits.ResolutionWidth + Int64(34))`, sum(`sum(hits.ResolutionWidth + Int64(35))`@35) as `sum(hits.ResolutionWidth + Int64(35))`, sum(`sum(hits.ResolutionWidth + Int64(36))`@36) as `sum(hits.ResolutionWidth + Int64(36))`, sum(`sum(hits.ResolutionWidth + Int64(37))`@37) as `sum(hits.ResolutionWidth + Int64(37))`, sum(`sum(hits.ResolutionWidth + Int64(38))`@38) as `sum(hits.ResolutionWidth + Int64(38))`, sum(`sum(hits.ResolutionWidth + Int64(39))`@39) as `sum(hits.ResolutionWidth + Int64(39))`, sum(`sum(hits.ResolutionWidth + Int64(40))`@40) as `sum(hits.ResolutionWidth + Int64(40))`, sum(`sum(hits.ResolutionWidth + Int64(41))`@41) as `sum(hits.ResolutionWidth + Int64(41))`, sum(`sum(hits.ResolutionWidth + Int64(42))`@42) as `sum(hits.ResolutionWidth + Int64(42))`, sum(`sum(hits.ResolutionWidth + Int64(43))`@43) as `sum(hits.ResolutionWidth + Int64(43))`, sum(`sum(hits.ResolutionWidth + Int64(44))`@44) as `sum(hits.ResolutionWidth + Int64(44))`, sum(`sum(hits.ResolutionWidth + Int64(45))`@45) as `sum(hits.ResolutionWidth + Int64(45))`, sum(`sum(hits.ResolutionWidth + Int64(46))`@46) as `sum(hits.ResolutionWidth + Int64(46))`, sum(`sum(hits.ResolutionWidth + Int64(47))`@47) as `sum(hits.ResolutionWidth + Int64(47))`, sum(`sum(hits.ResolutionWidth + Int64(48))`@48) as `sum(hits.ResolutionWidth + Int64(48))`, sum(`sum(hits.ResolutionWidth + Int64(49))`@49) as `sum(hits.ResolutionWidth + Int64(49))`, sum(`sum(hits.ResolutionWidth + Int64(50))`@50) as `sum(hits.ResolutionWidth + Int64(50))`, sum(`sum(hits.ResolutionWidth + Int64(51))`@51) as `sum(hits.ResolutionWidth + Int64(51))`, sum(`sum(hits.ResolutionWidth + Int64(52))`@52) as `sum(hits.ResolutionWidth + Int64(52))`, sum(`sum(hits.ResolutionWidth + Int64(53))`@53) as `sum(hits.ResolutionWidth + Int64(53))`, sum(`sum(hits.ResolutionWidth + Int64(54))`@54) as `sum(hits.ResolutionWidth + Int64(54))`, sum(`sum(hits.ResolutionWidth + Int64(55))`@55) as `sum(hits.ResolutionWidth + Int64(55))`, sum(`sum(hits.ResolutionWidth + Int64(56))`@56) as `sum(hits.ResolutionWidth + Int64(56))`, sum(`sum(hits.ResolutionWidth + Int64(57))`@57) as `sum(hits.ResolutionWidth + Int64(57))`, sum(`sum(hits.ResolutionWidth + Int64(58))`@58) as `sum(hits.ResolutionWidth + Int64(58))`, sum(`sum(hits.ResolutionWidth + Int64(59))`@59) as `sum(hits.ResolutionWidth + Int64(59))`, sum(`sum(hits.ResolutionWidth + Int64(60))`@60) as `sum(hits.ResolutionWidth + Int64(60))`, sum(`sum(hits.ResolutionWidth + Int64(61))`@61) as `sum(hits.ResolutionWidth + Int64(61))`, sum(`sum(hits.ResolutionWidth + Int64(62))`@62) as `sum(hits.ResolutionWidth + Int64(62))`, sum(`sum(hits.ResolutionWidth + Int64(63))`@63) as `sum(hits.ResolutionWidth + Int64(63))`, sum(`sum(hits.ResolutionWidth + Int64(64))`@64) as `sum(hits.ResolutionWidth + Int64(64))`, sum(`sum(hits.ResolutionWidth + Int64(65))`@65) as `sum(hits.ResolutionWidth + Int64(65))`, sum(`sum(hits.ResolutionWidth + Int64(66))`@66) as `sum(hits.ResolutionWidth + Int64(66))`, sum(`sum(hits.ResolutionWidth + Int64(67))`@67) as `sum(hits.ResolutionWidth + Int64(67))`, sum(`sum(hits.ResolutionWidth + Int64(68))`@68) as `sum(hits.ResolutionWidth + Int64(68))`, sum(`sum(hits.ResolutionWidth + Int64(69))`@69) as `sum(hits.ResolutionWidth + Int64(69))`, sum(`sum(hits.ResolutionWidth + Int64(70))`@70) as `sum(hits.ResolutionWidth + Int64(70))`, sum(`sum(hits.ResolutionWidth + Int64(71))`@71) as `sum(hits.ResolutionWidth + Int64(71))`, sum(`sum(hits.ResolutionWidth + Int64(72))`@72) as `sum(hits.ResolutionWidth + Int64(72))`, sum(`sum(hits.ResolutionWidth + Int64(73))`@73) as `sum(hits.ResolutionWidth + Int64(73))`, sum(`sum(hits.ResolutionWidth + Int64(74))`@74) as `sum(hits.ResolutionWidth + Int64(74))`, sum(`sum(hits.ResolutionWidth + Int64(75))`@75) as `sum(hits.ResolutionWidth + Int64(75))`, sum(`sum(hits.ResolutionWidth + Int64(76))`@76) as `sum(hits.ResolutionWidth + Int64(76))`, sum(`sum(hits.ResolutionWidth + Int64(77))`@77) as `sum(hits.ResolutionWidth + Int64(77))`, sum(`sum(hits.ResolutionWidth + Int64(78))`@78) as `sum(hits.ResolutionWidth + Int64(78))`, sum(`sum(hits.ResolutionWidth + Int64(79))`@79) as `sum(hits.ResolutionWidth + Int64(79))`, sum(`sum(hits.ResolutionWidth + Int64(80))`@80) as `sum(hits.ResolutionWidth + Int64(80))`, sum(`sum(hits.ResolutionWidth + Int64(81))`@81) as `sum(hits.ResolutionWidth + Int64(81))`, sum(`sum(hits.ResolutionWidth + Int64(82))`@82) as `sum(hits.ResolutionWidth + Int64(82))`, sum(`sum(hits.ResolutionWidth + Int64(83))`@83) as `sum(hits.ResolutionWidth + Int64(83))`, sum(`sum(hits.ResolutionWidth + Int64(84))`@84) as `sum(hits.ResolutionWidth + Int64(84))`, sum(`sum(hits.ResolutionWidth + Int64(85))`@85) as `sum(hits.ResolutionWidth + Int64(85))`, sum(`sum(hits.ResolutionWidth + Int64(86))`@86) as `sum(hits.ResolutionWidth + Int64(86))`, sum(`sum(hits.ResolutionWidth + Int64(87))`@87) as `sum(hits.ResolutionWidth + Int64(87))`, sum(`sum(hits.ResolutionWidth + Int64(88))`@88) as `sum(hits.ResolutionWidth + Int64(88))`, sum(`sum(hits.ResolutionWidth + Int64(89))`@89) as `sum(hits.ResolutionWidth + Int64(89))`], lanes=4, batches=single, output_rows=4, output_bytes=3240
+        in_rows=[[1,1,1,1]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[810],[810],[810],[810]]
+        GpuAggregate: group_by=[], aggs=[sum(__common_expr_1@0) as sum(hits.ResolutionWidth), sum(__common_expr_1@0 + 1) as `sum(hits.ResolutionWidth + Int64(1))`, sum(__common_expr_1@0 + 2) as `sum(hits.ResolutionWidth + Int64(2))`, sum(__common_expr_1@0 + 3) as `sum(hits.ResolutionWidth + Int64(3))`, sum(__common_expr_1@0 + 4) as `sum(hits.ResolutionWidth + Int64(4))`, sum(__common_expr_1@0 + 5) as `sum(hits.ResolutionWidth + Int64(5))`, sum(__common_expr_1@0 + 6) as `sum(hits.ResolutionWidth + Int64(6))`, sum(__common_expr_1@0 + 7) as `sum(hits.ResolutionWidth + Int64(7))`, sum(__common_expr_1@0 + 8) as `sum(hits.ResolutionWidth + Int64(8))`, sum(__common_expr_1@0 + 9) as `sum(hits.ResolutionWidth + Int64(9))`, sum(__common_expr_1@0 + 10) as `sum(hits.ResolutionWidth + Int64(10))`, sum(__common_expr_1@0 + 11) as `sum(hits.ResolutionWidth + Int64(11))`, sum(__common_expr_1@0 + 12) as `sum(hits.ResolutionWidth + Int64(12))`, sum(__common_expr_1@0 + 13) as `sum(hits.ResolutionWidth + Int64(13))`, sum(__common_expr_1@0 + 14) as `sum(hits.ResolutionWidth + Int64(14))`, sum(__common_expr_1@0 + 15) as `sum(hits.ResolutionWidth + Int64(15))`, sum(__common_expr_1@0 + 16) as `sum(hits.ResolutionWidth + Int64(16))`, sum(__common_expr_1@0 + 17) as `sum(hits.ResolutionWidth + Int64(17))`, sum(__common_expr_1@0 + 18) as `sum(hits.ResolutionWidth + Int64(18))`, sum(__common_expr_1@0 + 19) as `sum(hits.ResolutionWidth + Int64(19))`, sum(__common_expr_1@0 + 20) as `sum(hits.ResolutionWidth + Int64(20))`, sum(__common_expr_1@0 + 21) as `sum(hits.ResolutionWidth + Int64(21))`, sum(__common_expr_1@0 + 22) as `sum(hits.ResolutionWidth + Int64(22))`, sum(__common_expr_1@0 + 23) as `sum(hits.ResolutionWidth + Int64(23))`, sum(__common_expr_1@0 + 24) as `sum(hits.ResolutionWidth + Int64(24))`, sum(__common_expr_1@0 + 25) as `sum(hits.ResolutionWidth + Int64(25))`, sum(__common_expr_1@0 + 26) as `sum(hits.ResolutionWidth + Int64(26))`, sum(__common_expr_1@0 + 27) as `sum(hits.ResolutionWidth + Int64(27))`, sum(__common_expr_1@0 + 28) as `sum(hits.ResolutionWidth + Int64(28))`, sum(__common_expr_1@0 + 29) as `sum(hits.ResolutionWidth + Int64(29))`, sum(__common_expr_1@0 + 30) as `sum(hits.ResolutionWidth + Int64(30))`, sum(__common_expr_1@0 + 31) as `sum(hits.ResolutionWidth + Int64(31))`, sum(__common_expr_1@0 + 32) as `sum(hits.ResolutionWidth + Int64(32))`, sum(__common_expr_1@0 + 33) as `sum(hits.ResolutionWidth + Int64(33))`, sum(__common_expr_1@0 + 34) as `sum(hits.ResolutionWidth + Int64(34))`, sum(__common_expr_1@0 + 35) as `sum(hits.ResolutionWidth + Int64(35))`, sum(__common_expr_1@0 + 36) as `sum(hits.ResolutionWidth + Int64(36))`, sum(__common_expr_1@0 + 37) as `sum(hits.ResolutionWidth + Int64(37))`, sum(__common_expr_1@0 + 38) as `sum(hits.ResolutionWidth + Int64(38))`, sum(__common_expr_1@0 + 39) as `sum(hits.ResolutionWidth + Int64(39))`, sum(__common_expr_1@0 + 40) as `sum(hits.ResolutionWidth + Int64(40))`, sum(__common_expr_1@0 + 41) as `sum(hits.ResolutionWidth + Int64(41))`, sum(__common_expr_1@0 + 42) as `sum(hits.ResolutionWidth + Int64(42))`, sum(__common_expr_1@0 + 43) as `sum(hits.ResolutionWidth + Int64(43))`, sum(__common_expr_1@0 + 44) as `sum(hits.ResolutionWidth + Int64(44))`, sum(__common_expr_1@0 + 45) as `sum(hits.ResolutionWidth + Int64(45))`, sum(__common_expr_1@0 + 46) as `sum(hits.ResolutionWidth + Int64(46))`, sum(__common_expr_1@0 + 47) as `sum(hits.ResolutionWidth + Int64(47))`, sum(__common_expr_1@0 + 48) as `sum(hits.ResolutionWidth + Int64(48))`, sum(__common_expr_1@0 + 49) as `sum(hits.ResolutionWidth + Int64(49))`, sum(__common_expr_1@0 + 50) as `sum(hits.ResolutionWidth + Int64(50))`, sum(__common_expr_1@0 + 51) as `sum(hits.ResolutionWidth + Int64(51))`, sum(__common_expr_1@0 + 52) as `sum(hits.ResolutionWidth + Int64(52))`, sum(__common_expr_1@0 + 53) as `sum(hits.ResolutionWidth + Int64(53))`, sum(__common_expr_1@0 + 54) as `sum(hits.ResolutionWidth + Int64(54))`, sum(__common_expr_1@0 + 55) as `sum(hits.ResolutionWidth + Int64(55))`, sum(__common_expr_1@0 + 56) as `sum(hits.ResolutionWidth + Int64(56))`, sum(__common_expr_1@0 + 57) as `sum(hits.ResolutionWidth + Int64(57))`, sum(__common_expr_1@0 + 58) as `sum(hits.ResolutionWidth + Int64(58))`, sum(__common_expr_1@0 + 59) as `sum(hits.ResolutionWidth + Int64(59))`, sum(__common_expr_1@0 + 60) as `sum(hits.ResolutionWidth + Int64(60))`, sum(__common_expr_1@0 + 61) as `sum(hits.ResolutionWidth + Int64(61))`, sum(__common_expr_1@0 + 62) as `sum(hits.ResolutionWidth + Int64(62))`, sum(__common_expr_1@0 + 63) as `sum(hits.ResolutionWidth + Int64(63))`, sum(__common_expr_1@0 + 64) as `sum(hits.ResolutionWidth + Int64(64))`, sum(__common_expr_1@0 + 65) as `sum(hits.ResolutionWidth + Int64(65))`, sum(__common_expr_1@0 + 66) as `sum(hits.ResolutionWidth + Int64(66))`, sum(__common_expr_1@0 + 67) as `sum(hits.ResolutionWidth + Int64(67))`, sum(__common_expr_1@0 + 68) as `sum(hits.ResolutionWidth + Int64(68))`, sum(__common_expr_1@0 + 69) as `sum(hits.ResolutionWidth + Int64(69))`, sum(__common_expr_1@0 + 70) as `sum(hits.ResolutionWidth + Int64(70))`, sum(__common_expr_1@0 + 71) as `sum(hits.ResolutionWidth + Int64(71))`, sum(__common_expr_1@0 + 72) as `sum(hits.ResolutionWidth + Int64(72))`, sum(__common_expr_1@0 + 73) as `sum(hits.ResolutionWidth + Int64(73))`, sum(__common_expr_1@0 + 74) as `sum(hits.ResolutionWidth + Int64(74))`, sum(__common_expr_1@0 + 75) as `sum(hits.ResolutionWidth + Int64(75))`, sum(__common_expr_1@0 + 76) as `sum(hits.ResolutionWidth + Int64(76))`, sum(__common_expr_1@0 + 77) as `sum(hits.ResolutionWidth + Int64(77))`, sum(__common_expr_1@0 + 78) as `sum(hits.ResolutionWidth + Int64(78))`, sum(__common_expr_1@0 + 79) as `sum(hits.ResolutionWidth + Int64(79))`, sum(__common_expr_1@0 + 80) as `sum(hits.ResolutionWidth + Int64(80))`, sum(__common_expr_1@0 + 81) as `sum(hits.ResolutionWidth + Int64(81))`, sum(__common_expr_1@0 + 82) as `sum(hits.ResolutionWidth + Int64(82))`, sum(__common_expr_1@0 + 83) as `sum(hits.ResolutionWidth + Int64(83))`, sum(__common_expr_1@0 + 84) as `sum(hits.ResolutionWidth + Int64(84))`, sum(__common_expr_1@0 + 85) as `sum(hits.ResolutionWidth + Int64(85))`, sum(__common_expr_1@0 + 86) as `sum(hits.ResolutionWidth + Int64(86))`, sum(__common_expr_1@0 + 87) as `sum(hits.ResolutionWidth + Int64(87))`, sum(__common_expr_1@0 + 88) as `sum(hits.ResolutionWidth + Int64(88))`, sum(__common_expr_1@0 + 89) as `sum(hits.ResolutionWidth + Int64(89))`], lanes=4, batches=multiple, output_rows=4, output_bytes=3240
+          in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[1],[1],[1],[1]] batch_bytes=[[810],[810],[810],[810]]
+          GpuProject: exprs=[CAST(ResolutionWidth@0 AS Int64) as __common_expr_1], lanes=4, batches=multiple, output_rows=10000000, output_bytes=81250001
+            in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[19983194],[20001280],[21016320],[20249207]]
+            GpuLoadParquet: table=hits, projections=[ResolutionWidth@20], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=21250001
+              in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[5226374],[5231104],[5496576],[5295947]]
+== q31
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=310
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[310]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first, SearchEngineID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first, SearchEngineID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=10, output_bytes=310
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[310]]
+    GpuSort: by=[c@2 desc nulls_first, SearchEngineID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[SearchEngineID@0, ClientIP@1], sorted_on=[c@2 desc nulls_first, SearchEngineID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=40, output_bytes=1240
+      in_rows=[[187340,187223,186482,186860]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[310],[310],[310],[310]]
+      GpuProject: exprs=[SearchEngineID@0, ClientIP@1, count(*)@2 as c, sum(hits.IsRefresh)@3, avg(hits.ResolutionWidth)@4], lanes=4, batches=single, hashed_on=[SearchEngineID@0, ClientIP@1], output_rows=747905, output_bytes=22904600
+        in_rows=[[187340,187223,186482,186860]] batch_rows=[[187340],[187223],[186482],[186860]] batch_bytes=[[5737290],[5733705],[5711015],[5722590]]
+        GpuAggregateBatches: group_by=[SearchEngineID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], final=[count(*)@2, sum(hits.IsRefresh)@3, CAST(avg(hits.ResolutionWidth)$sum@4 AS Float64) / CAST(avg(hits.ResolutionWidth)$count@5 AS Float64) as avg(hits.ResolutionWidth)], lanes=4, batches=single, hashed_on=[SearchEngineID@0, ClientIP@1], output_rows=747905, output_bytes=22904600
+          in_rows=[[212726,212781,211871,212055]] batch_rows=[[187340],[187223],[186482],[186860]] batch_bytes=[[5737290],[5733705],[5711015],[5722590]]
+          GpuEmitPartitions: hash=[SearchEngineID@0, ClientIP@1], lanes=4, batches=multiple, hashed_on=[SearchEngineID@0, ClientIP@1], output_rows=849433, output_bytes=32915534
+            in_rows=[[849433]] batch_rows=[[212726],[212781],[211871],[212055]] batch_bytes=[[8243134],[8245266],[8210002],[8217132]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=849433, output_bytes=32915534
+              in_rows=[[849433]] batch_rows=[[849433]] batch_bytes=[[32915534]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=849433, output_bytes=32915534
+                in_rows=[[202843,377184,106288,163118]] batch_rows=[[202843,377184,106288,163118]] batch_bytes=[[7860170,14615880,4118660,6320824]]
+                GpuAggregateBatches: group_by=[SearchEngineID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, output_rows=849433, output_bytes=32915534
+                  in_rows=[[202843,377184,106288,163118]] batch_rows=[[202843],[377184],[106288],[163118]] batch_bytes=[[7860170],[14615880],[4118660],[6320824]]
+                  GpuAggregate: group_by=[SearchEngineID@3, ClientIP@0], aggs=[count(1) as count(*), sum(CAST(IsRefresh@1 AS Int64)) as sum(hits.IsRefresh), sum(CAST(ResolutionWidth@2 AS Float64)) as avg(hits.ResolutionWidth)$sum, count(CAST(ResolutionWidth@2 AS Float64)) as avg(hits.ResolutionWidth)$count], lanes=4, batches=multiple, output_rows=849433, output_bytes=32915534
+                    in_rows=[[351639,580412,190769,251313]] batch_rows=[[202843],[377184],[106288],[163118]] batch_bytes=[[7860170],[14615880],[4118660],[6320824]]
+                    GpuFilter: predicate=SearchPhrase@4 != ``, projection=[ClientIP@0, IsRefresh@1, ResolutionWidth@2, SearchEngineID@3], lanes=4, batches=multiple, output_rows=1374133, output_bytes=14428406
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[3692210],[6094328],[2003078],[2638790]]
+                      GpuLoadParquet: table=hits, projections=[ClientIP@7, IsRefresh@15, ResolutionWidth@20, SearchEngineID@38, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=227688687
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[56256779],[69624369],[50126875],[51680664]]
+== q32
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=370
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[370]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=10, output_bytes=370
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[370]]
+    GpuSort: by=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], sorted_on=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=40, output_bytes=1480
+      in_rows=[[343343,342754,343256,344780]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[370],[370],[370],[370]]
+      GpuProject: exprs=[WatchID@0, ClientIP@1, count(*)@2 as c, sum(hits.IsRefresh)@3, avg(hits.ResolutionWidth)@4], lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], output_rows=1374133, output_bytes=50327628
+        in_rows=[[343343,342754,343256,344780]] batch_rows=[[343343],[342754],[343256],[344780]] batch_bytes=[[12574938],[12553369],[12571751],[12627570]]
+        GpuAggregateBatches: group_by=[WatchID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], final=[count(*)@2, sum(hits.IsRefresh)@3, CAST(avg(hits.ResolutionWidth)$sum@4 AS Float64) / CAST(avg(hits.ResolutionWidth)$count@5 AS Float64) as avg(hits.ResolutionWidth)], lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], output_rows=1374133, output_bytes=50327628
+          in_rows=[[343343,342754,343256,344780]] batch_rows=[[343343],[342754],[343256],[344780]] batch_bytes=[[12574938],[12553369],[12571751],[12627570]]
+          GpuEmitPartitions: hash=[WatchID@0, ClientIP@1], lanes=4, batches=multiple, hashed_on=[WatchID@0, ClientIP@1], output_rows=1374133, output_bytes=61492460
+            in_rows=[[1374133]] batch_rows=[[343343],[342754],[343256],[344780]] batch_bytes=[[15364600],[15338246],[15360706],[15428908]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1374133, output_bytes=61492454
+              in_rows=[[1374133]] batch_rows=[[1374133]] batch_bytes=[[61492454]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=1374133, output_bytes=61492466
+                in_rows=[[351639,580412,190769,251313]] batch_rows=[[351639,580412,190769,251313]] batch_bytes=[[15735846,25973440,8536918,11246262]]
+                GpuAggregateBatches: group_by=[WatchID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, output_rows=1374133, output_bytes=61492466
+                  in_rows=[[351639,580412,190769,251313]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[15735846],[25973440],[8536918],[11246262]]
+                  GpuAggregate: group_by=[WatchID@0, ClientIP@1], aggs=[count(1) as count(*), sum(CAST(IsRefresh@2 AS Int64)) as sum(hits.IsRefresh), sum(CAST(ResolutionWidth@3 AS Float64)) as avg(hits.ResolutionWidth)$sum, count(CAST(ResolutionWidth@3 AS Float64)) as avg(hits.ResolutionWidth)$count], lanes=4, batches=multiple, output_rows=1374133, output_bytes=61492466
+                    in_rows=[[351639,580412,190769,251313]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[15735846],[25973440],[8536918],[11246262]]
+                    GpuFilter: predicate=SearchPhrase@4 != ``, projection=[WatchID@0, ClientIP@1, IsRefresh@2, ResolutionWidth@3], lanes=4, batches=multiple, output_rows=1374133, output_bytes=22673204
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[351639],[580412],[190769],[251313]] batch_bytes=[[5802044],[9576800],[3147692],[4146668]]
+                      GpuLoadParquet: table=hits, projections=[WatchID@0, ClientIP@7, IsRefresh@15, ResolutionWidth@20, SearchPhrase@39], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=287688687
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[71013599],[84394545],[65646619],[66633924]]
+== q33
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=370
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[370]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=10, output_bytes=370
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[370]]
+    GpuSort: by=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], fetch=10, lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], sorted_on=[c@2 desc nulls_first, WatchID@0 asc nulls_last, ClientIP@1 asc nulls_last], output_rows=40, output_bytes=1480
+      in_rows=[[2501720,2496780,2498670,2502830]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[370],[370],[370],[370]]
+      GpuProject: exprs=[WatchID@0, ClientIP@1, count(*)@2 as c, sum(hits.IsRefresh)@3, avg(hits.ResolutionWidth)@4], lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], output_rows=10000000, output_bytes=366250005
+        in_rows=[[2501720,2496780,2498670,2502830]] batch_rows=[[2501720],[2496780],[2498670],[2502830]] batch_bytes=[[91625495],[91444570],[91513790],[91666150]]
+        GpuAggregateBatches: group_by=[WatchID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], final=[count(*)@2, sum(hits.IsRefresh)@3, CAST(avg(hits.ResolutionWidth)$sum@4 AS Float64) / CAST(avg(hits.ResolutionWidth)$count@5 AS Float64) as avg(hits.ResolutionWidth)], lanes=4, batches=single, hashed_on=[WatchID@0, ClientIP@1], output_rows=10000000, output_bytes=366250005
+          in_rows=[[2501720,2496780,2498670,2502830]] batch_rows=[[2501720],[2496780],[2498670],[2502830]] batch_bytes=[[91625495],[91444570],[91513790],[91666150]]
+          GpuEmitPartitions: hash=[WatchID@0, ClientIP@1], lanes=4, batches=multiple, hashed_on=[WatchID@0, ClientIP@1], output_rows=10000000, output_bytes=447500006
+            in_rows=[[10000000]] batch_rows=[[2501720],[2496780],[2498670],[2502830]] batch_bytes=[[111951970],[111730908],[111815484],[112001644]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=10000000, output_bytes=447500000
+              in_rows=[[10000000]] batch_rows=[[10000000]] batch_bytes=[[447500000]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=10000000, output_bytes=447500006
+                in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459470,2461696,2586624,2492210]] batch_bytes=[[110061284,110160896,115751424,111526402]]
+                GpuAggregateBatches: group_by=[WatchID@0, ClientIP@1], aggs=[sum(count(*)@2) as count(*), sum(sum(hits.IsRefresh)@3) as sum(hits.IsRefresh), sum(avg(hits.ResolutionWidth)$sum@4) as avg(hits.ResolutionWidth)$sum, sum(avg(hits.ResolutionWidth)$count@5) as avg(hits.ResolutionWidth)$count], lanes=4, batches=single, output_rows=10000000, output_bytes=447500006
+                  in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[110061284],[110160896],[115751424],[111526402]]
+                  GpuAggregate: group_by=[WatchID@0, ClientIP@1], aggs=[count(1) as count(*), sum(CAST(IsRefresh@2 AS Int64)) as sum(hits.IsRefresh), sum(CAST(ResolutionWidth@3 AS Float64)) as avg(hits.ResolutionWidth)$sum, count(CAST(ResolutionWidth@3 AS Float64)) as avg(hits.ResolutionWidth)$count], lanes=4, batches=multiple, output_rows=10000000, output_bytes=447500006
+                    in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[110061284],[110160896],[115751424],[111526402]]
+                    GpuLoadParquet: table=hits, projections=[WatchID@0, ClientIP@7, IsRefresh@15, ResolutionWidth@20], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=165000004
+                      in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[40581256],[40617984],[42679296],[41121468]]
+== q34
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=544
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[544]]
+  GpuMergeSortedPartitions: by=[c@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@1 desc nulls_first], output_rows=10, output_bytes=544
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[544]]
+    GpuSort: by=[c@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[URL@0], sorted_on=[c@1 desc nulls_first], output_rows=40, output_bytes=2124
+      in_rows=[[655183,655755,655097,654074]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[386],[670],[594],[474]]
+      GpuProject: exprs=[URL@0, count(*)@1 as c], lanes=4, batches=single, hashed_on=[URL@0], output_rows=2620109, output_bytes=334927081
+        in_rows=[[655183,655755,655097,654074]] batch_rows=[[655183],[655755],[655097],[654074]] batch_bytes=[[83778533],[83701150],[83850362],[83597036]]
+        GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[URL@0], output_rows=2620109, output_bytes=334927081
+          in_rows=[[728781,729184,729279,728183]] batch_rows=[[655183],[655755],[655097],[654074]] batch_bytes=[[83778533],[83701150],[83850362],[83597036]]
+          GpuEmitPartitions: hash=[URL@0], lanes=4, batches=multiple, hashed_on=[URL@0], output_rows=2915427, output_bytes=363729062
+            in_rows=[[2915427]] batch_rows=[[728781],[729184],[729279],[728183]] batch_bytes=[[90961639],[90857847],[91088285],[90821291]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=2915427, output_bytes=363729050
+              in_rows=[[2915427]] batch_rows=[[2915427]] batch_bytes=[[363729050]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=2915427, output_bytes=363729064
+                in_rows=[[957430,830863,563173,563961]] batch_rows=[[957430,830863,563173,563961]] batch_bytes=[[119569791,108175130,69273411,66710732]]
+                GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=2915427, output_bytes=363729064
+                  in_rows=[[957430,830863,563173,563961]] batch_rows=[[957430],[830863],[563173],[563961]] batch_bytes=[[119569791],[108175130],[69273411],[66710732]]
+                  GpuAggregate: group_by=[URL@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=2915427, output_bytes=363729064
+                    in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[957430],[830863],[563173],[563961]] batch_bytes=[[119569791],[108175130],[69273411],[66710732]]
+                    GpuLoadParquet: table=hits, projections=[URL@13], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=903954020
+                      in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[220888885],[228075652],[238730627],[216258856]]
+== q35
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=626
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[626]]
+  GpuMergeSortedPartitions: by=[c@2 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@2 desc nulls_first], output_rows=10, output_bytes=626
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[626]]
+    GpuSort: by=[c@2 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[URL@1], sorted_on=[c@2 desc nulls_first], output_rows=40, output_bytes=2452
+      in_rows=[[655183,655755,655097,654074]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[468],[752],[676],[556]]
+      GpuProject: exprs=[1 as Int64(1), URL@0, count(*)@1 as c], lanes=4, batches=single, hashed_on=[URL@1], output_rows=2620109, output_bytes=356215469
+        in_rows=[[655183,655755,655097,654074]] batch_rows=[[655183],[655755],[655097],[654074]] batch_bytes=[[89101895],[89029160],[89173026],[88911388]]
+        GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[URL@0], output_rows=2620109, output_bytes=334927081
+          in_rows=[[728781,729184,729279,728183]] batch_rows=[[655183],[655755],[655097],[654074]] batch_bytes=[[83778533],[83701150],[83850362],[83597036]]
+          GpuEmitPartitions: hash=[URL@0], lanes=4, batches=multiple, hashed_on=[URL@0], output_rows=2915427, output_bytes=363729062
+            in_rows=[[2915427]] batch_rows=[[728781],[729184],[729279],[728183]] batch_bytes=[[90961639],[90857847],[91088285],[90821291]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=2915427, output_bytes=363729050
+              in_rows=[[2915427]] batch_rows=[[2915427]] batch_bytes=[[363729050]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=2915427, output_bytes=363729064
+                in_rows=[[957430,830863,563173,563961]] batch_rows=[[957430,830863,563173,563961]] batch_bytes=[[119569791,108175130,69273411,66710732]]
+                GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=2915427, output_bytes=363729064
+                  in_rows=[[957430,830863,563173,563961]] batch_rows=[[957430],[830863],[563173],[563961]] batch_bytes=[[119569791],[108175130],[69273411],[66710732]]
+                  GpuAggregate: group_by=[URL@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=2915427, output_bytes=363729064
+                    in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[957430],[830863],[563173],[563961]] batch_bytes=[[119569791],[108175130],[69273411],[66710732]]
+                    GpuLoadParquet: table=hits, projections=[URL@13], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=903954020
+                      in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[220888885],[228075652],[238730627],[216258856]]
+== q36
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=370
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[370]]
+  GpuMergeSortedPartitions: by=[c@4 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[c@4 desc nulls_first], output_rows=10, output_bytes=370
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[370]]
+    GpuSort: by=[c@4 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], sorted_on=[c@4 desc nulls_first], output_rows=40, output_bytes=1480
+      in_rows=[[254730,255843,255097,254813]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[370],[370],[370],[370]]
+      GpuProject: exprs=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3, count(*)@4 as c], lanes=4, batches=single, hashed_on=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], output_rows=1020483, output_bytes=37375203
+        in_rows=[[254730,255843,255097,254813]] batch_rows=[[254730],[255843],[255097],[254813]] batch_bytes=[[9329490],[9370253],[9342932],[9332528]]
+        GpuAggregateBatches: group_by=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], aggs=[sum(count(*)@4) as count(*)], final=[count(*)@4], lanes=4, batches=single, hashed_on=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], output_rows=1020483, output_bytes=37375203
+          in_rows=[[305978,306774,305821,305824]] batch_rows=[[254730],[255843],[255097],[254813]] batch_bytes=[[9329490],[9370253],[9342932],[9332528]]
+          GpuEmitPartitions: hash=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], lanes=4, batches=multiple, hashed_on=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], output_rows=1224397, output_bytes=44843547
+            in_rows=[[1224397]] batch_rows=[[305978],[306774],[305821],[305824]] batch_bytes=[[11206448],[11235599],[11200696],[11200804]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=1224397, output_bytes=44843542
+              in_rows=[[1224397]] batch_rows=[[1224397]] batch_bytes=[[44843542]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=1224397, output_bytes=44843547
+                in_rows=[[323472,483962,169709,247254]] batch_rows=[[323472,483962,169709,247254]] batch_bytes=[[11847162,17725112,6215594,9055679]]
+                GpuAggregateBatches: group_by=[ClientIP@0, `hits.ClientIP - Int64(1)`@1, `hits.ClientIP - Int64(2)`@2, `hits.ClientIP - Int64(3)`@3], aggs=[sum(count(*)@4) as count(*)], lanes=4, batches=single, output_rows=1224397, output_bytes=44843547
+                  in_rows=[[323472,483962,169709,247254]] batch_rows=[[323472],[483962],[169709],[247254]] batch_bytes=[[11847162],[17725112],[6215594],[9055679]]
+                  GpuAggregate: group_by=[ClientIP@1, __common_expr_1@0 - 1, __common_expr_1@0 - 2, __common_expr_1@0 - 3], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=1224397, output_bytes=44843547
+                    in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[323472],[483962],[169709],[247254]] batch_bytes=[[11847162],[17725112],[6215594],[9055679]]
+                    GpuProject: exprs=[CAST(ClientIP@0 AS Int64) as __common_expr_1, ClientIP@0], lanes=4, batches=multiple, output_rows=10000000, output_bytes=122500002
+                      in_rows=[[2459470,2461696,2586624,2492210]] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[30128508],[30155776],[31686144],[30529574]]
+                      GpuLoadParquet: table=hits, projections=[ClientIP@7], partition_groups=[[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[[20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]],[[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]],[[61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81]]], lanes=4, batches=multiple, output_rows=10000000, output_bytes=41250001
+                        in_rows=[] batch_rows=[[2459470],[2461696],[2586624],[2492210]] batch_bytes=[[10145314],[10154496],[10669824],[10280367]]
+== q37
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=632
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[632]]
+  GpuMergeSortedPartitions: by=[pageviews@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[pageviews@1 desc nulls_first], output_rows=10, output_bytes=632
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[632]]
+    GpuSort: by=[pageviews@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[URL@0], sorted_on=[pageviews@1 desc nulls_first], output_rows=40, output_bytes=3178
+      in_rows=[[62326,62350,62481,62033]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[803],[817],[858],[700]]
+      GpuProject: exprs=[URL@0, count(*)@1 as pageviews], lanes=4, batches=single, hashed_on=[URL@0], output_rows=249190, output_bytes=34571750
+        in_rows=[[62326,62350,62481,62033]] batch_rows=[[62326],[62350],[62481],[62033]] batch_bytes=[[8602813],[8690764],[8694563],[8583610]]
+        GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[URL@0], output_rows=249190, output_bytes=34571750
+          in_rows=[[64070,64065,64149,63658]] batch_rows=[[62326],[62350],[62481],[62033]] batch_bytes=[[8602813],[8690764],[8694563],[8583610]]
+          GpuEmitPartitions: hash=[URL@0], lanes=4, batches=multiple, hashed_on=[URL@0], output_rows=255942, output_bytes=35203859
+            in_rows=[[255942]] batch_rows=[[64070],[64065],[64149],[63658]] batch_bytes=[[8765019],[8851492],[8850917],[8736431]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=255942, output_bytes=35203843
+              in_rows=[[255942]] batch_rows=[[255942]] batch_bytes=[[35203843]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=255942, output_bytes=35203857
+                in_rows=[[63988,51790,51296,88868]] batch_rows=[[63988,51790,51296,88868]] batch_bytes=[[8917708,7226088,7045873,12014188]]
+                GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=255942, output_bytes=35203857
+                  in_rows=[[63988,51790,51296,88868]] batch_rows=[[63988],[51790],[51296],[88868]] batch_bytes=[[8917708],[7226088],[7045873],[12014188]]
+                  GpuAggregate: group_by=[URL@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=255942, output_bytes=35203857
+                    in_rows=[[137617,111596,112040,196844]] batch_rows=[[63988],[51790],[51296],[88868]] batch_bytes=[[8917708],[7226088],[7045873],[12014188]]
+                    GpuFilter: predicate=(((((CounterID@1 = 62) AND (EventDate@0 >= 2013-07-01)) AND (EventDate@0 <= 2013-07-31)) AND (DontCountHits@4 = 0)) AND (IsRefresh@3 = 0)) AND (URL@2 != ``), projection=[URL@2], lanes=4, batches=multiple, output_rows=558097, output_bytes=55041296
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[137617],[111596],[112040],[196844]] batch_bytes=[[13726991],[11126452],[11020132],[19167721]]
+                      GpuLoadParquet: table=hits, projections=[EventDate@5, CounterID@6, URL@13, IsRefresh@15, DontCountHits@61], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=85478200
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[30506652],[13646243],[13429429],[27895876]]
+== q38
+early_exit=none
+GpuUnload: output_rows=10, output_bytes=607
+  in_rows=[[10]] batch_rows=[[10]] batch_bytes=[[607]]
+  GpuMergeSortedPartitions: by=[pageviews@1 desc nulls_first], fetch=10, lanes=1, batches=single, sorted_on=[pageviews@1 desc nulls_first], output_rows=10, output_bytes=607
+    in_rows=[[10,10,10,10]] batch_rows=[[10]] batch_bytes=[[607]]
+    GpuSort: by=[pageviews@1 desc nulls_first], fetch=10, lanes=4, batches=single, hashed_on=[Title@0], sorted_on=[pageviews@1 desc nulls_first], output_rows=40, output_bytes=3028
+      in_rows=[[9120,8941,9027,9091]] batch_rows=[[10],[10],[10],[10]] batch_bytes=[[665],[825],[769],[769]]
+      GpuProject: exprs=[Title@0, count(*)@1 as pageviews], lanes=4, batches=single, hashed_on=[Title@0], output_rows=36179, output_bytes=3187948
+        in_rows=[[9120,8941,9027,9091]] batch_rows=[[9120],[8941],[9027],[9091]] batch_bytes=[[803349],[790138],[798745],[795716]]
+        GpuAggregateBatches: group_by=[Title@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[Title@0], output_rows=36179, output_bytes=3187948
+          in_rows=[[10515,10414,10454,10508]] batch_rows=[[9120],[8941],[9027],[9091]] batch_bytes=[[803349],[790138],[798745],[795716]]
+          GpuEmitPartitions: hash=[Title@0], lanes=4, batches=multiple, hashed_on=[Title@0], output_rows=41891, output_bytes=3615893
+            in_rows=[[41891]] batch_rows=[[10515],[10414],[10454],[10508]] batch_bytes=[[907514],[899897],[907969],[900513]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=41891, output_bytes=3615879
+              in_rows=[[41891]] batch_rows=[[41891]] batch_bytes=[[3615879]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=41891, output_bytes=3615893
+                in_rows=[[10835,8266,8926,13864]] batch_rows=[[10835,8266,8926,13864]] batch_bytes=[[942578,709871,757578,1205866]]
+                GpuAggregateBatches: group_by=[Title@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=41891, output_bytes=3615893
+                  in_rows=[[10835,8266,8926,13864]] batch_rows=[[10835],[8266],[8926],[13864]] batch_bytes=[[942578],[709871],[757578],[1205866]]
+                  GpuAggregate: group_by=[Title@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=41891, output_bytes=3615893
+                    in_rows=[[135318,109819,110050,193686]] batch_rows=[[10835],[8266],[8926],[13864]] batch_bytes=[[942578],[709871],[757578],[1205866]]
+                    GpuFilter: predicate=(((((CounterID@2 = 62) AND (EventDate@1 >= 2013-07-01)) AND (EventDate@1 <= 2013-07-31)) AND (DontCountHits@4 = 0)) AND (IsRefresh@3 = 0)) AND (Title@0 != ``), projection=[Title@0], lanes=4, batches=multiple, output_rows=548873, output_bytes=35568897
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[135318],[109819],[110050],[193686]] batch_bytes=[[8745656],[7104888],[7122829],[12595524]]
+                      GpuLoadParquet: table=hits, projections=[Title@2, EventDate@5, CounterID@6, IsRefresh@15, DontCountHits@61], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=52751575
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[18091869],[9045005],[9058653],[16556048]]
+== q39
+early_exit=GpuUnload@11
+GpuUnload: skip=1000, fetch=10, output_rows=10, output_bytes=532
+  in_rows=[[1010]] batch_rows=[[10]] batch_bytes=[[532]]
+  GpuMergeSortedPartitions: by=[pageviews@1 desc nulls_first, URL@0 asc nulls_last], fetch=1010, lanes=1, batches=single, sorted_on=[pageviews@1 desc nulls_first, URL@0 asc nulls_last], output_rows=1010, output_bytes=97704
+    in_rows=[[1010,1010,1010,1010]] batch_rows=[[1010]] batch_bytes=[[97704]]
+    GpuSort: by=[pageviews@1 desc nulls_first, URL@0 asc nulls_last], fetch=1010, lanes=4, batches=single, hashed_on=[URL@0], sorted_on=[pageviews@1 desc nulls_first, URL@0 asc nulls_last], output_rows=4040, output_bytes=365165
+      in_rows=[[2695,2741,2817,2805]] batch_rows=[[1010],[1010],[1010],[1010]] batch_bytes=[[91966],[96622],[89473],[87104]]
+      GpuProject: exprs=[URL@0, count(*)@1 as pageviews], lanes=4, batches=single, hashed_on=[URL@0], output_rows=11058, output_bytes=1591965
+        in_rows=[[2695,2741,2817,2805]] batch_rows=[[2695],[2741],[2817],[2805]] batch_bytes=[[389162],[397393],[400517],[404893]]
+        GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], final=[count(*)@1], lanes=4, batches=single, hashed_on=[URL@0], output_rows=11058, output_bytes=1591965
+          in_rows=[[2877,2942,3015,2999]] batch_rows=[[2695],[2741],[2817],[2805]] batch_bytes=[[389162],[397393],[400517],[404893]]
+          GpuEmitPartitions: hash=[URL@0], lanes=4, batches=multiple, hashed_on=[URL@0], output_rows=11833, output_bytes=1684205
+            in_rows=[[11833]] batch_rows=[[2877],[2942],[3015],[2999]] batch_bytes=[[411738],[423316],[423662],[425489]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=11833, output_bytes=1684193
+              in_rows=[[11833]] batch_rows=[[11833]] batch_bytes=[[1684193]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=11833, output_bytes=1684207
+                in_rows=[[2801,2735,1984,4313]] batch_rows=[[2801,2735,1984,4313]] batch_bytes=[[421788,398103,293847,570469]]
+                GpuAggregateBatches: group_by=[URL@0], aggs=[sum(count(*)@1) as count(*)], lanes=4, batches=single, output_rows=11833, output_bytes=1684207
+                  in_rows=[[2801,2735,1984,4313]] batch_rows=[[2801],[2735],[1984],[4313]] batch_bytes=[[421788],[398103],[293847],[570469]]
+                  GpuAggregate: group_by=[URL@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=11833, output_bytes=1684207
+                    in_rows=[[9702,8501,7790,13269]] batch_rows=[[2801],[2735],[1984],[4313]] batch_bytes=[[421788],[398103],[293847],[570469]]
+                    GpuFilter: predicate=(((((CounterID@1 = 62) AND (EventDate@0 >= 2013-07-01)) AND (EventDate@0 <= 2013-07-31)) AND (IsRefresh@3 = 0)) AND (IsLink@4 != 0)) AND (IsDownload@5 = 0), projection=[URL@2], lanes=4, batches=multiple, output_rows=39262, output_bytes=2954710
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[9702],[8501],[7790],[13269]] batch_bytes=[[757268],[665743],[554450],[977249]]
+                      GpuLoadParquet: table=hits, projections=[EventDate@5, CounterID@6, URL@13, IsRefresh@15, IsLink@52, IsDownload@53], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=87048894
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[31028892],[13907363],[13690549],[28422090]]
+== q40
+early_exit=GpuUnload@11
+GpuUnload: skip=1000, fetch=10, output_rows=10, output_bytes=1859
+  in_rows=[[1010]] batch_rows=[[10]] batch_bytes=[[1859]]
+  GpuMergeSortedPartitions: by=[pageviews@5 desc nulls_first, TraficSourceID@0 asc nulls_last, SearchEngineID@1 asc nulls_last, AdvEngineID@2 asc nulls_last, src@3 asc nulls_last, dst@4 asc nulls_last], fetch=1010, lanes=1, batches=single, sorted_on=[pageviews@5 desc nulls_first, TraficSourceID@0 asc nulls_last, SearchEngineID@1 asc nulls_last, AdvEngineID@2 asc nulls_last, src@3 asc nulls_last, dst@4 asc nulls_last], output_rows=1010, output_bytes=161243
+    in_rows=[[1010,1010,1010,1010]] batch_rows=[[1010]] batch_bytes=[[161243]]
+    GpuSort: by=[pageviews@5 desc nulls_first, TraficSourceID@0 asc nulls_last, SearchEngineID@1 asc nulls_last, AdvEngineID@2 asc nulls_last, src@3 asc nulls_last, dst@4 asc nulls_last], fetch=1010, lanes=4, batches=single, hashed_on=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, src@3, dst@4], sorted_on=[pageviews@5 desc nulls_first, TraficSourceID@0 asc nulls_last, SearchEngineID@1 asc nulls_last, AdvEngineID@2 asc nulls_last, src@3 asc nulls_last, dst@4 asc nulls_last], output_rows=4040, output_bytes=767848
+      in_rows=[[88949,88430,89114,88169]] batch_rows=[[1010],[1010],[1010],[1010]] batch_bytes=[[191334],[192873],[193278],[190363]]
+      GpuProject: exprs=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3 as src, URL@4 as dst, count(*)@5 as pageviews], lanes=4, batches=single, hashed_on=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, src@3, dst@4], output_rows=354662, output_bytes=85761495
+        in_rows=[[88949,88430,89114,88169]] batch_rows=[[88949],[88430],[89114],[88169]] batch_bytes=[[21538285],[21325153],[21593075],[21304982]]
+        GpuAggregateBatches: group_by=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3, URL@4], aggs=[sum(count(*)@5) as count(*)], final=[count(*)@5], lanes=4, batches=single, hashed_on=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3, URL@4], output_rows=354662, output_bytes=85761495
+          in_rows=[[90278,89813,90418,89531]] batch_rows=[[88949],[88430],[89114],[88169]] batch_bytes=[[21538285],[21325153],[21593075],[21304982]]
+          GpuEmitPartitions: hash=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3, URL@4], lanes=4, batches=multiple, hashed_on=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3, URL@4], output_rows=360040, output_bytes=86535736
+            in_rows=[[360040]] batch_rows=[[90278],[89813],[90418],[89531]] batch_bytes=[[21729078],[21522762],[21782354],[21501542]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=360040, output_bytes=86535700
+              in_rows=[[360040]] batch_rows=[[360040]] batch_bytes=[[86535700]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=360040, output_bytes=86535736
+                in_rows=[[90074,73334,71479,125153]] batch_rows=[[90074,73334,71479,125153]] batch_bytes=[[21958534,17856270,17091577,29629355]]
+                GpuAggregateBatches: group_by=[TraficSourceID@0, SearchEngineID@1, AdvEngineID@2, `CASE WHEN hits.SearchEngineID = Int64(0) AND hits.AdvEngineID = Int64(0) THEN hits.Referer ELSE Utf8("") END`@3, URL@4], aggs=[sum(count(*)@5) as count(*)], lanes=4, batches=single, output_rows=360040, output_bytes=86535736
+                  in_rows=[[90074,73334,71479,125153]] batch_rows=[[90074],[73334],[71479],[125153]] batch_bytes=[[21958534],[17856270],[17091577],[29629355]]
+                  GpuAggregate: group_by=[TraficSourceID@2, SearchEngineID@3, AdvEngineID@4, CASE WHEN (SearchEngineID@3 = 0) AND (AdvEngineID@4 = 0) THEN Referer@1 ELSE `` END, URL@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=360040, output_bytes=86535736
+                    in_rows=[[148198,120690,120495,210905]] batch_rows=[[90074],[73334],[71479],[125153]] batch_bytes=[[21958534],[17856270],[17091577],[29629355]]
+                    GpuFilter: predicate=(((CounterID@1 = 62) AND (EventDate@0 >= 2013-07-01)) AND (EventDate@0 <= 2013-07-31)) AND (IsRefresh@4 = 0), projection=[URL@2, Referer@3, TraficSourceID@5, SearchEngineID@6, AdvEngineID@7], lanes=4, batches=multiple, output_rows=600288, output_bytes=115506572
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[148198],[120690],[120495],[210905]] batch_bytes=[[28920884],[23508253],[23040747],[40036688]]
+                      GpuLoadParquet: table=hits, projections=[EventDate@5, CounterID@6, URL@13, Referer@14, IsRefresh@15, TraficSourceID@37, SearchEngineID@38, AdvEngineID@40], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=149481377
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[49547312],[25138211],[24707486],[50088368]]
+== q41
+early_exit=GpuUnload@11
+GpuUnload: skip=100, fetch=10, output_rows=10, output_bytes=206
+  in_rows=[[110]] batch_rows=[[10]] batch_bytes=[[206]]
+  GpuMergeSortedPartitions: by=[pageviews@2 desc nulls_first, URLHash@0 asc nulls_last, EventDate@1 asc nulls_last], fetch=110, lanes=1, batches=single, sorted_on=[pageviews@2 desc nulls_first, URLHash@0 asc nulls_last, EventDate@1 asc nulls_last], output_rows=110, output_bytes=2242
+    in_rows=[[110,110,110,110]] batch_rows=[[110]] batch_bytes=[[2242]]
+    GpuSort: by=[pageviews@2 desc nulls_first, URLHash@0 asc nulls_last, EventDate@1 asc nulls_last], fetch=110, lanes=4, batches=single, hashed_on=[URLHash@0, EventDate@1], sorted_on=[pageviews@2 desc nulls_first, URLHash@0 asc nulls_last, EventDate@1 asc nulls_last], output_rows=440, output_bytes=8968
+      in_rows=[[8531,8587,8759,8640]] batch_rows=[[110],[110],[110],[110]] batch_bytes=[[2242],[2242],[2242],[2242]]
+      GpuProject: exprs=[URLHash@0, EventDate@1, count(*)@2 as pageviews], lanes=4, batches=single, hashed_on=[URLHash@0, EventDate@1], output_rows=34517, output_bytes=703288
+        in_rows=[[8531,8587,8759,8640]] batch_rows=[[8531],[8587],[8759],[8640]] batch_bytes=[[173821],[174962],[178465],[176040]]
+        GpuAggregateBatches: group_by=[URLHash@0, EventDate@1], aggs=[sum(count(*)@2) as count(*)], final=[count(*)@2], lanes=4, batches=single, hashed_on=[URLHash@0, EventDate@1], output_rows=34517, output_bytes=703288
+          in_rows=[[8833,8918,9089,8928]] batch_rows=[[8531],[8587],[8759],[8640]] batch_bytes=[[173821],[174962],[178465],[176040]]
+          GpuEmitPartitions: hash=[URLHash@0, EventDate@1], lanes=4, batches=multiple, hashed_on=[URLHash@0, EventDate@1], output_rows=35768, output_bytes=728779
+            in_rows=[[35768]] batch_rows=[[8833],[8918],[9089],[8928]] batch_bytes=[[179975],[181705],[185191],[181908]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=35768, output_bytes=728773
+              in_rows=[[35768]] batch_rows=[[35768]] batch_bytes=[[728773]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=35768, output_bytes=728776
+                in_rows=[[8664,7039,7444,12621]] batch_rows=[[8664,7039,7444,12621]] batch_bytes=[[176529,143420,151673,257154]]
+                GpuAggregateBatches: group_by=[URLHash@0, EventDate@1], aggs=[sum(count(*)@2) as count(*)], lanes=4, batches=single, output_rows=35768, output_bytes=728776
+                  in_rows=[[8664,7039,7444,12621]] batch_rows=[[8664],[7039],[7444],[12621]] batch_bytes=[[176529],[143420],[151673],[257154]]
+                  GpuAggregate: group_by=[URLHash@1, EventDate@0], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=35768, output_bytes=728776
+                    in_rows=[[17972,14756,15450,26727]] batch_rows=[[8664],[7039],[7444],[12621]] batch_bytes=[[176529],[143420],[151673],[257154]]
+                    GpuFilter: predicate=(((((CounterID@1 = 62) AND (EventDate@0 >= 2013-07-01)) AND (EventDate@0 <= 2013-07-31)) AND (IsRefresh@2 = 0)) AND ((TraficSourceID@3 = -1) OR (TraficSourceID@3 = 6))) AND (RefererHash@4 = 3594120000172545465), projection=[EventDate@0, URLHash@5], lanes=4, batches=multiple, output_rows=74905, output_bytes=917590
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[17972],[14756],[15450],[26727]] batch_bytes=[[220158],[180762],[189264],[327406]]
+                      GpuLoadParquet: table=hits, projections=[EventDate@5, CounterID@6, IsRefresh@15, TraficSourceID@37, RefererHash@102, URLHash@103], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=21250564
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[7065600],[3532800],[3532800],[7119364]]
+== q42
+early_exit=none
+GpuUnload: skip=10000, fetch=10, output_rows=0, output_bytes=0
+  in_rows=[[9536]] batch_rows=[[]] batch_bytes=[[]] rows_skipped=9536
+  GpuMergeSortedPartitions: by=[pageviews@2 desc nulls_first, WindowClientWidth@0 asc nulls_last, WindowClientHeight@1 asc nulls_last], fetch=10010, lanes=1, batches=single, sorted_on=[pageviews@2 desc nulls_first, WindowClientWidth@0 asc nulls_last, WindowClientHeight@1 asc nulls_last], output_rows=9536, output_bytes=118008
+    in_rows=[[2374,2401,2413,2348]] batch_rows=[[9536]] batch_bytes=[[118008]]
+    GpuSort: by=[pageviews@2 desc nulls_first, WindowClientWidth@0 asc nulls_last, WindowClientHeight@1 asc nulls_last], fetch=10010, lanes=4, batches=single, hashed_on=[WindowClientWidth@0, WindowClientHeight@1], sorted_on=[pageviews@2 desc nulls_first, WindowClientWidth@0 asc nulls_last, WindowClientHeight@1 asc nulls_last], output_rows=9536, output_bytes=118014
+      in_rows=[[2374,2401,2413,2348]] batch_rows=[[2374],[2401],[2413],[2348]] batch_bytes=[[29379],[29715],[29862],[29058]]
+      GpuProject: exprs=[WindowClientWidth@0, WindowClientHeight@1, count(*)@2 as pageviews], lanes=4, batches=single, hashed_on=[WindowClientWidth@0, WindowClientHeight@1], output_rows=9536, output_bytes=118014
+        in_rows=[[2374,2401,2413,2348]] batch_rows=[[2374],[2401],[2413],[2348]] batch_bytes=[[29379],[29715],[29862],[29058]]
+        GpuAggregateBatches: group_by=[WindowClientWidth@0, WindowClientHeight@1], aggs=[sum(count(*)@2) as count(*)], final=[count(*)@2], lanes=4, batches=single, hashed_on=[WindowClientWidth@0, WindowClientHeight@1], output_rows=9536, output_bytes=118014
+          in_rows=[[3291,3226,3366,3148]] batch_rows=[[2374],[2401],[2413],[2348]] batch_bytes=[[29379],[29715],[29862],[29058]]
+          GpuEmitPartitions: hash=[WindowClientWidth@0, WindowClientHeight@1], lanes=4, batches=multiple, hashed_on=[WindowClientWidth@0, WindowClientHeight@1], output_rows=13031, output_bytes=161265
+            in_rows=[[13031]] batch_rows=[[3291],[3226],[3366],[3148]] batch_bytes=[[40728],[39924],[41655],[38958]]
+            GpuCoalesceAllBatches: lanes=1, batches=single, output_rows=13031, output_bytes=161259
+              in_rows=[[13031]] batch_rows=[[13031]] batch_bytes=[[161259]]
+              GpuMergePartitions: lanes=1, batches=multiple, output_rows=13031, output_bytes=161265
+                in_rows=[[3187,2717,2782,4345]] batch_rows=[[3187,2717,2782,4345]] batch_bytes=[[39441,33624,34428,53772]]
+                GpuAggregateBatches: group_by=[WindowClientWidth@0, WindowClientHeight@1], aggs=[sum(count(*)@2) as count(*)], lanes=4, batches=single, output_rows=13031, output_bytes=161265
+                  in_rows=[[3187,2717,2782,4345]] batch_rows=[[3187],[2717],[2782],[4345]] batch_bytes=[[39441],[33624],[34428],[53772]]
+                  GpuAggregate: group_by=[WindowClientWidth@0, WindowClientHeight@1], aggs=[count(1) as count(*)], lanes=4, batches=multiple, output_rows=13031, output_bytes=161265
+                    in_rows=[[20057,17085,17467,31329]] batch_rows=[[3187],[2717],[2782],[4345]] batch_bytes=[[39441],[33624],[34428],[53772]]
+                    GpuFilter: predicate=(((((CounterID@1 = 62) AND (EventDate@0 >= 2013-07-01)) AND (EventDate@0 <= 2013-07-31)) AND (IsRefresh@2 = 0)) AND (DontCountHits@5 = 0)) AND (URLHash@6 = 2868770270353813622), projection=[WindowClientWidth@3, WindowClientHeight@4], lanes=4, batches=multiple, output_rows=85938, output_bytes=365242
+                      in_rows=[[245760,122880,122880,247630]] batch_rows=[[20057],[17085],[17467],[31329]] batch_bytes=[[85244],[72612],[74236],[133150]]
+                      GpuLoadParquet: table=hits, projections=[EventDate@5, CounterID@6, IsRefresh@15, WindowClientWidth@42, WindowClientHeight@43, DontCountHits@61, URLHash@103], partition_groups=[[[4,5]],[[6]],[[7]],[[8,9]]], lanes=4, batches=multiple, output_rows=739150, output_bytes=18386358
+                        in_rows=[] batch_rows=[[245760],[122880],[122880],[247630]] batch_bytes=[[6113280],[3056640],[3056640],[6159798]]
+== q43
+skipped: not enabled at this mode
