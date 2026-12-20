@@ -106,10 +106,8 @@ one thread: `tp1-single` killed at the cap; `tp4-single` 8.83 GB; `tp4-sized` 4.
 - `tp4-single` is on. The four cells without `tp1-single` were killed at the 11 GB cap. Their
   single-cell peaks sum to 14.57 GB, but that sum counts the process's base four times. So it is
   an upper bound, about 14.1 GB, and this host cannot tell whether they fit in 14 GB.
-- The first dataset-matrix run with the uploaded sf1 set decides it, on the 16 GB runner. A
-  `test_cpu_corpus` killed there turns Q24's cpu and `gpu_*` cells at `tp4-single` off on #328,
-  with that run as the evidence.
-- In name order Q23's cells can overlap Q24's. The same CI run covers that overlap too.
+- The 25.10 leg of run 50531749087 decides it, on the 16 GB runner. Q24's four cpu cells passed
+  there at four test threads, so `tp4-single` stays on. That run covers Q23's cells beside Q24's too.
 
 ## The PR comment
 
@@ -151,3 +149,34 @@ So the header takes 2895 and "Corpus, cpu" 2894. Master gave 2455 for both, its 
 (1017 + 205 + 202 + 1007 + 24), so its row was one too many. `--lib` lists 1271 tests, 2 of them
 ignored, and its header takes 1271. Its rows summed to one less: "Fused batches on the report
 page" gave 7 of `prototypes::fuser::report`'s 8 tests, from before this change, and now gives 8.
+
+## The dataset-matrix legs
+
+Run 50531749087, 2026-12-19, on `dbb8eb0c`, with no `gpu-result.txt` in the tree:
+
+| leg | "Run Rust tests" | the five new steps | bar | result |
+|---|--:|--:|--:|---|
+| 25.10 | 529 s | 21 s | 1031 s | `test_cpu_corpus` 2725 passed, 170 failed; `--lib` 1269 passed |
+| 25.02 | not reached | — | 917 s | `test_corpus_goldens` 65 passed, 1 failed |
+
+- The 170 are the 169 `duckdb_gpu_clickbench_*` cases and the device coverage test. Each names the
+  missing `gpu-result.txt`.
+- The 25.02 leg stops at `the_h100_list_is_the_lists_measured`, before "Run Rust tests". Its time is
+  not measured until the first sf10 run is in the tree.
+- The 25.02 leg fetched the set from S3 and saved it to the cache. The 25.10 leg restored it.
+
+## The device cycle
+
+2026-12-20, the L40S, cuDF 25.02, the binaries of run 50531749087, `PCK_WRITE_GPU_RESULT=1`:
+
+| target | passed | failed |
+|---|--:|--:|
+| `peacockdb_core_gpu_lib` | 748 | 0 |
+| `test_gpu_corpus`, filtered to clickbench | 169 | 0 |
+
+- The `test_gpu_corpus` line reads "finished in 300.58s". The bar is 10 min.
+- `gpu-result.txt` has 169 sections. Every `gpu_*` cell that was on stays on.
+- `test_cpu_corpus`, filtered to the device's answers and the coverage test: 170 passed. Every
+  device answer meets DuckDB's.
+- The spec's command, `PCK_TEST_FILTER=clickbench run-gpu.sh … run list`, is refused. `list` takes no
+  filter, so the cycle ran `run filter`.
