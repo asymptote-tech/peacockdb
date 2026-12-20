@@ -24,14 +24,14 @@ use crate::planner::{self, OptimizerKnobs, PlanStatistics};
 use crate::stats::{FooterCache, StatisticsCatalog};
 
 use super::{
-    AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, MODES, Mode,
-    Regeneration, ResultDigest, RowOrder, SwitchedRun, assert_results_match, corpus_golden,
+    AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, FILTERS_ALONE, MODES,
+    Mode, Regeneration, ResultDigest, RowOrder, SwitchedRun, assert_results_match, corpus_golden,
     data_dir_for, fingerprint, mode_named, order_hazard, queries_dir_for, registry, result_text,
     testdata_root, tight, total_rows, variant_named,
 };
 
 use super::dark::{
-    FILTERS_ALONE, OPT_KNOBS_ENV, bytes_within, dark_record, dark_switches, rules_name_the_switches,
+    OPT_KNOBS_ENV, bytes_within, dark_record, dark_switches, rules_name_the_switches,
 };
 use super::device_answer::{self, GpuResultMode, class, golden_row_order, gpu_result_mode};
 
@@ -161,7 +161,7 @@ pub(crate) fn run_switched(
 
 /// `query` planned at `mode` with `switches` and run on the CPU by [`run_switched`], over a
 /// `FooterCache` of its own. It is what the device's opt entry gives, for the same knobs.
-#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+#[cfg_attr(feature = "rust-only", allow(dead_code))] // callers: the device cells and tests
 pub(crate) async fn switched_on_the_cpu(
     dataset: &str,
     sf: &str,
@@ -584,12 +584,13 @@ pub(crate) async fn cpu_case(
 
 /// The whole of a cpu case under a variant other than written: planned with its switches, run,
 /// its answer held to the written answer by the answer rule, then its three goldens — the run,
-/// its cost and the optimizer's log — in the sections the written `.cpu.txt` has.
+/// its cost and the optimizer's log — in the sections the written `.cpu.txt` has. Where `filters`
+/// is the one switch on, its facts are held to stage F's, ahead of any golden.
 ///
 /// Under `PCK_OPT_KNOBS` it is a dark run instead (`dark.rs`). It runs those switches and reads
-/// no golden. The cost is held by the bytes rule, and the log must name the switches. Each cell
-/// writes its costs to standard error. With `filters` alone, its facts are held to stage F's. `duckdb_oracle` and
-/// `gpu_oracle` are the line's spellings.
+/// no `opt` golden. The cost is held by the bytes rule, and the log must name the switches. Each
+/// cell writes its costs to standard error. `duckdb_oracle` and `gpu_oracle` are the line's
+/// spellings.
 pub(crate) async fn cpu_variant_case(
     variant: &str,
     dataset: &str,
@@ -632,6 +633,10 @@ pub(crate) async fn cpu_variant_case(
     let cpu_text = render_run(run.tree.as_ref(), &run.report);
     let cost = CostModel::load().cost_text_from_cpu(&cpu_text, &what);
     let log = log.text();
+    if switches == FILTERS_ALONE {
+        super::stage_f::parity(dataset, mode.name, query, &log)
+            .unwrap_or_else(|said| panic!("{what}: parity with stage F — {said}"));
+    }
     if dark.is_some() {
         rules_name_the_switches(&log, switches).unwrap_or_else(|said| panic!("{what}: {said}"));
         let committed =
@@ -639,10 +644,6 @@ pub(crate) async fn cpu_variant_case(
         dark_record(dataset, mode.name, query, &cost, &committed)
             .unwrap_or_else(|said| panic!("{what}: {said}"));
         bytes_within(&cost, &committed).unwrap_or_else(|said| panic!("{what}: {said}"));
-        if switches == FILTERS_ALONE {
-            super::stage_f::parity(dataset, mode.name, query, &log)
-                .unwrap_or_else(|said| panic!("{what}: parity with stage F — {said}"));
-        }
         return;
     }
     let column = cpu_column(mode);

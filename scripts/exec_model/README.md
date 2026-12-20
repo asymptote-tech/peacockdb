@@ -292,9 +292,9 @@ scans pruned, and the second order; `.survivors.txt`, per `BuildDone` its build,
 rows, whether anything outside the builds had started, and each scan of its probe region, started
 or not, with its survivors or why it was not swapped (`untouched` for O, which filters nothing).
 `.ordered.txt` is made at plan time, so `test_reference_stages.py` makes it again from every plan
-golden and compares. Each answer is held
-to DuckDB's committed one (`plans/answers.py`, `held_to_duckdb`); one that differs is a `failed:`
-section unless `differences.txt` names it.
+golden and compares. Each answer is held to DuckDB's committed one (`plans/answers.py`,
+`held_to_duckdb`); one that differs is a `failed:` section unless `differences.txt` names it. Stage
+F's list does not take `answer`, because the engine's tests read it and refuse the line.
 
 `inputs.txt` records, per section, the digests of what it was made over — its plan golden's
 section, the statistics sidecar's counts (not its footers' hash or how a count was made),
@@ -304,11 +304,17 @@ OPF) — and the
 code's beside them, which is not an input. A run resumes: each section is written as its run ends,
 and one whose recorded inputs equal the present ones is kept, so a stopped run started again does
 only what is left; `--query` makes its sections again whatever they record. `differences.txt`, kept
-by hand, names what a stage does apart from the engine, a line each:
-`<query> <mode|*> <Kind@post-order|answer> <cause>`. `test_reference.py` is red on a stale section,
+by hand, names what a stage does apart from the engine, a line each, in the grammar the docstring of
+`reference.py` states. `test_reference.py` is red on a stale section,
 `test_reference_cost.py` holds the written stage to the engine's `-mini.cpu.txt` node by node less
 each side's batch overhead and lane by lane, and `test_reference_corpus.py` makes a sample again
 byte for byte.
+
+The engine's Rust tests compile stage F in, so a change to it can turn them red:
+- `every_opt_cost_is_stage_f_s` and `no_fewer_filters_fire_than_in_stage_f`, in
+  `test_corpus_goldens`;
+- `the_compiled_reference_holds_stage_f_s_counts`, in peacockdb-core's unit tests;
+- parity, in the tpch and tpcds `cpu_opt_` cells of `test_cpu_corpus`.
 
 ## What is here
 

@@ -87,10 +87,12 @@ is why each step has its shape.
   statistics here (footers and the sidecar) hold nothing richer: no histograms, no samples. Two
   passes, so two keys of one equivalence class are counted once.
 - **Dynamic filters** (`dynamic_filters.py`) run the build side first as a plan of its own and
-  prune the fact scan's row groups by the keys it made, rather than pushing the keys into the
-  probe scan at run time as DuckDB does (#16): a scan's lanes and batches are fixed when the plan
-  is made, from its row groups, so pruning means mapping the survivors again before the run, and
-  every plan here is a tree, which a build feeding both its join and a scan's mapping is not. The
+  prune the fact scan's row groups by the keys it made. DuckDB pushes the keys into the probe scan
+  at run time, and the engine prunes a load not yet started in the run
+  ([#16](../../llm-wiki/archive/archived-tickets.md#t16)). "Filters in flight" below gives the
+  prototype's form of that way. Here a scan's lanes and batches are fixed when the plan is made,
+  from its row groups, so pruning means mapping the survivors again before the run, and every plan
+  here is a tree, which a build feeding both its join and a scan's mapping is not. The
   join hold already finishes the build before any probe batch moves, so running it first costs
   nothing, and its output is kept as a `GpuMemorySource` the main plan reads, so
   the side is read once. Only a scan ordered on the key qualifies (its score: `optimizer.md`,

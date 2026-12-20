@@ -243,6 +243,12 @@ const OFF: OptimizerKnobs = OptimizerKnobs {
     replan: false,
 };
 
+/// The switches stage F ran: filters in flight and no other rule.
+pub(crate) const FILTERS_ALONE: OptimizerKnobs = OptimizerKnobs {
+    filters: true,
+    ..OFF
+};
+
 /// The written plan's name, which no case name or file name spells.
 pub const WRITTEN: &str = "written";
 
@@ -255,7 +261,10 @@ pub const VARIANTS: [Variant; 2] = [
     },
     Variant {
         name: "opt",
-        knobs: OFF,
+        knobs: OptimizerKnobs {
+            filters: true,
+            ..OFF
+        },
     },
 ];
 
@@ -268,12 +277,6 @@ pub fn variant_named(name: &str) -> &'static Variant {
             let known: Vec<&str> = VARIANTS.iter().map(|variant| variant.name).collect();
             panic!("unknown variant '{name}' (expected one of {known:?})")
         })
-}
-
-/// Whether `variant` runs with every optimizer switch off, so its answers and goldens are the
-/// written plan's.
-pub fn knobs_are_off(variant: &str) -> bool {
-    variant_named(variant).knobs == OFF
 }
 
 /// The datasets the corpus covers, each at the one scale factor its goldens are written for.
@@ -399,6 +402,12 @@ pub fn parse_node_line(line: &str) -> Option<NodeLine<'_>> {
 /// The `== <query>` sections of a golden, in file order.
 pub fn ordered_sections(text: &str) -> Vec<(String, String)> {
     golden_text::ordered_sections(text)
+}
+
+/// The node lines of a `.cpu.txt` section without `output_rows` and `output_bytes`. The plan
+/// fixes the rest of a node line, so two runs of one plan have these lines equal.
+pub fn planned_node_lines(section: &str) -> Vec<String> {
+    golden_text::planned_node_lines(section)
 }
 
 /// Every section where the two texts disagree, one line per section.
@@ -1402,6 +1411,40 @@ pub(crate) async fn switched_on_the_device(
 ) -> SwitchedRun {
     let what = format!("{dataset}/{query} at {} on a device", mode.name);
     corpus_gpu::run_on_the_device(dataset, sf, query, mode, switches, false, &what).await
+}
+
+/// Stage F's committed texts of one dataset at one mode: the prototype's written plan run with
+/// filters in flight and no other rule (`scripts/exec_model/testdata/reference/<dataset>/F/`).
+#[derive(Clone, Copy)]
+pub struct StageF<'a> {
+    /// `<mode>.survivors.txt`.
+    pub survivors: &'a str,
+    /// `<mode>.costs.txt`.
+    pub costs: &'a str,
+    /// `differences.txt`, one for the five modes.
+    pub differences: &'a str,
+}
+
+/// Stage F at `mode`, or `None` for pbench, which it did not run.
+pub fn stage_f(dataset: &str, mode: &str) -> Option<StageF<'static>> {
+    stage_f::reference(dataset, mode)
+}
+
+/// What an `.opt.cost.txt` text has apart from stage F at `mode`, one line each. `written` is the
+/// `.cost.txt` text beside it, whose costs stage F planned at.
+pub fn costs_off_stage_f(
+    mode: &str,
+    opt: &str,
+    written: &str,
+    stage_f: &StageF<'_>,
+) -> Vec<String> {
+    stage_f::costs_off_stage_f(mode, opt, written, stage_f)
+}
+
+/// `Err` where the filters that fired, or the prunes, sum over an `.opt.decisions.txt` text to
+/// less than over stage F's `costs` text.
+pub fn fired_below_stage_f(decisions: &str, costs: &str) -> Result<(), String> {
+    stage_f::fired_below_stage_f(decisions, costs)
 }
 
 /// Which mode authors `.result.txt`: the last mode the query declares, in the fixed

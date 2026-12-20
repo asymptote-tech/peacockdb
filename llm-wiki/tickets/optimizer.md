@@ -13,7 +13,6 @@
 - [#20 (join enumeration) Join enumeration: DPccp/DPhyp cost-based tree reshaping](#t20)
 - [#71 (GPU scan pushdown) GPU scan: no predicate pushdown into the cuDF read](#t71)
 - [#19 (cardinality estimates) the planner has no cardinality estimate, and the memory model pays for it](#t19)
-- [#16 (runtime filters) Dynamic / runtime filters: build-side keys → probe-side scan](#t16)
 - [#75 (duckdb_cost refactor) Refactor duckdb_cost.py: separate cost formula from extraction](#t75)
 - [#146 (aggregate shaping) aggregate shaping beyond the fixed sequence](#t146)
 - [#158 (stats-answered aggregate) an aggregate DataFusion answers from statistics reaches no executor](#t158)
@@ -34,7 +33,7 @@
 ### #73 (CBO umbrella) Cost-based optimizer (CBO) umbrella
 Move physical planning from static heuristics to cost-based, validated against the DuckDB
 cost oracle and goldens. In scope: adaptive filter placement, join enumeration (#20),
-stats (#19, the load-bearing prereq), runtime filters (#16).
+stats (#19, the load-bearing prereq). Runtime filters are done ([#16](../archive/archived-tickets.md#t16)).
 
 <a id="t101"></a>
 ### #101 (CSE/CTE reuse) No CSE / CTE materialization: identical subexpressions recomputed N times
@@ -45,10 +44,10 @@ DataFusion inlines every CTE reference and peacock re-scans each copy. Worst: tp
 cheap: see below), q31, q2 (`wscs` ×2), q59 (`wss` ×2),
 q65 (the `sa`/`sc` subquery ×2, written twice without a `WITH`); tpch q15 (`revenue0` ×2). Direction: CTE materialization or physical CSE; at minimum make the cost model aware.
 
-The mechanism a materialized CTE needs — one producer, N consumers of the same batch
-stream — is the one [#16](#t16) has to build first for dynamic filters, and it is cheap in
-a streamed-batch model and expensive in a single-resident-table one. Sequence them
-that way round.
+A materialized CTE needs a tee: one producer, N consumers of the same batch stream. A tee is
+cheap in a streamed-batch model and expensive in a single-resident-table one. Nothing builds
+one yet: runtime filters ([#16](../archive/archived-tickets.md#t16)) read a build's keys at
+`BuildDone` and need no tee.
 
 **What it costs after join-optimizer.** Four queries' final ratios in `cost_report.html` remain
 above 1.4, and in each one, most of the gap is a CTE computed again per reference. DuckDB builds
@@ -240,7 +239,9 @@ Partly addressed: stats-based row-group pruning exists
 (`planner/translator/scan_mapping/rowgroup_prune.rs` → cuDF `set_row_groups`, parity with
 ParquetExec). Remaining: serialize the predicate itself
 into the cuDF `read_parquet` filter AST (page pruning / pre-filter during decode),
-multi-file scans, dynamic ranges (#16). Cause of red widget ratios on selective queries.
+multi-file scans, and a join's dynamic ranges in that filter. Runtime filters
+([#16](../archive/archived-tickets.md#t16)) prune only the row groups of a load not yet started.
+Cause of red widget ratios on selective queries.
 
 <a id="t19"></a>
 ### #19 (cardinality estimates) the planner has no cardinality estimate, and the memory model pays for it
@@ -262,24 +263,6 @@ Not part of this any more: build/probe order is DataFusion's own JoinSelection o
 nodes, which nothing of ours now sits between — the 55-of-103 measurement this ticket opened
 with was of a wrapper tree that is deleted. #147 is the mechanism a real estimate would arrive
 through; #73 and #20 are what it unlocks.
-
-<a id="t16"></a>
-### #16 (runtime filters) Dynamic / runtime filters: build-side keys → probe-side scan
-Star-schema fact scans read 100% of rows while the joined dimension is filtered to ~30%. Build
-an IN-set / min-max (later Bloom) at build completion and feed the probe-side GpuScan.
-
-Applies to 76/99 TPC-DS queries; validate on q3/q19/q33. Best after #19. **Design it as the
-groundwork for CTEs, not a join-to-scan special case.** A dynamic filter is the first thing here
-whose producer has two consumers: the build side feeds the join, and it also feeds a replanning
-consumer that turns those keys into a predicate on a scan below. That is a diamond, and every
-plan model here is a tree. What serves it — a fork handing one batch stream to N consumers, plus
-a consumer that plans rather than executes — is what a materialized CTE needs ([#101](#t101))
-and what [#147](#t147) calls refinement in flight. Do it after the streamed lanes, which
-suit the shape: a `TableResult` shares its columns ([#145](../archive/archived-tickets.md#t145)),
-so a tee costs nothing on the device, the
-accountant already models a fork's residency as the slowest consumer's backlog, and a consumer
-blocking its producer is the join hold, one rule already mutation-tested. A diamond in the plan
-is then routing rather than scheduling.
 
 <a id="t75"></a>
 ### #75 (duckdb_cost refactor) Refactor duckdb_cost.py: separate cost formula from extraction

@@ -5,9 +5,11 @@
 use datafusion::arrow::record_batch::RecordBatch;
 
 use crate::executor::{CpuBackend, CpuBatch, GpuBackend, run};
-use crate::test_support::{Mode, data_dir_for, queries_dir_for};
+use crate::test_support::{Mode, answers_meet, data_dir_for, queries_dir_for};
+use crate::tests::filters::observed;
 
-/// Each engine's batches for `query` of `dataset` (sf1) at `mode`, cpu first.
+/// Each engine's batches for `query` of `dataset` (sf1) at `mode`, cpu first. Each engine also
+/// runs the plan with the filter in flight, and answers as it does without.
 pub(crate) async fn answers_on_both(
     dataset: &str,
     query: &str,
@@ -39,5 +41,20 @@ pub(crate) async fn answers_on_both(
     let device = super::device::Device::open(tree.as_ref());
     let gpu = run::<GpuBackend>(tree.as_ref(), device.ctx(), None)
         .unwrap_or_else(|why| panic!("{what} on the device: {why}"));
-    (unwrapped(cpu.batches), unwrapped(gpu.batches))
+    drop(device);
+    let (cpu, gpu) = (unwrapped(cpu.batches), unwrapped(gpu.batches));
+
+    let filtered = format!("{what} with filters");
+    let on_cpu = observed::<CpuBackend>(tree.as_ref(), &ctx.task_ctx(), &filtered);
+    let device = super::device::Device::open(tree.as_ref());
+    let on_device = observed::<GpuBackend>(tree.as_ref(), device.ctx(), &filtered);
+    for (engine, unobserved, observed) in [
+        ("the cpu", &cpu, unwrapped(on_cpu.batches)),
+        ("the device", &gpu, unwrapped(on_device.batches)),
+    ] {
+        answers_meet(dataset, "1", query, unobserved, &observed)
+            .await
+            .unwrap_or_else(|said| panic!("{filtered} on {engine}: {said}"));
+    }
+    (cpu, gpu)
 }

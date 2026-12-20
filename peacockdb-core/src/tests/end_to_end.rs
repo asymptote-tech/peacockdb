@@ -1,18 +1,12 @@
-//! SQL in, rows out: the engine end to end on the CPU backend, at the five modes and at
-//! the injected shapes.
+//! SQL in, rows out, on the CPU backend: from a query's text to its rows, so it tests the join
+//! between the layers. The oracle is DataFusion on the same SQL.
 //!
-//! Every other test of the engine proves one layer against a fixture of the last one's
-//! shape. This one starts at a query's text and ends at its rows, so what it tests is the
-//! join between the pieces — and the oracle is DataFusion on the same SQL rather than our
-//! own legacy executor, which would agree with us wherever we are consistently wrong.
+//! Each query runs at the five modes, with and without the filter in flight (`filters`). Some also
+//! run at the injected shapes, which no planner would choose. `small_table_bytes` is constant.
 //!
-//! Two axes vary: the five modes, which are plans the planner would have chosen, and the
-//! injected shapes, which are ones it never would. `small_table_bytes` is constant across
-//! both, so a join's co-partitioning is the knob neither turns.
-//!
-//! The children make the claims a result comparison cannot: `limits` and `dimensions` read
-//! the calls off the trace, `accounting` the budget a run needs, and `dag` runs several
-//! queries fused into one plan against each run alone.
+//! The children make the claims a result comparison cannot: `limits` and `dimensions` read the
+//! calls off the trace, `accounting` the budget a run needs, and `dag` runs several queries fused
+//! into one plan against each run alone.
 
 use datafusion::arrow::array::RecordBatch;
 use datafusion::arrow::datatypes::DataType;
@@ -32,6 +26,7 @@ use crate::test_support::{
 mod accounting;
 mod dag;
 mod dimensions;
+mod filters;
 mod limits;
 mod prune;
 mod schema_validation;
@@ -116,7 +111,8 @@ async fn sql_answers_match_oracle(
             .expect("the query has a physical plan");
         let (tree, _memory) = planner::plan(&plan, mode.knobs())
             .unwrap_or_else(|error| panic!("{dataset}/{query} at {name}: {error}"));
-        run_and_check(
+        let what = format!("{dataset}/{query} at {name}");
+        let report = run_and_check(
             tree.as_ref(),
             &ctx.task_ctx(),
             Injection::NONE,
@@ -125,8 +121,9 @@ async fn sql_answers_match_oracle(
                 rows: expected_rows.clone(),
                 tolerance,
             },
-            &format!("{dataset}/{query} at {name}"),
+            &what,
         );
+        filters::answer_as_unobserved(tree.as_ref(), &ctx.task_ctx(), &report, &what);
         planned.push((planned_mode(name, tree.as_ref()), tree, ctx));
     }
     if coverage == Coverage::ModesOnly {

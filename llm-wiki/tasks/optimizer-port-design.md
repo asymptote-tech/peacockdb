@@ -413,7 +413,7 @@ look at a decision starts from.
 | **Dark rule** | a dark task runs the CPU corpus with its rule on, in tests only: answers against written, bytes under the bar; nothing from that run is committed | `filters`, `join-order`, `probe-first` |
 | **Answers** | section 1's rule, the CPU corpus and the device cells at all five modes, pbench included; the conflict tests of `test_conflicts` ported (`join-order`); one case per shape of section 8 (`clusters`); the end-to-end, join-fixture and whole-plan suites also with every rule on | every task that changes execution |
 | **Device equals CPU** | the rendered run and the decision log, text equal | every task that changes execution |
-| **sf40 orders** | each enabling task commits, per dataset and mode, the written and opt sf40 plans and decision logs of `planner::plan_optimized` and the lost test, made without running from the buckets' data on a host its run picks (`goldens/<ds>.sf40/`), with the digest of the sf1 `.opt.cpu.txt` sections' node lines, run figures stripped, they were made beside; CI is red when that digest differs, on a new refusal, or on a plan the guard did not price; opt over written at sf40 by the estimator, and each order that differs from sf1's, are reported in `llm-wiki/artifacts/<task>/`, not judged | every enabling task |
+| **sf40 orders** | `order-on` and each enabling task after it commit, per dataset and mode, the written and opt sf40 plans and decision logs of `planner::plan_optimized` and the lost test, made without running from the buckets' data on a host its run picks (`goldens/<ds>.sf40/`), with the digest of the sf1 `.opt.cpu.txt` sections' node lines, run figures stripped, they were made beside; CI is red when that digest differs, on a new refusal, or on a plan the guard did not price; opt over written at sf40 by the estimator, and each order that differs from sf1's, are reported in `llm-wiki/artifacts/<task>/`, not judged | `order-on`, each enabling task after it |
 | **Time and peak device memory** | section 5.4 | `time-session` |
 
 **Named differences.** Each stage of the reference has a committed list (query, mode, cause), such
@@ -514,14 +514,14 @@ the list and the hours (more than 4 by the committed figures: one written arm to
 
 Before that session, intermediate evidence is sf1 bytes and sf40 orders (section 5.1) only. The
 risk is named: tpcds dimension tables grow slower than its fact tables, so sf40 can pick orders sf1
-never priced; the sf40 orders check shows where, at each enabling.
+never priced; the sf40 orders check shows where, at each enabling from `order-on` on.
 
 ## 6. Planning time
 
 The trailer gains `plan_us` with the optimizer's share and the pre-runs' time. The optimizer's own
 planning has a budget in counts, not time, so the order never depends on how fast a host is: DPhyp
-pairs (10,000), footer reads and estimator calls, set by `join-order` from its sf1 and sf40 plans.
-Time is reported in `plan_us` and judged in `time-session`.
+pairs (10,000), footer reads and estimator calls, set by `join-order` from its sf1 plans.
+`order-on` holds its sf40 plans to them. Time is reported in `plan_us` and judged in `time-session`.
 
 ## 7. Switches and production
 
@@ -561,9 +561,10 @@ non-refusing sizing pass; the sort barrier.
 
 Chain Q, one task per branch and PR, merged one by one as each is done. A rule is two tasks: the
 rule, merged dark, and its enabling task, which turns it on in the opt cells, regenerates the opt
-goldens, passes the bytes, coverage, parity and sf40 orders checks, and may fix its rule's code. A
-task after an enabling task branches from it once it is done. Figures a task produces for later
-readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
+goldens, passes the bytes, coverage and parity checks (from `order-on` on, the sf40 orders check
+too), and may fix its rule's code. A task after an enabling task branches from it once it is done.
+Figures a task produces for later readers go to `llm-wiki/artifacts/<task>/`; its signoff points
+there.
 
 | # | task | leaves the engine with | needs |
 |---|---|---|---|
@@ -624,7 +625,7 @@ the whole corpus at five modes, and the bound of 4.2 set from it; q20's three co
 their effect on every other query, q2 and q16 by name, and the one chosen.
 
 The device question (the swap) is the first step of `build-gate` (3.3); the sf40 plans are made in
-the enabling tasks (5.1).
+`order-on` and each enabling task after it (5.1).
 
 ## 11. What can go silently wrong
 
@@ -641,7 +642,7 @@ the enabling tasks (5.1).
 | the ordered tree refuses or runs out of memory | section 3.2; peak memory compared; the sf40 refusals listed before and after |
 | a pre-run costs more than it saves | the bound of 4.2; pre-runs paid in the bytes bar |
 | a pre-run's batch read by the main plan | batches dropped before the next `begin_plan`; handles restart per plan |
-| an order picked at sf1 differs at sf40 | the sf40 orders check at each enabling |
+| an order picked at sf1 differs at sf40 | the sf40 orders check at each enabling from `order-on` on |
 | the reference drifts under the chain | written only by `run.py --reference`; a rebase carrying a change re-verifies parity |
 | stale sidecar | an error in the corpus, a fallback in production, both logged |
 | kept handles alias another plan's table (conditional) | ids monotone per executor; a kept batch read after a new plan errors |

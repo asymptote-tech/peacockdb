@@ -22,8 +22,8 @@ one prices dearer. `planner::plan_optimized` runs it with `order` on; the opt ce
 - The fallback: any error before the main run discards the ordered tree and runs the written one,
   logged; the optimizer returns errors and never panics (3.2).
 - The guard (3.5, rule 7) and q20's condition 3, logged, unless `prototype-stages` chooses 1 (4.3).
-- The planning budget in counts: DPhyp pairs, footer reads and estimator calls, set from sf1 and
-  sf40 plans (section 6).
+- The planning budget in counts: DPhyp pairs, footer reads and estimator calls, set from sf1
+  plans (section 6). `order-on` checks them on sf40 plans.
 - `test_conflicts` ported: every order the TES admits, on every shape, against the written answer.
 - The decision log's order lines: the order chosen, the guard's verdict, estimated rows per build.
 

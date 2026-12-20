@@ -9,7 +9,7 @@
 //! datafusion-44's internal `row_group_filter.rs`). Same predicate + same row-group
 //! stats => identical surviving set. SCOPE: single-source scans with a static
 //! pushdown predicate (TPC-H q6/q1/q14/q15-style). Multi-file, no predicate, or
-//! join/dynamic (date_dim) ranges => `None` (read all groups, as today; #16).
+//! join/dynamic (date_dim) ranges => `None` (read all groups; #71).
 //!
 //! STATS-ONLY pruning: this uses `PruningPredicate` over column-chunk min/max/null
 //! statistics, NOT the separate bloom-filter prune step cuDF/DataFusion can also do.
@@ -103,14 +103,14 @@ impl PruningStatistics for RowGroupPruningStatistics<'_> {
 /// predicate. `None` => no pruning applicable (read all groups): no predicate,
 /// not exactly one file, unreadable metadata, or the predicate prunes nothing.
 pub(crate) fn surviving_row_groups(parquet: &ParquetExec) -> Option<Vec<u32>> {
-    let predicate = parquet.predicate()?; // None when nothing was pushed down (e.g. #16 dynamic)
+    let predicate = parquet.predicate()?; // None when nothing was pushed down (e.g. dynamic, #71)
     let config = parquet.base_config();
 
     // Single-source only — cuDF set_row_groups is per-source; keep scope tight.
     // At target_partitions>1 DataFusion splits ONE physical file into several
     // byte-RANGE PartitionedFile entries (all the same path), so accept any number
     // of entries as long as they all reference the SAME file; reject genuine
-    // multi-file scans (distinct paths, #16).
+    // multi-file scans (distinct paths, #71).
     let path = single_source_path(config)?;
 
     // Read row-group metadata (sync; the parquet is local at serialize time).
@@ -158,7 +158,7 @@ fn single_source_path(
     let mut iter = config.file_groups.iter().flatten();
     let first = iter.next()?.object_meta.location.clone();
     if iter.any(|f| f.object_meta.location != first) {
-        return None; // genuine multi-file scan — out of scope (#16)
+        return None; // genuine multi-file scan — out of scope (#71)
     }
     Some(format!("/{first}"))
 }

@@ -18,7 +18,7 @@ use crate::planner::OptimizerKnobs;
 use crate::stats::FooterCache;
 use crate::wire::join_scratch_bytes;
 
-use super::corpus::{self, plan_variant_at, run_planned};
+use super::corpus::{self, plan_variant_at};
 use super::device_answer::{
     GpuResultMode, cudf_version, device_answer_matches, golden_row_order, gpu_recording,
     gpu_result_mode,
@@ -248,9 +248,7 @@ async fn assert_result(
     // another mode's answer is not an authority on this one's — which is the reason this
     // value exists rather than a frozen section serving all five.
     if gpu_result_mode(gpu_oracle) == GpuResultMode::LiveCpu {
-        let (ctx, tree, _log) =
-            plan_variant_at(dataset, sf, query, mode, variant.knobs, None).await;
-        let run = run_planned(&ctx, tree, &what);
+        let run = corpus::switched_on_the_cpu(dataset, sf, query, mode, variant.knobs).await;
         assert_results_match(&run.batches, batches, None, &what);
         return;
     }

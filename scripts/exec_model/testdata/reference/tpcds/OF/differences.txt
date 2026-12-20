@@ -1,2 +1,2 @@
-# What stage OF does apart from the engine, kept by hand (reference.py):
-# <query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>. tpcds: nothing.
+# What stage OF does apart from the engine, kept by hand,
+# one line each in the grammar of the docstring of reference.py. tpcds: nothing.

@@ -135,7 +135,7 @@ the override and the executed mapping, mock-tested. Nothing is turned on.
 
 The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2c, 5 and 8.
 
-### 7. [`filters-on.md`](filters-on.md) — outline — closes [#16](../tickets/optimizer.md#t16) — state: blocked(new)
+### 7. [`filters-on.md`](filters-on.md) — closes [#16](../archive/archived-tickets.md#t16) — state: done
 
 `filters` on in the opt cells, held to stage F.
 

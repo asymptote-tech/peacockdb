@@ -4,7 +4,7 @@ Code and tests are authoritative; this page maps them.
 
 ## Test categories
 
-**Grand total: 11212 test cases — Rust 8740, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
+**Grand total: 11230 test cases — Rust 8758, C++ 295, Python 2177.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
 
 **Runs** — `dataset-matrix` = pipeline.yml's job with the generated dataset and the cuDF
 matrix, both legs unless a step says one · `cost-report` = the cost-report job · `shad-gpu` =
@@ -25,7 +25,7 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 5151 cases: `--lib` 1499, `test_cpu_corpus` 3574, `test_corpus_goldens` 70, `test_cost_model` 3, `cli` 5
+#### cpu — `--features rust-only`: no FFI, no device. 5169 cases: `--lib` 1505, `test_cpu_corpus` 3574, `test_corpus_goldens` 82, `test_cost_model` 3, `cli` 5
 
 *crate integration, external*
 
@@ -35,7 +35,7 @@ unit (`foo.rs` beside `foo/tests.rs`).
 one `corpus_query!` line per query declaring its cpu and gpu modes, its THREE oracles —
 DuckDB's, the cpu's, the device's — and whether its device run is schema-validated, expanded
 to a case per (query, mode): planned, run on `CpuBackend` with its `RunReport.observed` counts
-held at zero, since a cell observes only in a dark run with `filters` on, validated, and the answer
+held at zero, since only an `opt` cell runs with an observer, validated, and the answer
 checked against plain DataFusion at `target_partitions = 1` — except under
 `data_fusion_disabled`, for a query DataFusion 45 answers wrong or refuses. Such a line checks no
 answer against DataFusion, so it must compare its whole answer with DuckDB. `tpch/distinct-functions`
@@ -105,7 +105,7 @@ the `cost-registry.csv` cpu column matches the cases the corpus expands to, both
 and the `opt` registrations match the written ones one for one, state included; one binary per
 engine, since `inventory` collects per linked binary
 
-| Corpus goldens, self-consistency | [test_corpus_goldens](../peacockdb-core/tests/test_corpus_goldens.rs), [benchmark](../peacockdb-core/tests/test_corpus_goldens/benchmark.rs), [benchmark_checks](../peacockdb-core/tests/test_corpus_goldens/benchmark_checks.rs), [benchmark_lists](../peacockdb-core/tests/test_corpus_goldens/benchmark_lists.rs), [benchmark_record](../peacockdb-core/tests/test_corpus_goldens/benchmark_record.rs), [benchmark_run](../peacockdb-core/tests/test_corpus_goldens/benchmark_run.rs) | 70 |
+| Corpus goldens, self-consistency | [test_corpus_goldens](../peacockdb-core/tests/test_corpus_goldens.rs), [benchmark](../peacockdb-core/tests/test_corpus_goldens/benchmark.rs), [benchmark_checks](../peacockdb-core/tests/test_corpus_goldens/benchmark_checks.rs), [benchmark_lists](../peacockdb-core/tests/test_corpus_goldens/benchmark_lists.rs), [benchmark_record](../peacockdb-core/tests/test_corpus_goldens/benchmark_record.rs), [benchmark_run](../peacockdb-core/tests/test_corpus_goldens/benchmark_run.rs), [opt_goldens](../peacockdb-core/tests/test_corpus_goldens/opt_goldens.rs) | 82 |
 |---|---|--:|
 
 the committed sections against their own arithmetic, with no dataset and no run: `consumed +
@@ -115,7 +115,8 @@ tree the indentation draws. The golden is written by the run it will later check
 contradicts itself is the only witness to a renderer that is wrong. These checks, and the
 `.cost.txt` against its `.cpu.txt` for the same queries and markers, read every variant's
 `.cpu.txt`, not the written one alone, held by `the_checks_read_every_variants_cpu_golden`.
-While every `opt` switch is off, each `opt` `.cpu.txt` and `.cost.txt` equals its written one section for section. Each `*.fused.txt` section
+Three checks hold the `opt` files while `filters` is the one switch on, each with its planted red
+cases. *Opt cells* gives them under "Node lines" and "Held to stage F". Each `*.fused.txt` section
 passes `fused_problem`, its holds, cap, tree, runs and pipelining estimate against each other,
 and a measured one must say `answers=match` (both H100 files, and two doctored cases). The benchmark tree gets the
 same reading, through its one Rust reader, `parse_benchmark_section`, and each timed section through
@@ -182,16 +183,17 @@ and counting it, and refused without `--composites`
 
 *crate integration, internal*
 
-| End to end | [tests::end_to_end](../peacockdb-core/src/tests/end_to_end.rs), with `limits`, `dimensions`, `accounting`, `schema_validation`, `dag` and `prune` beneath it | 57 |
+| End to end | [tests::end_to_end](../peacockdb-core/src/tests/end_to_end.rs), with `limits`, `dimensions`, `accounting`, `schema_validation`, `dag`, `prune` and `filters` beneath it | 58 |
 |---|---|--:|
 
-SQL in, rows out: 18 queries planned and run at all five modes against DataFusion on the same
-SQL, eleven of them also at injected layouts no planner would emit, plus `in_flight_bytes` back
-to zero and holds equal releases at the end of every run — and twenty-four cases no query list
-can carry: that DataFusion's partial aggregate does not skip grouping here, that a relation
-DataFusion proved empty, planned alone, answers one zero-row batch that no node emitted at every mode, the call and pull
-counts a limit makes, the smallest budget a query fits in completing where the byte below it
-trips, and that boundary under a drained lane, the model compared against what the calls
+SQL in, rows out: 18 queries planned and run at all five modes against DataFusion on the same SQL.
+Eleven of them also run at injected layouts no planner would emit. Every run ends with
+`in_flight_bytes` at zero and holds equal to releases. Each query also runs at the five modes
+with the filter in flight, and answers as its run with no observer. `q33_prunes_in_flight` holds
+that one of them prunes. Twenty-four more cases no query list can carry: that DataFusion's partial
+aggregate does not skip grouping here, that a relation DataFusion proved empty, planned alone,
+answers one zero-row batch that no node emitted at every mode, the call and pull counts a limit
+makes, the smallest budget a query fits in completing where the byte below it trips, and that boundary under a drained lane, the model compared against what the calls
 measured, an answer under the wrong column names not being the same answer, the injected set
 keeping the shapes only one query has, and a degenerate hash under a Right outer and under a
 RightAnti answering like the oracle from the empty build lanes it leaves
@@ -215,9 +217,9 @@ executed mapping, the load's batch rows, the bytes read and the answer. Eight ru
 and tp4-sized: two tpch roots over one shared lineitem, and three over a shared lineitem and a
 shared orders, each root answering as its query alone; the three holding each shared batch
 once; and TPC-DS q95 at tp1-single, its four `web_sales` loads one source, refused without
-buffers and answering as q95 alone with its four. Two of the 52 are `#[ignore]`d against
+buffers and answering as q95 alone with its four. Two of the 58 are `#[ignore]`d against
 [#182](tickets/memory.md#t182) — the budget boundary and the rebatcher's peak, both
-properties that pricing a batch from the plan's schema took away — so 50 run. The first tier
+properties that pricing a batch from the plan's schema took away — so 56 run. The first tier
 where the planner, the recipes, the executors and both drivers run together rather than each
 against a fixture of the last one's shape — so what it tests is the joins between them
 
@@ -301,7 +303,9 @@ a prefix
 every hash join type crossed with a residual filter and every nested-loop type, each planning
 with its probe streamed; the co-partitioning and lane rules; anti and mark joins planning over
 NULL keys, and a padded side's NULL seen by #137's filter; and the session config's own
-registration path declaring strings `Utf8`; writes its own parquet, so no dataset
+registration path declaring strings `Utf8`; writes its own parquet, so no dataset. Each plan over
+the join fixture (`tests/join_fixture.rs`), here and in the rows below, is planned again with
+`filters` on, and the two are equal
 
 | Null analysis rules | [a_scalar_function_can_be_null_even_over_operands_that_cannot](../peacockdb-core/src/planner/tests/null_analysis.rs) | 12 |
 |---|---|--:|
@@ -776,11 +780,12 @@ its load the loaders' totals; a tree with no loader loads `0`; a marker and a fa
 record are not timed; a load's `executed_groups=` read beside its batches; an unknown key
 beneath a node and a trailer key held twice are refused
 
-| Run golden reader | [test_support::golden_text::tests](../peacockdb-core/src/test_support/golden_text/tests.rs) | 2 |
+| Run golden reader | [test_support::golden_text::tests](../peacockdb-core/src/test_support/golden_text/tests.rs) | 4 |
 |---|---|--:|
 
 `parse_run_section` reads a load's `executed_groups=` off its figure line, and a node without one
-reads `None`; `nested_groups` reads three levels as lanes, then batches, then row groups
+reads `None`; `nested_groups` reads three levels as lanes, then batches, then row groups;
+`planned_node_lines` keeps a node line's fields but the two the run fixes, and no figure line
 
 | Benchmark report page | [test_support::benchmark_report::tests](../peacockdb-core/src/test_support/benchmark_report/tests.rs) | 27 |
 |---|---|--:|
@@ -1021,12 +1026,13 @@ what the sink says when the device's schema is not the declared one: every diver
 named with its index and both types, so a year and a narrow decimal read as two findings
 rather than `try_new`'s first; nullability is never a clause, since `try_new` does not check it
 
-| Parity with stage F | [test_support::stage_f::tests](../peacockdb-core/src/test_support/stage_f/tests.rs) | 9 |
+| Parity with stage F | [test_support::stage_f::tests](../peacockdb-core/src/test_support/stage_f/tests.rs) | 12 |
 |---|---|--:|
 
-the dark run's check against stage F's facts. A section gives a `build` and a `scan` fact per
+the `opt` cell's check against stage F's facts. A section gives a `build` and a `scan` fact per
 line. The engine's order is not compared. A differing fact is red and names both texts. A listed
-difference skips its field alone. `fired` is compared on stage F's first two fields. A missing,
+difference skips its field of its kind alone, and is red where the field is equal. A line outside
+the grammar of `differences.txt` is red. `fired` is compared on stage F's first two fields. A missing,
 twice-written or skipped section is red. pbench, which stage F has not run, fires nothing. The
 compiled reference holds stage F's counts
 
@@ -1357,9 +1363,10 @@ for every type; a predicate-free outer nested loop over rows and over an empty s
 pairs chunked to one probe row a call on each path that chunks. The cross join's emitted order
 is compared as emitted, since `tpch/nested-limits` keeps rows of it by position. `IS [NOT] DISTINCT FROM` has its four arms (both NULL,
 one NULL either way, equal, unequal) on each evaluator. It is a nested loop's condition on either
-path too, and pbench's `indf-full-join` runs whole at every mode as its null-equal hash join.
-String keys are `Utf8`; the join cases declare no
-view type. Then the aggregates,
+path too, and pbench's `indf-full-join` runs whole at every mode as its null-equal hash join. Each
+whole plan (`indf-full-join`, and `empty-side-left-join` for the empty relation) also runs with
+`filters` on, on both engines, and answers as without. String keys are `Utf8`; the join cases declare
+no view type. Then the aggregates,
 expressions and sorted merges along the same dimensions. Group keys on dates, `Int64`, strings
 and pairs, each carried through the merge; `count(*)` and expression arguments; every merge
 arm with rows; the global Welford init, merge and dispersion finalize; the Welford state over
@@ -1578,7 +1585,7 @@ Notes
   under `gpu: fingerprint` (tpcds q2), whose fingerprint carries no order. The written cells'
   other four cpu modes are compared through `data_fusion` only, and `live_cpu` compares as a
   multiset, so both stay order-blind; the `opt` cells compare every mode's order with the committed
-  answer by the rule, all five modes green with every knob off.
+  answer by the rule, all five modes green with `filters` on.
   **The answer rule** (#306, `test_support/answer_rule.rs`): the query's `ORDER BY` keys come
   from DataFusion's plan at one partition, the topmost sort's, each mapped through the projections
   above it to an output column (sf40 lines take them planned at sf1). The key tuples must match
@@ -1699,7 +1706,7 @@ The generator scripts live in `testdata/`.
 | `recipe-payloads.txt` | `planner::tests::plan_goldens` with `UPDATE_CANONICAL=1`<br>**and** `PEACOCK_REWRITE_RECIPE_BYTES=1` | sf1 parquet, and a fixed `/tmp` symlink for the testdata root — without it the payloads carry this machine's paths and so does the digest | <sub>the_payload_golden_carries_<br>what_each_call_hands_the_executor</sub> |
 | `<mode>-<tier>.cpu.txt` | the corpus cpu tier under `UPDATE_CANONICAL=1` (merge and prune) or `PCK_UPDATE_SECTIONS=1` (merge only) — never the GPU | sf1 parquet; one file per mode, a `== <query>` section each | the corpus cpu tier writes and verifies; the device tier verifies read-only |
 | `<mode>-<tier>.cost.txt` | derived from the sibling `.cpu.txt` **section**, × `cost_model.conf` | that `.cpu.txt`, `cost_model.conf` | the corpus cpu tier + `test_cost_model`, which re-derives every section independently |
-| `<mode>-<tier>.<v>.cpu.txt`, `.<v>.cost.txt`, `.<v>.decisions.txt` | a variant `v`'s cpu cells (`cpu_opt_…` for `opt`), under the same two variables; the cost derived as the written one's, the decisions the run's log | sf1 parquet and the variant's knobs; the sections and markers are the written `.cpu.txt`'s | the variant's cpu cells write and verify, its device cells verify read-only; `test_cost_model`; cost-report's bytes and coverage checks; while the `opt` knobs are off, `every_opt_file_is_its_written_one_while_the_opt_knobs_are_off` |
+| `<mode>-<tier>.<v>.cpu.txt`, `.<v>.cost.txt`, `.<v>.decisions.txt` | a variant `v`'s cpu cells (`cpu_opt_…` for `opt`), under the same two variables; the cost derived as the written one's, the decisions the run's log | sf1 parquet and the variant's knobs; the sections and markers are the written `.cpu.txt`'s | the variant's cpu cells write and verify, its device cells verify read-only; `test_cost_model`; cost-report's bytes and coverage checks; `test_corpus_goldens`' node-line and stage F checks, while `filters` is the one switch on |
 | `<tier>.result.txt` | the last mode a query declares, under either variable; a run without that mode leaves the section alone. Its rows are in engine order where the line's row order is `no_sort` — its `duckdb(…)`'s where that compares rows, else its `golden(…)`'s — and sorted otherwise; `gpu-result.txt` follows the same rule. Over the 262144-byte cap the section holds a **fingerprint** instead of its rows | sf1 parquet; one section per query, its `mode=` line naming the author | the corpus cpu tier; the device tier where `gpu_oracle` names a golden (`golden(sort|no_sort, exact|approx_std)`; `live_cpu` reads none); the DuckDB `duckdb_<ds>_<q>` cases; `the_registry_stored_column_matches_the_goldens_in_both_directions` |
 | `<q>.duckdb_cost.txt` | `gen_duckdb_cost.sh --gen`<br>(DuckDB 1.5.4, `threads=1`, pyarrow 19.0.1) | committed pass-1 profiles ∩ pass-2 dynamic-filter bounds ∩ parquet row-group stats | the cost-report widget (directional signal); `every_registry_query_has_a_duckdb_cost` asserts each tpch and tpcds registry query has one |
 | `duckdb-result.txt` | `testdata/duckdb_result.py`<br>(DuckDB 1.5.4, `threads=1`); timestamps rendered as arrow-rs prints them, rows sorted or in DuckDB's order where the registry's `duckdb_oracle` says `no_sort`, and a **fingerprint** over the cap. At sf40, `--dataset <ds> --sf 40 --answers <db>` renders the tables `duckdb_minimal.sh --answers` stored, one per query, by the same rules; a query with no table is `failed: no answer recorded` | sf1 parquet, the query text in `<bench>-queries/`; at sf40 the answers database | `test_cpu_corpus`'s `duckdb_<ds>_<q>` cases, per the line's `duckdb_oracle`; `the_registry_stored_column_matches_the_goldens_in_both_directions` |
@@ -1710,7 +1717,7 @@ The generator scripts live in `testdata/`.
 | `stats/<bench>.composites` | by hand, or `analyze --asked <decision log>`, which inserts the sets the estimator asked for | — | `test_stats.py` in cost-report: every committed sidecar's sets are its benchmark's list |
 | `<bench>/tp1-single.cardinality.txt`, in `scripts/exec_model/testdata/goldens/` | `test_cardinality_corpus.py` with `UPDATE_CANONICAL=1` | the plan golden, `tp1-single-mini.cpu.txt`, the stats sidecar and the sf1 footers, `optimizer/cardinality.py`. One line per join: its estimate, its rows in the engine's run, the q-error | `test_cardinality_corpus` in dataset-matrix, the whole file |
 | `<bench>/<mode>.cpu.txt`, `<mode>.optimizer.txt`, `<mode>.plandiff.txt`, `<mode>.costs.txt` and `<mode>.optimizer.md`, in `scripts/exec_model/testdata/goldens/` | `scripts/exec_model/run.py`; with `--query` it rewrites only its own sections | the plan golden, the sf1 tables and sidecar, the whole optimizer, `cost_model.conf`, and pandas' byte counts. A `== <query>` section each: the optimized run in the `.cpu.txt` format plus each clustered join's `mj=`, what each rule did, the plan's diff, and both runs priced by the engine's cost function with the rules counted. The page has a `## <query>` section each, from the same report as `.optimizer.txt`: each cluster's successive orders and the dynamic filters. `.costs.txt` is not a function of the `.cpu.txt` beside it: it prices the planned run, the probe plans and the stopped runs too | nothing: generation only |
-| `<bench>/<stage>/<mode>.cpu.txt` (written), `.ordered.txt` and `.survivors.txt` (F, O, OF, OPF) and `<mode>.costs.txt`, `inputs.txt`, in `scripts/exec_model/testdata/reference/` | `scripts/exec_model/run.py --reference [--stage <stage>]`, one stage per run, `written` by default, resuming over every section whose recorded inputs stand; `--query` makes its sections again whatever they record. `differences.txt` beside them is kept by hand | the plan golden's section, the sidecar's counts (rows, NDVs, mean lengths, composites; not the footers' hash or a count's method), `cost_model.conf`'s categories, for F, O, OF, OPF and stop the `.samples` file, and the section of the stage it is made over, and for OPF and stop the sections of the stage whose run they reuse (OF's, OPF's), digested per section in `inputs.txt` with the code's digest beside them (not an input); the sf1 tables and DuckDB's `duckdb-result.txt`, which each answer is held to. Stage `written` is the written plan run under `Fidelity.ENGINE`: the engine's widths, lane hash and empty cases. It orders nothing, so the switch's rounding and numbering are not reached from it. `.costs.txt` has the goldens' five lines and `pandas`, the same runs in pandas' bytes. Stages F (five modes), O (`tp1-single`) and OF (five modes) are made over `written`, its run their `planned` line, with no replan: F the filters in flight on the written plan, O the order under rule R, q20's condition and the guard, OF both; their `fired` line counts filters, pruned scans, reordered and walled clusters and guard reverts. OPF (five modes) is O with the builds O lost run first under the bound, their pruning and figures, O again and filters in flight, OF's run where nothing runs first or the pre-runs leave O's plan, then paying them, its pre-runs on `probes` and counted in `fired`; stop (five modes, `.costs.txt` alone) is OPF replanned at a build more than twice off, OPF's run where none is and nothing ran first, its stopped runs on `stopped` and counted in `fired` | the cheap tier: `test_reference.py` red on a stale section, `test_reference_cost.py` holding `written` to the engine's `-mini.cpu.txt` per node less each side's batch overhead and per lane; dataset-matrix: `test_reference_corpus.py`, a sample byte for byte and a stopped stage resumed; `test_reference_stages.py`, a sample of each stage byte for byte and every `.ordered.txt` section made again at plan time (the drift test); `test_reference_probe.py`, a sample of OPF and of stop byte for byte |
+| `<bench>/<stage>/<mode>.cpu.txt` (written), `.ordered.txt` and `.survivors.txt` (F, O, OF, OPF) and `<mode>.costs.txt`, `inputs.txt`, in `scripts/exec_model/testdata/reference/` | `scripts/exec_model/run.py --reference [--stage <stage>]`, one stage per run, `written` by default, resuming over every section whose recorded inputs stand; `--query` makes its sections again whatever they record. `differences.txt` beside them is kept by hand | the plan golden's section, the sidecar's counts (rows, NDVs, mean lengths, composites; not the footers' hash or a count's method), `cost_model.conf`'s categories, for F, O, OF, OPF and stop the `.samples` file, and the section of the stage it is made over, and for OPF and stop the sections of the stage whose run they reuse (OF's, OPF's), digested per section in `inputs.txt` with the code's digest beside them (not an input); the sf1 tables and DuckDB's `duckdb-result.txt`, which each answer is held to. Stage `written` is the written plan run under `Fidelity.ENGINE`: the engine's widths, lane hash and empty cases. It orders nothing, so the switch's rounding and numbering are not reached from it. `.costs.txt` has the goldens' five lines and `pandas`, the same runs in pandas' bytes. Stages F (five modes), O (`tp1-single`) and OF (five modes) are made over `written`, its run their `planned` line, with no replan: F the filters in flight on the written plan, O the order under rule R, q20's condition and the guard, OF both; their `fired` line counts filters, pruned scans, reordered and walled clusters and guard reverts. OPF (five modes) is O with the builds O lost run first under the bound, their pruning and figures, O again and filters in flight, OF's run where nothing runs first or the pre-runs leave O's plan, then paying them, its pre-runs on `probes` and counted in `fired`; stop (five modes, `.costs.txt` alone) is OPF replanned at a build more than twice off, OPF's run where none is and nothing ran first, its stopped runs on `stopped` and counted in `fired` | the cheap tier: `test_reference.py` red on a stale section, `test_reference_cost.py` holding `written` to the engine's `-mini.cpu.txt` per node less each side's batch overhead and per lane; dataset-matrix: `test_reference_corpus.py`, a sample byte for byte and a stopped stage resumed; `test_reference_stages.py`, a sample of each stage byte for byte and every `.ordered.txt` section made again at plan time (the drift test); `test_reference_probe.py`, a sample of OPF and of stop byte for byte. The Rust tests that read stage F, compiled in: `every_opt_cost_is_stage_f_s` and `no_fewer_filters_fire_than_in_stage_f` (`test_corpus_goldens`), `the_compiled_reference_holds_stage_f_s_counts` (`--lib`), and parity in the tpch and tpcds `cpu_opt_` cells of `test_cpu_corpus` |
 | `cost_report.html`, in `scripts/exec_model/testdata/goldens/` | `run.py` at the end of every run, or `scripts/exec_model/cost_report.py` alone; committed with relative links | every `<bench>/<mode>.costs.txt` and `.optimizer.txt` beside it, the engine's `-mini.cost.txt` and the `<q>.duckdb_cost.txt` | the cost-report job renders it again with `--sha`, its links at the commit, and on master publishes it at `join-optimizer/` |
 | `benchmark-report.html` | `the_benchmark_report_matches_the_trees` in `test_corpus_goldens` with `UPDATE_CANONICAL=1`, published by rename | every device tree under `testdata/benchmark-results/` and its `cases.csv`, and its fused files; the registry's row order, which is the main list's | that test, byte for byte |
 | `benchmarks.csv` | the same test and run as `benchmark-report.html`, beside it | the same trees: every result the page holds but the fused batches, one row each (*The page*) | that test, byte for byte |
@@ -1981,11 +1988,12 @@ the dependencies at `opt-level` 3, and the times below are its.
 ### Opt cells
 
 A **variant** names a set of optimizer switches (`test_support`'s `VARIANTS`): `written`, every
-switch off, is the cells above, and `opt` is the switches the optimizer's rules run under, all off
-until a task turns its rule on. Every `cpu_<mode>` and `gpu_<mode>` cell of the registry has an
-`opt` twin at the same mode, from the same `corpus_query!` line: `cpu_opt_<ds>_<q>_<mode>` and
-`gpu_opt_<ds>_<q>_<mode>`, so `PCK_TEST_FILTER=cpu_opt_` selects them. Each corpus binary holds
-the `opt` registrations to the written ones one for one, state included.
+switch off, is the cells above, and `opt` is the switches the optimizer's rules run under:
+`filters` on, and the others off until a task turns its rule on. Every `cpu_<mode>` and
+`gpu_<mode>` cell of the registry has an `opt` twin at the same mode, from the same `corpus_query!`
+line: `cpu_opt_<ds>_<q>_<mode>` and `gpu_opt_<ds>_<q>_<mode>`, so `PCK_TEST_FILTER=cpu_opt_`
+selects them. Each corpus binary holds the `opt` registrations to the written ones one for one,
+state included.
 
 - **What an opt cell holds.** Its answer meets the committed written answer of its line by the
   answer rule (*Notes*), at every mode and on both engines, an unordered `LIMIT` by its count
@@ -2000,11 +2008,23 @@ the `opt` registrations to the written ones one for one, state included.
 - **Statistics.** A cpu opt cell plans with its dataset's committed sf1 sidecar,
   `testdata/stats/<ds>.sf1.json`, opened once per binary and asserted to list nothing, and a
   footer cache of its own (`planner::PlanStatistics`). `PlanStatistics` carries them to
-  `plan_optimized`, where no rule reads them yet. The filter in flight reads the cache when it is
-  made. A device cell plans without them.
-- **Identity.** While every `opt` switch is off, each `opt` file equals its written one section for
-  section (`every_opt_file_is_its_written_one_while_the_opt_knobs_are_off`); the first task to
-  turn a switch on ends that.
+  `plan_optimized`, where no rule reads them yet. The filter in flight reads that footer cache when
+  it is made. A device cell plans without them, and its filter in flight has a cache of its own.
+- **Node lines.** `filters` moves no plan. So the node lines of each `.opt.cpu.txt` section equal
+  those of the written one, less `output_rows=` and `output_bytes=`
+  (`every_opt_section_has_the_node_lines_of_its_written_one`). Figure lines are not compared. The
+  check holds while no rule that moves a plan is on.
+- **Held to stage F.** Stage F is the prototype's written plan run with filters in flight and no
+  other rule (`scripts/exec_model/testdata/reference/<bench>/F/`). `test_support` compiles it in, so
+  no test reads `scripts/`. pbench has no stage F.
+  - `every_opt_cost_is_stage_f_s`: each tpch and tpcds `peacockdb_cost` equals stage F's
+    `optimized` one. The two hold the same queries, and stage F planned each at the written cost.
+  - `no_fewer_filters_fire_than_in_stage_f`: per mode, the `fired` sums are at least stage F's.
+  - Parity: each cpu cell holds its run's `build`, `scan` and `fired` facts to stage F's, per
+    query. A pbench cell must say `fired filters=0 pruned=0`.
+  - A known difference is a line of stage F's `differences.txt`, in the grammar of
+    `scripts/exec_model/reference.py`: `cost`, or `fact:<kind>.<field>`. The comparison leaves it
+    out, and a listed difference that is equal is red. Both lists are empty.
 - **Bytes.** cost-report's `every_variant_costs_at_most_1_10_of_the_written_plan` holds every
   variant's `.cost.txt` section to at most 1.10 of the written section's `peacockdb_cost`, markers
   skipped, with no exception list. `every_opt_file_has_the_written_sections_and_markers` holds
@@ -2015,15 +2035,14 @@ the `opt` registrations to the written ones one for one, state included.
   answer by the rule, each cost by the bytes rule against the written `.cost.txt`, and each log's
   `rules=` line to the switches given. Every dark cell prints a `dark cost` line to stderr. With
   `filters` on, the cell runs with the filter in flight and holds its facts to the run's counts.
-  With `filters` alone, it also holds its facts to stage F's. An unknown or empty switch is
-  refused, and so is the variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`.
+  With `filters` alone, it also holds its facts to stage F's, as the `opt` cells do. An unknown or
+  empty switch is refused, and so is the variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`.
   `build-test.sh` forwards it:
   `PCK_OPT_KNOBS=filters PCK_TEST_FILTER=cpu_opt_ scripts/build-test.sh --rust-only --run`.
-- **Time.** The opt cells double both corpus tiers. `test_cpu_corpus` went from 2527 cases in
-  241–282 s to 3574 in 342–350 s, over the two dataset-matrix legs. `test_gpu_corpus` went from 1039
-  cases in 800 s to 2077 in 1590 s, which takes `gpu-tests` from 17 to 30 minutes of its 150.
-  `key_stats_cases` adds 1181 s on the L40S, which takes `gpu-tests` to about 50 minutes of its
-  150.
+- **Time.** The opt cells double both corpus tiers. In the pipeline, `test_cpu_corpus` takes about
+  430 s per leg for its 3574 cases. On the L40S, `test_gpu_corpus` takes 1518 s for 2077 cases, and
+  `gpu_tests::` takes 1234 s for 784. Of these, the 16 `key_stats_cases` take about 1180 s. The
+  `gpu-tests` job takes about 50 of its 150 minutes.
 
 ### Benchmark data flow
 

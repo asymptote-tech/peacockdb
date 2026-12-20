@@ -1,96 +1,392 @@
 == q1
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == q2
-rules=none
+rules=filters
+build loaders=0 keys=r_regionkey rows=1 outside_started=no
+build loaders=0,1,2,3,4 keys=p_partkey,ps_supplycost rows=642 outside_started=no
+build loaders=1 keys=n_nationkey rows=25 outside_started=no
+build loaders=2 keys=s_suppkey rows=10000 outside_started=no
+build loaders=3 keys=p_partkey rows=747 outside_started=no
+build loaders=5 keys=r_regionkey rows=1 outside_started=no
+build loaders=6 keys=n_nationkey rows=25 outside_started=no
+build loaders=7 keys=s_suppkey rows=10000 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=0,1,2,3,4,5,6
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3,4 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4 started=no reached=no
+scan scan=8 build=5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
 == q3
-rules=none
+rules=filters
+build loaders=0 keys=c_custkey rows=30142 outside_started=no
+build loaders=0,1 keys=o_orderkey rows=147126 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
 == q4
-rules=none
+rules=filters
+build loaders=0 keys=o_orderkey rows=57218 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q5
-rules=none
+rules=filters
+build loaders=0 keys=r_regionkey rows=1 outside_started=no
+build loaders=1 keys=n_nationkey rows=25 outside_started=no
+build loaders=2 keys=s_suppkey,s_nationkey rows=10000 outside_started=no
+build loaders=3 keys=c_custkey rows=150000 outside_started=no
+build loaders=3,4 keys=o_orderkey rows=227597 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3,4 started=no reached=no
 == q6
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == q7
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=2 outside_started=no
+build loaders=1 keys=n_nationkey rows=2 outside_started=no
+build loaders=2 keys=c_custkey rows=150000 outside_started=no
+build loaders=3 keys=s_suppkey rows=10000 outside_started=no
+build loaders=3,4 keys=l_orderkey rows=1828450 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3,4 started=no reached=no
 == q8
-rules=none
+rules=filters
+build loaders=0 keys=r_regionkey rows=1 outside_started=no
+build loaders=1 keys=n_nationkey rows=25 outside_started=no
+build loaders=2 keys=n_nationkey rows=25 outside_started=no
+build loaders=3 keys=c_custkey rows=150000 outside_started=no
+build loaders=4 keys=o_orderkey rows=457263 outside_started=no
+build loaders=5 keys=s_suppkey rows=10000 outside_started=no
+build loaders=6 keys=p_partkey rows=1451 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1 started=no reached=no
+scan scan=6 build=2 started=no reached=no
+scan scan=6 build=3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0 started=no reached=no
+scan scan=7 build=1 started=no reached=no
+scan scan=7 build=2 started=no reached=no
+scan scan=7 build=3 started=no reached=no
+scan scan=7 build=4 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q9
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=25 outside_started=no
+build loaders=1 keys=o_orderkey rows=1500000 outside_started=no
+build loaders=2 keys=ps_suppkey,ps_partkey rows=800000 outside_started=no
+build loaders=3 keys=s_suppkey rows=10000 outside_started=no
+build loaders=4 keys=p_partkey rows=10664 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
 == q10
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=25 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+build loaders=1,2 keys=o_orderkey rows=57069 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1,2 started=no reached=no
 == q11
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=0,1,2 keys=- rows=1 outside_started=no
+build loaders=1 keys=s_suppkey rows=10000 outside_started=no
+build loaders=3 keys=n_nationkey rows=1 outside_started=no
+build loaders=4 keys=s_suppkey rows=10000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
 == q12
-rules=none
+rules=filters
+build loaders=0 keys=l_orderkey rows=30988 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q13
-rules=none
+rules=filters
+build loaders=0 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q14
-rules=none
+rules=filters
+build loaders=0 keys=p_partkey rows=200000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q15
-rules=none
+rules=filters
+build loaders=0 keys=s_suppkey rows=10000 outside_started=no
+build loaders=0,1 keys=total_revenue rows=10000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
 == q16
-rules=none
+rules=filters
+build loaders=0 keys=s_suppkey rows=4 outside_started=no
+build loaders=1 keys=p_partkey rows=29581 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=0,1,2,3,4,5,6
 == q17
-rules=none
+rules=filters
+build loaders=0 keys=p_partkey rows=204 outside_started=no
+build loaders=0,1 keys=p_partkey rows=6088 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
 == q18
-rules=none
+rules=filters
+build loaders=0 keys=l_orderkey rows=57 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+build loaders=1,2 keys=o_orderkey rows=1500000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1,2 started=no reached=no
 == q19
-rules=none
+rules=filters
+build loaders=0 keys=p_partkey rows=485 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q20
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=0,1 keys=s_suppkey rows=412 outside_started=no
+build loaders=2 keys=p_partkey rows=2127 outside_started=no
+build loaders=2,3 keys=ps_partkey,ps_suppkey rows=8508 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1 started=no reached=no
+scan scan=3 build=2 started=no reached=yes survivors=0,1,2,3,4,5,6
+scan scan=4 build=0,1 started=no reached=no
+scan scan=4 build=2,3 started=no reached=no
 == q21
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=0,1,2,3 keys=l_orderkey rows=75871 outside_started=no
+build loaders=0,1,2,3,4 keys=l_orderkey rows=73089 outside_started=no
+build loaders=1 keys=o_orderkey rows=729413 outside_started=no
+build loaders=2 keys=s_suppkey rows=10000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
 == q22
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+build loaders=1 keys=c_custkey rows=42015 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == aggregate-groupby
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == anti-join
-rules=none
+rules=filters
+build loaders=0 keys=c_custkey rows=30142 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == anti-join-reorder
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == cross-join
-rules=none
+rules=filters
+build loaders=0 keys=- rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == distinct-functions
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == filter-project
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == hash-join
-rules=none
+rules=filters
+build loaders=0 keys=o_orderkey rows=1500000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == join-int
-rules=none
+rules=filters
+build loaders=0 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == left-join
-rules=none
+rules=filters
+build loaders=0 keys=o_orderkey rows=1500000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == left-join-fixed
-rules=none
+rules=filters
+build loaders=0 keys=l_orderkey rows=2528 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == left-join-reorder
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == mixed-join
-rules=none
+rules=filters
+build loaders=0 keys=o_orderkey rows=1500000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nested-limits
-rules=none
+rules=filters
+build loaders=0 keys=- rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nested-loop-join
-rules=none
+rules=filters
+build loaders=0 keys=- rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nested-loop-left-join
-rules=none
+rules=filters
+build loaders=0 keys=- rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == rollup-distinct
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == rollup-grouping
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == rollup-over-join
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=25 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == scan-limit
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == semi-join
-rules=none
+rules=filters
+build loaders=0 keys=c_custkey rows=30142 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == semi-join-reorder
-rules=none
+rules=filters
+build loaders=0 keys=n_nationkey rows=1 outside_started=no
+build loaders=1 keys=c_custkey rows=150000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == shuffle-additive
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == shuffle-additive-avg
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == shuffle-stddev
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == rollup-stddev
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == global-stddev
-rules=none
+rules=filters
+fired filters=0 pruned=0

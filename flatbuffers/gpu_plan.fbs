@@ -352,13 +352,10 @@ table CudfScan {
   /// Never written: a scan's limit is a `GpuLimit` above it, or the unload's interval
   /// (#186). The slot stays, so no later field moves.
   limit: uint64 (deprecated);
-  /// Surviving parquet row-group indices (single-source case), computed at
-  /// serialize time by the SAME DataFusion PruningPredicate that prunes the CPU
-  /// path (static predicate on a clustered column). Passed to cuDF read_parquet's
-  /// set_row_groups so the GPU scan decodes ONLY these groups, matching the CPU
-  /// oracle exactly. EMPTY = read all groups (no predicate, multi-file, or
-  /// join/dynamic filters — those are #16, out of scope here). Internal:
-  /// deliberately NOT shown in the plan-text display.
+  /// The parquet row groups to decode, as cuDF read_parquet's set_row_groups takes
+  /// them. EMPTY reads all groups. No writer fills the list today: a load names its
+  /// row groups per call (`execute_scan_rowgroups`), and a join's filter in flight
+  /// prunes those. Internal: deliberately NOT shown in the plan-text display.
   row_groups: [uint32];
   /// Explicit row-group→batch→partition MAP: when set, the scan emits one cuDF
   /// table per ScanBatch into its `partition`. EMPTY reads `row_groups` as one

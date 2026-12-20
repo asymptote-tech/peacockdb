@@ -27,6 +27,40 @@ number in none of them, failing the report rather than emitting one that goes no
 
 ## Done
 
+<a id="t16"></a>
+### #16 (runtime filters) Dynamic / runtime filters: build-side keys → probe-side scan
+Star-schema fact scans read 100% of rows while the joined dimension is filtered to ~30%. Build
+an IN-set / min-max (later Bloom) at build completion and feed the probe-side GpuScan.
+
+Applies to 76/99 TPC-DS queries; validate on q3/q19/q33. Best after #19. **Design it as the
+groundwork for CTEs, not a join-to-scan special case.** A dynamic filter is the first thing here
+whose producer has two consumers: the build side feeds the join, and it also feeds a replanning
+consumer that turns those keys into a predicate on a scan below. That is a diamond, and every
+plan model here is a tree. What serves it — a fork handing one batch stream to N consumers, plus
+a consumer that plans rather than executes — is what a materialized CTE needs ([#101](../tickets/optimizer.md#t101))
+and what [#147](../tickets/optimizer.md#t147) calls refinement in flight. Do it after the streamed lanes, which
+suit the shape: a `TableResult` shares its columns ([#145](#t145)),
+so a tee costs nothing on the device, the
+accountant already models a fork's residency as the slowest consumer's backlog, and a consumer
+blocking its producer is the join hold, one rule already mutation-tested. A diamond in the plan
+is then routing rather than scheduling.
+
+**Done** by [`filters-on`](../tasks/filters-on.md), as a join-to-scan special case, by the
+decision of [`optimizer-port-design.md`](../tasks/optimizer-port-design.md) (section 13). At a
+`BuildDone`, the range and up to 50 values of the build's keys prune the row groups of a load on the
+probe side. These conditions hold for each pruned load:
+- the build holds a filter or a join, and the planner's null-key filter does not count;
+- the join's probe key comes unchanged from a column of the load;
+- the load's plan has two or more row groups, and they are ordered on that column;
+- the load has not started.
+
+The rest of the conditions are in [`filters.md`](../tasks/filters.md) ("The candidates"). The rule
+builds no tee and no diamond; [#101](../tickets/optimizer.md#t101) keeps the tee. Stage F is the
+prototype's run of the written plan with filters in flight and no other rule
+(`scripts/exec_model/testdata/reference/tpcds/F/`). Of the three validation queries, it prunes in
+tpcds q19 and q33 at all five modes. q3 fires one filter and prunes nothing. The `opt` variant
+turns the rule on; production and the CLI keep it off.
+
 <a id="t306"></a>
 ### #306 (no_sort ties by position) a `no_sort` comparison pairs rows by position, so tied rows in another order fail
 `same_sequence` in `test_support/duckdb_oracle.rs` compares a `no_sort` line row by row, with no
