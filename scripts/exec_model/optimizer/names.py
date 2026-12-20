@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from ..operators.join_types import JoinType
 from ..plans import engine_ir
 from ..plans.engine_expr import ColumnRef, parse_columns, parse_exprs, parse_join_keys, parse_named_exprs
-from ..plans.engine_plan import EngineNode, memory_source
+from ..plans.engine_plan import EngineNode, memory_source, preorder
 from .multijoin import keys_dropping_nulls, null_key_filter
 
 #: nodes a name reads through: what they emit is their input's rows, a filter's a subset of them
@@ -74,14 +74,8 @@ def dropped_by_source(*roots: EngineNode) -> dict[str, frozenset[int]]:
     """For each memory source a hash join under `roots` builds from directly, the keys of that join
     whose NULLs match nothing on it (`multijoin.keys_dropping_nulls`)."""
     return {join.children[0].fields["name"]: keys_dropping_nulls(join)[0]
-            for root in roots for join in _preorder(root)
+            for root in roots for join in preorder(root)
             if join.kind == "GpuHashJoin" and join.children[0].kind == "GpuMemorySource"}
-
-
-def _preorder(node: EngineNode):
-    yield node
-    for child in node.children:
-        yield from _preorder(child)
 
 
 def _words(node: EngineNode, collapsed: bool, in_aggregate: bool = False,

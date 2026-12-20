@@ -199,10 +199,11 @@ fn a_rung_line_wrapped_in_build_test_is_still_its_rung() {
 
 /// Does this workflow line BUILD the `peacockdb` CLI?
 ///
-/// The bin target is the same hole one level down again: it has no test target, so the
-/// `--test` sweep cannot see it, and it is the only caller of the planner and the driver
-/// from outside the crate. `cargo build` rather than `cargo test --no-run`, since the
-/// crate has no tests for the latter to name.
+/// The bin is the only caller of the planner and the driver from outside the crate. Building
+/// its `cli` target builds the bin, so `cargo test --no-run` naming the package counts as well
+/// as `cargo build`. The run line does not: it would build the bin too, but then deleting the
+/// build line leaves nothing red, and the build step stops being where a compile error shows. A
+/// line naming `peacockdb-core` does not either.
 fn line_builds_the_cli(line: &str) -> bool {
     let Some(i) = line.find("-p peacockdb") else {
         return false;
@@ -211,7 +212,9 @@ fn line_builds_the_cli(line: &str) -> bool {
         .chars()
         .next()
         .is_none_or(char::is_whitespace);
-    after_ok && line.contains("cargo build")
+    let builds =
+        line.contains("cargo build") || (line.contains("cargo test") && line.contains("--no-run"));
+    after_ok && builds
 }
 
 /// Does this workflow line RUN `generate_pbench.sh --check`?
@@ -362,18 +365,28 @@ fn line_matcher_rejects_both_false_coverage_modes() {
             "{t} is BUILT, not run — a continuation must not count as coverage"
         );
     }
-    // CLI detection: the package name needs a word boundary, and a test invocation
-    // naming the core crate is not a build of the bin.
+    // CLI detection: the package name needs a word boundary, so a line naming the core
+    // crate is not a build of the bin; building the bin's test target builds the bin, and
+    // running it is not the build line.
     assert!(line_builds_the_cli(
         "          cargo build --features rust-only -p peacockdb"
+    ));
+    assert!(line_builds_the_cli(
+        "          cargo test --no-run --features rust-only -p peacockdb --test cli"
     ));
     assert!(
         !line_builds_the_cli("          cargo build --features rust-only -p peacockdb-core"),
         "`-p peacockdb-core` must not read as a build of the `peacockdb` bin"
     );
     assert!(
-        !line_builds_the_cli("          cargo test --no-run -p peacockdb"),
-        "a test invocation is not the bin build; the crate has no test target"
+        !line_builds_the_cli("          cargo test --no-run -p peacockdb-core --lib"),
+        "a test invocation of the core crate is not the bin build"
+    );
+    assert!(
+        !line_builds_the_cli(
+            "          scripts/build-test.sh -- cargo test --features rust-only -p peacockdb --test cli"
+        ),
+        "the `cli` target's run line is not the build line"
     );
 
     // The rust GPU runner reader: it must find the line that runs the binary however that
@@ -751,8 +764,8 @@ fn each_rung_has_its_ci_line_and_the_cli_is_built() {
     assert!(
         lines.iter().any(|l| line_builds_the_cli(l)),
         "no workflow line builds the peacockdb CLI. It is the only caller of the planner \
-         and the driver from outside the crate, and it has no test target, so nothing \
-         else compiles it. Add `cargo build --features rust-only -p peacockdb` to \
+         and the driver from outside the crate, and nothing in peacockdb-core compiles it. \
+         Add `cargo test --no-run --features rust-only -p peacockdb --test cli` to \
          dataset-matrix."
     );
 }

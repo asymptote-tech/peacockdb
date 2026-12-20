@@ -35,12 +35,13 @@ from dataclasses import dataclass
 from .accounting import ResidentAccountant
 from .batch import Batch
 from ..errors import DriverError
+from ..fidelity import Fidelity
 from .executors import LaneEvent
 from .node import LANE_SCOPED, BackendSelector, ExecutorCategory
 from .plan import Plan, PlanNodeInfo
 from .runtime import LaneInputs, NodeState
 from .scheduler import Pick, PlanShape, Scheduler
-from .single_partition_driver import single_partition_driver
+from .single_partition_driver import BUILD_SLOT, JoinPhase, single_partition_driver
 
 
 @dataclass(frozen=True)
@@ -54,10 +55,15 @@ class TraceEvent:
 
 class PartitionedDriver:
     def __init__(self, plan: Plan, selector: BackendSelector, budget: int | None = None,
-                 prefetch: bool = False):
+                 prefetch: bool = False, fidelity: Fidelity = Fidelity.PANDAS):
         self.plan = plan
         self.selector = selector
+        self.fidelity = fidelity
         self.accountant = ResidentAccountant(budget)
+        #: per scan node remapped before it started, the executors its lanes are made from
+        self._remapped: dict[int, object] = {}
+        #: per scan node remapped, the mapping it reads, which a replan carries into its plan
+        self.mappings: dict[int, list] = {}
         self.results: list[Batch] = []
         #: the root's output by its lane — what a plan whose root is not a sink hands on
         self.root_lanes: list[list[Batch]] = [[] for _ in range(plan.nodes[plan.root].n_lanes)]
@@ -79,6 +85,10 @@ class PartitionedDriver:
         self.emitted: list[list[list[tuple[int, int]]]] = [
             [[] for _ in range(info.n_lanes)] for info in plan.nodes
         ]
+        #: beside `emitted` under `Fidelity.ENGINE`: each batch's string content per column
+        self.contents: list[list[list[tuple[int, ...]]]] = [
+            [[] for _ in range(info.n_lanes)] for info in plan.nodes
+        ]
         #: per node, per child slot, per that child's lane: rows it took
         self.consumed: list[list[list[int]]] = [
             [[0] * plan.nodes[child].n_lanes for child in info.children] for info in plan.nodes
@@ -94,6 +104,10 @@ class PartitionedDriver:
         #: calls owed beyond the sources' batches: each readiness index's closing call, and
         #: one per batch queued below the root, for the call that takes it
         self._calls_owed = sum(readiness)
+        if fidelity is Fidelity.ENGINE:
+            # A join lane whose build side emitted nothing still makes its `set_build`.
+            self._calls_owed += sum(info.n_lanes for info in plan.nodes
+                                    if info.category is ExecutorCategory.JOIN)
         self._source_lanes = [self._lane_driver(state, lane) for state in self.states
                               if state.info.category is ExecutorCategory.SOURCE
                               for lane in range(state.info.n_lanes)]
@@ -110,6 +124,11 @@ class PartitionedDriver:
             self._drop_in_flight()
         else:
             self._assert_drained()
+        if self.fidelity is Fidelity.ENGINE and not self.results:
+            # The engine's `Driver::answers`: no node emitted it, so `emitted` does not hold it.
+            empty = self.plan.nodes[self.plan.root].node.empty_answer()
+            if empty is not None:
+                self.results.append(empty)
         return self.results
 
     def step_cap(self) -> int:
@@ -197,7 +216,10 @@ class PartitionedDriver:
     def _index_ready(self, state: NodeState, index: int) -> bool:
         category = state.info.category
         if category in LANE_SCOPED:
-            return self._lane_driver(state, index).can_step(self._lane_inputs(state, index))
+            driver = self._lane_driver(state, index)
+            if self._is_gated(state, driver):
+                return self.build_gate_open(state)
+            return driver.can_step(self._lane_inputs(state, index))
         if category is ExecutorCategory.PARTITION_EMITTER:
             inputs = self._lane_inputs(state, 0)
             return inputs.has(0) or (inputs.done(0) and not state.emitter_finished)
@@ -232,6 +254,18 @@ class PartitionedDriver:
     def _awaits_build(self, state: NodeState) -> bool:
         """True while any of the join's lanes has yet to leave its build phase."""
         return self.scheduler.is_building(state.info.id)
+
+    def _is_gated(self, state: NodeState, driver) -> bool:
+        """Whether this join lane waits on the build gate: `Fidelity.ENGINE`'s, in its build phase."""
+        return (self.fidelity is Fidelity.ENGINE and state.info.category is ExecutorCategory.JOIN
+                and driver.join_phase is JoinPhase.BUILD)
+
+    def build_gate_open(self, state: NodeState) -> bool:
+        """The build gate: every lane of the join holds its build's batch or knows it gets none. A
+        lane's own batch alone would let it build before a lane that finishes later has its
+        batch, and the whole build is then never in hand at once (`adaptive.BuildDone`)."""
+        return all(self._lane_inputs(state, lane).has(BUILD_SLOT) or self._lane_inputs(state, lane).done(BUILD_SLOT)
+                   for lane in range(state.info.n_lanes))
 
     # -- running -----------------------------------------------------------------
 
@@ -398,15 +432,30 @@ class PartitionedDriver:
     def _lane_driver(self, state: NodeState, lane: int):
         driver = state.lane_drivers.get(lane)
         if driver is None:
-            backends = state.info.executors.backends
             driver = single_partition_driver(
                 state.info,
                 lane,
-                lambda: self.selector.select(state.info.category, backends, lane),
+                lambda: self.selector.select(state.info.category, self._backends(state), lane),
                 self.accountant,
+                self.fidelity,
             )
             state.lane_drivers[lane] = driver
         return driver
+
+    def _backends(self, state: NodeState):
+        """What a lane's executor is made from, read when it is made: a scan's remapped by `remap`
+        before it started, else its node's."""
+        return self._remapped.get(state.info.id, state.info.executors.backends)
+
+    def remap(self, at: int, partition_groups) -> None:
+        """Scan `at` reads `partition_groups` in place of its planned mapping, on every lane. Its node
+        keeps the planned one, which is what a run's text prints; only a scan no lane of which has
+        made its executor can take it."""
+        state = self.states[at]
+        if any(driver.has_executor for driver in state.lane_drivers.values()):
+            raise DriverError(f"{state.info}: remapped after it made an executor")
+        self._remapped[at] = state.info.node.recipe.rebuild(partition_groups=partition_groups).make_executors().backends
+        self.mappings[at] = partition_groups
 
     def _cross_executor(self, state: NodeState):
         if state.cross_executor is None:
@@ -447,6 +496,8 @@ class PartitionedDriver:
     def _queue(self, state: NodeState, lane: int, batch: Batch) -> None:
         state.out_queues[lane].append(batch)
         self.emitted[state.info.id][lane].append((batch.num_rows(), batch.byte_size()))
+        if self.fidelity is Fidelity.ENGINE:
+            self.contents[state.info.id][lane].append(batch.content_bytes())
         if state.info.id != self.plan.root:
             self._calls_owed += 1
 
@@ -483,7 +534,8 @@ class PartitionedDriver:
 
 
 def partitioned_driver(
-    plan: Plan, selector: BackendSelector, budget: int | None = None, prefetch: bool = False
+    plan: Plan, selector: BackendSelector, budget: int | None = None, prefetch: bool = False,
+    fidelity: Fidelity = Fidelity.PANDAS,
 ) -> PartitionedDriver:
     """Constructor spelled as the driver name the spec uses."""
-    return PartitionedDriver(plan, selector, budget, prefetch)
+    return PartitionedDriver(plan, selector, budget, prefetch, fidelity)

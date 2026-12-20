@@ -1,20 +1,17 @@
-"""Filter selectivity from a column's NDV, min/max and null count (`stats.ColumnStats`).
-
-The model is DuckDB's (Ebergen 2022): a column holds its NDV values spread evenly over
-[min, max], each as often as the others, and NULL matches no comparison.
-
-- `col = v` is 1/NDV of the non-null rows, 0 with `v` outside [min, max]; an OR of equalities
-  on one column is its distinct literals over NDV;
-- a range is the share of the evenly spaced values it covers, each value owning one step of
-  the domain — so `d_moy <= 4` over 1..12 is 4/12, not (4 − 1)/(12 − 1). Bounds on one column
-  in a conjunction merge into one interval before anything multiplies;
-- AND multiplies and OR adds less the overlap, both as if independent; NOT is the complement;
-- what the statistics cannot speak to — LIKE, a column against a column, a computed operand, a
-  string range — is DuckDB's 20%, once for an AND or OR with nothing else in it.
+"""Filter selectivity from a column's NDV, min/max and null count (`stats.ColumnStats`), by DuckDB's
+model (Ebergen 2022): a column holds its NDV values spread evenly over [min, max], and NULL matches
+no comparison. `col = v` is 1/NDV of the non-null rows, 0 outside [min, max], an OR of them its
+literals over NDV; a range is the share of the values it covers (`d_moy <= 4` over 1..12 is 4/12),
+bounds on one column merged first; AND multiplies, OR adds less the overlap, NOT complements. What
+the statistics cannot speak to (LIKE, a column against a column, a computed operand, a string
+range) is DuckDB's 20%, once for an AND or OR of nothing else; a `LIKE` with a sample is the
+sample's share where one is given. `marked` also names each predicate held at a default, the mark
+an `Estimate` carries up (`cardinality.py`), and can scale every default together (q20).
 """
 
 from __future__ import annotations
 
+from dataclasses import fields
 from typing import Callable
 
 from .dynamic_filters import as_number
@@ -28,10 +25,17 @@ _RANGE = frozenset({"<", "<=", ">", ">="})
 _HOLDS = {"<": float.__lt__, "<=": float.__le__, ">": float.__gt__, ">=": float.__ge__}
 
 
-def selectivity(predicate: E.Expr, column: Callable[[str], ColumnStats | None], rows: int) -> float:
-    """The share of `rows` input rows `predicate` keeps; `column(name)` is the statistics of an
-    input column, None where it has none."""
-    return _Estimate(column, rows).of(predicate)
+#: a `LIKE`'s share of a column's rows, by the column's name, pattern and negation; None where it has no sample
+LikeShare = Callable[[str, str, bool], float | None]
+
+
+def marked(predicate: E.Expr, column: Callable[[str], ColumnStats | None], rows: int,
+           like: LikeShare | None = None, scale: float = 1.0) -> tuple[float, tuple[str, ...]]:
+    """The share of `rows` input rows `predicate` keeps, `column(name)` the statistics of an input
+    column or None, a `LIKE` read through `like` where it answers, each default times `scale` and at
+    most one; and the predicates held at a default, as text, in the order met."""
+    estimate = _Estimate(column, rows, like, scale)
+    return estimate.of(predicate), tuple(dict.fromkeys(estimate.defaults))
 
 
 def restricted_ndv(predicate: E.Expr, column: Callable[[str], ColumnStats | None], rows: int) -> dict[str, float]:
@@ -57,18 +61,30 @@ def restricted_ndv(predicate: E.Expr, column: Callable[[str], ColumnStats | None
 
 
 class _Estimate:
-    def __init__(self, column, rows):
-        self.column, self.rows = column, rows
+    def __init__(self, column, rows, like: LikeShare | None = None, scale: float = 1.0):
+        self.column, self.rows, self.like, self.scale = column, rows, like, scale
+        self.defaults: list[str] = []
+
+    def _default(self, expr: E.Expr | None, share: float = DEFAULT) -> float:
+        """`share`, scaled; `expr` marked, which `restricted_ndv`'s ranges, read for no mark, leave None."""
+        if expr is not None:
+            self.defaults.append(text(expr))
+        return min(1.0, share * self.scale)
+
+    def _sampled(self, expr: E.Expr) -> float | None:
+        if self.like is None or not isinstance(expr, E.Like) or not isinstance(expr.inner, E.Col):
+            return None
+        return self.like(expr.inner.column, expr.pattern, expr.negated)
 
     def of(self, expr: E.Expr) -> float:
         if isinstance(expr, E.Binary) and expr.op in ("and", "or") and not self._informed(expr):
-            return DEFAULT
+            return self._default(expr)
         if isinstance(expr, E.Binary) and expr.op == "and":
             return self._conjunction(_conjuncts(expr))
         if isinstance(expr, E.Binary) and expr.op == "or":
             values = _value_set(expr)
             if values is not None:
-                return self._equal(*values)
+                return self._equal(*values, expr)
             left, right = self.of(expr.left), self.of(expr.right)
             return left + right - left * right
         if isinstance(expr, E.Not):
@@ -76,51 +92,55 @@ class _Estimate:
         if isinstance(expr, (E.IsNull, E.IsNotNull)) and isinstance(expr.inner, E.Col):
             nulls = self._null_share(expr.inner.column)
             if nulls is None:
-                return DEFAULT
+                return self._default(expr)
             return nulls if isinstance(expr, E.IsNull) else 1 - nulls
         if isinstance(expr, (E.Like, E.LikeColumn)):
-            return 1 - DEFAULT if expr.negated else DEFAULT
+            sampled = self._sampled(expr)
+            if sampled is not None:
+                return sampled
+            return self._default(expr, 1 - DEFAULT if expr.negated else DEFAULT)
         atom = _comparison(expr)
         if atom is None:
-            return DEFAULT
+            return self._default(expr)
         name, op, value = atom
         if op == "==":
-            return self._equal(name, {value})
+            return self._equal(name, {value}, expr)
         if op == "!=":
             nulls = self._null_share(name)
-            return DEFAULT if nulls is None else max(0.0, 1 - nulls - self._equal(name, {value}))
-        return self._interval(name, [(op, value)])
+            return self._default(expr) if nulls is None else max(0.0, 1 - nulls - self._equal(name, {value}, expr))
+        return self._interval(name, [(op, value)], expr)
 
     def _conjunction(self, parts) -> float:
         ranges, product = {}, 1.0
         for part in parts:
             atom = _comparison(part)
             if atom is not None and atom[1] in _RANGE:
-                ranges.setdefault(atom[0], []).append(atom[1:])
+                ranges.setdefault(atom[0], []).append((atom[1:], part))
             else:
                 product *= self.of(part)
         for name, bounds in ranges.items():
-            product *= self._interval(name, bounds)
+            product *= self._interval(name, [bound for bound, _ in bounds], _anded([part for _, part in bounds]))
         return product
 
-    def _equal(self, name: str, values: set) -> float:
+    def _equal(self, name: str, values: set, expr: E.Expr) -> float:
         stats = self.column(name)
         if stats is None:
-            return DEFAULT
+            return self._default(expr)
         if stats.ndv == 0:
             return 0.0
         inside = [v for v in values if _within(v, stats)]
         return min(1.0, len(inside) / min(stats.ndv, max(self.rows, 1))) * (1 - self._null_share(name))
 
-    def _interval(self, name: str, bounds) -> float:
-        """The share of the column's evenly spaced values that every `(op, value)` bound keeps."""
+    def _interval(self, name: str, bounds, expr: E.Expr | None = None) -> float:
+        """The share of the column's evenly spaced values that every `(op, value)` bound keeps;
+        `expr`, the bounds as a predicate, is what a default marks."""
         stats = self.column(name)
         numbers = [as_number(v) for _, v in bounds]
         if stats is None or stats.ndv == 0 or None in numbers:
-            return DEFAULT if stats is None or stats.ndv else 0.0
+            return self._default(expr) if stats is None or stats.ndv else 0.0
         low, high = as_number(stats.low), as_number(stats.high)
         if low is None or high is None:
-            return DEFAULT ** len(bounds)
+            return self._default(expr, DEFAULT ** len(bounds))
         if high <= low:  # one value: each bound either keeps it or not
             kept = all(_HOLDS[op](low, at) for (op, _), at in zip(bounds, numbers))
             return float(kept) * (1 - self._null_share(name))
@@ -147,6 +167,8 @@ class _Estimate:
             return self._informed(expr.inner)
         if isinstance(expr, (E.IsNull, E.IsNotNull)):
             return isinstance(expr.inner, E.Col) and self.column(expr.inner.column) is not None
+        if self._sampled(expr) is not None:
+            return True
         atom = _comparison(expr)
         return atom is not None and self.column(atom[0]) is not None and \
             (atom[1] not in _RANGE or as_number(atom[2]) is not None)
@@ -156,6 +178,39 @@ class _Estimate:
         if stats is None:
             return None
         return 0.0 if stats.nulls is None or not self.rows else min(1.0, stats.nulls / self.rows)
+
+
+def _anded(parts):
+    expr = parts[0]
+    for part in parts[1:]:
+        expr = E.Binary("and", expr, part)
+    return expr
+
+
+def text(expr: E.Expr) -> str:
+    """A predicate as the mark names it: SQL over the input's column names."""
+    if isinstance(expr, E.Col):
+        return expr.column
+    if isinstance(expr, E.Lit):
+        return f"'{expr.value}'" if isinstance(expr.value, str) else str(expr.value)
+    if isinstance(expr, E.Binary):
+        return f"{_operand(expr.left)} {_SQL.get(expr.op, expr.op)} {_operand(expr.right)}"
+    if isinstance(expr, E.Not):
+        return f"NOT {_operand(expr.inner)}"
+    if isinstance(expr, (E.IsNull, E.IsNotNull)):
+        return f"{_operand(expr.inner)} IS {'NOT ' if isinstance(expr, E.IsNotNull) else ''}NULL"
+    if isinstance(expr, (E.Like, E.LikeColumn)):
+        pattern = f"'{expr.pattern}'" if isinstance(expr, E.Like) else _operand(expr.pattern)
+        return f"{_operand(expr.inner)} {'NOT ' if expr.negated else ''}LIKE {pattern}"
+    inner = [getattr(expr, f.name) for f in fields(expr)]
+    return f"{type(expr).__name__.lower()}({', '.join(text(v) if isinstance(v, E.Expr) else str(v) for v in inner)})"
+
+
+_SQL = {"and": "AND", "or": "OR", "==": "="}
+
+
+def _operand(expr: E.Expr) -> str:
+    return f"({text(expr)})" if isinstance(expr, E.Binary) else text(expr)
 
 
 def _conjuncts(expr):

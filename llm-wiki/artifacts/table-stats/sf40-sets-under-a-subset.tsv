@@ -1,0 +1,5 @@
+bench	table	set	sf40_ndv	sf1_nonnull_share	subset	subset_sf40_ndv	subset_sf1_nonnull_share
+tpcds	customer_address	ca_address_sk, ca_zip	290907	0.9692	ca_address_sk	300000	1.0000
+tpcds	store_returns	sr_customer_sk, sr_item_sk, sr_ticket_number	10948347	0.9649	sr_customer_sk, sr_item_sk	11097081	0.9649
+tpcds	store_returns	sr_customer_sk, sr_item_sk, sr_ticket_number	10948347	0.9649	sr_item_sk, sr_ticket_number	11282796	1.0000
+tpcds	store_sales	ss_customer_sk, ss_item_sk, ss_ticket_number	110021872	0.9551	ss_item_sk, ss_ticket_number	115203420	1.0000

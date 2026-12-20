@@ -8,19 +8,28 @@ if __package__ in (None, ""):  # allow `python scripts/exec_model/tests/plans/<f
     _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[4]))
     __package__ = "scripts.exec_model.tests.plans"
 
+import json
+
 from ..corpus import execute
 from ..harness import main
 from .test_engine_nodes import SCAN, T, T_ONE, U, U_PROBE, built, tables
+from ...fidelity import Fidelity
 from ...plans.engine_nodes import build
 from ...plans.engine_plan import parse_plans
 from ...plans.engine_run import render_run
+from ...plans.widths import batch_bytes
 from ...optimizer.multijoin import named
 
 
-def rendered(tree: str) -> list[str]:
+def rendered(tree: str, fidelity: Fidelity = Fidelity.PANDAS) -> list[str]:
     plan = named(parse_plans(f"== q\n{tree}\n", "test")["q"])
-    _, driver = execute(build(plan, tables()))
-    return render_run(plan, driver).splitlines()
+    _, driver = execute(build(plan, tables(), fidelity=fidelity), fidelity=fidelity)
+    return render_run(plan, driver, fidelity).splitlines()
+
+
+def detail(line: str) -> dict[str, list]:
+    return {key: json.loads(value) for key, value in
+            (part.split("=") for part in line.split() if part.startswith(("in_rows", "batch_")))}
 
 
 def test_a_node_line_is_the_plans_minus_its_schema_plus_what_it_emitted():
@@ -67,6 +76,26 @@ def test_a_join_in_a_cluster_names_it_and_no_other_join_does():
                      ("GpuHashJoin: join_type=LeftSemi", True), ("GpuHashJoin: join_type=Inner", True)]
     for joined in [line for line in lines if "mj=" in line]:
         assert ", batches=multiple, mj=MJ1, output_rows=" in joined
+
+def test_under_the_engine_s_fidelity_a_batch_is_priced_in_the_engine_s_widths():
+    lines = rendered(f"""GpuUnload
+  GpuMergePartitions: lanes=1, batches=multiple, {T}
+    GpuFilter: predicate=k@0 > 2, lanes=2, batches=multiple, {T}
+      {SCAN}""", Fidelity.ENGINE)
+    types = ["Int64", "Float64", "Utf8"]
+    # The filter keeps k = 5 (s "a"), 4 ("b") and 3, 6, 7 ("d", "x", "e"): a byte of content a row.
+    shown = detail(lines[6])
+    assert shown["batch_rows"] == [[1, 1], [3]]
+    assert shown["batch_bytes"] == [[batch_bytes(types, 1, 1)] * 2, [batch_bytes(types, 3, 3)]]
+    assert f"output_bytes={2 * batch_bytes(types, 1, 1) + batch_bytes(types, 3, 3)}" in lines[5]
+    # The unload's line declares no schema; it hands on its input's batches, priced so.
+    assert f"output_bytes={2 * batch_bytes(types, 1, 1) + batch_bytes(types, 3, 3)}" in lines[1]
+    # The same run in pandas' bytes is not that.
+    assert detail(rendered(f"""GpuUnload
+  GpuMergePartitions: lanes=1, batches=multiple, {T}
+    GpuFilter: predicate=k@0 > 2, lanes=2, batches=multiple, {T}
+      {SCAN}""")[6])["batch_bytes"] != shown["batch_bytes"]
+
 
 if __name__ == "__main__":
     raise SystemExit(main(globals()))

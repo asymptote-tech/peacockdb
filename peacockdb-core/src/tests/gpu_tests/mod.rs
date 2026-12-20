@@ -16,6 +16,7 @@ mod emit_cases;
 mod emit_schema_cases;
 mod exec_cases;
 mod exec_schema_cases;
+mod filters_cases;
 mod harness_cases;
 mod harness_schema_cases;
 mod join_cases;

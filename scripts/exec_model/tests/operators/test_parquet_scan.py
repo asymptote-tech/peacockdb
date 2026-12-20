@@ -104,6 +104,17 @@ def test_a_lane_injecting_empty_batches_returns_as_many_as_it_declares():
     assert returned == lane.max_batches() == 2 * 3 + 1
 
 
+def test_a_batch_of_row_groups_apart_reads_those_groups_alone_when_exact():
+    # A pruned mapping's batch: the dynamic filters dropped group 1 between 0 and 2.
+    frame = pd.DataFrame({"k": range(10)})
+    groups = source.row_group_ranges([2, 2, 3, 3])
+    exact = source.TableSource(frame, groups, [[0, 2], [3]], "t", 0, exact_groups=True)
+    assert [list(exact.next_batch()[0].frame["k"]) for _ in range(2)] == [[0, 1, 4, 5, 6], [7, 8, 9]]
+    # Without, the batch is read as the span its first and last group bound: today's FULL.
+    spanned = source.TableSource(frame, groups, [[0, 2]], "t", 0)
+    assert list(spanned.next_batch()[0].frame["k"]) == list(range(7))
+
+
 def test_a_mapping_the_file_cannot_hold_is_refused():
     path = written()
     frame = pq.read_table(path).to_pandas()

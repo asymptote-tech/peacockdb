@@ -165,6 +165,21 @@ connected set, never for one relation (which costs 0), and a tree costs the sum 
   its relations but the one-row ones (`_connected(…, keyed=True)`). No key reads a one-row relation
   (`assemble`), so the plan's own order is finite: DPhyp picks no infinite one.
 
+**Behind `Fidelity.ENGINE`** (`ordered(…, fidelity=)`) two things are the engine's. The default
+pipeline passes no fidelity, and the reference's written stage orders nothing; a stage that
+reorders reaches them:
+
+- **Rounding.** `cost(S)` is whole bytes of whole rows, `whole(whole(rows) × width)`, a half away
+  from zero as Rust's `f64::round` (`cost.whole`), and orientation compares whole bytes. An
+  infinite cost passes unrounded. So a libm's last bit cannot pick a different order.
+- **Numbering.** DPhyp numbers a cluster's relations by their loaders' ordinals
+  (`join_order.numbering`): a loader's ordinal is its place among the seed tree's loaders as its
+  plan text prints them (`multijoin.numbered`, kept on `EngineNode.ordinal` through every rebuild),
+  a relation takes its loaders' lowest, and one reading no loader goes last. Each edge goes to DPhyp
+  lower relation first, the edges in their relations' order, and DPhyp's tree is read back into the
+  cluster's numbering. DPhyp's tie rule reads the numbering, so a tree flipped by a replan is
+  ordered as its seed would be.
+
 ### Where rows come from
 
 - **A relation** takes the plan's own estimate of its root (`cardinality.estimator`), made in two
@@ -192,7 +207,7 @@ kept side in a set's. `spread = max(NDV_L, NDV_R, domain, 1)`.
 
 | factor | rule | where |
 |---|---|---|
-| filter below a relation | DuckDB's model: an equality is 1/NDV of the non-NULL rows, 0 outside [min, max]; an OR of equalities on one column its literals over NDV; a range its share of NDV evenly spaced values; AND multiplies, OR is a + b − ab, NOT 1 − s; `IS NULL` the NULL share; `DEFAULT` where statistics are silent (LIKE, column against column, a computed operand, a string range) | `estimator.selectivity` |
+| filter below a relation | DuckDB's model: an equality is 1/NDV of the non-NULL rows, 0 outside [min, max]; an OR of equalities on one column its literals over NDV; a range its share of NDV evenly spaced values; AND multiplies, OR is a + b − ab, NOT 1 − s; `IS NULL` the NULL share; `DEFAULT` where statistics are silent (LIKE, column against column, a computed operand, a string range) | `estimator.marked` |
 | join containment | `inner = rows_L × rows_R / spread × residual` | `Estimator.equi_join` |
 | key NDV | keys of one class count once; several classes, the sidecar's composite NDV where all are one table's, else the product; capped at the side's rows | `Estimator._key_ndv` |
 | domain | per class, each base NDV thinned to the share of its own range the other's covers, the larger of the two; several classes, the larger whole-table key NDV where the keys are a table key, else the product; 0 where a key has no base column | `Estimator._domain` |
@@ -258,7 +273,9 @@ oriented again. There is no greedy fallback. Any other refusal raises.
 `optimizer/replan.py` over `engine/adaptive.py`, in the main run and in every probe plan.
 
 - **The event.** `AdaptiveDriver._new_events` raises `BuildDone` once a join's build side has
-  emitted on every lane, before the join sets its build: true rows, bytes, key NDV. Every join with
+  emitted on every lane, before the join sets its build: true rows, bytes, key NDV. Under
+  `Fidelity.ENGINE` it is the build gate opening (`PartitionedDriver.build_gate_open`): every
+  build lane has its batch or is done, so a lane that got nothing does not hold it back. Every join with
   a build raises it: hash, nested-loop, cross. `run_adaptive` sets no byte cap, so `BuildExceeds`
   never fires.
 - **The trigger** (`run_adaptive`'s `stops`, `BuildMiss.q_error`): `q = max(t / e, e / t)`, `t` the
@@ -269,11 +286,93 @@ oriented again. There is no greedy fallback. Any other refusal raises.
   whose join has made no call, and those set whose join has probed nothing. Otherwise the miss is
   recorded in `refused` and the run goes on: a replan would run started work again.
 - **What is re-optimized** (`run_adaptive`, `_with_memory_sources`). Each build taken becomes a
-  measured `GpuMemorySource` named `m<n>`; `join_order.ordered` runs again over the whole plan —
-  every cluster, every source known, DPhyp, orientation, disassembly — and a new driver runs it.
-  Dynamic filters do not run again; cluster ids are kept.
+  measured `GpuMemorySource` named `m<n>`; FULL's `Planner` runs `join_order.ordered` again over
+  the whole plan — every cluster, every source known, DPhyp, orientation, disassembly — and a new
+  driver runs it. Dynamic filters do not run again; cluster ids are kept. Stage stop orders again
+  through its own planner (`stages.StagePlanner`, "The stop").
 - **It ends.** A run replans at most once per scan or join no memory source covers when it starts
   (`design.md`, "The adaptive run and replan").
+
+## The reference's stages
+
+Behind `Fidelity.ENGINE` the reference's stages F, O, OF, OPF and stop (`optimizer/stages.py`)
+compose the rules as the engine's port has them, in place of the pipeline above: no probe plan
+picked by its share (OPF's pre-runs, paid on `probes`, are its own), no second pass, and but for
+stop no replan (`run_adaptive` at `threshold=math.inf`).
+
+- **Filters in flight** (F, OF): `in_flight.InFlight` at each `BuildDone`, builds admitted as
+  `Builds.FILTERED_OR_JOINED`, one pass (`design.md`, "Filters in flight").
+- **The order** (O, OF): `rule_r.ordering`. Per cluster, outermost first, DPhyp and `orient` as
+  `join_order.solved` gives them in the engine's numbering and rounding; then rule R:
+
+| rule | what the order needs | lacking it |
+|---|---|---|
+| 1 | a base key column's NDV in the sidecar | walled, `table.column` |
+| 2 | nothing, for a key of no base column | — |
+| 3 | a set of one table's keys: counted; else a key of the rows less the most NULLs, where a column's NDV is at least `SLACK` of its rows less NULLs or a counted subset's is; else the product of the single NDVs, where it is at most those rows | walled, `table(c, …)` |
+| 4 | nothing, for keys of several tables: the product, capped by the side's rows | — |
+| 5 | nothing for a width: a string without a mean length counts its offset | — |
+| 6 | a filter column's NDV; a predicate no statistic speaks to is `DEFAULT` and no lack | walled, `table.column` |
+| 7 | the guard: `cost.plan_cost(…, rounded=True)`, each join's whole rows times its width, both plans; the written one stays where the ordered one is dearer | — |
+| 8 | every set asked and not counted (a key, bounded or unknown) is recorded | — |
+
+  A walled cluster keeps its plan subtree, order and orientation, as does one whose oriented tree
+  is the plan's: only a cluster whose order moved is disassembled.
+- **The default mark.** `Estimate.defaults` holds the predicates at and below a node held at
+  `DEFAULT` (`estimator.marked`), carried up by `Estimator.node`; a measured estimate holds none.
+- **q20's condition** (`rule_r.Condition`, the stages' `CONDITION`). `SAMPLED`: a `LIKE` on a base
+  column is its share of the column's sample (`optimizer/samples.py`, written by
+  `testdata/gen_samples.py`), at least `FLOOR`, times one less the NULL share; `NOT LIKE` one less
+  the share; no default. `WALL`: a cluster keeps its plan's order where its oriented tree moves when
+  the defaults of one marked relation, together, are scaled by each of `FACTORS`, capped at 1.
+  The stages apply `SAMPLED`, in every stage's estimates: it brings tpch q20 to its written cost
+  and gives up less of the other queries' saving than `WALL`
+  (`llm-wiki/artifacts/prototype-stages/conditions.md`).
+
+### Lost builds first (OPF)
+
+Stage OPF (`optimizer/probe_first.py`) runs, between O and the run, the builds O's order lost.
+
+- **Candidates** are the written plan's builds admitted as `Builds.FILTERED`, by their lowest loader
+  ordinal. Each reaches (scan, key column) pairs on the written plan; on O's plan a pair is reached
+  where a `Builds.FILTERED_OR_JOINED` build reaches it, the first in pre-order named. One candidate
+  with a pair unreached is lost, and then every candidate runs first.
+- **A pre-run** is the build side below its wiring, picks and null-key filter — the cluster's
+  relation — projected to the columns the cluster reads of it (`SetEstimates.needed`), the join's
+  keys and the columns a null-key filter above tests, merged to one lane and unloaded: its own
+  plan, run once with no replan and priced into the query's cost on the `probes` line. The build
+  runs again in the main plan.
+- **The bound** (`BOUND`). `cost.estimated_cost` prices a plan at its estimates: per node, whole
+  rows times its row's width, to whole bytes, weighted by its kind's `cost_model.conf` category.
+  A pre-run whose estimated cost passes `BOUND` of the written plan's is not run, and then none
+  is: the query keeps OF's run, reused from OF's sections. So does a query whose pre-runs leave
+  O's plan, the order made again being O's, its pre-runs paid on the `probes` line. `BOUND` is
+  tpcds q85's share at `tp1-single`, the corpus's share that makes OPF's summed cost least
+  (`llm-wiki/artifacts/prototype-probe/bound.md`).
+- **Its pruning** narrows, at plan time, each scan its candidate reaches on the written plan to
+  the row groups its keys can meet (`dynamic_filters.surviving`, several candidates' intersected),
+  laid out by the mode's batch rule (`remap`); filters in flight narrow them further.
+- **Its figures** overlay the estimates (`estimator(…, overlay=)`, by `id` of the node) from the
+  build side's top down to the relation: the rows less those a null-key filter above dropped, each
+  projected column's NULL share and NDV, at most the rows, and each key set's NDV the cluster's
+  edges read (`Estimate.key_sets`, which `_key_ndv` reads). A measured estimate carries no default.
+  A deliberate departure from `optimizer-port-design.md`, section 4.2, item 5, which clamps the NDV
+  per lane at tp4: the estimator holds one estimate per node and none per lane, so the NDV is
+  capped by the node's rows.
+  O is made again over the pruned plan with them: rule R, the guard and q20's condition.
+
+### The stop
+
+Stage stop is OPF run at `DEFAULT_THRESHOLD`: at a `BuildDone` the observer, then the stop test.
+Where a build is more than twice off while only builds have started, the builds made become memory
+sources and the plan is ordered again as O orders it (`StagePlanner.ordered`, the overlay and the
+sources measured), the mappings filters in flight swapped carried over, and run with filters in
+flight. Each run a stop cut short is priced on the `stopped` line. A query that ran nothing first
+(OPF's `fired` line at `probes=0`) and none of whose OPF builds (`.survivors.txt`) would stop keeps
+OPF's run. After pre-runs it runs again, for OPF's survivors may then be OF's, estimated without
+the pre-runs' figures. A deliberate departure from resuming OPF's run at the first `BuildDone` that
+stops: a query that stops runs again from its start, the run being the same up to that point, so
+its priced bytes are what a resume would price; the prototype keeps no run mid-flight to resume.
 
 ## Constants
 
@@ -296,5 +395,9 @@ oriented again. There is no greedy fallback. Any other refusal raises.
 | `_HASHED_BY` | per join type, above | `optimizer/disassembly.py` | `_Disassembly._join` |
 | `NULL_KEY_DROPPABLE` | (build, probe) per join type, as `plan::null_key_droppable` | `operators/join_types.py` | `multijoin._Assembly._collect`, `disassembly._Disassembly.part` |
 | `DEFAULT_THRESHOLD` | 2.0 | `optimizer/replan.py` | `run_adaptive` |
+| `BOUND` | 1192944 / 175402194, 0.6801 % of the written plan's estimated cost | `optimizer/probe_first.py` | `probe_first` |
 | q-error floor | 1 row | `optimizer/report.py` | `BuildMiss.q_error` |
 | `FREE` | `GpuMemorySource` | `plans/cost_model.py` | `CostModel.price` |
+| `SLACK` | 0.98 | `optimizer/rule_r.py` | `RuledStatistics.resolved` |
+| `FACTORS` | 0.1, 10 | `optimizer/rule_r.py` | `_rests_on_default` |
+| `SIZE`, `FLOOR` | 1,024 values; 1/2,048 | `optimizer/samples.py` | `testdata/gen_samples.py`, `Samples.share` |

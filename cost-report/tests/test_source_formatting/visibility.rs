@@ -15,7 +15,7 @@ use crate::walls::TEST_DIRS;
 /// a `file_name()` match exempted both.
 const PUB_OUTSIDE_A_MOD_RS: &[&str] = &["lib.rs"];
 
-/// The seven components, `pub mod` in `lib.rs` unconditionally. Named rather than counted: a
+/// The eight components, `pub mod` in `lib.rs` unconditionally. Named rather than counted: a
 /// count passes when one is dropped and another added.
 const COMPONENTS: &[&str] = &[
     "common",
@@ -24,6 +24,7 @@ const COMPONENTS: &[&str] = &[
     "plan",
     "plan_text",
     "planner",
+    "stats",
     "wire",
 ];
 
@@ -42,13 +43,14 @@ struct Surface {
 }
 
 /// The crate's API, by file and name: what the CLI calls — `build_session_state`,
-/// `register_tables_for`, `plan` and its knobs, `run` and `CpuBackend` — and the closure their
-/// signatures force, hop by hop. `plan` returns `GpuNode`, `MemoryModel` and `PlanError`, and
-/// a trait's methods are as public as the trait. `run<B: Backend>` makes the trait family, the
-/// category traits' method types, `NodeExecutors`' payloads and the CPU backend's associated
-/// types as public as `Backend`. Fields are surface too: the CLI writes `PlanKnobs` as a literal
-/// and reads `RunReport.batches`. A new row needs the receipt: `cargo build -p peacockdb`
-/// failing without it, or `private_interfaces` firing on a row already here.
+/// `register_tables_for`, `plan` and its knobs, `run` and `CpuBackend`, `analyze` and its
+/// `Method` — and the closure their signatures force, hop by hop. `plan` returns `GpuNode`,
+/// `MemoryModel` and `PlanError`, and a trait's methods are as public as the trait.
+/// `run<B: Backend>` makes the trait family, the category traits' method types,
+/// `NodeExecutors`' payloads and the CPU backend's associated types as public as `Backend`.
+/// Fields are surface too: the CLI writes `PlanKnobs` as a literal and reads
+/// `RunReport.batches`. A new row needs the receipt: `cargo build -p peacockdb` failing without
+/// it, or `private_interfaces` firing on a row already here.
 const SURFACE: &[Surface] = &[
     Surface {
         file: "lib.rs",
@@ -80,6 +82,11 @@ const SURFACE: &[Surface] = &[
             "plan",
         ],
         fields: &["target_partitions", "sizing", "budget", "small_table_bytes"],
+    },
+    Surface {
+        file: "stats/mod.rs",
+        items: &["Method", "analyze"],
+        fields: &[],
     },
     Surface {
         file: "executor/mod.rs",
@@ -133,7 +140,7 @@ const SURFACE: &[Surface] = &[
 /// becomes nameable crate-wide and every rule below it stops meaning anything.
 ///
 /// rustc cannot ask this: `pub mod` is legal everywhere, and the module it exposes is used, so
-/// no lint fires. The only reader is this test. `lib.rs` is pinned by name: the seven
+/// no lint fires. The only reader is this test. `lib.rs` is pinned by name: the eight
 /// components unconditionally, and `test_support` and `prototypes` behind its feature and
 /// nothing else.
 #[test]
@@ -164,7 +171,7 @@ fn pub_mod_declares_a_component_and_nothing_else() {
     let (unconditional, _) = gated_pub_mods(&read(Path::new("lib.rs")));
     assert_eq!(
         unconditional, COMPONENTS,
-        "lib.rs declares these components `pub mod` unconditionally, and the rules name seven"
+        "lib.rs declares these components `pub mod` unconditionally, and the rules name eight"
     );
     if let Some(why) = gated_mismatch(&read(Path::new("lib.rs"))) {
         panic!("{why}");

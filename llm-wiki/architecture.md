@@ -54,6 +54,7 @@ What DataFusion is reused for is its planning, never its execution:
 - grouping-set expansion, which arrives as an ordinary `__grouping_id` column;
 - row-group pruning, which hangs off `ParquetExec`'s predicate. The NULL counts it prunes by are
   ours (`planner/parquet_nulls.rs`): a chunk whose footer records none counts as unknown, not zero.
+  `stats`' footer cache reads them through the same decoder ([Table statistics](#table-statistics)).
 
 The layer makes a conscious decision per DataFusion node kind, and an unrecognized one is a
 plan-time error naming it — never a silent pass-through. Expressions are translated the same
@@ -83,14 +84,70 @@ the entry of the pricing step, in both arms; the budgeted arm's first tree, whic
 never reaches it. It returns a new tree, none to keep the written one, or a `PlanError`, and never
 panics. An error, or a `PlanError` from pricing its tree, is logged as `fallback error=<variant>`
 and the written tree, which it never consumed, is priced instead. `probe_first` without `order`
-and `filters` is refused before the pipeline runs, to the caller. No rule is written yet, so
-every switch keeps the written tree.
+and `filters` is refused before the pipeline runs, to the caller. No rule changes the tree yet,
+so every switch keeps the written tree.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
 kind, then by the scan's loader ordinal, then by text, never by when it was made. Its reader
 parses a text back, and a round-trip test holds the two to each other. The corpus commits one per
 `opt` cell (build-test.md, *Opt cells*).
+
+### Table statistics
+
+`stats` is the component that counts a dataset's distinct values once, ahead of any plan, and
+serves them back with the footers' ranges (`stats/mod.rs`; the design is
+`tasks/optimizer-port-design.md`, section 3.5). Three parts:
+
+```
+  peacockdb analyze <dir> [--exact] [--composites L] [--asked LOG]
+        │  every <table>.parquet, flat columns, batch by batch
+        ▼
+  testdata/stats/<dataset>.json        exact         (sf1)
+  testdata/stats/<dataset>.hll.json    estimated     (sf1, sf40)
+        │
+        ▼
+  StatisticsCatalog::open(sidecar, dir) ── fingerprint per table, checks per entry
+  FooterCache::ranges(file, column)     ── rows, NULLs, min/max per row group
+        │
+        ▼
+  planner::PlanStatistics { catalog, footers } → plan_optimized
+```
+
+**`analyze`** reads each flat column of each table — a path without a dot, so list and struct
+leaves, the vector columns among them, are never read, and one sidecar fits either embeddings
+mode — and the sets of columns its benchmark's composite list (`testdata/stats/<bench>.composites`)
+names, a set's tuples over the rows where none of its columns is NULL. Values are counted by
+their encoding: an integer widened to 8 bytes, a float to a double with every NaN one value and
+-0.0 as 0.0, bytes behind their length, a tuple as its columns' concatenation. `--exact` keeps
+every value; the default keeps them up to 65,536 and then switches to HyperLogLog (14 bits,
+DataFusion's estimator over XXH64), and holds its figure between bounds the footers prove: no
+less than the largest `distinct_count` a chunk records, no more than the non-NULL rows and, for
+an integer, date, timestamp or decimal column, its span. A set is held to its rows. Measured
+against the exact counts at sf1, the bounded estimate is within 2.1 % on every column and set
+of tpch and tpcds (`artifacts/table-stats/`). A file whose footer records no column orders is
+refused: its bounds are the deprecated pair, which no reader can trust.
+
+**Format 3** is the sidecar: `format`, the `method`, and per table its fingerprint — its rows
+and the sha256 of a text of one line per flat column and row group, rows, NULL count and
+min/max, rendered from the footer's typed statistics — per column its `ndv`, `method` and, for
+a string or binary column, `avg_bytes`, its mean length to three places; per set its columns,
+`ndv` and `method`. The prototype's `stats.py` makes the same fingerprint text, held to it by a
+committed fixture (`testdata/fixtures/fingerprint.parquet`).
+
+**The catalog** opens a sidecar against its data directory. A table whose fingerprint differs,
+whose footer cannot be read, or which only one side has is listed and answers nothing; its
+neighbours answer. An entry the footers contradict is dropped and listed: an NDV over its
+non-NULL rows, under a chunk's `distinct_count`, over its range, or a set's over its table's
+rows. Nothing is repaired or guessed. The corpus's opt cells open the committed sf1 sidecar and
+assert nothing listed.
+
+**The footer cache** decodes a file's footer once, keyed by path, through the same decoder as
+the planner's NULL counts (`planner/parquet_nulls.rs`), so an absent count stays unknown, and
+reads a flat column's range per row group by path, never by leaf name. A bound the footer does
+not mark exact is no bound. `PlanStatistics` carries the catalog and the cache to
+`plan_optimized`, where no rule reads them yet. The filter in flight reads the cache when it is
+made.
 
 ### Modes and knobs
 
@@ -684,6 +741,8 @@ footer records no count: parquet 54.2.1 reads a missing count as zero, so `plann
 decodes the footer's thrift beside it ([#323](archive/archived-tickets.md#t323)). Every table is
 listed through `planner::NullCountParquet` for the same reason: DataFusion's file statistics would
 take that zero as exact, and `AggregateStatistics` would answer `count(c)` as the row count.
+`stats`' footer cache decodes footers through the same function, so its NULL counts are these
+([Table statistics](#table-statistics)).
 
 **A sort stays above a join** (`planner/join_sort_barrier.rs`). DataFusion 45's `EnforceSorting`
 pushes a sort below a hash or nested-loop join that keeps its probe order: an `Inner`, `Right`,
@@ -863,7 +922,8 @@ passes `None`; the device corpus installs
 - `StopPoint`, from the driver's record of calls: the joins that have called only `SetBuild`, their
   build subtrees, and whether another node has made a call.
 
-The observer answers with its decisions and the ABI calls it made, one entry per lane of the event.
+The observer answers with its decisions and the ABI calls it made: no entry, or one per lane of
+the event.
 The driver numbers those calls with every other call. It reports them in `RunReport.observer_calls`
 with the event's join, per lane, apart from the plan's nodes. `join_regions` puts their regions in
 `Measurements::observer`, a total apart from every node's. A region has no symbol, so this
@@ -881,8 +941,9 @@ a prune needs no device call. The driver refuses a prune as `RunError::Protocol`
 - the join's keys are NULL-equal;
 - a row group is not in the load's planned mapping.
 
-`RunReport.observed` counts the events, the prunes and the row groups dropped. Production and
-every corpus case pass no observer. Each CPU corpus run asserts that the counts are zero.
+`RunReport.observed` counts the events, the prunes and the row groups dropped. Production passes
+no observer. A corpus cell passes one only when its knobs turn `filters` on, which today only a
+dark run's `PCK_OPT_KNOBS` does. Every other CPU corpus run asserts that the counts are zero.
 
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents
@@ -1007,15 +1068,24 @@ re-check of a reader covers all its lanes, so the gate needs no counter. A naive
 as a test-only oracle compared pick by pick, since an incremental schedule that disagrees with it is wrong by definition. A Python model of the
 single-tree rules (no shared source, reader queue, region, hold buffer, cap or retirement) — the scheduler, both drivers, the accountant, operators over pandas — is
 `scripts/exec_model/`, which is where a rule is cheapest to argue with; build-test.md says what
-it runs. Two things differ at the empty case. Its driver answers nothing where the sink received
-nothing (`partitioned_driver.py`, `results`); the engine's answers one zero-row batch under the
-sink's input columns (`Driver::answers`, one answer per root). Its accumulators emit one empty batch even over no
-arrival (`operators/accumulators.py`); the engine's lane that received nothing answers nothing,
-but for a keyless init, which answers its identity row. Three rules differ. The model runs the init
-as an `Exec`, per batch, a zero-row one included. It judges a mid-plan limit by its
-input (`partitioned_driver.py`), where the driver reads what the limit emitted (#234). And its
-join sets each lane's build when that lane's batch arrives (`single_partition_driver.py`), where
-the engine's waits for the build gate.
+it runs. By default two things differ at the empty case. Its driver answers nothing where the
+sink received nothing (`partitioned_driver.py`, `results`); the engine's answers one zero-row batch
+under the sink's input columns (`Driver::answers`, one answer per root). Its accumulators emit one
+empty batch even over no arrival (`operators/accumulators.py`); the engine's lane that received
+nothing answers nothing, but for a keyless init, which answers its identity row. Behind
+`Fidelity.ENGINE` (`scripts/exec_model/fidelity.py`), which the reference's stages run under, both
+halves are the engine's. The driver answers the sink's zero-row batch, recorded as no node's
+emission. An accumulator over no arrival emits nothing; a lane whose arrivals were zero-row
+batches emits one zero-row batch. The init (`AggregateInit`) drops zero-row batches uncalled, and
+runs once over an empty input at done where nothing went out. A join whose build lane got nothing
+calls `set_build(None)`; where its type owes nothing over an empty build, it drains its probe
+uncalled. The scatter lanes rows by the engine's hash. By default the model runs the init as an
+`Exec` instead, per batch, a zero-row one included, and its join sets each lane's build when that
+lane's batch arrives (`single_partition_driver.py`), where the engine's waits for the build gate.
+Behind `Fidelity.ENGINE` the join waits for the same gate: its lanes take their build only once
+every build lane has a batch or is done (`PartitionedDriver.build_gate_open`). One rule differs
+either way: the model still judges a mid-plan limit by its input (`partitioned_driver.py`), where
+the driver now reads what the limit emitted (#234).
 
 The unit that becomes ready is not always an output lane: a `PartitionAccumulator` has one
 output lane and becomes ready one *input* lane at a time, and an emitter reads a single input

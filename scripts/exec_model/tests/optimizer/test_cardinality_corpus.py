@@ -30,7 +30,7 @@ from ..harness import main
 from ..plans.test_engine_answers import ROOT
 from ...optimizer.cardinality import estimate
 from ...plans.engine_expr import parse_join_keys
-from ...plans.engine_plan import EngineNode, read_plans
+from ...plans.engine_plan import EngineNode, preorder, read_plans
 from ...optimizer.stats import Statistics
 
 MODE = "tp1-single"
@@ -74,7 +74,7 @@ def run_joins(bench: str, mode: str) -> tuple[dict, dict[str, list[str]]]:
         if not truth.get(query):
             skipped["not run"].append(query)
             continue
-        nodes = list(_preorder(plan))
+        nodes = list(preorder(plan))
         if [n.kind for n in nodes] != [kind for kind, _ in truth[query]]:
             skipped["tree differs"].append(query)
             continue
@@ -100,12 +100,6 @@ def join_errors(bench: str) -> tuple[list[JoinError], dict[str, list[str]]]:
         errors += [JoinError(query, ordinal, *described(node), true, estimates[id(node)].rows)
                    for ordinal, (node, true) in enumerate(joins, 1)]
     return errors, skipped
-
-
-def _preorder(node):
-    yield node
-    for child in node.children:
-        yield from _preorder(child)
 
 
 def _subtree_joins(node) -> int:

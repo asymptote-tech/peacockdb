@@ -1388,7 +1388,7 @@ pub(crate) struct BuildDone<'r, B: Backend> {
 
 /// What a [`RunObserver`] asks of the driver at a [`BuildDone`]. An enum, so a later decision
 /// can stop the run.
-// The event's readers and the decisions' makers are test observers until the engine has one.
+// The one observer, the filter in flight, runs in tests and in the corpus alone.
 #[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ObserverDecision {
@@ -1488,7 +1488,8 @@ pub(crate) fn run_with_hook<B: Backend>(
 }
 
 /// [`run`] with an optional [`OutputHook`] and an optional [`RunObserver`]. With no observer,
-/// no [`BuildDone`] is built. Production and every corpus case pass none.
+/// no [`BuildDone`] is built. Production passes none. A corpus cell passes the filter in flight
+/// only when its knobs turn `filters` on.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn run_observed<'a, B: Backend>(
     root: &'a dyn GpuNode,

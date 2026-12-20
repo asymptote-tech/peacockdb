@@ -1,8 +1,9 @@
 {
-  "format": 2,
+  "format": 3,
+  "method": "exact",
   "tables": {
     "call_center": {
-      "fingerprint": {"rows": 6, "statistics_sha256": "ddbea38306bc16fdfb96dde2a7278eedd5c0704dcedd135a6a48f2ae4ad6ebfc"},
+      "fingerprint": {"rows": 6, "statistics_sha256": "5b0eb237df56b44c03e0740b58e52e6a1b72f3dc568fbc56a734116c58f2e0f0"},
       "columns": {
         "cc_call_center_sk": {"ndv": 6, "method": "exact"},
         "cc_call_center_id": {"ndv": 3, "method": "exact", "avg_bytes": 16.0},
@@ -38,7 +39,7 @@
       }
     },
     "catalog_page": {
-      "fingerprint": {"rows": 11718, "statistics_sha256": "7f1a7eebdcd8343f47e5a3ba12a68221b311ea17ddf8fd902d113839c5e5592a"},
+      "fingerprint": {"rows": 11718, "statistics_sha256": "c1d427e173e216dc4b33b4982444a9c8b6fb583a2e03f2d83dcca84d34e1e80f"},
       "columns": {
         "cp_catalog_page_sk": {"ndv": 11718, "method": "exact"},
         "cp_catalog_page_id": {"ndv": 11718, "method": "exact", "avg_bytes": 16.0},
@@ -52,7 +53,7 @@
       }
     },
     "catalog_returns": {
-      "fingerprint": {"rows": 144067, "statistics_sha256": "e7c11d6611d701e97508aaa6d883eb7f37a746bd542b5e47747b4628b37ce5d8"},
+      "fingerprint": {"rows": 144067, "statistics_sha256": "78e1e7b9b6875ef8bcf61853e884e610648c97edf679bec4c040ac7a2e5e2c2f"},
       "columns": {
         "cr_returned_date_sk": {"ndv": 2055, "method": "exact"},
         "cr_returned_time_sk": {"ndv": 64982, "method": "exact"},
@@ -87,7 +88,7 @@
       ]
     },
     "catalog_sales": {
-      "fingerprint": {"rows": 1441548, "statistics_sha256": "eea45d1db6b5f5d521704606e14b380ec09c3902d5ab6b529dcae2167492457f"},
+      "fingerprint": {"rows": 1441548, "statistics_sha256": "f2f3440fd957bf497a5787abce95f8c65386d97ad51c0c703e1461bd4ceb131b"},
       "columns": {
         "cs_sold_date_sk": {"ndv": 1830, "method": "exact"},
         "cs_sold_time_sk": {"ndv": 67461, "method": "exact"},
@@ -130,7 +131,7 @@
       ]
     },
     "customer": {
-      "fingerprint": {"rows": 100000, "statistics_sha256": "26f84b0194cb792444a296006703c92bd76c516f70cc413c0ed50d2e5e0fb397"},
+      "fingerprint": {"rows": 100000, "statistics_sha256": "c4701a15cde5a62ec99518f94cbf532dc03e985456b9caefc0bffae922c1b7e1"},
       "columns": {
         "c_customer_sk": {"ndv": 100000, "method": "exact"},
         "c_customer_id": {"ndv": 100000, "method": "exact", "avg_bytes": 16.0},
@@ -153,7 +154,7 @@
       }
     },
     "customer_address": {
-      "fingerprint": {"rows": 50000, "statistics_sha256": "6d10f3f59bc5cf737d5b9fb8c076f58cea17f5ef5880c962b4d50e44d9f338ea"},
+      "fingerprint": {"rows": 50000, "statistics_sha256": "dc1c14d86f08ac5d7b23828aee851293decbc175d03985c5044fc7e9855ee142"},
       "columns": {
         "ca_address_sk": {"ndv": 50000, "method": "exact"},
         "ca_address_id": {"ndv": 50000, "method": "exact", "avg_bytes": 16.0},
@@ -175,7 +176,7 @@
       ]
     },
     "customer_demographics": {
-      "fingerprint": {"rows": 1920800, "statistics_sha256": "6b33a78b0ff38a85c29862e43af53bfa3c7c9e835061cae7ea6ee9c7ac3db8a5"},
+      "fingerprint": {"rows": 1920800, "statistics_sha256": "d514bcbea897a1f74db8c98867a0b8dcab6539dda981063503d9dcbc5369513a"},
       "columns": {
         "cd_demo_sk": {"ndv": 1920800, "method": "exact"},
         "cd_gender": {"ndv": 2, "method": "exact", "avg_bytes": 1.0},
@@ -192,7 +193,7 @@
       ]
     },
     "date_dim": {
-      "fingerprint": {"rows": 73049, "statistics_sha256": "e4da902c0c59b2f7844adb8b5ffb01ed3a735df5707a26278e3b8589e49541be"},
+      "fingerprint": {"rows": 73049, "statistics_sha256": "46b39efa2691ed2c352f95bdeae2d88775955bd00404e7abfefce8233f337493"},
       "columns": {
         "d_date_sk": {"ndv": 73049, "method": "exact"},
         "d_date_id": {"ndv": 73049, "method": "exact", "avg_bytes": 16.0},
@@ -225,7 +226,7 @@
       }
     },
     "household_demographics": {
-      "fingerprint": {"rows": 7200, "statistics_sha256": "2b2857df9e675c0e8fe7c91386688f52cd1ae44d23ccf5cb3579211ccc9dd271"},
+      "fingerprint": {"rows": 7200, "statistics_sha256": "ea9dc1eb3af1cdd8b87e42f63d9c79fae0fccff79d73b88147ea0d32c9feef55"},
       "columns": {
         "hd_demo_sk": {"ndv": 7200, "method": "exact"},
         "hd_income_band_sk": {"ndv": 20, "method": "exact"},
@@ -235,7 +236,7 @@
       }
     },
     "income_band": {
-      "fingerprint": {"rows": 20, "statistics_sha256": "730cdced23f0df4af5c1deb1d5db1ae1dcfae1f5fc462adb759fb67e0e89ff8a"},
+      "fingerprint": {"rows": 20, "statistics_sha256": "bd5b44edf72a2c8be6177a9dbd36521ea7fc54f8d488cb22f0c2babf250ad9ec"},
       "columns": {
         "ib_income_band_sk": {"ndv": 20, "method": "exact"},
         "ib_lower_bound": {"ndv": 20, "method": "exact"},
@@ -243,7 +244,7 @@
       }
     },
     "inventory": {
-      "fingerprint": {"rows": 11745000, "statistics_sha256": "65dfa753851cad84fbb2c81a66d1dff4014665df686d4431c26c9f18ae77e969"},
+      "fingerprint": {"rows": 11745000, "statistics_sha256": "60e9c96db509f61a083337ccbc9276b4fd4a2ee1389fc25870554c9a9fd20b93"},
       "columns": {
         "inv_date_sk": {"ndv": 261, "method": "exact"},
         "inv_item_sk": {"ndv": 18000, "method": "exact"},
@@ -252,7 +253,7 @@
       }
     },
     "item": {
-      "fingerprint": {"rows": 18000, "statistics_sha256": "cf063172dafb54ce95c3bdbe7e5c657cdf091c5f86642879eb349ac56eef1740"},
+      "fingerprint": {"rows": 18000, "statistics_sha256": "c6bef164495bf90c940ac9f8a0722ea6982e9df24763115063096ea312eec3b9"},
       "columns": {
         "i_item_sk": {"ndv": 18000, "method": "exact"},
         "i_item_id": {"ndv": 9000, "method": "exact", "avg_bytes": 16.0},
@@ -282,7 +283,7 @@
       ]
     },
     "promotion": {
-      "fingerprint": {"rows": 300, "statistics_sha256": "09be5f5b67f5a3e1151f814b9ba0556a980ddbf82f40f859ffeec214a59d9f2b"},
+      "fingerprint": {"rows": 300, "statistics_sha256": "a60b8506836d96104b34a69c9e29cf2dd6cc08361aa50596ee8d3c751f6d1432"},
       "columns": {
         "p_promo_sk": {"ndv": 300, "method": "exact"},
         "p_promo_id": {"ndv": 300, "method": "exact", "avg_bytes": 16.0},
@@ -306,7 +307,7 @@
       }
     },
     "reason": {
-      "fingerprint": {"rows": 35, "statistics_sha256": "de235af813517ed07eac4aea3b6f713d8b7a987f6c2252c20efbf80bf4cb1ac6"},
+      "fingerprint": {"rows": 35, "statistics_sha256": "3380fe30a6c1076a3e8eaa27d827ccb897b79a886928438c6c491f2702a08003"},
       "columns": {
         "r_reason_sk": {"ndv": 35, "method": "exact"},
         "r_reason_id": {"ndv": 35, "method": "exact", "avg_bytes": 16.0},
@@ -314,7 +315,7 @@
       }
     },
     "ship_mode": {
-      "fingerprint": {"rows": 20, "statistics_sha256": "a9b21bf7ed2cfdf3d49c75311c23b8894adbbf4c2d7755ecb8388ea103f921b6"},
+      "fingerprint": {"rows": 20, "statistics_sha256": "1ca2e8328c36a2d5d554f0595119e7a26040ef87a83a63312b41e34c6656d9e0"},
       "columns": {
         "sm_ship_mode_sk": {"ndv": 20, "method": "exact"},
         "sm_ship_mode_id": {"ndv": 20, "method": "exact", "avg_bytes": 16.0},
@@ -325,7 +326,7 @@
       }
     },
     "store": {
-      "fingerprint": {"rows": 12, "statistics_sha256": "8e7ea584f8ae9202a04ce25b3fb0b4f3085466309f9b363683677bf7f72441fb"},
+      "fingerprint": {"rows": 12, "statistics_sha256": "012d63f016ac1676e6545d52a39f4504e574caa912c445e6d03eaf66f55d1b85"},
       "columns": {
         "s_store_sk": {"ndv": 12, "method": "exact"},
         "s_store_id": {"ndv": 6, "method": "exact", "avg_bytes": 16.0},
@@ -362,7 +363,7 @@
       ]
     },
     "store_returns": {
-      "fingerprint": {"rows": 287867, "statistics_sha256": "3ae8eec7c2dbd9c604b7fd570c3cc37668e3331ffa213590645e1835c300b93e"},
+      "fingerprint": {"rows": 287867, "statistics_sha256": "fb09d4422707bc71a62abb937c73d7040de2b8cc9c96bead3d6826596c580e0c"},
       "columns": {
         "sr_returned_date_sk": {"ndv": 2003, "method": "exact"},
         "sr_return_time_sk": {"ndv": 32390, "method": "exact"},
@@ -392,7 +393,7 @@
       ]
     },
     "store_sales": {
-      "fingerprint": {"rows": 2880404, "statistics_sha256": "6077f1583977fd39d0717b2eedb2277585218ebb085a32fcc54bc0850d3f7817"},
+      "fingerprint": {"rows": 2880404, "statistics_sha256": "4fa039c5e941dd6e2c2fd28b5432ebfa10c55f3983c9c176f1724ee76db6381d"},
       "columns": {
         "ss_sold_date_sk": {"ndv": 1823, "method": "exact"},
         "ss_sold_time_sk": {"ndv": 45647, "method": "exact"},
@@ -424,7 +425,7 @@
       ]
     },
     "time_dim": {
-      "fingerprint": {"rows": 86400, "statistics_sha256": "d885b799cf5d49d8493637b539f87a422490e5a56c87c4375402954a430f1aa0"},
+      "fingerprint": {"rows": 86400, "statistics_sha256": "d83cd924ceb1b25410a526074a05a12d24bfea3b065aa114f6e67cc69797e685"},
       "columns": {
         "t_time_sk": {"ndv": 86400, "method": "exact"},
         "t_time_id": {"ndv": 86400, "method": "exact", "avg_bytes": 16.0},
@@ -439,7 +440,7 @@
       }
     },
     "warehouse": {
-      "fingerprint": {"rows": 5, "statistics_sha256": "41935e7f597154531ee541a39d67988c0fe29c3db7747d09e9685ffa5fa9dd66"},
+      "fingerprint": {"rows": 5, "statistics_sha256": "7b461d1469e10322c84fdcf3dfd42e279be385842bd314418c56684c56da5409"},
       "columns": {
         "w_warehouse_sk": {"ndv": 5, "method": "exact"},
         "w_warehouse_id": {"ndv": 5, "method": "exact", "avg_bytes": 16.0},
@@ -458,7 +459,7 @@
       }
     },
     "web_page": {
-      "fingerprint": {"rows": 60, "statistics_sha256": "aba35c6e17f69528f3c000e4b96964413082e122c5c27a5f48fe64621ca34157"},
+      "fingerprint": {"rows": 60, "statistics_sha256": "8e2a033dd55c42f82ea0789900fa47aaf5742d313a732a0b7b87070014de2228"},
       "columns": {
         "wp_web_page_sk": {"ndv": 60, "method": "exact"},
         "wp_web_page_id": {"ndv": 30, "method": "exact", "avg_bytes": 16.0},
@@ -477,7 +478,7 @@
       }
     },
     "web_returns": {
-      "fingerprint": {"rows": 71654, "statistics_sha256": "e53ba6ef8fca3d385e4b312c53598d1564f1efb93b895fffc24082d5acd474b9"},
+      "fingerprint": {"rows": 71654, "statistics_sha256": "bb8b52913c8f41945a6867a1b242c53c286b4c37102438f4084522820820e5c0"},
       "columns": {
         "wr_returned_date_sk": {"ndv": 2114, "method": "exact"},
         "wr_returned_time_sk": {"ndv": 44650, "method": "exact"},
@@ -509,7 +510,7 @@
       ]
     },
     "web_sales": {
-      "fingerprint": {"rows": 719384, "statistics_sha256": "5dc189a938af6a6fb37571e224e085951bfae165917499d3beddbc4d7cbb8523"},
+      "fingerprint": {"rows": 719384, "statistics_sha256": "aa9c1b80e08f1afd67b2a9b40604684add79af68c428926aa5b5882b28fcfebf"},
       "columns": {
         "ws_sold_date_sk": {"ndv": 1823, "method": "exact"},
         "ws_sold_time_sk": {"ndv": 41020, "method": "exact"},
@@ -551,7 +552,7 @@
       ]
     },
     "web_site": {
-      "fingerprint": {"rows": 30, "statistics_sha256": "8c794b955097d883aadf287ad64dce4907669373918758eee5fe2de49499b989"},
+      "fingerprint": {"rows": 30, "statistics_sha256": "b8750447295cf62f2181e1be189b6f47dd0778d52ed31d8d2c5c7bc394123251"},
       "columns": {
         "web_site_sk": {"ndv": 30, "method": "exact"},
         "web_site_id": {"ndv": 15, "method": "exact", "avg_bytes": 16.0},
