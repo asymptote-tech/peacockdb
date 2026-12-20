@@ -803,8 +803,9 @@ const BENCH_ANSWER_DEVICE: &str = "h100-80gb-hbm3";
 
 /// Each row of the H100's `cases.csv` against DuckDB at the row's sf, by the corpus's own
 /// comparison rules. An `ok` row's recorded answer meets DuckDB's, and a `wrong` row's still
-/// differs. A `skipped` row has no answer to hold. Every problem is collected before failing, so
-/// one run names them all.
+/// differs. A `skipped` row has no answer to hold. A row's first mode owes its answer, and a later
+/// mode is held where its answer is recorded. Every problem is collected before failing, so one run
+/// names them all.
 #[tokio::test]
 async fn every_bench_device_answer_meets_duckdb() {
     let list = device_cases_path(BENCH_ANSWER_DEVICE);
@@ -817,13 +818,14 @@ async fn every_bench_device_answer_meets_duckdb() {
     };
     let mut problems = Vec::new();
     for row in parse_device_cases(&text) {
-        let verdict = match row.status {
-            CaseStatus::Skipped => None,
-            CaseStatus::Ok | CaseStatus::Wrong => {
-                Some(bench_answer_verdict(&row.dataset, &row.sf, &row.query).await)
+        // A skipped row names no mode, so it is not judged.
+        for (at, mode) in row.modes.iter().enumerate() {
+            let verdict = bench_answer_verdict(&row.dataset, &row.sf, &row.query, mode).await;
+            if at > 0 && matches!(verdict, AnswerVerdict::Unanswered(_)) {
+                continue;
             }
-        };
-        problems.extend(row_problem(&row, verdict));
+            problems.extend(row_problem(&row, verdict).map(|said| format!("{mode}: {said}")));
+        }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
@@ -841,28 +843,27 @@ fn list_problem(tree_exists: bool, list_exists: bool) -> Option<String> {
     })
 }
 
-/// One row against its verdict; `None` for a `skipped` row, which is not judged.
-fn row_problem(row: &DeviceCase, verdict: Option<AnswerVerdict>) -> Option<String> {
+/// One row against the verdict on one of its answers. A `skipped` row is not judged.
+fn row_problem(row: &DeviceCase, verdict: AnswerVerdict) -> Option<String> {
     let at = format!("{}/{} at sf{}", row.dataset, row.query, row.sf);
     match (row.status, verdict) {
         (CaseStatus::Skipped, _) => None,
-        (CaseStatus::Ok, Some(AnswerVerdict::Meets)) => None,
-        (CaseStatus::Ok, Some(AnswerVerdict::Differs(said))) => Some(format!(
+        (CaseStatus::Ok, AnswerVerdict::Meets) => None,
+        (CaseStatus::Ok, AnswerVerdict::Differs(said)) => Some(format!(
             "{at} is `ok` in the list and its answer differs from DuckDB's: {said} — file a \
              ticket and mark the row `wrong` with its number as the note"
         )),
-        (CaseStatus::Wrong, Some(AnswerVerdict::Differs(_))) => None,
-        (CaseStatus::Wrong, Some(AnswerVerdict::Meets)) => Some(format!(
+        (CaseStatus::Wrong, AnswerVerdict::Differs(_)) => None,
+        (CaseStatus::Wrong, AnswerVerdict::Meets) => Some(format!(
             "{at} is `wrong` ({}) in the list and its answer meets DuckDB's — mark the row `ok` \
              and close the ticket",
             row.note
         )),
-        (_, Some(AnswerVerdict::Unanswered(said))) => Some(format!("{at}: {said}")),
-        (_, Some(AnswerVerdict::NoReference)) => Some(format!(
+        (_, AnswerVerdict::Unanswered(said)) => Some(format!("{at}: {said}")),
+        (_, AnswerVerdict::NoReference) => Some(format!(
             "{at}: DuckDB has no sf{} answer to hold it to",
             row.sf
         )),
-        (status, None) => unreachable!("{at}: a {status:?} row is always judged"),
     }
 }
 
@@ -890,16 +891,16 @@ fn sf40_row(status: CaseStatus, note: &str) -> DeviceCase {
 #[test]
 fn a_stale_wrong_mark_is_refused() {
     let wrong = sf40_row(CaseStatus::Wrong, "#77");
-    let said = row_problem(&wrong, Some(AnswerVerdict::Meets)).expect("a stale mark");
+    let said = row_problem(&wrong, AnswerVerdict::Meets).expect("a stale mark");
     assert!(
         said.contains("meets DuckDB") && said.contains("`ok`"),
         "{said}"
     );
     let still = AnswerVerdict::Differs("row 1 differs".to_string());
-    assert_eq!(row_problem(&wrong, Some(still)), None);
+    assert_eq!(row_problem(&wrong, still), None);
     let unanswered = AnswerVerdict::Unanswered("no answer recorded".to_string());
     assert!(
-        row_problem(&wrong, Some(unanswered)).is_some(),
+        row_problem(&wrong, unanswered).is_some(),
         "a `wrong` row is held to a disagreement, not to a missing answer"
     );
 }
@@ -908,7 +909,7 @@ fn a_stale_wrong_mark_is_refused() {
 /// `gpu_tp1_single` is `na`), so no sf40 recording ever holds its section.
 #[tokio::test]
 async fn an_ok_row_without_an_answer_is_refused() {
-    let verdict = bench_answer_verdict("tpcds", "40", "q12").await;
+    let verdict = bench_answer_verdict("tpcds", "40", "q12", "tp1_single").await;
     assert!(
         matches!(verdict, AnswerVerdict::Unanswered(_)),
         "{verdict:?}"
@@ -916,14 +917,14 @@ async fn an_ok_row_without_an_answer_is_refused() {
     let mut ok = sf40_row(CaseStatus::Ok, "");
     ok.dataset = "tpcds".to_string();
     ok.query = "q12".to_string();
-    let said = row_problem(&ok, Some(verdict)).expect("no answer");
+    let said = row_problem(&ok, verdict).expect("no answer");
     assert!(said.contains("PCK_WRITE_GPU_RESULT"), "{said}");
     assert_eq!(
-        row_problem(&sf40_row(CaseStatus::Ok, ""), Some(AnswerVerdict::Meets)),
+        row_problem(&sf40_row(CaseStatus::Ok, ""), AnswerVerdict::Meets),
         None
     );
     let differs = AnswerVerdict::Differs("row 1 differs".to_string());
-    let said = row_problem(&sf40_row(CaseStatus::Ok, ""), Some(differs)).expect("a wrong answer");
+    let said = row_problem(&sf40_row(CaseStatus::Ok, ""), differs).expect("a wrong answer");
     assert!(
         said.contains("row 1 differs") && said.contains("`wrong`"),
         "{said}"

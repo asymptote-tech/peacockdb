@@ -180,3 +180,32 @@ Run 50531749087, 2026-12-19, on `dbb8eb0c`, with no `gpu-result.txt` in the tree
   device answer meets DuckDB's.
 - The spec's command, `PCK_TEST_FILTER=clickbench run-gpu.sh … run list`, is refused. `list` takes no
   filter, so the cycle ran `run filter`.
+
+## The first sf10 run
+
+2026-12-20, the H100, cuDF 25.02, binaries built in the build image: 33 cases at `tp1_single` and 34
+at `tp4_sized`. All 67 are timed, and none failed. The VM was up for 108 min.
+
+| mode | cases | sum of `run_us`, s | of it `load_us`, s | largest peak, GB |
+|---|--:|--:|--:|--:|
+| `tp1_single` | 33 | 11.8 | 10.3 | 21.3 (Q23) |
+| `tp4_sized` | 34 | 224.8 | 220.4 | 8.9 (Q33) |
+
+- The device's memory risks of the spec fit. At `tp1_single` the peaks are 8.1 GB for Q33, 0.8 GB for
+  Q16 and 2.2 GB for Q17.
+- Loads are 98 % of the time at `tp4_sized`. Each load call has a fixed cost that depends on its
+  columns. #305 has the figures.
+- Q24 runs at `tp4_sized` alone, because its `tp1_single` cells are off on #328. `cases.csv` takes a
+  query with any mode of `H100_MODES`, so Q24 has a row and its answer is held to DuckDB's.
+- `every_bench_device_answer_meets_duckdb` holds each mode of a row whose answer is recorded. All 67
+  clickbench answers meet DuckDB's.
+
+## Departures from the spec
+
+- **The device cycle** uses `run filter`, not `run list`, which takes no filter.
+- **DuckDB's sf10 times** are not measured. No 128-core CPU host exists, so #329 holds them. There is
+  no `duckdb-cpu128/clickbench.sf10/` tree, and the report's clickbench tables show no DuckDB time.
+- **DuckDB's sf10 answers** were made on the 12-core host that ran the CPU tests, with DuckDB 1.5.4.
+  It ran the 34 query texts at `threads=1` over a view of `hits.parquet`, in about 6 min.
+  `duckdb_result.py --dataset clickbench --sf 10 --answers` wrote the golden from them. An answer does
+  not depend on the host: the tie check finds no tie in the texts.

@@ -808,11 +808,16 @@ pub enum AnswerVerdict {
     NoReference,
 }
 
-/// The H100's answer to `query` (a case list's ident) at `tp1_single` and the benchmark sf `sf`,
+/// The H100's answer to `query` (a case list's ident) at `mode` and the benchmark sf `sf`,
 /// recorded in `goldens/<dataset>.sf<sf>/gpu-result.txt`. It is held to DuckDB's answer beside
 /// it, under the oracle of the sf1 registry row the benchmark's cell comes from.
-pub async fn bench_answer_verdict(dataset: &str, sf: &str, query: &str) -> AnswerVerdict {
-    duckdb_oracle::bench_verdict(dataset, sf, query, duckdb_oracle::BenchAnswer::Device).await
+pub async fn bench_answer_verdict(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &str,
+) -> AnswerVerdict {
+    duckdb_oracle::bench_verdict(dataset, sf, query, duckdb_oracle::BenchAnswer::Device(mode)).await
 }
 
 /// Sirius's sf40 answer to `query`, recorded in `goldens/<dataset>.sf40/sirius-result.txt`,

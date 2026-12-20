@@ -83,8 +83,9 @@ no file, and neither guard asks for one
 
 Then the benchmark tier, 8 of the count. `every_bench_device_answer_meets_duckdb` reads the
 H100's `cases.csv` and holds each row's answer at its benchmark sf, sf40 or clickbench's sf10,
-`goldens/<ds>.sf<sf>/gpu-result.txt` at `tp1-single`, to `duckdb-result.txt` beside it, under the sf1 registry row's `duckdb_oracle`. The
-cells' kinds are planned at sf1, so CI needs no sf40 data. An `ok` row must meet DuckDB. A `wrong`
+`goldens/<ds>.sf<sf>/gpu-result.txt`, to `duckdb-result.txt` beside it. It holds the row's first mode,
+and each later mode with a recorded answer, under the sf1 registry row's `duckdb_oracle`. The cells'
+kinds are planned at sf1, so CI needs no sf40 data. An `ok` row must meet DuckDB. A `wrong`
 row must still differ, so a mark that outlived its fix fails. A `skipped` row is not judged. A row
 with no recorded answer, or whose DuckDB answer `failed:`, fails either way. A tree without its
 `cases.csv` fails naming the file; with neither, the case reads nothing. Three cases pin the list
@@ -3735,9 +3736,9 @@ UPDATE_CANONICAL=1 scripts/build-test.sh -- cargo test --features rust-only -p p
     --test test_corpus_goldens -- the_h100_list_is_the_lists_measured
 ```
 
-- Its candidates are the main list's lines carrying `tp1_single`, in the list's order: tpch 48
-  (q1-q22 and 26 micro queries) and tpcds 82. `H100_MODES` names the modes it writes:
-  tp1_single and tp4_sized. A row carries each mode its query is timed at, so a query whose
+- Its candidates are the main list's lines carrying a mode of `H100_MODES`, in the list's order:
+  tpch 48 (q1-q22 and 26 micro queries), tpcds 82 and clickbench 34. `H100_MODES` names the modes it
+  writes: tp1_single and tp4_sized. A row carries each mode its query is timed at, so a query whose
   tp4_sized section failed keeps `tp1_single` alone. A mode with no file in the tree is not read.
 - A query with a timed section is an `ok` row. A query whose every section failed is a `skipped`
   row, its note the failure's reason.
@@ -3865,9 +3866,10 @@ merged the parts on dev.
    tpch's `filter-project` is 96 M rows: 9 min, 13.5 GB.
 
 **The benchmark answer check**, `every_bench_device_answer_meets_duckdb` in `test_cpu_corpus`. It
-holds each `ok` and `wrong` row's tp1_single `goldens/<ds>.sf<sf>/gpu-result.txt` section to DuckDB's
-(a row's tp4_sized answer is held by nothing), under the
-oracle of the query's sf1 registry line. An `ok` row must meet DuckDB and a `wrong` row must still
+holds each `ok` and `wrong` row's `goldens/<ds>.sf<sf>/gpu-result.txt` sections to DuckDB's, under
+the oracle of the query's sf1 registry line. The row's first mode owes its section, and a later
+mode is held where its section is recorded. At sf40 no tp4_sized section is recorded.
+An `ok` row must meet DuckDB and a `wrong` row must still
 differ; a `skipped` row is not judged. No registry line is written for sf40, so the two sections
 are compared by fingerprint whenever either holds one: at sf40 an answer passes the cap by scale,
 whatever the sf1 line declares. Near the cap DuckDB's longer floats can pass it alone.

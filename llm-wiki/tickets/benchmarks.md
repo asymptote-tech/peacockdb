@@ -6,6 +6,7 @@
 - [#317 (Sirius metadata copy) Sirius copies a parquet file's whole row-group metadata in every scan task, so most of its run is host CPU](#t317)
 - [#226 (benchmark provenance) a benchmark tree does not say which device, driver, CUDA or cuDF produced it](#t226)
 - [#69 (DuckDB oracle threads) DuckDB cost oracle: multi-threaded golden generation for larger SF](#t69)
+- [#329 (DuckDB on clickbench) the benchmark report has no DuckDB time for clickbench sf10](#t329)
 
 <a id="t317"></a>
 ### #317 (Sirius metadata copy) Sirius copies a parquet file's whole row-group metadata in every scan task, so most of its run is host CPU
@@ -76,3 +77,15 @@ Two hazards until then:
 thread count (`output_bytes`/`output_rows` are thread-invariant). Fine at sf1, too slow
 at sf10/sf100. Simplest fix: parallelize across queries, keep per-query threads=1; or
 drop/normalize the thread-sensitive field.
+
+<a id="t329"></a>
+### #329 (DuckDB on clickbench) the benchmark report has no DuckDB time for clickbench sf10
+The report compares peacockdb with DuckDB on a 128-core CPU host. Its clickbench sf10 tables hold
+peacockdb's times alone, because no such host exists now.
+
+DuckDB's answers are in `testdata/goldens/clickbench.sf10/duckdb-result.txt`, so only the times are
+missing. On a host with 128 cores, run `benchmarks/duckdb_minimal.sh --dataset clickbench --sf 10
+--cases <the H100's cases.csv> --results <tsv>`. Put the file at
+`testdata/benchmark-results/duckdb-cpu128/clickbench.sf10/duckdb.tsv`. Then rewrite the report with
+`UPDATE_CANONICAL=1` and `the_benchmark_report_matches_the_trees`. The DuckDB run is modelled at
+15–30 min.

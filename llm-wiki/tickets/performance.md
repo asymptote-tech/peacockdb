@@ -186,6 +186,11 @@ It is now the largest part of a small load: 81 % of `customer` (29.4 of 36.0 ms)
 mid-size loads pay 119 ms of it together. The before profile shows the same 29 ms, so the cache
 did not cause it; it only stopped hiding it behind the host read.
 
+On clickbench sf10 a floor of this kind repeats per call (H100, measured). At tp4_sized, q21 loads
+`URL` in 130 calls: 62.9 s, against 1.07 s in one call at tp1_single. q30 loads its one narrow column in
+98 calls: 5.4 s, against 0.06 s. So a call costs about 480 ms with `URL` and about 55 ms without it.
+No profile of these calls exists, so Snappy as their cause is a guess.
+
 One launch decompresses every page of the load as a batch, so its time follows its slowest page,
 not its bytes. Next: the page sizes per column chunk from the footers, and the launch's per-chunk
 time. If one large page sets it, it is a writer setting in `testdata/generate_testdata.sh`, as

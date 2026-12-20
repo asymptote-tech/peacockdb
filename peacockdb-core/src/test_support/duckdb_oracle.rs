@@ -550,9 +550,9 @@ pub(crate) async fn device_verdict(
 }
 
 /// Whose benchmark answer [`bench_verdict`] holds to DuckDB's.
-pub(crate) enum BenchAnswer {
-    /// The H100's, at `tp1_single`, in `gpu-result.txt`.
-    Device,
+pub(crate) enum BenchAnswer<'a> {
+    /// The H100's, at the mode named, in `gpu-result.txt`.
+    Device(&'a str),
     /// Sirius's, in `sirius-result.txt`.
     Sirius,
 }
@@ -563,7 +563,7 @@ pub(crate) async fn bench_verdict(
     dataset: &str,
     sf: &str,
     query: &str,
-    answer: BenchAnswer,
+    answer: BenchAnswer<'_>,
 ) -> AnswerVerdict {
     let declared = corpus_golden::declared_sf(dataset, sf);
     let query = registry::stem(query);
@@ -575,8 +575,8 @@ pub(crate) async fn bench_verdict(
         .unwrap_or_else(|| panic!("{dataset}/{query}: no sf{declared} registry row"));
     let oracle = &row.duckdb_oracle;
     match answer {
-        BenchAnswer::Device => {
-            device_verdict(dataset, sf, declared, &query, "tp1_single", oracle, true).await
+        BenchAnswer::Device(mode) => {
+            device_verdict(dataset, sf, declared, &query, mode, oracle, true).await
         }
         BenchAnswer::Sirius => sirius_verdict(dataset, sf, declared, &query, oracle).await,
     }
