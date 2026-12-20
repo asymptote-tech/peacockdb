@@ -288,3 +288,11 @@ The detail file records, before and after this task:
 
 - **dark run**, **fact**, **fact kind**, **figure line**, **named difference**, **node line**,
   **opt cell**, **opt goldens**, **stage F**: see "Words".
+
+Solved under its constraints. The 45 opt goldens are made again, and no written golden, answer or
+benchmark tree moved. All 650 priced opt costs equal stage F's, and both lists of named differences
+are empty. The pipeline is green with `gpu-tests`. Departures, none of them a shortcut or bandaid:
+- Two comments outside the scope changed, in `gpu_plan.fbs` and `scan.cpp`, because they cited #16.
+- `planner/mod.rs` is in the scope and did not change: no rule reads `PlanStatistics` yet.
+- The planning budget's counts move to `join-order`, and `order-on` checks them on sf40 plans.
+- `gpu-tests` takes 49 minutes and not 30, because of `key_stats_cases`.

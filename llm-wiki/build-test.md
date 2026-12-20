@@ -2039,11 +2039,10 @@ state included.
   empty switch is refused, and so is the variable beside `UPDATE_CANONICAL` or `PCK_UPDATE_SECTIONS`.
   `build-test.sh` forwards it:
   `PCK_OPT_KNOBS=filters PCK_TEST_FILTER=cpu_opt_ scripts/build-test.sh --rust-only --run`.
-- **Time.** The opt cells double both corpus tiers. `test_cpu_corpus` went from 2527 cases in
-  241–282 s to 3574 in 342–350 s, over the two dataset-matrix legs. `test_gpu_corpus` went from 1039
-  cases in 800 s to 2077 in 1590 s, which takes `gpu-tests` from 17 to 30 minutes of its 150.
-  `key_stats_cases` adds 1181 s on the L40S, which takes `gpu-tests` to about 50 minutes of its
-  150.
+- **Time.** The opt cells double both corpus tiers. In the pipeline, `test_cpu_corpus` takes about
+  430 s per leg for its 3574 cases. On the L40S, `test_gpu_corpus` takes 1518 s for 2077 cases, and
+  `gpu_tests::` takes 1234 s for 784. Of these, the 16 `key_stats_cases` take about 1180 s. The
+  `gpu-tests` job takes about 50 of its 150 minutes.
 
 ### Benchmark data flow
 

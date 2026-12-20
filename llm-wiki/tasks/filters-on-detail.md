@@ -133,18 +133,20 @@ On one 12-core host, from the same tree before and after:
 The "before" of the second row is a dark run with `order` on, a switch no rule reads yet. The two
 "after" regenerations shared the host with another build for part of the time.
 
-In CI, the "before" is run 50525070612 on `a3a63acc`, with every `opt` switch off:
+In CI, "before" is run 50525070612 on `a3a63acc`, with every `opt` switch off. "After" is run
+50626124094 on `ee671234`:
 
 | what | cases | before | after |
 |---|--:|--:|--:|
-| `test_cpu_corpus`, 25.02 leg | 3574 | 396.5 s | open |
-| `test_cpu_corpus`, 25.10 leg | 3574 | 344.3 s | open |
-| `gpu_tests::` | 784 | 1231.9 s | open |
-| `test_gpu_corpus` | 2077 | 1606.7 s | open |
-| the `gpu-tests` job | | 49 min 24 s | open |
+| `test_cpu_corpus`, 25.02 leg | 3574 | 396.5 s | 438.2 s |
+| `test_cpu_corpus`, 25.10 leg | 3574 | 344.3 s | 428.7 s |
+| `gpu_tests::` | 784 | 1231.9 s | 1234.3 s |
+| `test_gpu_corpus` | 2077 | 1606.7 s | 1518.4 s |
+| the `gpu-tests` job | | 49 min 24 s | 49 min 15 s |
 
-The spec gives 30 of 150 minutes for `gpu-tests`. The measured value is 49. The "after" column is
-open until the pipeline runs on the final commit.
+Each column is one run. The CPU legs take 42 s and 84 s more, and the same tier on the 12-core host
+takes 71 s less. So two runs do not tell the rule's cost from the runner's. The spec gives 30 of 150
+minutes for `gpu-tests`. The measured value is 49.
 
 ## Evidence
 
@@ -160,7 +162,9 @@ CPU, in the build image, through `scripts/build-test.sh`:
 - The device tests: `--gpu --build --no-release-bench` builds and stages them, with no warning in
   the Rust code.
 
-The device run is open until the pipeline runs `gpu-tests` on the final commit.
+The pipeline, run 50626124094 on `ee671234`, green with `gpu-tests`:
+- `peacockdb_core_gpu_lib`: 784 passed.
+- `test_gpu_corpus`: 2077 passed. The C++ plan tests: 143 passed.
 
 ## Hand-offs
 
