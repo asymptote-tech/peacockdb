@@ -107,12 +107,12 @@ applies nowhere. It is there for workloads where every query filters a table.
 
 ## The HTML page
 
-- **One page has both benchmarks, where the spec asks for one page each.** One link then opens all,
+- **One page has all benchmarks, where the spec asks for one page each.** One link then opens all,
   and a summary has the benchmarks side by side.
 - **Links switch between the benchmarks, with no script.** The hash of the address names the one that
   shows, so `fused-plan.html#tpcds` opens TPC-DS. Without a hash, the first one shows.
-- **The page takes a list.** One more data set is one more entry in `DATASETS` and `TITLES`. The report
-  is for these two benchmarks, and would need new prose.
+- **The page takes a list.** One more data set is one more entry in `SF` and `TITLES`. The report is for
+  these three benchmarks, and would need new prose.
 
 ## The checks
 
@@ -126,13 +126,30 @@ applies nowhere. It is there for workloads where every query filters a table.
 - **The committed outputs count as code for the path filter of `pipeline.yml`.** Otherwise a change
   of the report alone would skip the test that compares it.
 
-## Hand-off: ClickBench
+## ClickBench
 
-ClickBench has no fused plan here. Two constants hold only for the files of TPC-H and TPC-DS:
+This is an addition to the spec, which asks for TPC-H and TPC-DS. The plan has the same rules.
 
-- **`GROUP_ROWS` in `widths.py`, 122,880 rows.** ClickBench files can have row groups of other sizes.
-  The trees do not record them, so the script needs the row counts from the parquet metadata.
-- **`SF` in `trees.py`, 40.** It picks the folder of the recorded runs, and ClickBench has another one.
-
-ClickBench also needs its entry in `DATASETS` and `TITLES`, its columns in `NOT_NULL`, and a place in
-the report.
+- **The plan has 34 queries at sf10.** Of these, 33 have a section in `tp1_single`. q24
+  has one only in `tp4_sized`, and its tree comes from there. The batches of its 4 lanes count together, and its time
+  is in no share.
+- **The sizes of hits come from its file, not from a fit.** Its row groups have different row counts,
+  and its strings have another mean length in each. A fit is wrong by up to 20 %.
+- **`measure_sizes.py` writes `clickbench.sf10.sizes.tsv`, 124 KB.** It has every row group and all 105
+  columns, so nothing is left out. A value takes the width of its type, and a string its bytes and an
+  offset of 4 bytes. A column that can be null takes one more bit per row.
+- **The sizes agree with each recorded scan to a few bytes per batch.** The rest is the last offset of a
+  string column and the rounding of the null bits. The engine counts offsets of 4 bytes, also for a
+  string column of 9 GB.
+- **No column counts as not null.** The parquet schema declares all 105 optional, and
+  `testdata/clickbench/prepare.sql` adds no rule. The file has no null. With such a declaration, a
+  mask could stand before a group-by.
+- **The report has a bound for groups that repeat between chunks.** A recorded state comes from one
+  batch. Each chunk can bring a group again, so a state takes at most its size times the chunks. A
+  key, a `min` and a `max` are values of the input, and any other result has 8 bytes and a bit. So a
+  state with a group per input row is a second bound, and the smaller one counts. A column that a
+  query uses twice, as in `min(b)` and `max(b)`, counts twice. The engine folds states together
+  while it runs, so the real size is below.
+- **There is no fused run of ClickBench.** Its cells for today's fused run are empty.
+- **The table of smaller budgets is in an appendix of the report.** The main text has three benchmarks
+  in two pages.

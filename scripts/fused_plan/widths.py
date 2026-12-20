@@ -1,4 +1,7 @@
-"""The decoded width of each column, fitted over every recorded scan, and the rows of a row group.
+"""The decoded bytes of columns, and the rows of a row group.
+
+`sizes.py` has them for a table whose file was measured. For any other table they are fitted over
+every recorded scan.
 
 A tree gives bytes per scan. The fit takes one equation per set of columns: the widths of the set
 add up to the bytes per row of its scans. Where the equations leave a width open, `range` gives the
@@ -11,7 +14,8 @@ from collections import defaultdict
 
 import numpy as np
 
-#: The rows of a full row group in the sf40 files. Each file's last row group holds the rest.
+#: The rows of a full row group in the sf40 files of TPC-H and TPC-DS. Each file's last row group
+#: holds the rest.
 GROUP_ROWS = 122_880
 
 
@@ -63,8 +67,6 @@ class _Table:
         self.group_rows.append(self.rows - sum(self.group_rows))
         equations = defaultdict(list)
         for s in scans:
-            if self.rows_in(s.row_groups) != s.rows:
-                raise ValueError(f"{s.query}: the row groups of {s.table} do not hold its rows")
             if s.columns:
                 equations[frozenset(s.columns)].append(s.bytes / s.rows)
         sets = list(equations)
@@ -85,6 +87,17 @@ class _Table:
     def rows_in(self, groups):
         return sum(self.group_rows[g] for g in groups)
 
+    def measure(self, columns):
+        return self.group_rows, sum(self.width(c) for c in columns)
+
+    def bytes(self, columns, groups):
+        return self.rows_in(groups) * sum(self.width(c) for c in columns)
+
+    def range(self, groups_per_column):
+        weights = self.weights({c: self.rows_in(gs) for c, gs in groups_per_column.items()})
+        totals = [float(weights @ x) for x in self.corners]
+        return min(totals), max(totals)
+
     def weights(self, per_column):
         out = np.zeros(1 + max(i for i, _ in self.unknown.values()))
         for c, weight in per_column.items():
@@ -98,14 +111,20 @@ class _Table:
 
 
 class Widths:
-    """Rows and widths of every table that `scans` read."""
+    """Rows and bytes of every table that `scans` read. `measured` has the tables whose sizes come
+    from a file."""
 
-    def __init__(self, scans, group_rows=GROUP_ROWS):
+    def __init__(self, scans, group_rows=GROUP_ROWS, measured=None):
         by_table = defaultdict(list)
         for s in scans:
             by_table[s.table].append(s)
         self._scans = [s for s in scans if s.columns]
-        self._tables = {t: _Table(ss, group_rows) for t, ss in by_table.items()}
+        measured = measured or {}
+        self._tables = {t: measured[t] if t in measured else _Table(ss, group_rows)
+                        for t, ss in by_table.items()}
+        for s in scans:
+            if self.rows(s.table, s.row_groups) != s.rows:
+                raise ValueError(f"{s.query}: the row groups of {s.table} do not hold its rows")
 
     def table_rows(self, table):
         return self._tables[table].rows
@@ -120,22 +139,19 @@ class Widths:
     def rows(self, table, groups):
         return self._tables[table].rows_in(groups)
 
-    def width(self, table, column):
-        return self._tables[table].width(column)
-
-    def row_bytes(self, table, columns):
-        return sum(self.width(table, c) for c in columns)
+    def measure(self, table, columns):
+        """A number per row group, and a factor. The bytes of `columns` in some row groups are the sum
+        of their numbers, times the factor."""
+        return self._tables[table].measure(columns)
 
     def bytes(self, table, columns, groups):
-        return self.rows(table, groups) * self.row_bytes(table, columns)
+        return self._tables[table].bytes(columns, groups)
 
-    def range(self, table, rows_per_column):
-        """The lowest and the highest bytes of `rows` of each column."""
-        one = self._tables[table]
-        totals = [float(one.weights(rows_per_column) @ x) for x in one.corners]
-        return min(totals), max(totals)
+    def range(self, table, groups_per_column):
+        """The lowest and the highest bytes of the row groups of each column."""
+        return self._tables[table].range(groups_per_column)
 
     def largest_error(self):
-        """`(error, query, table)`: the largest gap between a scan and its fit, as a share."""
+        """`(error, query, table)`: the largest gap between a scan and its size here, as a share."""
         return max((abs(self.bytes(s.table, s.columns, s.row_groups) / s.bytes - 1), s.query, s.table)
                    for s in self._scans)

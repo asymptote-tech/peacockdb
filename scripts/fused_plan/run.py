@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Plan one fused batch for TPC-H and one for TPC-DS, and write every output: the text plans, the
-HTML page and the report. Run it as `scripts/build-test.sh -- python3 scripts/fused_plan/run.py`.
+"""Plan one fused batch per benchmark, and write every output: the text plans, the HTML page and the
+report. Run it as `scripts/build-test.sh -- python3 scripts/fused_plan/run.py`.
 """
 
 import trees
@@ -15,7 +15,7 @@ REPORT = trees.REPO / "llm-wiki" / "reports" / "fused-plan.md"
 
 def plans(benchmarks, folder):
     """The text plan of each benchmark and the one HTML page, by path."""
-    out = {folder / f"{dataset}.txt": render(dataset, b.queries, b.plan, b.reads.chunk_bytes)
+    out = {folder / f"{dataset}.txt": render(dataset, b.queries, b.plan, b.reads.chunk_bytes, b.sf)
            for dataset, b in benchmarks.items()}
     return out | {folder / "fused-plan.html": render_page(list(benchmarks.values()))}
 

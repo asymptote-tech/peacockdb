@@ -72,24 +72,25 @@ class Tables:
         return out
 
     def _chunks(self, table, columns, run, scans):
-        width, out = self.widths.row_bytes(table, columns), []
+        (sizes, factor), out = self.widths.measure(table, columns), []
         group_rows = self.widths.group_rows(table)
-        rows, each = 0, [0] * len(run)
+        rows, size, each = 0, 0, [0] * len(run)
 
         def end_chunk():
             needed = [0] * len(scans)
             for (_, needing, _), n in zip(run, each):
                 for at in needing if n else ():
                     needed[at] += n
-            out.append((rows, rows * width, tuple(needed)))
+            out.append((rows, size * factor, tuple(needed)))
 
         for at, (_, _, groups) in enumerate(run):
             for group in groups:
-                n = group_rows[group]
-                if rows and (rows + n) * width > self.chunk_bytes:
+                n, more = group_rows[group], sizes[group]
+                if rows and (size + more) * factor > self.chunk_bytes:
                     end_chunk()
-                    rows, each = 0, [0] * len(run)
+                    rows, size, each = 0, 0, [0] * len(run)
                 rows += n
+                size += more
                 each[at] += n
         end_chunk()
         return out

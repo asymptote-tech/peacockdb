@@ -10,7 +10,6 @@ from itertools import groupby
 
 from cost import node_bytes
 from memory import COLUMNS, until
-from trees import SF
 
 HEADER = """\
 # One fused batch for every query of {dataset} at sf{sf}, from recorded sizes. All sizes are bytes.
@@ -124,8 +123,8 @@ def _pass(writer, flows, number, one, kept):
            f"queries={_listed(f'{q}:{b}' for q, b in kept.items() if b)}")
 
 
-def render(dataset, queries, plan, chunk_bytes):
-    lines = [HEADER.format(dataset=dataset, sf=SF).rstrip("\n"),
+def render(dataset, queries, plan, chunk_bytes, sf=40):
+    lines = [HEADER.format(dataset=dataset, sf=sf).rstrip("\n"),
              f"batch dataset={dataset} budget={plan.budget} chunk={chunk_bytes} "
              f"clusters={len(plan.clusters)} loaded={plan.loaded} unfit={_listed(plan.unfit)}"]
     for i, cluster in enumerate(plan.clusters, 1):

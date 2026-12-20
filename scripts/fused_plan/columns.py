@@ -25,6 +25,7 @@ _TPCDS = ("ss_item_sk ss_ticket_number sr_item_sk sr_ticket_number cs_item_sk cs
           "i_item_id ib_income_band_sk p_promo_sk p_promo_id r_reason_sk r_reason_id "
           "sm_ship_mode_sk sm_ship_mode_id t_time_sk t_time_id")
 
+#: ClickBench adds none: the schema of its file declares every column optional.
 NOT_NULL = frozenset((_TPCH + " " + _TPCDS).split())
 
 _REFERENCE = re.compile(r"(.*)@(\d+)", re.S)

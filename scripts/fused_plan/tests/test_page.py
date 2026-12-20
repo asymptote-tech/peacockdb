@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import small_trees  # noqa: F401
 from harness import main
 from page import count, render_page, size
+from sizes import Column, MeasuredTable
 from small_trees import scan
 from test_cluster import counting, raw
 from test_drop import SEVERAL, sifted
@@ -140,11 +141,44 @@ def test_the_first_benchmark_shows_when_the_hash_names_none():
     assert "main:not(:has(> section:target)) > section:first-of-type" in rule
 
 
+SORTED = ("GpuUnload | 400 3200\n  GpuAccumulateBatchesAndSort: lanes=1 | 400 3200\n"
+          + scan("f", "a", 4, depth=2))
+
+
+def test_a_benchmark_with_no_fused_run_and_no_masks():
+    b = benchmark({"q2": raw("f", "ab", "d")})
+    b.today = None
+    text = words(b)
+    assert "1 query with 2 scans of 2 tables run in 1 cluster" in text
+    assert "1 scan of 1 table run" in words(benchmark({"q3": counting("f", "b")}))
+    assert "no fused run is recorded" in text and "Loaded, today's fused run Loaded, new plan" in text
+    assert "None" not in text and "largest savings" not in text
+
+
+def test_the_page_names_the_sizes_that_come_from_a_file_and_the_runs_of_another_mode():
+    texts = {"q2": raw("f", "ab", "d"), "q3": counting("f", "b")}
+    assert "All sizes are from the recorded runs at sf40." in words(benchmark(texts))
+    file = MeasuredTable([100] * 6, {c: Column(8, False) for c in "ab"})
+    text = words(benchmark(texts, sizes={"f": file}, other_mode={"q3": "tp4_sized"}))
+    assert ("The loads of f are sized from its file, and all else from the recorded runs at sf40. "
+            "The recorded run of q3 is in the mode tp4_sized .") in text
+    assert "All sizes" not in text
+
+
+def test_the_sides_of_a_table_add_up_to_its_scans():
+    """The scan of `sorted` feeds a sort, and the others a build, a probe and an aggregate."""
+    b = benchmark({"q1": self_join(), "q3": counting("f", "b"), "sorted": SORTED})
+    table = render_page([b]).partition("Passes and scans per table")[2].partition("</table>")[0]
+    heads, *rows = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r) for r in re.findall(r"<tr>(.*?)</tr>", table)]
+    cells = dict(zip(heads, next(r for r in rows if r[0] == "f")))
+    assert [cells[s] for s in ("Scans", "Probe", "Aggregate", "Build", "Other")] == ["4", "1", "1", "1", "1"]
+
+
 def test_the_summary_has_the_benchmarks_side_by_side_above_the_links():
     first, second, text = two()
     head = text[:text.index("<nav")]
     rows = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r) for r in re.findall(r"<tr>(.*?)</tr>", head)]
-    assert rows[0][1:] == ["small", "Other"]
+    assert rows[0][1:] == ["small, sf40", "Other, sf40"]
     cells = {r[0]: r[1:] for r in rows[1:]}
     assert cells["Passes / scans"] == [f"{len(b.passes)} / {len(b.scans)}" for b in (first, second)]
     assert cells["Loaded, new plan"] == [size(first.loaded), size(second.loaded)]

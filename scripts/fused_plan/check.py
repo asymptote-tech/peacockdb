@@ -356,7 +356,8 @@ class _Checker:
         outputs = [self.states[s.query].nodes[scan.index - 1].rows for s, scan in zip(one.scans, scans)]
         rows = sum(sizes[g] for groups, _ in one.reads for g in groups)
         most = sum(outputs) if sum(outputs) < rows else rows
-        width = self._scale(one) * max(self.widths.row_bytes(one.table, c) for _, c in one.reads)
+        width = self._scale(one) * max(self.widths.bytes(one.table, c, [g]) / sizes[g]
+                                       for groups, c in one.reads for g in groups if sizes[g])
         expected = {"applied": "yes" if most < rows * DROP_BELOW else "no", "rows": rows, "most": most,
                     "least": sorted(outputs)[-1], "bytes": min(self._loaded(one), round(most * width))}
         if one.drop != expected:
@@ -370,7 +371,7 @@ class _Checker:
                          for groups, columns in one.reads))
 
     def _scale(self, one):
-        """What the recorded bytes of a scan alone are over those of the fitted widths."""
+        """What the recorded bytes of a scan alone are over those of `widths.py`."""
         return self._loaded(one) / sum(self.widths.bytes(one.table, columns, groups)
                                        for groups, columns in one.reads)
 
@@ -381,11 +382,13 @@ class _Checker:
         scale = self._scale(one)
         drops = one.drop.get("applied") == "yes"
         for groups, columns in one.reads:
-            width, chunk = self.widths.row_bytes(one.table, columns), []
+            chunk = []
             for group in (*groups, None):
                 rows = sum(sizes[g] for g in chunk)
-                if group is None or chunk and (rows + sizes[group]) * width > self.plan.chunk:
-                    inside, made, kept, size = set(chunk), Counter(), 0, round(rows * width * scale)
+                if group is None or chunk and self.widths.bytes(
+                        one.table, columns, [*chunk, group]) > self.plan.chunk:
+                    inside, made, kept = set(chunk), Counter(), 0
+                    size = round(self.widths.bytes(one.table, columns, chunk) * scale)
                     for s, scan in zip(one.scans, scans):
                         part = Fraction(sum(sizes[g] for g in inside.intersection(scan.row_groups)),
                                         scan.rows)

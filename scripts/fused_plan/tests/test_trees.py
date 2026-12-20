@@ -85,7 +85,7 @@ def test_today_s_run_reads_a_table_once_and_once_more_per_re_read():
 
 def test_today_s_run_has_a_load_in_its_tree_per_pass():
     """The bytes are read off the tree, and the passes off the `reads=` line."""
-    for dataset in trees.DATASETS:
+    for dataset in ("tpch", "tpcds"):
         path = trees.RESULTS / "fused" / f"{dataset}.sf40" / "tp1_single.fused.txt"
         body = dict(trees.sections(path.read_text()))["all"]
         assert body.count("GpuLoadParquet: ") == sum(trees.fused_run(dataset).passes.values())

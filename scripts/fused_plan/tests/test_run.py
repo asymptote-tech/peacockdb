@@ -1,5 +1,5 @@
-"""`run.py`: the committed outputs of both benchmarks are the ones the script makes now. The checker
-accepts both plans. The report keeps the mechanical rules of "Writing reports"."""
+"""`run.py`: the committed outputs of all benchmarks are the ones the script makes now. The checker
+accepts the plans. The report keeps the mechanical rules of "Writing reports"."""
 
 import functools
 import pathlib
@@ -31,7 +31,7 @@ def test_the_folder_holds_no_output_of_an_earlier_shape():
     assert set(PLANS.iterdir()) == {p for p in made() if p != REPORT}
 
 
-def test_the_checker_accepts_both_committed_plans():
+def test_the_checker_accepts_the_committed_plans():
     for dataset in trees.DATASETS:
         b = Benchmark.of(dataset)
         found = problems((PLANS / f"{dataset}.txt").read_text(), b.queries, b.widths)
@@ -40,12 +40,14 @@ def test_the_checker_accepts_both_committed_plans():
 
 def test_a_plan_that_the_report_does_not_fit_is_written_before_the_report_fails():
     """With 20 GiB, TPC-H reads some table again. The report has no sentence for that."""
-    small = {"tpch": Benchmark.of("tpch", 20 << 30), "tpcds": Benchmark.of("tpcds")}
+    small = {"tpch": Benchmark.of("tpch", 20 << 30), "tpcds": Benchmark.of("tpcds"),
+             "clickbench": Benchmark.of("clickbench")}
     with tempfile.TemporaryDirectory() as folder:
         out, report = pathlib.Path(folder) / "plans", pathlib.Path(folder) / "report.md"
         with raises(SystemExit, "the plans and the page are written.*more than one pass"):
             write(small, out, report)
-        assert {p.name for p in out.iterdir()} == {"tpch.txt", "tpcds.txt", "fused-plan.html"}
+        assert {p.name for p in out.iterdir()} == {"tpch.txt", "tpcds.txt", "clickbench.txt",
+                                                  "fused-plan.html"}
         assert "budget=21474836480" in (out / "tpch.txt").read_text() and not report.exists()
 
 

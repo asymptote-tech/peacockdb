@@ -37,6 +37,8 @@ def row_count(n):
 
 
 def change(pair):
+    if pair.masked == pair.without:
+        return "0.0%"
     return f"{pair.change:+.1%}".replace("-", "\N{MINUS SIGN}")
 
 
@@ -77,15 +79,17 @@ class _Section:
         reads = ("Each table is read once." if not again else
                  "Read more than once: " + ", ".join(f"{t.name} ({t.passes})" for t in again) + ".")
         unfit = "".join(f" {escape(n)} does not fit alone, and does not run." for n in plan.unfit)
-        yield _tag("h2", f"{b.title} at sf40 as one fused batch")
-        yield _tag("p", f"{plural(len(b.running), 'query')} with {scans} scans of {tables} tables run in "
+        yield _tag("h2", f"{b.title} at sf{b.sf} as one fused batch")
+        yield _tag("p", f"{plural(len(b.running), 'query')} with {plural(scans, 'scan')} of {plural(tables, 'table')} run in "
                         f"{plural(len(plan.clusters), 'cluster')}. {reads}{unfit}")
         yield _tag("p", "A pass reads a table once from its first row to its last, and feeds many "
-                        "queries. All sizes are from the recorded runs at sf40. No device has run "
-                        "this plan, and masks are a model.", "muted")
-        mine, today = len(b.passes), sum(b.today.passes.values())
+                        f"queries. {self._sources()} No device has run this plan, and masks are a "
+                        "model.", "muted")
+        mine = len(b.passes)
+        today = (f"today's fused run makes {sum(b.today.passes.values())}" if b.today else
+                 "no fused run is recorded")
         peak = max(c.peak for c in plan.clusters)
-        tiles = [(f"{mine} / {scans}", f"passes for the scans; today's fused run makes {today}"),
+        tiles = [(f"{mine} / {scans}", f"passes for the scans; {today}"),
                  (size(b.loaded), f"loaded; separate runs {size(b.separate_loaded)}, lower bound "
                                   f"{size(b.lower_bound[0])}"),
                  (gib(peak), f"highest peak, of a budget of {gib(self.budget)}"),
@@ -95,6 +99,13 @@ class _Section:
                   f"rows handed to joins and aggregates with masks; {count(b.rows.without)} without")]
         yield _tag("div", "".join(_tag("div", _tag("b", v) + _tag("span", t), "tile")
                                   for v, t in tiles), "tiles")
+
+    def _sources(self):
+        b, runs = self.b, f"from the recorded runs at sf{self.b.sf}."
+        sizes = (f"The loads of {', '.join(b.sized)} are sized from its file, and all else {runs}" if b.sized
+                 else f"All sizes are {runs}")
+        return " ".join([sizes, *(f"The recorded run of {name} is in the mode <code>{mode}</code>."
+                                  for name, mode in b.other_mode.items())])
 
     # The passes.
 
@@ -268,13 +279,15 @@ class _Section:
 
     def tables(self):
         yield _tag("h3", "Passes and scans per table")
-        yield _tag("p", "The sides count the scans. A query can scan one table several times.", "muted")
+        yield _tag("p", "Probe, aggregate, build and other count the scans by where their rows "
+                        "arrive, and other is a sort or the answer. Held scans are also in one of "
+                        "the four. A query can scan one table several times.", "muted")
         yield _table(
             ("Table", "Rows", "Passes", "Scans", "Today's passes", "Loaded", "Separate runs",
-             "Probe", "Aggregate", "Build", "Held"),
-            [(t.name, count(t.rows), t.passes, t.scans, t.today, size(t.loaded), size(t.separate),
-              *(t.sides.get(s, 0) for s in SIDES[:3]), t.held) for t in self.b.tables.values()],
-            numeric=range(1, 11))
+             *(s.capitalize() for s in SIDES), "Held"),
+            [(t.name, count(t.rows), t.passes, t.scans, "" if t.today is None else t.today, size(t.loaded), size(t.separate),
+              *(t.sides.get(s, 0) for s in SIDES), t.held) for t in self.b.tables.values()],
+            numeric=range(1, 12))
 
     def masks(self):
         b = self.b
@@ -283,7 +296,10 @@ class _Section:
         yield _tag("p", f"{f['mask']} of {sum(f.values())} filters write a mask. {f['build side']} filter a "
                         f"build side, {f['held']} filter held rows, {f['other reader']} have another "
                         f"reader that needs the rows copied, and {f['more bytes']} cost more bytes as a "
-                        "mask. The queries with the largest savings:", "muted")
+                        "mask." + (" The queries with the largest savings:" if b.saved_by_query else ""),
+                   "muted")
+        if not b.saved_by_query:
+            return
         given = dict(b.saved_by_query)
         yield _table(("Query", "Processing removed", "Share of the query"),
                           [(n, size(saved), f"{saved / b.alone(n).processing:.0%}")
@@ -301,7 +317,7 @@ def _table(heads, rows, numeric):
 #: The lines of the summary: the name, and what it shows of a benchmark.
 SUMMARY = (
     ("Passes / scans", lambda b: f"{len(b.passes)} / {len(b.scans)}"),
-    ("Loaded, today's fused run", lambda b: size(b.today.loaded)),
+    ("Loaded, today's fused run", lambda b: size(b.today.loaded) if b.today else ""),
     ("Loaded, new plan", lambda b: size(b.loaded)),
     ("Peak, of the budget", lambda b: f"{gib(max(c.peak for c in b.plan.clusters))} of {gib(b.plan.budget)}"),
     ("Processing, with masks", lambda b: f"{size(b.processing.masked)} ({change(b.processing)})"),
@@ -319,7 +335,7 @@ def _menu(benchmarks, shown):
 
 def render_page(benchmarks, small=SMALL):
     css = (pathlib.Path(__file__).parent / "page.css").read_text()
-    summary = _table(("", *(b.title for b in benchmarks)),
+    summary = _table(("", *(f"{b.title}, sf{b.sf}" for b in benchmarks)),
                      [(name, *map(shown, benchmarks)) for name, shown in SUMMARY],
                      numeric=range(1, len(benchmarks) + 1))
     sections = []
@@ -331,5 +347,5 @@ def render_page(benchmarks, small=SMALL):
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>One fused plan per benchmark</title>\n<style>\n{css}</style>\n</head>\n"
-            f"<body>\n<main>\n<h1>One fused plan per benchmark, at sf40</h1>\n{summary}\n"
+            f"<body>\n<main>\n<h1>One fused plan per benchmark</h1>\n{summary}\n"
             f"{''.join(sections)}</main>\n</body>\n</html>\n")

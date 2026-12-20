@@ -1,10 +1,12 @@
 """Every figure of the report and the page, for one benchmark."""
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 
 import trees
+from columns import output_columns
 from cost import processing, rows_handed, weights
 from flow import Flow
 from masks import choose_masks, reader_takes_mask
@@ -12,7 +14,7 @@ from passes import CHUNK_BYTES, Tables
 from planner import BUDGET, passes_without_holds, plan_benchmark
 from widths import GROUP_ROWS, Widths
 
-TITLES = {"tpch": "TPC-H", "tpcds": "TPC-DS"}
+TITLES = {"tpch": "TPC-H", "tpcds": "TPC-DS", "clickbench": "ClickBench"}
 LARGE_ROWS = 10_000_000
 
 
@@ -43,7 +45,7 @@ class TableFigures:
     passes: int
     scans: int
     held: int
-    today: int
+    today: int | None
     without_holds: int
     loaded: int
     separate: int
@@ -53,13 +55,17 @@ class TableFigures:
 
 
 class Benchmark:
-    """`measured` are the queries whose scans fix the widths, the planned ones included."""
+    """`measured` are the queries whose scans fix the widths, the planned ones included. `today` is
+    None for a benchmark with no fused run. `sizes` has
+    the tables that were measured in their file. `other_mode` has the queries recorded in another mode,
+    whose times do not compare with the rest."""
 
     def __init__(self, dataset, queries, measured, today, group_rows=GROUP_ROWS, large=LARGE_ROWS,
-                 budget=BUDGET, chunk=CHUNK_BYTES):
+                 budget=BUDGET, chunk=CHUNK_BYTES, sizes=None, sf=40, other_mode=None):
         self.dataset, self.queries, self.today, self.large = dataset, queries, today, large
-        self.title = TITLES.get(dataset, dataset)
-        self.widths = Widths([s for q in measured for s in q.scans], group_rows)
+        self.title, self.sf, self.other_mode = TITLES.get(dataset, dataset), sf, other_mode or {}
+        self.sized = list(sizes or {})
+        self.widths = Widths([s for q in measured for s in q.scans], group_rows, sizes)
         self.reads = Tables(self.widths, chunk)
         self.flows = {n: Flow(q) for n, q in queries.items()}
         self.plan = plan_benchmark(self.flows, self.reads, budget)
@@ -69,7 +75,9 @@ class Benchmark:
     def of(dataset, budget=BUDGET):
         recorded = trees.recorded_queries(dataset)
         return Benchmark(dataset, {n: recorded[n] for n in trees.planned(dataset)},
-                         list(recorded.values()), trees.fused_run(dataset), budget=budget)
+                         list(recorded.values()), trees.fused_run(dataset), budget=budget,
+                         sizes=trees.measured(dataset), sf=trees.SF[dataset],
+                         other_mode=trees.OTHER_MODE.get(dataset))
 
     def plan_at(self, budget, chunk):
         """The plan under another budget and chunk size."""
@@ -77,12 +85,16 @@ class Benchmark:
 
     @property
     def load_us(self):
-        return sum(self.queries[n].load_us for n in self.running)
+        return sum(self.queries[n].load_us for n in self._timed)
 
     @property
     def load_share(self):
         """The part of the time of the separate runs that their loads take."""
-        return self.load_us / sum(self.queries[n].device_us for n in self.running)
+        return self.load_us / sum(self.queries[n].device_us for n in self._timed)
+
+    @property
+    def _timed(self):
+        return [n for n in self.running if n not in self.other_mode]
 
     @cached_property
     def running(self):
@@ -119,18 +131,18 @@ class Benchmark:
         """The read calls of the separate runs under the chunk limit of the plan."""
         return sum(len(self.reads.read([s.source]).chunks) for s in self.scans)
 
-    def _needed_rows(self):
-        """Per table and column, the rows of the row groups that some scan needs."""
+    def _needed_groups(self):
+        """Per table and column, the row groups that some scan needs."""
         groups = {}
         for s in self.scans:
             for c in s.source.columns:
                 groups.setdefault(s.source.table, {}).setdefault(c, set()).update(s.source.row_groups)
-        return {t: {c: self.widths.rows(t, gs) for c, gs in cs.items()} for t, cs in groups.items()}
+        return groups
 
     @cached_property
     def lower_bound(self):
         """Each needed column of a row group once: the lowest and the highest of the fit."""
-        ranges = [self.widths.range(t, rows) for t, rows in self._needed_rows().items()]
+        ranges = [self.widths.range(t, groups) for t, groups in self._needed_groups().items()]
         return round(sum(low for low, _ in ranges)), round(sum(high for _, high in ranges))
 
     @cached_property
@@ -180,6 +192,47 @@ class Benchmark:
                     else "build side" if at_build else "other reader"] += 1
         return out
 
+    def loaded_without(self, name):
+        """The bytes that one pass per table loads when the query `name` is not there."""
+        left = [s.source for s in self.scans if s.source.query != name]
+        return sum(self.reads.read([s for s in left if s.table == table]).bytes
+                   for table in {s.table for s in left})
+
+    @cached_property
+    def repeated_states(self):
+        """The most bytes that the aggregate states of the pass with the peak can take above the
+        recorded ones. A recorded state has each group once, and here each chunk can bring it
+        again."""
+        one, cluster = self.peak
+        chunks, extra = len(one.read.chunks), 0
+        for name, n in one.fed:
+            stream = cluster.flows[name].scans[n]
+            sink = stream.sink
+            if sink.kind != "state":
+                continue
+            most, varies = self._unfolded(stream)
+            if not varies or sink.node.kind != "GpuAggregate":
+                most = min(most, chunks * sink.bytes)
+            extra += max(0, most - sink.bytes)
+        return extra
+
+    def _unfolded(self, stream):
+        """The bytes of a state with a group per input row, and if a group can take other bytes in
+        each chunk. A key, a `min` and a `max` are values of the input, and any other result has 8
+        bytes and a bit."""
+        node, source = stream.sink.node, stream.source
+        below, aggs = node.children[0], node.items("aggs")
+        values = [a for a in aggs if a.startswith(("min(", "max("))]
+        most = below.bytes + 8.125 * below.rows * (len(aggs) - len(values))
+        uses = Counter(int(re.search(r"@(\d+)", item)[1]) for item in node.items("group_by") + values)
+        columns = output_columns(below)
+        for place, times in uses.items():
+            # The input has the column once. A join can repeat its rows, so there its own size is open.
+            base = None if stream.builds else columns[place].base
+            copy = (self.widths.bytes(source.table, [base], source.row_groups) if base else below.bytes)
+            most += (times - 1) * min(copy, below.bytes)
+        return most, bool(values)
+
     @cached_property
     def peak(self):
         """The pass with the highest peak, and its cluster."""
@@ -210,7 +263,7 @@ class Benchmark:
             rows = self.widths.table_rows(table)
             out.append(TableFigures(
                 table, rows, rows >= self.large, len(mine), len(scans),
-                sum(len(p.held) for p in mine), self.today.passes.get(table, 0),
+                sum(len(p.held) for p in mine), self.today.passes.get(table, 0) if self.today else None,
                 self.without_holds[0][table], sum(p.read.bytes for p in mine),
                 sum(s.source.bytes for s in scans), dict(Counter(s.side for s in scans)),
                 self.widths.group_count(table) - len(read), self.widths.group_count(table)))

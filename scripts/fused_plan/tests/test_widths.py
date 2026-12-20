@@ -35,29 +35,29 @@ def test_a_scan_whose_row_groups_do_not_hold_its_rows_is_refused():
 
 def test_three_scans_fix_three_widths():
     w = Widths(scans(("a b", [0], 100, 1200), ("b c", [0], 100, 2400), ("a c", [0], 100, 2000)), GROUP)
-    assert [round(w.width("t", c), 6) for c in "abc"] == [4, 8, 16]
+    assert [round(w.bytes("t", [c], [0]) / 100, 6) for c in "abc"] == [4, 8, 16]
     assert round(w.bytes("t", "ac", [0])) == 2000
     assert w.largest_error()[0] < 1e-9
 
 
 def test_columns_always_read_together_have_one_sum():
     w = Widths(scans(("a b", [0], 100, 1200), ("a b c", [0], 100, 2000)), GROUP)
-    assert round(w.width("t", "a") + w.width("t", "b"), 6) == 12
-    assert [round(x) for x in w.range("t", {"a": 1, "b": 1, "c": 1})] == [20, 20]
+    assert round(w.bytes("t", ["a"], [0]) / 100 + w.bytes("t", ["b"], [0]) / 100, 6) == 12
+    assert [round(x) for x in w.range("t", {"a": [0], "b": [0], "c": [0]})] == [2000, 2000]
 
 
 def test_an_open_width_gives_a_range_and_the_planner_gets_its_low_end():
     """`a` is read with `b` and with `c`, never alone: a + b = 12, a + c = 12. All three take from
-    12 bytes, where `b` and `c` are 0, to 24, where `a` is 0."""
+    12 bytes a row, where `b` and `c` are 0, to 24, where `a` is 0."""
     w = Widths(scans(("a b", [0], 100, 1200), ("a c", [0], 100, 1200)), GROUP)
-    assert [round(x) for x in w.range("t", {"a": 1, "b": 1, "c": 1})] == [12, 24]
+    assert [round(x) for x in w.range("t", {"a": [0], "b": [0], "c": [0]})] == [1200, 2400]
     assert round(w.bytes("t", "abc", [0])) == 1200
 
 
 def test_the_fit_of_the_committed_scans_is_exact_to_a_thousandth():
     for dataset in trees.DATASETS:
         recorded = trees.recorded_queries(dataset)
-        w = Widths([s for q in recorded.values() for s in q.scans])
+        w = Widths([s for q in recorded.values() for s in q.scans], measured=trees.measured(dataset))
         assert w.largest_error()[0] < 1e-3, (dataset, w.largest_error())
 
 

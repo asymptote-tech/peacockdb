@@ -138,11 +138,12 @@ def test_of_two_plans_with_the_same_loads_the_one_with_more_masks_is_taken():
     assert list(cluster.masks["q1"]) == [5]
 
 
-def test_both_benchmarks_read_no_table_twice_without_need():
+def test_the_benchmarks_read_no_table_twice_without_need():
     """Every pass after the first of its table feeds a scan that waited at each pass before."""
     for dataset in trees.DATASETS:
         recorded = trees.recorded_queries(dataset)
-        tables = Tables(Widths([s for q in recorded.values() for s in q.scans]))
+        tables = Tables(Widths([s for q in recorded.values() for s in q.scans],
+                               measured=trees.measured(dataset)))
         plan = plan_benchmark({n: Flow(recorded[n]) for n in trees.planned(dataset)}, tables)
         fed = [m for c in plan.clusters for p in c.passes for m in (*p.fed, *p.held)]
         assert len(fed) == len(set(fed)) == sum(len(recorded[n].scans) for n in trees.planned(dataset))

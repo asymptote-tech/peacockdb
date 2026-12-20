@@ -13,6 +13,8 @@ All code is Python 3.13 with numpy, the packages of the build image. It is in
 | `trees.py` | the recorded trees and today's passes | `Node`, `Query`, `read_queries`, `planned`, `fused_run` |
 | `columns.py` | per node, its columns, each with its base column and if it can be null | `Column`, `output_columns`, `NOT_NULL` |
 | `widths.py` | rows of a row group, fitted widths, ranges | `Widths`, `nnls`, `vertices` |
+| `sizes.py`, `clickbench.sf10.sizes.tsv` | the measured sizes of the row groups of hits, in place of a fit | `MeasuredTable`, `parse` |
+| `measure_sizes.py` | makes that file from `hits.parquet`, and compares it with the recorded scans | `measure`, `run` |
 | `join_session.py` | what a build side takes beside its rows | `session_bytes`, `build_bytes` |
 | `flow.py` | a tree cut into streams and stored results | `Flow`, `Stream`, `Stored` |
 | `masks.py` | which filters become masks, and the bytes | `reader_takes_mask`, `choose_masks` |

@@ -64,6 +64,48 @@ def test_the_sides_on_which_the_scans_of_a_table_arrive():
     assert b.tables["f"].sides == {"build": 1, "probe": 1, "aggregate": 1}
 
 
+def grouped(groups, aggs="count(1) as n", columns="a", width=16):
+    """A group by the column `a` of the 400 rows of `f`, with `width` bytes a group."""
+    return (f"GpuUnload | 1 8\n  GpuAggregate: group_by=[a@0], aggs=[{aggs}], lanes=1 | {groups} {width * groups}\n"
+            + scan("f", columns, 4, depth=2))
+
+
+def extra_states(*queries):
+    return benchmark({f"q{i}": text for i, text in enumerate(queries, 1)}, chunk=800).repeated_states
+
+
+def test_the_most_that_states_take_when_groups_repeat_in_each_chunk():
+    """Four chunks, so 10 groups can be there four times. 300 groups cannot. The input has 400 rows of
+    8 bytes, and a count takes 8 bytes and a bit. A `min` can take other bytes in each chunk."""
+    row = 8 * 400 + 8.125 * 400
+    assert extra_states(grouped(10)) == 3 * 160
+    assert extra_states(grouped(300)) == row - 4800
+    assert extra_states(grouped(10), grouped(300)) == 3 * 160 + row - 4800
+    assert extra_states(grouped(10, "min(b@1) as m", "ab")) == 6400 - 160
+
+
+def test_a_state_has_a_column_as_often_as_its_results_use_it():
+    """The input has `a` and `b` once, of 3200 bytes each. A state of 400 groups has `a` and two
+    values of `b`. In the second query, a key is also the argument of the `min`."""
+    both = grouped(300, "min(b@1) as l, max(b@1) as h", "ab", 24)
+    assert extra_states(both) == 3 * 3200 - 300 * 24
+    assert extra_states(grouped(10, "min(a@0) as m")) == 2 * 3200 - 160
+
+
+def test_a_benchmark_with_no_fused_run_and_a_query_of_another_mode():
+    b = benchmark({"q1": self_join(), "q2": raw("f", "ab", "d")}, other_mode={"q2": "tp4_sized"})
+    b.today = None
+    for q, load, device in zip(b.queries.values(), (30, 10), (50, 30)):
+        q.load_us, q.device_us = load, device
+    assert b.load_share == 30 / 50 and b.tables["f"].today is None
+
+
+def test_what_the_passes_load_without_some_queries():
+    """`f` alone with one column is 3200 bytes, where the whole plan loads `ab` and `d`."""
+    b = benchmark({"q1": counting("f", "a"), "q2": raw("f", "ab", "d")})
+    assert (b.loaded, b.loaded_without("q2")) == (7200, 3200)
+
+
 def test_row_groups_that_no_scan_needs():
     """Queries read groups 0 to 3 of the six that the table has."""
     b = benchmark({"q2": raw("f", "ab", "d"), "q3": counting("f", "b"), "q4": counting("g", "a")})

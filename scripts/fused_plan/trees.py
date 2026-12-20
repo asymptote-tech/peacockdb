@@ -10,10 +10,19 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
+from sizes import parse
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 RESULTS = REPO / "testdata" / "benchmark-results" / "h100-80gb-hbm3"
-DATASETS = ("tpch", "tpcds")
-SF = 40
+#: The scale factor of the recorded runs of each benchmark.
+SF = {"tpch": 40, "tpcds": 40, "clickbench": 10}
+DATASETS = tuple(SF)
+#: Queries with no section in `tp1_single`, and the mode that has one. With 4 lanes, the batches of
+#: all lanes count as those of one.
+OTHER_MODE = {"clickbench": {"q24": "tp4_sized"}}
+#: The measured sizes of the row groups, for files where a fit is not good enough.
+SIZES = {"clickbench": pathlib.Path(__file__).parent / "clickbench.sf10.sizes.tsv"}
+TABLES = {"clickbench": "hits"}
 SCAN = "GpuLoadParquet"
 
 _SIZES = re.compile(r"batch_rows=(\[.*?\]\]) batch_bytes=(\[.*?\]\])")
@@ -170,12 +179,23 @@ def read_fused_run(text):
 @lru_cache(None)
 def recorded_queries(dataset):
     """Every measured section of the dataset's separate runs, the extra TPC-H cases included."""
-    return read_queries((RESULTS / f"{dataset}.sf{SF}" / "tp1_single.benchmark.txt").read_text())
+    folder = RESULTS / f"{dataset}.sf{SF[dataset]}"
+    out = read_queries((folder / "tp1_single.benchmark.txt").read_text())
+    for name, mode in OTHER_MODE.get(dataset, {}).items():
+        out[name] = read_queries((folder / f"{mode}.benchmark.txt").read_text())[name]
+    return out
 
 
 def fused_run(dataset):
-    path = RESULTS / "fused" / f"{dataset}.sf{SF}" / "tp1_single.fused.txt"
-    return read_fused_run(path.read_text())
+    """Today's fused run, or None for a benchmark that has none."""
+    path = RESULTS / "fused" / f"{dataset}.sf{SF[dataset]}" / "tp1_single.fused.txt"
+    return read_fused_run(path.read_text()) if path.exists() else None
+
+
+@lru_cache(None)
+def measured(dataset):
+    """The tables whose sizes come from the file, by name."""
+    return {TABLES[dataset]: parse(SIZES[dataset].read_text())} if dataset in SIZES else {}
 
 
 def number(name):
