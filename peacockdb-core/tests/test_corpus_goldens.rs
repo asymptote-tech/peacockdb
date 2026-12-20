@@ -5,9 +5,8 @@
 //! The second half reads the committed goldens back against their own redundancy: a file that
 //! contradicts itself is one the renderer got wrong, and there is no other oracle.
 //!
-//! The benchmark tree read back is `benchmark`, one section's checks `benchmark_checks`, each
-//! device tree against its case list `benchmark_lists`, the calibration record's format
-//! `benchmark_record`, and what a run writes when a case fails or runs again `benchmark_run`.
+//! `opt_goldens` holds the `opt` goldens to the written plan and to stage F. The other children
+//! read the benchmark tree, its case lists, its calibration record and what a run writes to it.
 
 // A test target's child modules resolve against tests/ itself, and a file there would be
 // another target. The path keeps it under a directory named for this one.
@@ -21,14 +20,15 @@ mod benchmark_lists;
 mod benchmark_record;
 #[path = "test_corpus_goldens/benchmark_run.rs"]
 mod benchmark_run;
+#[path = "test_corpus_goldens/opt_goldens.rs"]
+mod opt_goldens;
 
 use std::path::{Path, PathBuf};
 
 use peacockdb_core::test_support::{
-    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, VARIANTS, WRITTEN, assert_section, cost_golden,
-    cpu_golden, fingerprint_of, knobs_are_off, load_csv, merge_section, merged_text, mode_named,
-    ordered_sections, parse_node_line, parse_run_section, result_golden, section_holds_rows, stem,
-    variant_golden,
+    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, VARIANTS, WRITTEN, assert_section,
+    fingerprint_of, load_csv, merge_section, merged_text, mode_named, ordered_sections,
+    parse_node_line, parse_run_section, result_golden, section_holds_rows, stem, variant_golden,
 };
 
 // --- the write path ------------------------------------------------------------
@@ -503,49 +503,6 @@ fn the_cost_golden_holds_the_same_queries_as_its_cpu_golden() {
                     "{dataset} {}: the two goldens disagree about which queries ran",
                     at_variant(mode.name, variant.name)
                 );
-            }
-        }
-    }
-}
-
-/// While every `opt` knob is off an opt cell plans the written tree, so each of its files is the
-/// written one section for section, the decision log aside since the written cell keeps none. The
-/// first task that turns a knob on ends this, and the bytes rule holds the files from then on.
-#[test]
-fn every_opt_file_is_its_written_one_while_the_opt_knobs_are_off() {
-    if !knobs_are_off("opt") {
-        return;
-    }
-    let read = |path: &Path| {
-        let text =
-            std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        ordered_sections(&text)
-    };
-    for &(dataset, sf) in CORPUS_DATASETS {
-        for mode in &MODES {
-            for (kind, written) in [
-                ("cpu", cpu_golden(dataset, sf, mode.name)),
-                ("cost", cost_golden(dataset, sf, mode.name)),
-            ] {
-                let opt = variant_golden(dataset, sf, mode.name, "opt", kind);
-                let (written, opt) = (read(&written), read(&opt));
-                let names = |sections: &[(String, String)]| -> Vec<String> {
-                    sections.iter().map(|(name, _)| name.clone()).collect()
-                };
-                assert_eq!(
-                    names(&opt),
-                    names(&written),
-                    "{dataset} {} {kind}: the opt file holds other sections than the written one",
-                    mode.name
-                );
-                for ((query, opt), (_, written)) in opt.iter().zip(&written) {
-                    assert_eq!(
-                        opt, written,
-                        "{dataset} {} {kind} {query}: the opt section differs from the written \
-                         one with every opt knob off",
-                        mode.name
-                    );
-                }
             }
         }
     }

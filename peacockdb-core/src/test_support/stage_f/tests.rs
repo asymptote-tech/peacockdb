@@ -1,5 +1,6 @@
 //! The comparison with stage F on hand-made sections, and the compiled reference read whole.
 
+use super::differences::{self, Field};
 use super::{compare, facts_of_section, parity, reference};
 use crate::test_support::MODES;
 
@@ -78,22 +79,94 @@ fn a_different_fact_is_red_and_names_both_texts() {
     assert!(compare(SURVIVORS, COSTS, "q2", &missing, &[]).is_err());
 }
 
+fn field(kind: &str, name: &str) -> Field {
+    Field {
+        kind: kind.to_string(),
+        name: name.to_string(),
+    }
+}
+
 #[test]
-fn a_listed_difference_skips_its_field_alone() {
+fn a_listed_difference_skips_its_field_of_its_kind_alone() {
+    let outside = [field("build", "outside_started")];
     let engine = Q2.replace("rows=0 outside_started=yes", "rows=0 outside_started=no");
     assert!(compare(SURVIVORS, COSTS, "q2", &engine, &[]).is_err());
-    assert_eq!(
-        compare(SURVIVORS, COSTS, "q2", &engine, &["outside_started"]),
-        Ok(())
-    );
+    assert_eq!(compare(SURVIVORS, COSTS, "q2", &engine, &outside), Ok(()));
     let also = engine.replace("rows=7", "rows=8");
-    assert!(compare(SURVIVORS, COSTS, "q2", &also, &["outside_started"]).is_err());
+    assert!(compare(SURVIVORS, COSTS, "q2", &also, &outside).is_err());
+    let of_a_scan = [field("scan", "outside_started")];
+    assert!(compare(SURVIVORS, COSTS, "q2", &engine, &of_a_scan).is_err());
     let fired = Q2.replace("fired filters=2", "fired filters=1");
     assert!(compare(SURVIVORS, COSTS, "q2", &fired, &[]).is_err());
     assert_eq!(
-        compare(SURVIVORS, COSTS, "q2", &fired, &["filters"]),
+        compare(SURVIVORS, COSTS, "q2", &fired, &[field("fired", "filters")]),
         Ok(())
     );
+}
+
+#[test]
+fn a_listed_difference_whose_field_is_equal_is_red() {
+    let rows = field("build", "rows");
+    let said = compare(SURVIVORS, COSTS, "q2", Q2, &[rows.clone()]).expect_err("no difference");
+    assert!(said.contains("fact:build.rows"), "{said}");
+    // One field differs and the other does not: the second is red beside the first.
+    let engine = Q2.replace("rows=0 outside_started=yes", "rows=0 outside_started=no");
+    let outside = field("build", "outside_started");
+    let said =
+        compare(SURVIVORS, COSTS, "q2", &engine, &[outside, rows]).expect_err("rows is equal");
+    assert!(
+        said.contains("fact:build.rows") && !said.contains("fact:build.outside_started"),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_fact_lines_of_a_query_at_a_mode_are_its_skipped_fields() {
+    let text = "# a comment\n\nq2 * fact:build.rows a cause\n\
+                q2 tp1-single fact:scan.survivors a cause\n\
+                q2 tp1-single fact:build.rows a cause\nq2 * cost a cause\n\
+                q3 * fact:fired.pruned a cause\n";
+    assert_eq!(
+        differences::fact_fields(text, "q2", "tp1-single"),
+        Ok(vec![field("build", "rows"), field("scan", "survivors")])
+    );
+    assert_eq!(
+        differences::fact_fields(text, "q2", "tp4-sized"),
+        Ok(vec![field("build", "rows")])
+    );
+}
+
+#[test]
+fn a_line_outside_the_grammar_of_stage_f_is_red() {
+    for line in [
+        "q2 * answer a cause",
+        "q2 * scan a cause",
+        "q2 * GpuHashJoin@3 a cause",
+        "q2 * costs a cause",
+        "q2 * fact:build a cause",
+        "q2 * fact:asked.table a cause",
+        "q2 * fact:build.survivors a cause",
+        "q2 tp2-single cost a cause",
+        "q2 * cost",
+    ] {
+        let said =
+            differences::fact_fields(&format!("{line}\n"), "q2", "tp1-single").expect_err(line);
+        assert!(said.contains(line), "{said}");
+    }
+    for name in ["loaders", "keys", "rows", "outside_started"] {
+        let line = format!("q2 * fact:build.{name} a cause");
+        assert!(
+            differences::fact_fields(&line, "q2", "tp1-single").is_ok(),
+            "{line}"
+        );
+    }
+    for name in ["scan", "build", "started", "reached", "survivors"] {
+        let line = format!("q2 * fact:scan.{name} a cause");
+        assert!(
+            differences::fact_fields(&line, "q2", "tp1-single").is_ok(),
+            "{line}"
+        );
+    }
 }
 
 #[test]
@@ -132,13 +205,15 @@ fn pbench_has_no_stage_f_and_fires_nothing() {
     }
 }
 
-/// Every section of the 20 compiled files converts, and its counts are the reference's.
+/// Every section of the compiled survivors and costs files converts, and its counts are the
+/// reference's.
 #[test]
 fn the_compiled_reference_holds_stage_f_s_counts() {
     let expected = [("tpch", 84, 164, 3, 0), ("tpcds", 661, 1541, 163, 149)];
     for (dataset, builds, scans, filters, pruned) in expected {
         for mode in MODES.iter().map(|mode| mode.name) {
-            let (survivors, costs) = reference(dataset, mode).expect("a reference");
+            let stage_f = reference(dataset, mode).expect("a reference");
+            let (survivors, costs) = (stage_f.survivors, stage_f.costs);
             let mut facts = Vec::new();
             for section in survivors.split("\n== ").filter(|s| !s.contains("skipped:")) {
                 let body = section.split_once('\n').map_or("", |(_, body)| body);

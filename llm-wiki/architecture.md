@@ -88,10 +88,10 @@ and `filters` is refused before the pipeline runs, to the caller. No rule change
 so every switch keeps the written tree.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
-naming the switches on (`rules=none`), then one fact per line, `<kind> key=value …`, ordered by
-kind, then by the scan's loader ordinal, then by text, never by when it was made. Its reader
-parses a text back, and a round-trip test holds the two to each other. The corpus commits one per
-`opt` cell (build-test.md, *Opt cells*).
+naming the switches on (`rules=filters`, or `rules=none`), then one fact per line,
+`<kind> key=value …`, ordered by kind, then by the scan's loader ordinal, then by text, never by
+when it was made. Its reader parses a text back, and a round-trip test holds the two to each other.
+The corpus commits one per `opt` cell (build-test.md, *Opt cells*).
 
 ### Table statistics
 
@@ -942,8 +942,8 @@ a prune needs no device call. The driver refuses a prune as `RunError::Protocol`
 - a row group is not in the load's planned mapping.
 
 `RunReport.observed` counts the events, the prunes and the row groups dropped. Production passes
-no observer. A corpus cell passes one only when its knobs turn `filters` on, which today only a
-dark run's `PCK_OPT_KNOBS` does. Every other CPU corpus run asserts that the counts are zero.
+no observer. A corpus cell passes one only when its knobs turn `filters` on, as every `opt` cell's
+do. Every written cell asserts that the counts are zero.
 
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents

@@ -95,6 +95,30 @@ pub(crate) fn ordered_sections(text: &str) -> Vec<(String, String)> {
     sections
 }
 
+/// The fields of a node line that the run fixes and the plan does not.
+const RUN_FIELDS: [&str; 2] = ["output_rows", "output_bytes"];
+
+pub(crate) fn planned_node_lines(section: &str) -> Vec<String> {
+    section
+        .lines()
+        .filter_map(parse_node_line)
+        .map(|node| {
+            let fields: Vec<String> = node
+                .fields
+                .iter()
+                .filter(|(key, _)| !RUN_FIELDS.contains(key))
+                .map(|(key, value)| format!("{key}={value}"))
+                .collect();
+            format!(
+                "{}{}: {}",
+                "  ".repeat(node.depth),
+                node.name,
+                fields.join(", ")
+            )
+        })
+        .collect()
+}
+
 /// Every query whose section moved, one short line each. One file holds every query, so a
 /// whole-file `assert_eq!` says only that a two-megabyte golden differs — and a plan line
 /// runs past a thousand characters, which the CI log drops, so even the dump it prints

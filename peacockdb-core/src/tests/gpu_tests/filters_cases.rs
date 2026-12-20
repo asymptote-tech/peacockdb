@@ -12,20 +12,13 @@ use crate::plan_text::render_run;
 use crate::planner::OptimizerKnobs;
 use crate::stats::FooterCache;
 use crate::test_support::{
-    Mode, SwitchedRun, answers_meet, mode_named, observed_on_the_device, switched_on_the_cpu,
-    switched_on_the_device,
+    FILTERS_ALONE, Mode, SwitchedRun, answers_meet, mode_named, observed_on_the_device,
+    switched_on_the_cpu, switched_on_the_device,
 };
 use crate::tests::filter_plans::{filtered, hash_join, keys, load, ordered_file, project};
 use crate::tests::parquet::scratch;
 use crate::tests::plans::unload;
 use crate::wire::join_scratch_bytes;
-
-const FILTERS: OptimizerKnobs = OptimizerKnobs {
-    filters: true,
-    order: false,
-    probe_first: false,
-    replan: false,
-};
 
 /// What a case's counts must show beyond the CPU's: a prune, a filter that fires and prunes
 /// nothing, or neither.
@@ -39,8 +32,8 @@ enum Prunes {
 async fn holds(dataset: &str, query: &str, mode: &str, prunes: Prunes) {
     let mode: &Mode = mode_named(mode);
     let what = format!("{dataset}/{query} at {} with filters", mode.name);
-    let device = switched_on_the_device(dataset, "1", query, mode, FILTERS).await;
-    let cpu = switched_on_the_cpu(dataset, "1", query, mode, FILTERS).await;
+    let device = switched_on_the_device(dataset, "1", query, mode, FILTERS_ALONE).await;
+    let cpu = switched_on_the_cpu(dataset, "1", query, mode, FILTERS_ALONE).await;
     assert_eq!(
         render_run(device.tree.as_ref(), &device.report),
         render_run(cpu.tree.as_ref(), &cpu.report),

@@ -10,14 +10,6 @@ use super::Regeneration;
 /// The variable a dark run names its switches in.
 pub(crate) const OPT_KNOBS_ENV: &str = "PCK_OPT_KNOBS";
 
-/// The switches stage F ran: filters in flight and no other rule.
-pub(crate) const FILTERS_ALONE: OptimizerKnobs = OptimizerKnobs {
-    filters: true,
-    order: false,
-    probe_first: false,
-    replan: false,
-};
-
 /// A dark cell's record: one line on standard error, `dark cost`, the dataset, mode and query,
 /// and the opt and written `peacockdb_cost`.
 pub(crate) fn dark_record(
@@ -80,7 +72,7 @@ pub(crate) fn bytes_within(opt: &str, written: &str) -> Result<(), String> {
 }
 
 /// A cost section's `peacockdb_cost`.
-fn peacockdb_cost(text: &str) -> Result<u64, String> {
+pub(crate) fn peacockdb_cost(text: &str) -> Result<u64, String> {
     text.lines()
         .find_map(|line| line.strip_prefix("peacockdb_cost="))
         .and_then(|value| value.trim().parse::<u64>().ok())

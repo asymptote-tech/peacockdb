@@ -12,7 +12,7 @@ use datafusion::parquet::arrow::ArrowWriter;
 use datafusion::parquet::file::properties::WriterProperties;
 use datafusion::prelude::{ParquetReadOptions, SessionContext};
 
-use crate::executor::{CpuBackend, PlanIndex, RunObserver, RunReport, run_observed};
+use crate::executor::{CpuBackend, KeyReader, PlanIndex, RunObserver, RunReport, run_observed};
 use crate::optimizer::{InFlight, LoaderOrdinals};
 use crate::plan::{GpuNode, NodeRef, as_node_ref};
 use crate::planner;
@@ -77,6 +77,27 @@ async fn session(dir: &Path, mode: &Mode) -> SessionContext {
         .expect("the table");
     }
     ctx
+}
+
+/// `tree` run on `B` with the filter in flight watching it, over a `FooterCache` of its own. The
+/// observer's facts must agree with the run's counts, and the run must end holding no batch.
+pub(crate) fn observed<B: KeyReader>(
+    tree: &dyn GpuNode,
+    ctx: &B::Context,
+    what: &str,
+) -> RunReport {
+    let index = PlanIndex::build(tree).unwrap_or_else(|e| panic!("{what}: {e}"));
+    let mut observer = InFlight::new(tree, &FooterCache::new(), LoaderOrdinals::written(&index))
+        .unwrap_or_else(|e| panic!("{what}: {e}"));
+    let watching = Some(&mut observer as &mut dyn RunObserver<B>);
+    let report = run_observed::<B>(tree, ctx, None, None, watching)
+        .unwrap_or_else(|e| panic!("{what}: {e}"));
+    observer
+        .agrees(&report.observed)
+        .unwrap_or_else(|said| panic!("{what}: {said}"));
+    assert_eq!(report.in_flight_bytes, 0, "{what} ended holding batches");
+    assert_eq!(report.holds, report.releases, "{what}: holds and releases");
+    report
 }
 
 /// What a case's observed run must count.
@@ -313,22 +334,12 @@ async fn holds(case: &Case, mode: &Mode) {
     let task = ctx.task_ctx();
     let unobserved = run_observed::<CpuBackend>(tree, &task, None, None, None)
         .unwrap_or_else(|e| panic!("{what}: {e}"));
-    let index = PlanIndex::build(tree).expect("an index");
-    let mut observer = InFlight::new(tree, &FooterCache::new(), LoaderOrdinals::written(&index))
-        .unwrap_or_else(|e| panic!("{what}: {e}"));
-    let observed = {
-        let observer = &mut observer as &mut dyn RunObserver<CpuBackend>;
-        run_observed::<CpuBackend>(tree, &task, None, None, Some(observer))
-            .unwrap_or_else(|e| panic!("{what}: {e}"))
-    };
+    let observed = observed::<CpuBackend>(tree, &task, &what);
     assert_eq!(
         answer(&observed),
         answer(&unobserved),
         "{what}: the answers"
     );
-    observer
-        .agrees(&observed.observed)
-        .unwrap_or_else(|said| panic!("{what}: {said}"));
     let pruned = match observed.observed.prunes {
         0 => Prunes::None,
         _ => Prunes::Some,
