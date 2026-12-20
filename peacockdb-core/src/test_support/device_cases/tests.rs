@@ -316,6 +316,24 @@ fn a_missing_tp1_single_file_is_refused() {
     );
 }
 
+/// A candidate that carries `tp4_sized` alone, as clickbench q24 does, is written from that file.
+/// It owes `tp1_single` no file and no section.
+#[test]
+fn a_candidate_without_tp1_single_is_read_at_its_own_mode() {
+    let sized = candidate("q24", &["tp4_sized"]);
+    let files = tree(vec![("tp4_sized", vec![("q24", Measured::Timed)])]);
+    assert_eq!(
+        lines(&[sized.clone()], &files),
+        Ok(vec![case("q24", &["tp4_sized"], CaseStatus::Ok, "")])
+    );
+    let problem = lines(&[sized], &tree(vec![("tp4_sized", vec![])]))
+        .expect_err("q24 has no section at its one mode and was written");
+    assert!(
+        problem.contains("q24") && problem.contains("tp4_sized"),
+        "{problem}"
+    );
+}
+
 /// tp4-sized does not run a query whose `tp1_single` failed, so its file owes it no section.
 #[test]
 fn a_later_mode_of_a_query_failed_at_tp1_single_owes_no_section() {

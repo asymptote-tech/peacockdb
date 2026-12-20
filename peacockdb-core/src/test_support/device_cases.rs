@@ -131,8 +131,8 @@ pub(crate) fn render(cases: &[DeviceCase]) -> String {
     text
 }
 
-/// Every candidate's mode: its file is considered even when absent, and a query that failed in
-/// it owes the later modes no section, since tp4-sized does not run it.
+/// Where a candidate carries this mode, its file is considered even when absent. A query that
+/// failed in it owes the later modes no section, since tp4-sized does not run it.
 const TP1_SINGLE: &str = "tp1_single";
 
 pub(crate) fn lines(

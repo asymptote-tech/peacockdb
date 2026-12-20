@@ -1656,7 +1656,7 @@ bytes. The weights exist so a phase can be priced without moving the goldens tha
 placeholder phases sit at 0.0 and one category names no node at all — kept because dropping a
 category rewrites the line list of every committed cost golden.
 
-**DuckDB's cost oracle** runs each tpch and tpcds query twice — pbench has none — a deterministic
+**DuckDB's cost oracle** runs each tpch and tpcds query twice — pbench and clickbench have none — a deterministic
 profile with join-filter pushdown off, then a pass reading only the dynamic-filter bounds — and
 combines them with parquet row-group statistics. `storage_read_total` is deliberately in the same
 units as a source node's `output_bytes`, decoded Arrow bytes of the surviving row groups' referenced

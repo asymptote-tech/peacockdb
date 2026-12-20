@@ -1,13 +1,14 @@
 //! Benchmark run over the corpus: every query
 //! [`corpus_benchmark_cases.inc`](common/corpus_benchmark_cases.inc) names, at the modes it
-//! names — the registry's enabled device cells for tpch and tpcds. Asserts nothing about an
-//! answer. A case that fails is recorded in its section and fails, and the next case runs;
+//! names — the registry's enabled device cells for tpch, tpcds and clickbench. Asserts nothing
+//! about an answer. A case that fails is recorded in its section and fails, and the next case runs;
 //! `PEACOCK_BENCH_RESUME=1` keeps what this run already measured.
 //!
-//! The `bench_` cases need a GPU and both sf40 datasets and take hours, so CI runs the binary
-//! with `--skip bench_` and gets the assertions below; a measuring run is
-//! `build-test-shadgpu.sh --build-benchmarks --run-benchmarks`, at `--release`. On the host
-//! it is `--nocapture --test-threads=1`: cuDF and rmm share one process-wide pool.
+//! The `bench_` cases need a GPU and the benchmark sets: tpch.sf40, tpcds.sf40 and
+//! clickbench.sf10. They take hours, so CI runs the binary with `--skip bench_` and gets the
+//! assertions below. A measuring run is `build-test-shadgpu.sh --build-benchmarks
+//! --run-benchmarks`, at `--release`. On the host it is `--nocapture --test-threads=1`: cuDF and
+//! rmm share one process-wide pool.
 #![cfg(not(feature = "rust-only"))]
 
 use peacockdb_core::test_support::{BenchmarkCase, NOT_TIMED, benchmark_case, declared_for};

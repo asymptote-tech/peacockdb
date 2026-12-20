@@ -81,11 +81,14 @@ drop/normalize the thread-sensitive field.
 <a id="t329"></a>
 ### #329 (DuckDB on clickbench) the benchmark report has no DuckDB time for clickbench sf10
 The report compares peacockdb with DuckDB on a 128-core CPU host. Its clickbench sf10 tables hold
-peacockdb's times alone, because no such host exists now.
+peacockdb's times alone, because no such host exists now. DuckDB's answers are in
+`testdata/goldens/clickbench.sf10/duckdb-result.txt`, so only the times are missing.
 
-DuckDB's answers are in `testdata/goldens/clickbench.sf10/duckdb-result.txt`, so only the times are
-missing. On a host with 128 cores, run `benchmarks/duckdb_minimal.sh --dataset clickbench --sf 10
---cases <the H100's cases.csv> --results <tsv>`. Put the file at
-`testdata/benchmark-results/duckdb-cpu128/clickbench.sf10/duckdb.tsv`. Then rewrite the report with
-`UPDATE_CANONICAL=1` and `the_benchmark_report_matches_the_trees`. The DuckDB run is modelled at
-15–30 min.
+On such a host, after `fetch-datasets.sh clickbench.sf10`, run at the tree's root:
+
+    benchmarks/duckdb_minimal.sh --dataset clickbench --dir /var/lib/peacock --sf 10 --skip-download \
+        --cases testdata/benchmark-results/h100-80gb-hbm3/cases.csv --results /tmp/duckdb-clickbench.tsv
+
+Copy the file home as `testdata/benchmark-results/duckdb-cpu128/clickbench.sf10/duckdb.tsv`. Then
+rewrite the report with `UPDATE_CANONICAL=1` and `the_benchmark_report_matches_the_trees`. The run is
+modelled at 15-30 min.

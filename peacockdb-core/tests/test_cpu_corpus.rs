@@ -5,7 +5,7 @@
 //! with the device binary so one line carries a query's coverage on both engines. What a
 //! case does lives in `peacockdb_core::test_support`, reached through `cpu_case` alone.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 // A test target's child modules resolve against tests/ itself, and a file there would be
 // another target. The path keeps it under a directory named for this one.
@@ -802,10 +802,7 @@ fn the_registry_matches_the_cpu_corpus_in_both_directions() {
 const BENCH_ANSWER_DEVICE: &str = "h100-80gb-hbm3";
 
 /// Each row of the H100's `cases.csv` against DuckDB at the row's sf, by the corpus's own
-/// comparison rules. An `ok` row's recorded answer meets DuckDB's, and a `wrong` row's still
-/// differs. A `skipped` row has no answer to hold. A row's first mode owes its answer, and a later
-/// mode is held where its answer is recorded. Every problem is collected before failing, so one run
-/// names them all.
+/// comparison rules. Every problem is collected before failing, so one run names them all.
 #[tokio::test]
 async fn every_bench_device_answer_meets_duckdb() {
     let list = device_cases_path(BENCH_ANSWER_DEVICE);
@@ -818,14 +815,14 @@ async fn every_bench_device_answer_meets_duckdb() {
     };
     let mut problems = Vec::new();
     for row in parse_device_cases(&text) {
-        // A skipped row names no mode, so it is not judged.
-        for (at, mode) in row.modes.iter().enumerate() {
+        let mut verdicts = BTreeMap::new();
+        for mode in &row.modes {
             let verdict = bench_answer_verdict(&row.dataset, &row.sf, &row.query, mode).await;
-            if at > 0 && matches!(verdict, AnswerVerdict::Unanswered(_)) {
-                continue;
-            }
-            problems.extend(row_problem(&row, verdict).map(|said| format!("{mode}: {said}")));
+            verdicts.insert(mode.as_str(), verdict);
         }
+        let answers = std::fs::read_to_string(gpu_result_golden(&row.dataset, &row.sf, None));
+        let recorded = recorded_modes(&answers.unwrap_or_default());
+        problems.extend(row_problems(&row, &recorded, verdicts));
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
@@ -843,28 +840,70 @@ fn list_problem(tree_exists: bool, list_exists: bool) -> Option<String> {
     })
 }
 
-/// One row against the verdict on one of its answers. A `skipped` row is not judged.
-fn row_problem(row: &DeviceCase, verdict: AnswerVerdict) -> Option<String> {
-    let at = format!("{}/{} at sf{}", row.dataset, row.query, row.sf);
-    match (row.status, verdict) {
-        (CaseStatus::Skipped, _) => None,
-        (CaseStatus::Ok, AnswerVerdict::Meets) => None,
-        (CaseStatus::Ok, AnswerVerdict::Differs(said)) => Some(format!(
-            "{at} is `ok` in the list and its answer differs from DuckDB's: {said} — file a \
-             ticket and mark the row `wrong` with its number as the note"
-        )),
-        (CaseStatus::Wrong, AnswerVerdict::Differs(_)) => None,
-        (CaseStatus::Wrong, AnswerVerdict::Meets) => Some(format!(
-            "{at} is `wrong` ({}) in the list and its answer meets DuckDB's — mark the row `ok` \
-             and close the ticket",
-            row.note
-        )),
-        (_, AnswerVerdict::Unanswered(said)) => Some(format!("{at}: {said}")),
-        (_, AnswerVerdict::NoReference) => Some(format!(
-            "{at}: DuckDB has no sf{} answer to hold it to",
-            row.sf
-        )),
+/// The later modes a row may name with no recorded answer, while the `gpu-result.txt` holds no
+/// section at that mode. The first recording ends the exemption, so a section lost after it fails.
+const UNRECORDED_ANSWERS: [(&str, &str, &str); 2] =
+    [("tpch", "40", "tp4_sized"), ("tpcds", "40", "tp4_sized")];
+
+/// The mode idents a `gpu-result.txt` holds any section at.
+fn recorded_modes(text: &str) -> BTreeSet<String> {
+    ordered_sections(text)
+        .iter()
+        .filter_map(|(header, _)| header.split_once(" mode="))
+        .map(|(_, mode)| mode.replace('-', "_"))
+        .collect()
+}
+
+/// One row against the verdicts on its answers, by mode; `recorded` is its file's
+/// [`recorded_modes`]. An `ok` row's every answer meets DuckDB's. A `wrong` row has at least one
+/// that differs, since a query can be wrong at one mode alone. A row owes a verdict at each of its
+/// modes, and an answer too, but for a later one of [`UNRECORDED_ANSWERS`]. A `skipped` row names
+/// no mode, so it is not judged.
+fn row_problems(
+    row: &DeviceCase,
+    recorded: &BTreeSet<String>,
+    mut verdicts: BTreeMap<&str, AnswerVerdict>,
+) -> Vec<String> {
+    let (dataset, sf) = (row.dataset.as_str(), row.sf.as_str());
+    let at = format!("{dataset}/{} at sf{sf}", row.query);
+    let mut problems = Vec::new();
+    let mut any_differs = false;
+    for (place, mode) in row.modes.iter().enumerate() {
+        let mode = mode.as_str();
+        let Some(verdict) = verdicts.remove(mode) else {
+            problems.push(format!("{mode}: {at}: its answer was not judged"));
+            continue;
+        };
+        let exempt = place > 0
+            && UNRECORDED_ANSWERS.contains(&(dataset, sf, mode))
+            && !recorded.contains(mode);
+        match verdict {
+            AnswerVerdict::Meets => {}
+            AnswerVerdict::Differs(said) => {
+                any_differs = true;
+                if row.status == CaseStatus::Ok {
+                    problems.push(format!(
+                        "{mode}: {at} is `ok` in the list and its answer differs from DuckDB's: \
+                         {said} — file a ticket and mark the row `wrong` with its number as the note"
+                    ));
+                }
+            }
+            AnswerVerdict::Unanswered(_) if exempt => {}
+            AnswerVerdict::Unanswered(said) => problems.push(format!("{mode}: {at}: {said}")),
+            AnswerVerdict::NoReference => problems.push(format!(
+                "{mode}: {at}: DuckDB has no sf{sf} answer to hold it to"
+            )),
+        }
     }
+    // With an answer missing, the mode that differs may be the missing one.
+    if row.status == CaseStatus::Wrong && !any_differs && problems.is_empty() {
+        problems.push(format!(
+            "{at} is `wrong` ({}) in the list and its answer meets DuckDB's at every recorded \
+             mode — mark the row `ok` and close the ticket",
+            row.note
+        ));
+    }
+    problems
 }
 
 #[test]
@@ -875,34 +914,142 @@ fn a_tree_without_its_list_is_refused() {
     assert_eq!(list_problem(true, true), None);
 }
 
-fn sf40_row(status: CaseStatus, note: &str) -> DeviceCase {
+fn bench_row(dataset: &str, sf: &str, status: CaseStatus, note: &str) -> DeviceCase {
     DeviceCase {
-        dataset: "tpch".to_string(),
-        sf: "40".to_string(),
+        dataset: dataset.to_string(),
+        sf: sf.to_string(),
         query: "q6".to_string(),
-        modes: vec!["tp1_single".to_string()],
+        modes: vec!["tp1_single".to_string(), "tp4_sized".to_string()],
         status,
         note: note.to_string(),
     }
+}
+
+fn differs() -> AnswerVerdict {
+    AnswerVerdict::Differs("row 1 differs".to_string())
+}
+
+fn unanswered() -> AnswerVerdict {
+    AnswerVerdict::Unanswered("no answer recorded".to_string())
+}
+
+/// `row_problems` over a first-mode and a later-mode verdict, the file holding tp1_single alone.
+fn two_modes(row: &DeviceCase, first: AnswerVerdict, later: AnswerVerdict) -> Vec<String> {
+    let recorded = BTreeSet::from(["tp1_single".to_string()]);
+    let verdicts = BTreeMap::from([("tp1_single", first), ("tp4_sized", later)]);
+    row_problems(row, &recorded, verdicts)
 }
 
 /// A `wrong` mark over answers that now agree is stale: the fix landed and the list still says
 /// wrong. The check names it rather than letting the mark outlive the bug.
 #[test]
 fn a_stale_wrong_mark_is_refused() {
-    let wrong = sf40_row(CaseStatus::Wrong, "#77");
-    let said = row_problem(&wrong, AnswerVerdict::Meets).expect("a stale mark");
+    let wrong = bench_row("tpch", "40", CaseStatus::Wrong, "#77");
+    let meets = || AnswerVerdict::Meets;
+    for later in [meets(), unanswered()] {
+        let said = two_modes(&wrong, meets(), later).join("\n");
+        assert!(
+            said.contains("meets DuckDB") && said.contains("`ok`"),
+            "{said}"
+        );
+    }
+    let said = two_modes(&wrong, unanswered(), differs());
+    assert_eq!(
+        said.len(),
+        1,
+        "a `wrong` row owes its answers too: {said:?}"
+    );
+}
+
+/// A query can be wrong at one mode alone, and no status but `wrong` fits it.
+#[test]
+fn a_wrong_row_needs_one_mode_that_differs() {
+    let wrong = bench_row("clickbench", "10", CaseStatus::Wrong, "#77");
+    let none: Vec<String> = Vec::new();
+    assert_eq!(two_modes(&wrong, AnswerVerdict::Meets, differs()), none);
+    assert_eq!(two_modes(&wrong, differs(), AnswerVerdict::Meets), none);
+    assert_eq!(two_modes(&wrong, differs(), differs()), none);
+}
+
+#[test]
+fn a_later_mode_that_differs_is_refused() {
+    let ok = bench_row("tpch", "40", CaseStatus::Ok, "");
+    let said = two_modes(&ok, AnswerVerdict::Meets, differs()).join("\n");
     assert!(
-        said.contains("meets DuckDB") && said.contains("`ok`"),
+        said.starts_with("tp4_sized: ") && said.contains("row 1 differs"),
         "{said}"
     );
-    let still = AnswerVerdict::Differs("row 1 differs".to_string());
-    assert_eq!(row_problem(&wrong, still), None);
-    let unanswered = AnswerVerdict::Unanswered("no answer recorded".to_string());
+}
+
+/// A `gpu-result.txt` that lost a later mode's sections would pass if the mode were skipped.
+#[test]
+fn a_later_mode_that_lost_its_answer_is_refused() {
+    let ok = bench_row("clickbench", "10", CaseStatus::Ok, "");
+    let said = two_modes(&ok, AnswerVerdict::Meets, unanswered()).join("\n");
     assert!(
-        row_problem(&wrong, unanswered).is_some(),
-        "a `wrong` row is held to a disagreement, not to a missing answer"
+        said.starts_with("tp4_sized: ") && said.contains("no answer recorded"),
+        "{said}"
     );
+}
+
+/// A row's first mode owes its answer at sf40 too, whichever mode it is.
+#[test]
+fn only_a_later_tp4_sized_at_sf40_may_have_no_answer() {
+    for dataset in ["tpch", "tpcds"] {
+        let ok = bench_row(dataset, "40", CaseStatus::Ok, "");
+        let none: Vec<String> = Vec::new();
+        assert_eq!(two_modes(&ok, AnswerVerdict::Meets, unanswered()), none);
+        let said = two_modes(&ok, unanswered(), AnswerVerdict::Meets).join("\n");
+        assert!(said.starts_with("tp1_single: "), "{said}");
+        let recorded = BTreeSet::from(["tp1_single".to_string()]);
+        let mut alone = ok.clone();
+        alone.modes = vec!["tp4_sized".to_string()];
+        let verdicts = BTreeMap::from([("tp4_sized", unanswered())]);
+        let said = row_problems(&alone, &recorded, verdicts);
+        assert_eq!(said.len(), 1, "{said:?}");
+        let mut another = ok;
+        another.modes[1] = "tp4_single".to_string();
+        let verdicts = BTreeMap::from([
+            ("tp1_single", AnswerVerdict::Meets),
+            ("tp4_single", unanswered()),
+        ]);
+        let said = row_problems(&another, &recorded, verdicts);
+        assert_eq!(said.len(), 1, "{said:?}");
+    }
+}
+
+/// Once sf40's file holds one tp4_sized section, a row without its own has lost it.
+#[test]
+fn a_recorded_mode_ends_its_exemption() {
+    let recorded =
+        recorded_modes("cudf=25.02\n== q1 mode=tp1-single\na\n== q1 mode=tp4-sized\na\n");
+    let both = ["tp1_single", "tp4_sized"].map(str::to_string);
+    assert_eq!(recorded, BTreeSet::from(both));
+    for (dataset, sf) in [("tpch", "40"), ("tpcds", "40"), ("clickbench", "10")] {
+        let ok = bench_row(dataset, sf, CaseStatus::Ok, "");
+        let verdicts = BTreeMap::from([
+            ("tp1_single", AnswerVerdict::Meets),
+            ("tp4_sized", unanswered()),
+        ]);
+        let said = row_problems(&ok, &recorded, verdicts).join("\n");
+        assert!(said.starts_with("tp4_sized: "), "{dataset}: {said}");
+    }
+}
+
+/// A caller that judges some of a row's modes would leave the others' answers held to nothing.
+#[test]
+fn a_mode_nobody_judged_is_refused() {
+    let recorded = BTreeSet::new();
+    for (status, first) in [
+        (CaseStatus::Ok, AnswerVerdict::Meets),
+        (CaseStatus::Wrong, differs()),
+    ] {
+        let row = bench_row("tpch", "40", status, "#77");
+        let said = row_problems(&row, &recorded, BTreeMap::from([("tp1_single", first)]));
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with("tp4_sized: "), "{said:?}");
+        assert_eq!(row_problems(&row, &recorded, BTreeMap::new()).len(), 2);
+    }
 }
 
 /// An `ok` row needs the device's recorded answer. tpcds q12 has no device cell (its
@@ -914,17 +1061,12 @@ async fn an_ok_row_without_an_answer_is_refused() {
         matches!(verdict, AnswerVerdict::Unanswered(_)),
         "{verdict:?}"
     );
-    let mut ok = sf40_row(CaseStatus::Ok, "");
-    ok.dataset = "tpcds".to_string();
-    ok.query = "q12".to_string();
-    let said = row_problem(&ok, verdict).expect("no answer");
+    let ok = bench_row("tpcds", "40", CaseStatus::Ok, "");
+    let at_tp1 = |verdict| two_modes(&ok, verdict, AnswerVerdict::Meets);
+    let said = at_tp1(verdict).join("\n");
     assert!(said.contains("PCK_WRITE_GPU_RESULT"), "{said}");
-    assert_eq!(
-        row_problem(&sf40_row(CaseStatus::Ok, ""), AnswerVerdict::Meets),
-        None
-    );
-    let differs = AnswerVerdict::Differs("row 1 differs".to_string());
-    let said = row_problem(&sf40_row(CaseStatus::Ok, ""), differs).expect("a wrong answer");
+    assert!(at_tp1(AnswerVerdict::Meets).is_empty());
+    let said = at_tp1(differs()).join("\n");
     assert!(
         said.contains("row 1 differs") && said.contains("`wrong`"),
         "{said}"

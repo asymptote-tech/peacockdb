@@ -7,11 +7,11 @@ Code and tests are authoritative; this page maps them.
 
 ## Test categories
 
-**Grand total: 9527 test cases — Rust 7167, C++ 286, Python 2074.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
+**Grand total: 9534 test cases — Rust 7174, C++ 286, Python 2074.** The Python figure includes the 425 runs of the engine's own plans and the per-call model's check on the measured record, which only a manual dispatch runs. It also includes two sets run by hand: the external-embeddings sidecar recount and the 35 tests under `scripts/env/tests/` that need the images built. The header is the sum of the N columns of the two tables below, and the rows count cases: a target's own `--list` total is larger, because its registry test is counted once in Registry ↔ CSV rather than again in each tier it belongs to. Comparing a row against a target total is how this page gets mistakenly reported as drifting.
 
 **Runs** — `dataset-matrix` = pipeline.yml's job with the generated dataset and the cuDF
 matrix, both legs unless a step says one · `cost-report` = the cost-report job · `shad-gpu` =
-CI GPU job, `--test-threads=1`, on nebius-gpu while shad-gpu is down (*Nebius host*); the sf40
+CI GPU job, `--test-threads=1`, on nebius-gpu while shad-gpu is down (*Nebius host*); the
 benchmark cases run by hand on nebius-h100, through `run-gpu.sh … run bench` (the fused ones
 through `run prototype_fused_benchmarks`), and the sf40 C++ pair
 has no host while shad-gpu is down (its rows say so) · `manual` = no CI step runs it · `2gpu` =
@@ -28,11 +28,11 @@ are grouped by tier: crate integration external (a `--test` binary), crate integ
 (`src/tests/`), component (`<component>/tests/`), subcomponent (`<component>/<sub>/tests/`), module
 unit (`foo.rs` beside `foo/tests.rs`).
 
-#### cpu — `--features rust-only`: no FFI, no device. 4235 cases: `--lib` 1271, `test_cpu_corpus` 2895, `test_corpus_goldens` 66, `test_cost_model` 3
+#### cpu — `--features rust-only`: no FFI, no device. 4242 cases: `--lib` 1272, `test_cpu_corpus` 2901, `test_corpus_goldens` 66, `test_cost_model` 3
 
 *crate integration, external*
 
-| Corpus, cpu | [test_cpu_corpus](../peacockdb-core/tests/test_cpu_corpus.rs), [sirius](../peacockdb-core/tests/test_cpu_corpus/sirius.rs) | 2894 |
+| Corpus, cpu | [test_cpu_corpus](../peacockdb-core/tests/test_cpu_corpus.rs), [sirius](../peacockdb-core/tests/test_cpu_corpus/sirius.rs) | 2900 |
 |---|---|--:|
 
 one `corpus_query!` line per query declaring its cpu and gpu modes, its THREE oracles —
@@ -81,20 +81,24 @@ enabled device cell has its `gpu-result.txt` section and no other, and the commi
 `gpu-result.txt` carries cuDF 25.02's `cudf=` line — a dataset with no enabled device cell has
 no file, and neither guard asks for one
 
-Then the benchmark tier, 8 of the count. `every_bench_device_answer_meets_duckdb` reads the
-H100's `cases.csv` and holds each row's answer at its benchmark sf, sf40 or clickbench's sf10,
-`goldens/<ds>.sf<sf>/gpu-result.txt`, to `duckdb-result.txt` beside it. It holds the row's first mode,
-and each later mode with a recorded answer, under the sf1 registry row's `duckdb_oracle`. The cells'
-kinds are planned at sf1, so CI needs no sf40 data. An `ok` row must meet DuckDB. A `wrong`
-row must still differ, so a mark that outlived its fix fails. A `skipped` row is not judged. A row
-with no recorded answer, or whose DuckDB answer `failed:`, fails either way. A tree without its
-`cases.csv` fails naming the file; with neither, the case reads nothing. Three cases pin the list
-rule, a stale `wrong` mark, and an `ok` row with no answer. `every_sf40_sirius_status_meets_its_answer`
-holds each timed row of every `<ds>.sf40/sirius.tsv` to its answer in `sirius-result.txt`, by the
-same rules: `ok` meets DuckDB, `wrong` differs, and `unverified` has no DuckDB sf40 answer. Under
-`UPDATE_CANONICAL=1` it sets those statuses and nothing else, so a row's note stays. A row with no
-Sirius answer fails either way. Three cases pin a `wrong` mark on an answer that meets, a `wrong`
-row's note kept by the rewrite, and a query DuckDB has no sf40 answer for
+Then the benchmark tier, 14 of the count. `every_bench_device_answer_meets_duckdb` reads the H100's
+`cases.csv` and holds each row's answer to DuckDB's at every mode of the row. Both answers are at
+the benchmark sf, sf40 or clickbench's sf10: `gpu-result.txt` and `duckdb-result.txt` in
+`goldens/<ds>.sf<sf>/`. It compares under the sf1 registry row's `duckdb_oracle`. The cells' kinds
+are planned at sf1, so CI needs no benchmark data. An `ok` row must meet DuckDB at every mode. A
+`wrong` row must differ at one mode at least, so a mark that outlived its fix fails. A `skipped` row
+is not judged. A mode with no recorded answer, or whose DuckDB answer `failed:`, fails either way.
+The one exemption is a later `tp4_sized` of tpch and tpcds, while the dataset's sf40 file holds no
+section at that mode. A tree without its `cases.csv` fails naming the file; with neither, the case
+reads nothing. Nine cases pin these rules. Four are on the list, a stale `wrong` mark, a `wrong` row
+that differs at one mode, and an `ok` row with no answer. Five are on a later mode: one that
+differs, one that lost its answer, one nobody judged, the exemption and its end.
+`every_sf40_sirius_status_meets_its_answer` holds each timed row of every `<ds>.sf40/sirius.tsv` to
+its answer in `sirius-result.txt`, by the same rules: `ok` meets DuckDB, `wrong` differs, and
+`unverified` has no DuckDB sf40 answer. Under `UPDATE_CANONICAL=1` it sets those statuses and
+nothing else, so a row's note stays. A row with no Sirius answer fails either way. Three cases pin a
+`wrong` mark on an answer that meets, a `wrong` row's note kept by the rewrite, and a query DuckDB
+has no sf40 answer for
 
 Then the order tier, 236 of the count: one `device_order_<ds>_<q>` case per line with a device
 cell. It refuses the line if its answer depends on an order a device join does not keep. A hash
@@ -719,7 +723,7 @@ a case that ends in time drops its watch, which writes nothing. A measured case'
 recorded before its section, while the file holds none, and a refused answer is the case's
 failed section
 
-| Device case lists | [test_support::device_cases::tests](../peacockdb-core/src/test_support/device_cases/tests.rs) | 25 |
+| Device case lists | [test_support::device_cases::tests](../peacockdb-core/src/test_support/device_cases/tests.rs) | 26 |
 |---|---|--:|
 
 a device's `cases.csv`, through its one reader and writer: a list round-trips, and a note keeps
@@ -731,9 +735,10 @@ And the rows a tree makes of the main list's candidates (`device_lines`): a time
 `ok` row; a query failed in every mode is `skipped` with the first reason; a mode failed beside a
 timed one drops from the row; a mode whose file is absent, or which the line does not carry, is
 not considered. A missing section is refused naming dataset, query and mode, a missing
-`tp1_single` file too, except a later mode of a query failed at `tp1_single`. A `wrong` mark comes
-back on its measured row; one on a skipped query, or on no candidate, is refused. A row carries
-its set's benchmark sf, clickbench's 10 beside tpch's 40
+`tp1_single` file too, except a later mode of a query failed at `tp1_single`. A candidate with
+`tp4_sized` alone owes `tp1_single` nothing. A `wrong` mark comes back on its measured row; one on a
+skipped query, or on no candidate, is refused. A row carries its set's benchmark sf, clickbench's 10
+beside tpch's 40
 
 | Golden merge | [test_support::corpus_golden::tests](../peacockdb-core/src/test_support/corpus_golden/tests.rs) | 14 |
 |---|---|--:|
@@ -763,12 +768,11 @@ twice, failing by name; a fingerprinted section and the fingerprint oracle each 
 other, and `duckdb_none` refusing two sections that both exist. Then `gpu: fingerprint`: parsed
 last and with `fingerprint` only, refused on the two bare oracles; a fingerprinted device section
 compared under it and failing without it, a device section of rows failing under it, and the
-cpu's fingerprinted section still refused on its line. At sf40, where no line is written, the
-two sections compared by fingerprint when either holds one, the device's or DuckDB's, and as rows
-when neither does, whatever the line declares. Plus the
-`gpu-result.txt` coverage rule both ways, over a file handed in as text: a cell with no section
-and a section no cell enables each failing, and an absent file passing where no cell is
-enabled
+cpu's fingerprinted section still refused on its line. At a benchmark sf, where no line is
+written, the two sections compared by fingerprint when either holds one, the device's or DuckDB's.
+As rows when neither does, whatever the line declares. Plus the `gpu-result.txt` coverage rule
+both ways, over a file handed in as text: a cell with no section and a section no cell enables
+each failing, and an absent file passing where no cell is enabled
 
 | Result comparison | [test_support::result_text::tests](../peacockdb-core/src/test_support/result_text/tests.rs) | 13 |
 |---|---|--:|
@@ -797,8 +801,8 @@ as the release `25.02.02` a benchmark's `cudf=` names, the patch padded too
 | Harness datasets | [test_support::tests](../peacockdb-core/src/test_support/tests.rs) | 4 |
 |---|---|--:|
 
-the three datasets the corpus knows, held to the tree: each has its data, its queries and its
-goldens, the list is exactly three, and pbench is the one the small-table rule is off for — the
+the four datasets the corpus knows, held to the tree. Each has its data, its queries and its
+goldens, and the list is exactly four. pbench is the one the small-table rule is off for — the
 knob `small_table_bytes_for` sets, without which every pbench scan would plan as one lane and the
 dataset would demonstrate nothing. Then pbench's data itself, read off the committed parquet:
 `dim` carries a key column of every type `fact` does, name and arrow type both, so a regeneration
@@ -1384,14 +1388,15 @@ region above, for `build-test-shadgpu.sh`.
 | TPC-DS sf200 | 24 tables, 80 GB | — | — | ✓ |  |  | `tpcds-sf200` | no tests — S3 check, validate-large |
 | TPC-H sf200 | not generated yet | — | — | — |  |  | `tpch-sf200` | nothing yet |
 | embeddings cache | 1.8 GB local / 129 GB shad-gpu | ✓ | — | ✓ |  |  | — | generator input, not a test input |
-| calibration record | the sf40 benchmark run's per-call rows, a file per dataset: tpch 254 thousand, 26 MB; tpcds 1,060, 106 kB | — | — | — |  |  | `calibration` | `test_call_cost_measured`, `plot.py` |
+| calibration record | the benchmark run's per-call rows, a file per device and dataset. The H200's: tpch.sf40 254 thousand, 26 MB; tpcds.sf40 1,060, 106 kB. The H100's clickbench.sf10: 31,700, 3.3 MB | — | — | — |  |  | `calibration` | `test_call_cost_measured`, `plot.py` |
 
 Paths: `testdata/{tpch.minimal,pbench.sf1,tpch.sf1,tpcds.sf1,embeddings-cache}`; sf40 and sf200 live
 outside the repo on shad-gpu, under `/home/info/peacock-datasets/testdata/`.
 `build-test-shadgpu.sh` fetches clickbench.sf1 there on a push, and clickbench.sf10 before a
 benchmark run, with the host's aws keys. The two Nebius
-columns track sf40 alone. `fetch-datasets.sh` puts both sets in `/var/lib/peacock/<dataset>/` there
-("Build and run", "What a VM holds"). Each ✓ there is a fetch checked against both pins, on 2026-11-04. **+V** means
+columns track sf40 alone. `fetch-datasets.sh` puts each of its four sets in
+`/var/lib/peacock/<dataset>/` there ("Build and run", "What a VM holds"). Each ✓ there is a fetch
+checked against the set's pin, on 2026-11-04. **+V** means
 the TPC-H tables carry vector columns — `part.p_text_embedding` and
 `partsupp.ps_image_embedding` + `ps_text_embedding`; TPC-DS does not have embeddings.
 
@@ -1460,16 +1465,17 @@ sha256 matches local). Notes on the rows above:
 
 ## Golden files
 
-All goldens are committed, under `testdata/goldens/`: `tpch.sf1` (61 files), `tpcds.sf1`
-(117), `pbench.sf1` (18), `clickbench.sf1` (18), `tpch.sf40` (19), `tpcds.sf40` (3), plus `recipe-payloads.txt` at the top, the recipe
-payloads with a digest each. pbench's 18, and clickbench's, are the five `.plans.txt`, the five `-mini.cpu.txt`, the
+All goldens are committed, under `testdata/goldens/`: `tpch.sf1` (66 files), `tpcds.sf1`
+(117), `pbench.sf1` (18), `clickbench.sf1` (18), `tpch.sf40` (19), `tpcds.sf40` (3),
+`clickbench.sf10` (2: `duckdb-result.txt` and `gpu-result.txt`), plus `recipe-payloads.txt` at the
+top, the recipe payloads with a digest each. pbench's 18, and clickbench's, are the five `.plans.txt`, the five `-mini.cpu.txt`, the
 five `-mini.cost.txt`, `mini.result.txt`, `duckdb-result.txt` and `gpu-result.txt`: `gen_duckdb_cost.sh`
 profiles tpch and tpcds only, so neither has a per-query DuckDB cost oracle. Most of each sf1 count is the
-per-query DuckDB cost oracle (43 + 99), one per query file; the engine's own are 16 apiece, one plan
+per-query DuckDB cost oracle (48 + 99), one per query file; the engine's own are 16 apiece, one plan
 and one execution set per mode. Outside that bucket sits one file per engine that answers:
 `duckdb-result.txt` and `gpu-result.txt` in all four sf1 dirs, every one of them now having a device
 cell on. The committed DuckDB profile inputs live beside them in `testdata/duckdb-profiles/{tpch,tpcds}`
-(43 + 99) and `testdata/duckdb-dynfilters/{tpch,tpcds}` (43 + 99), and the per-column statistics
+(48 + 99) and `testdata/duckdb-dynfilters/{tpch,tpcds}` (48 + 99), and the per-column statistics
 sidecars (NDV, strings' mean length) in `testdata/stats/<bench>.sf<N>.json`. The prototype's goldens
 live in its own tree, `scripts/exec_model/testdata/goldens/<bench>/`.
 
@@ -1483,8 +1489,8 @@ The generator scripts live in `testdata/`.
 | `<mode>-<tier>.cost.txt` | derived from the sibling `.cpu.txt` **section**, × `cost_model.conf` | that `.cpu.txt`, `cost_model.conf` | the corpus cpu tier + `test_cost_model`, which re-derives every section independently |
 | `<tier>.result.txt` | the last mode a query declares, under either variable; a run without that mode leaves the section alone. Its rows are in engine order where the line's row order is `no_sort` — its `duckdb(…)`'s where that compares rows, else its `golden(…)`'s — and sorted otherwise; `gpu-result.txt` follows the same rule. Over the 262144-byte cap the section holds a **fingerprint** instead of its rows | sf1 parquet; one section per query, its `mode=` line naming the author | the corpus cpu tier; the device tier where `gpu_oracle` names a golden (`golden(sort|no_sort, exact|approx_std)`; `live_cpu` reads none); the DuckDB `duckdb_<ds>_<q>` cases; `the_registry_stored_column_matches_the_goldens_in_both_directions` |
 | `<q>.duckdb_cost.txt` | `gen_duckdb_cost.sh --gen`<br>(DuckDB 1.5.4, `threads=1`, pyarrow 19.0.1) | committed pass-1 profiles ∩ pass-2 dynamic-filter bounds ∩ parquet row-group stats | the cost-report widget (directional signal); `every_registry_query_has_a_duckdb_cost` asserts each tpch and tpcds registry query has one |
-| `duckdb-result.txt` | `testdata/duckdb_result.py`<br>(DuckDB 1.5.4, `threads=1`); timestamps rendered as arrow-rs prints them, rows sorted or in DuckDB's order where the registry's `duckdb_oracle` says `no_sort`, and a **fingerprint** over the cap. At sf40, `--dataset <ds> --sf 40 --answers <db>` renders the tables `duckdb_minimal.sh --answers` stored, one per query, by the same rules; a query with no table is `failed: no answer recorded` | sf1 parquet, the query text in `<bench>-queries/`; at sf40 the answers database | `test_cpu_corpus`'s `duckdb_<ds>_<q>` cases, per the line's `duckdb_oracle`; `the_registry_stored_column_matches_the_goldens_in_both_directions` |
-| `gpu-result.txt` | the corpus **device** tier under `PCK_WRITE_GPU_RESULT=1`, **before** it asserts, so an answer the cpu rejects is still recorded; one section per (query, mode), a fingerprint over the cap; `--pull-results` brings it home. At sf40 the benchmark under the same variable, its chosen run's answer, which `run-gpu.sh pull` brings home. A record, never an authority | sf1 parquet, the device's cuDF — the committed file holds cuDF 25.02's answers and says so in a `cudf=` first line, read from `$CUDF_ROOT`'s `version_config.hpp` at build time. It was recorded on nebius-gpu's L40S, not shad-gpu, which was down; the stamp carries the cuDF and not the card, so a regenerator on a third card has only this sentence to tell it the baseline moved. `PCK_WRITE_GPU_RESULT=<v>` writes `gpu-result-<v>.txt` beside it, gitignored | the `duckdb_gpu_<ds>_<q>_<mode>` cases , `every_enabled_device_cell_has_its_gpu_result_section_and_no_other` and `the_registry_stored_column_matches_the_goldens_in_both_directions`; at a benchmark sf, `every_bench_device_answer_meets_duckdb` |
+| `duckdb-result.txt` | `testdata/duckdb_result.py`<br>(DuckDB 1.5.4, `threads=1`); timestamps rendered as arrow-rs prints them, rows sorted or in DuckDB's order where the registry's `duckdb_oracle` says `no_sort`, and a **fingerprint** over the cap. At a benchmark sf, sf40 or clickbench's sf10, `--dataset <ds> --sf <sf> --answers <db>` renders the tables `duckdb_minimal.sh --answers` stored, one per query, by the same rules; a query with no table is `failed: no answer recorded` | sf1 parquet, the query text in `<bench>-queries/`; at a benchmark sf the answers database | `test_cpu_corpus`'s `duckdb_<ds>_<q>` cases, per the line's `duckdb_oracle`; `the_registry_stored_column_matches_the_goldens_in_both_directions` |
+| `gpu-result.txt` | the corpus **device** tier under `PCK_WRITE_GPU_RESULT=1`, **before** it asserts, so an answer the cpu rejects is still recorded; one section per (query, mode), a fingerprint over the cap; `--pull-results` brings it home. At a benchmark sf the benchmark under the same variable, its chosen run's answer, which `run-gpu.sh pull` brings home. A record, never an authority | sf1 parquet, the device's cuDF — the committed file holds cuDF 25.02's answers and says so in a `cudf=` first line, read from `$CUDF_ROOT`'s `version_config.hpp` at build time. It was recorded on nebius-gpu's L40S, not shad-gpu, which was down; the stamp carries the cuDF and not the card, so a regenerator on a third card has only this sentence to tell it the baseline moved. `PCK_WRITE_GPU_RESULT=<v>` writes `gpu-result-<v>.txt` beside it, gitignored | the `duckdb_gpu_<ds>_<q>_<mode>` cases , `every_enabled_device_cell_has_its_gpu_result_section_and_no_other` and `the_registry_stored_column_matches_the_goldens_in_both_directions`; at a benchmark sf, `every_bench_device_answer_meets_duckdb` |
 | `stats/<bench>.sf<N>.json` | `gen_stats.py --bench B --sf N`<br>(DuckDB: exact `count(DISTINCT)`, strings' mean `strlen`) | the parquet's flat columns. Each table records its rows and a sha256 of those columns' footer statistics (null count, min, max per row group); the reader refuses a table whose statistics moved. Data can change with none of them moving, so only a recount catches every stale NDV. Vector columns are left out, so both `--embeddings` modes give one file | `test_stats_sidecar` recounts it from the data in dataset-matrix; `test_stats_embeddings` from external embeddings, by hand |
 | `<bench>/tp1-single.cardinality.txt`, in `scripts/exec_model/testdata/goldens/` | `test_cardinality_corpus.py` with `UPDATE_CANONICAL=1` | the plan golden, `tp1-single-mini.cpu.txt`, the stats sidecar and the sf1 footers, `optimizer/cardinality.py`. One line per join: its estimate, its rows in the engine's run, the q-error | `test_cardinality_corpus` in dataset-matrix, the whole file |
 | `<bench>/<mode>.cpu.txt`, `<mode>.optimizer.txt`, `<mode>.plandiff.txt`, `<mode>.costs.txt` and `<mode>.optimizer.md`, in `scripts/exec_model/testdata/goldens/` | `scripts/exec_model/run.py`; with `--query` it rewrites only its own sections | the plan golden, the sf1 tables and sidecar, the whole optimizer, `cost_model.conf`, and pandas' byte counts. A `== <query>` section each: the optimized run in the `.cpu.txt` format plus each clustered join's `mj=`, what each rule did, the plan's diff, and both runs priced by the engine's cost function with the rules counted. The page has a `## <query>` section each, from the same report as `.optimizer.txt`: each cluster's successive orders and the dynamic filters. `.costs.txt` is not a function of the `.cpu.txt` beside it: it prices the planned run, the probe plans and the stopped runs too | nothing: generation only |
@@ -1499,16 +1505,18 @@ The generator scripts live in `testdata/`.
 How they hang together — parquet at the top, goldens derived left to right:
 
 ```
-testdata/{tpch,tpcds}-queries/*.sql        testdata/pbench/gen.sql
-        │                                         │
-        └── generate_testdata.sh                  └── generate_pbench.sh
-              (DuckDB, --embeddings                     (DuckDB; CI runs --check
-               synthetic|external)                        and never regenerates)
-                 ▼                                         ▼
-        tpch.sf1 / tpcds.sf1   (parquet, gitignored)   pbench.sf1  (parquet, committed)
+testdata/{tpch,tpcds}-queries/*.sql    testdata/pbench/gen.sql         ClickHouse's hits_<n>.parquet
+        │                                     │                               │
+        └── generate_testdata.sh              └── generate_pbench.sh          └── prepare_clickbench.sh
+              (DuckDB, --embeddings                 (DuckDB; CI runs --check        (DuckDB, by hand, then
+               synthetic|external)                    and never regenerates)         S3: CI fetches the set)
+                 ▼                                     ▼                               ▼
+        tpch.sf1 / tpcds.sf1                   pbench.sf1                      clickbench.sf1
+          (parquet, gitignored)                  (parquet, committed)            (parquet, gitignored)
           │
-          │   all three feed every branch below, except the duckdb_cost
-          │   one: pbench's queries are named rather than qN
+          │   all four feed the plan, corpus and duckdb_result.py branches below. The
+          │   gen_stats.py, run.py and gen_duckdb_cost.sh branches read tpch and tpcds
+          │   alone: pbench and clickbench have no sidecar and no cost oracle
           │
           ├── planner::tests::plan_goldens (--lib), UPDATE_CANONICAL=1
           │     ├──► <mode>.plans.txt
@@ -1537,8 +1545,8 @@ testdata/{tpch,tpcds}-queries/*.sql        testdata/pbench/gen.sql
           │
           ├── duckdb_result.py  (DuckDB 1.5.4, threads=1; timestamps as arrow-rs renders them)
           │     └──► duckdb-result.txt   (one section per query; a fingerprint over the cap)
-          │           at sf40: --sf 40 --answers <db>, the tables duckdb_minimal.sh stored on
-          │           the 128-core VM ──► <ds>.sf40/duckdb-result.txt
+          │           at a benchmark sf, 40 or clickbench's 10: --sf <sf> --answers <db>, the
+          │           tables duckdb_minimal.sh stores ──► <ds>.sf<sf>/duckdb-result.txt
           │
           │   test_cpu_corpus, rust-only (CI), per the line's duckdb_oracle
           │   (exact | approx | rel | date | gpu: fingerprint | fingerprint | none):
@@ -1546,8 +1554,8 @@ testdata/{tpch,tpcds}-queries/*.sql        testdata/pbench/gen.sql
           │     duckdb_gpu_<ds>_<q>_<mode>  gpu-result.txt   ↔ duckdb-result.txt
           │     coverage   every enabled device cell has its gpu-result section, and no other;
           │                and the committed file's cudf= line is 25.02's
-          │     every_bench_device_answer_meets_duckdb  at sf40 and sf10, per the H100's cases.csv row:
-          │                <ds>.sf40/gpu-result.txt ↔ <ds>.sf40/duckdb-result.txt
+          │     every_bench_device_answer_meets_duckdb  at sf40 and clickbench's sf10, per the
+          │                H100's cases.csv row: <ds>.sf<sf>/gpu-result.txt ↔ duckdb-result.txt
           │
           ├── gen_stats.py ──► stats/<bench>.sf1.json   (NDV, string length; committed)
           │     └── test_cardinality_corpus.py, UPDATE_CANONICAL=1, with tp1-single's
@@ -1690,7 +1698,7 @@ A second tree with its own producers. Nothing here is a golden — no run assert
 — so the arrows say which script writes each file rather than which test reads it.
 
 ```
-tpch.sf40, tpcds.sf40 (on the GPU host, outside the repo; each symlinked in as testdata/<dataset>.sf40)
+tpch.sf40, tpcds.sf40, clickbench.sf10 (on the GPU host, outside the repo; each symlinked in as testdata/<dataset>.sf<sf>)
   │
   ├── build-test-shadgpu.sh --run-benchmarks        (peacock_gpu_benchmarks, event timing)
   │     ├──► benchmark-results/<device>/<dataset>.sf<sf>/<mode>.benchmark.txt   the chosen run, per node
@@ -1708,7 +1716,7 @@ tpch.sf40, tpcds.sf40 (on the GPU host, outside the repo; each symlinked in as t
   │     the device's published records, so a run of one mode keeps the other's rows),
   │     split_record.py --cases <the device's cases.csv> cuts the result, and publish_record.sh
   │     uploads and pins it from dev, as above. PCK_WRITE_GPU_RESULT=1 on every run:
-  │     └──► goldens/<dataset>.sf40/gpu-result.txt   the H100's answers, held to DuckDB's below
+  │     └──► goldens/<dataset>.sf<sf>/gpu-result.txt   the H100's answers, held to DuckDB's below
   │
   └── create_nsys_profile.sh [--host …]             (the same binary, under Nsight)
         ├── --trace     nvtx and cuda only; PEACOCK_BENCHMARK_CAPTURE=trace
@@ -1748,12 +1756,13 @@ prototype_fused_benchmarks over run-gpu.sh (the H100), one process per batch (Fu
                     └── copied, but for the records and captures, to
                         calibration/h100-80gb-hbm3/fused/<dataset>.sf40/   (committed)
 
-tpch.sf40, tpcds.sf40 on nebius-cpu128, as DuckDB databases (duckdb_minimal.sh --build-only)
+tpch.sf40, tpcds.sf40 on nebius-cpu128, clickbench.sf10 on a CPU host, as DuckDB databases (duckdb_minimal.sh --build-only)
   └── duckdb_minimal.sh --cases <the H100's cases.csv> --answers <db> --results <tsv>
-        ├──► benchmark-results/duckdb-cpu128/<dataset>.sf40/duckdb.tsv   warm 2nd-min of six, 128 threads
+        ├──► benchmark-results/duckdb-cpu128/<dataset>.sf<sf>/duckdb.tsv   warm 2nd-min of six, 128 threads;
+        │                                                                     none for clickbench (#329)
         └──► answers-<dataset>.duckdb (threads=1), copied to dev
-              └── duckdb_result.py --sf 40 --answers <db>
-                    └──► goldens/<dataset>.sf40/duckdb-result.txt
+              └── duckdb_result.py --sf <sf> --answers <db>
+                    └──► goldens/<dataset>.sf<sf>/duckdb-result.txt
                           └── every_bench_device_answer_meets_duckdb ↔ the H100's gpu-result.txt
 
 tpch.sf40, tpcds.sf40 on the H100, under the Sirius image (bench-sirius.sh over run-sirius.sh run)
@@ -2410,7 +2419,7 @@ The run image's `run-tests.sh list` holds the one list, for the developer and fo
 A binary that runs 0 tests fails, and so does a segfault or a death by a signal. An empty glob is
 refused, exit 2, before anything runs. Every binary runs even after one fails.
 
-The sf40 benchmark cases (`run-gpu.sh … run bench`) and Nsight captures run on the H100, never on
+The benchmark cases (`run-gpu.sh … run bench`) and Nsight captures run on the H100, never on
 the L40S ("The H100's device run"). The sf40 C++ pair, `peacock_tpch_tests` and
 `peacock_tpchv_tests`, has no H100 path yet: `run-tests.sh` skips it in every mode. Only shad-gpu
 runs it, and shad-gpu is down. H200 timing is out.
@@ -2455,8 +2464,8 @@ digests). A given ref gets the same checks.
   Sirius has a script of its own, `run-sirius.sh`, whose runs go through this runner (*Sirius on
   the H100*). `run-gpu.sh sirius` and `prepare --sirius` are refused, exit 2, naming it.
 - `ship [--install <dir>]` sends the staged install (this tree's `cpp/install` by default) and the
-  tree's committed testdata to `~/peacock/<i>/`, with the datasets linked in. sf40 is linked only
-  when the VM has it. The install must hold `lib/` and `rust-tests/`. It goes as four rsync
+  tree's committed testdata to `~/peacock/<i>/`, with the datasets linked in. Each benchmark set,
+  clickbench.sf10 among them, is linked only when the VM has it. The install must hold `lib/` and `rust-tests/`. It goes as four rsync
   streams at once: `lib/`, `rust-tests/`, the rest of the install, and testdata. Each stream
   compresses with zstd, resumes from `--partial-dir`, compares by checksum, and is tried 5 times,
   15 s × the attempt apart. One that gives up is exit 1. The path from CI's runner is slow and
@@ -2808,10 +2817,12 @@ nebius-gpu's boot disk is 96 GB in all, and two chains and CI share it.
 - Record what you removed in the task's detail file.
 
 On nebius-h100 and nebius-cpu128, run `df -h / /var/lib/peacock` before `prepare` or a fetch. sf40
-is about 56 GB, the build and run images about 15 GB, and the Sirius image 2 GB.
+is about 56 GB, the build and run images about 15 GB, and the Sirius image 2 GB. `prepare` also
+fetches clickbench.sf1 and clickbench.sf10, 15.3 GB together.
 
-- nebius-h100's root is 174 GB. After `prepare` and Sirius's 60 GB is free (2026-11-10). That
-  includes an older Sirius tag, 2 GB, which can go when space is short.
+- nebius-h100's root is 174 GB. With sf40, the images and Sirius's, 60 GB was free (measured,
+  2026-11-10). With the two clickbench sets about 45 GB is free (modelled: 60 less 15.3). An older
+  Sirius tag, 2 GB, can go when space is short.
 - nebius-cpu128's root is 213 GB. After sf40, the tpch database and the build image 89 GB is free.
 - A grown disk's root grew at the next boot on both. If `df -h /` still shows the old size, run
   `sudo growpart /dev/vda 1 && sudo resize2fs /dev/vda1`.
@@ -3682,14 +3693,14 @@ file in the tree was taken at the same counts. `--pull-benchmarks` is additive a
 `--delete`s the directory.
 
 **DuckDB's side.** `benchmarks/duckdb_minimal.sh` times DuckDB 1.5.4 over its own storage, the page
-cache warmed and its residency checked, all cores, the second-smallest of six. `--dataset tpch|tpcds`
-picks the dataset; `--cases <cases.csv>` runs the corpus text, `testdata/<ds>-queries/<q>.sql`, of
+cache warmed and its residency checked, all cores, the second-smallest of six. `--dataset
+tpch|tpcds|clickbench` picks the dataset; `--cases <cases.csv>` runs the corpus text, `testdata/<ds>-queries/<q>.sql`, of
 the list's `ok` and `wrong` rows of that dataset, in file order, instead of the TPC-H minimal set,
 which alone is verified against goldens. A corpus query runs under the oracle's two settings,
 `default_null_order` and `integer_division`, each in a `-c` before the query's: the CLI parses a
 `-c` whole, so a parser setting in the query's own `-c` is read too late. `--answers <db>` stores
 each query's threads=1 answer as table `"<q>"` (`<q>` the file's stem), which `duckdb_result.py
---sf 40 --answers <db>` renders. `--results <tsv>` writes `duckdb.tsv`: a `# ` line of one-word
+--sf <sf> --answers <db>` renders. `--results <tsv>` writes `duckdb.tsv`: a `# ` line of one-word
 `key=value`s (`duckdb threads host cpu cores memory_gib db resident_pct floor_ms`; `floor_ms` is
 `SELECT 1` timed as a query is, its second-smallest), the column line `query
 ms_2nd_min runs_ms workset_bytes disk_read_bytes warm status`, then a row per query, `runs_ms`
@@ -3697,7 +3708,8 @@ comma-joined, a failed row `-` for its times, its disk read and its warm verdict
 `parse_duckdb_results` in `test_support` and the query-batching generator's, both tested over
 `testdata/fixtures/duckdb-results.tsv`, which
 `benchmarks/tests/test_duckdb_minimal.py` holds the script's output to. The results live in
-`testdata/benchmark-results/duckdb-cpu128/<ds>.sf40/duckdb.tsv`.
+`testdata/benchmark-results/duckdb-cpu128/<ds>.sf<sf>/duckdb.tsv`; clickbench has none
+([#329](tickets/benchmarks.md#t329)).
 
 **The record**, `testdata/calibration/records.tsv` where a run writes it, `records-<stamp>.tsv`
 once the run ended, where `run-gpu.sh pull` puts it, and
@@ -3736,8 +3748,8 @@ UPDATE_CANONICAL=1 scripts/build-test.sh -- cargo test --features rust-only -p p
     --test test_corpus_goldens -- the_h100_list_is_the_lists_measured
 ```
 
-- Its candidates are the main list's lines carrying a mode of `H100_MODES`, in the list's order:
-  tpch 48 (q1-q22 and 26 micro queries), tpcds 82 and clickbench 34. `H100_MODES` names the modes it
+- Its candidates are the main list's lines carrying a mode of `H100_MODES`, in the list's order.
+  They are tpch 48 (q1-q22 and 26 micro queries), tpcds 82 and clickbench 34. `H100_MODES` names the modes it
   writes: tp1_single and tp4_sized. A row carries each mode its query is timed at, so a query whose
   tp4_sized section failed keeps `tp1_single` alone. A mode with no file in the tree is not read.
 - A query with a timed section is an `ok` row. A query whose every section failed is a `skipped`
@@ -3867,12 +3879,13 @@ merged the parts on dev.
 
 **The benchmark answer check**, `every_bench_device_answer_meets_duckdb` in `test_cpu_corpus`. It
 holds each `ok` and `wrong` row's `goldens/<ds>.sf<sf>/gpu-result.txt` sections to DuckDB's, under
-the oracle of the query's sf1 registry line. The row's first mode owes its section, and a later
-mode is held where its section is recorded. At sf40 no tp4_sized section is recorded.
-An `ok` row must meet DuckDB and a `wrong` row must still
-differ; a `skipped` row is not judged. No registry line is written for sf40, so the two sections
-are compared by fingerprint whenever either holds one: at sf40 an answer passes the cap by scale,
-whatever the sf1 line declares. Near the cap DuckDB's longer floats can pass it alone.
+the oracle of the query's sf1 registry line. Every mode of the row owes its section, with one
+exemption: a later tp4_sized of tpch and tpcds at sf40. It ends when the dataset's file holds a
+section at that mode. An `ok` row must meet DuckDB at every mode. A `wrong` row must differ at one
+mode at least, since a query can be wrong at one mode alone. A `skipped` row is not judged. No
+registry line is written for a benchmark sf, so the two sections are compared by fingerprint
+whenever either holds one: at sf40 an answer passes the cap by scale, whatever the sf1 line
+declares. Near the cap DuckDB's longer floats can pass it alone.
 
 ### Sirius on the H100
 

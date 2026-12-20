@@ -71,23 +71,20 @@ accepts a permutation of tied rows. The fix needs the sort keys, which the oracl
 
 <a id="t309"></a>
 ### #309 (no en_US in build image) the build image has no en_US.UTF-8 locale and no name for a foreign uid, so five script test files cannot run in it
-Two tests need a locale that sorts unlike C, and fail without one.
-`test_fetch_datasets.py::test_fetch_aggregate_is_in_the_c_locales_order` proves
-`fetch-datasets.sh` checks a set in C order under en_US.
-`test_image.py::test_the_inputs_are_the_same_in_every_locale` proves an image's label is the same
-in every locale. In the build image `locale -a` lists `C`, `C.utf8` and `POSIX`, and there are no
-locale sources to build one. So the cost-report job runs both files on the runner, its `on_runner`
-list.
+The cost-report job runs the five on the runner instead, its `on_runner` list.
 
-`test_bootstrap.py` and `test_provision.py` need a user name (`id -un`), and `test_ssh_retry.py`
-runs the real ssh, which refuses a uid with no name. In the image the runner's uid 1001 has none:
-only uid 1000, `peacock`, does. So they run on the runner too, and any developer whose uid is not
-1000 hits the same. The fix is a passwd entry made at run time for the caller's uid; it too
-changes the build image's inputs.
+Two need a locale that sorts unlike C, and the image has `C`, `C.utf8` and `POSIX` alone, with no
+locale sources. `test_fetch_datasets.py::test_fetch_aggregate_is_in_the_c_locales_order` proves a
+set is checked in C order. `test_image.py::test_the_inputs_are_the_same_in_every_locale` proves an
+image's label is the same in every locale.
 
-The fix: the `locales` package and `en_US.UTF-8` generated in `docker/build.Dockerfile`, then the
-files join the in-image loop and their `RUNNER_SIDE` entry in `ci_images.rs` goes. It changes the
-build image's inputs, so it needs a publication of its own.
+Three need a name for the uid: `test_bootstrap.py` and `test_provision.py` call `id -un`, and
+`test_ssh_retry.py` runs the real ssh. The image names only uid 1000, `peacock`, so the runner's
+1001 and a developer's other uid fail.
+
+The fix: install `locales` and generate `en_US.UTF-8` in `docker/build.Dockerfile`, and make a passwd
+entry for the caller's uid at run time. Then the files join the in-image loop, and their
+`RUNNER_SIDE` entry in `ci_images.rs` goes. Both change the image's inputs, so it is published again.
 
 <a id="t310"></a>
 ### #310 (nebius-gpu fills with images) `gpu-tests` keeps every image and sf1 set it pulls, so nebius-gpu's disk runs out

@@ -145,9 +145,10 @@ With Q24's `tp4-single` back on, `test_cpu_corpus --list` gives 2895 cases. The 
 1211 cpu cells, 248 `duckdb_` lines, 236 `device_order_` lines, 1176 `duckdb_gpu_` cells and 24
 other tests, the registry test among them. build-test.md's rule: a block header gives each
 binary's `--list` total, and a row leaves out the registry test, which "Registry ↔ CSV" counts.
-So the header takes 2895 and "Corpus, cpu" 2894. Master gave 2455 for both, its binary's total
-(1017 + 205 + 202 + 1007 + 24), so its row was one too many. `--lib` lists 1271 tests, 2 of them
-ignored, and its header takes 1271. Its rows summed to one less: "Fused batches on the report
+With the six cases on the answer check's modes ("The first sf10 run") it lists 2901.
+So the header takes 2901 and "Corpus, cpu" 2900. Master gave 2455 for both, its binary's total
+(1017 + 205 + 202 + 1007 + 24), so its row was one too many. `--lib` lists 1272 tests, 2 of them
+ignored, and its header takes 1272. Its rows summed to one less: "Fused batches on the report
 page" gave 7 of `prototypes::fuser::report`'s 8 tests, from before this change, and now gives 8.
 
 ## The dataset-matrix legs
@@ -161,9 +162,34 @@ Run 50531749087, 2026-12-19, on `dbb8eb0c`, with no `gpu-result.txt` in the tree
 
 - The 170 are the 169 `duckdb_gpu_clickbench_*` cases and the device coverage test. Each names the
   missing `gpu-result.txt`.
-- The 25.02 leg stops at `the_h100_list_is_the_lists_measured`, before "Run Rust tests". Its time is
-  not measured until the first sf10 run is in the tree.
+- The 25.02 leg stops at `the_h100_list_is_the_lists_measured`, before "Run Rust tests".
 - The 25.02 leg fetched the set from S3 and saved it to the cache. The 25.10 leg restored it.
+
+Run 50605908956, 2026-12-20, on `1f200efa`, with the device's answers in the tree:
+
+| leg | "Run Rust tests" | the five new steps | bar | the leg | result |
+|---|--:|--:|--:|--:|---|
+| 25.10 | 704 s | 17 s | 1031 s | 32.8 min | green: `test_cpu_corpus` 2895 passed, `--lib` 1269 passed |
+| 25.02 | not reached | 30 s | 917 s | — | `test_corpus_goldens` 65 passed, 1 failed |
+
+- Both legs restored the set from the cache.
+- The 25.02 leg stops at `the_h100_list_is_the_lists_measured` again: that tree has no sf10 run.
+- Each runner's disk is 145 GB. `df -h` after the set's check gives 93 GB free on the 25.10 leg and
+  97 GB on the 25.02 leg. A job stops below 16 GB.
+- The s3-datasets job says `PASS` for `clickbench-sf1` and for `clickbench-sf10`: the sizes are the
+  manifest's, and the rows, columns and types are the set's.
+
+Run 50626273449, 2026-12-20, on `9b2b75a5`, with the sf10 run in the tree. Both legs are green and
+meet their bars:
+
+| leg | "Run Rust tests" | the five new steps | bar | the leg |
+|---|--:|--:|--:|--:|
+| 25.02 | 600 s | 20 s | 917 s | 28.8 min |
+| 25.10 | 594 s | 17 s | 1031 s | 25.9 min |
+
+- Both legs restored the set from the cache, so the fetch and the save were skipped.
+- The 25.02 leg: `test_corpus_goldens` 66 passed, `test_cpu_corpus` 2895 in 463 s, and `--lib` 1269 with
+  2 ignored.
 
 ## The device cycle
 
@@ -193,15 +219,23 @@ at `tp4_sized`. All 67 are timed, and none failed. The VM was up for 108 min.
 
 - The device's memory risks of the spec fit. At `tp1_single` the peaks are 8.1 GB for Q33, 0.8 GB for
   Q16 and 2.2 GB for Q17.
-- Loads are 98 % of the time at `tp4_sized`. Each load call has a fixed cost that depends on its
-  columns. #305 has the figures.
+- Loads are 98 % of the time at `tp4_sized`, in 602 calls. #330 has the cost of a call by the
+  columns it loads. The cause is open: no profile of these calls exists.
 - Q24 runs at `tp4_sized` alone, because its `tp1_single` cells are off on #328. `cases.csv` takes a
   query with any mode of `H100_MODES`, so Q24 has a row and its answer is held to DuckDB's.
-- `every_bench_device_answer_meets_duckdb` holds each mode of a row whose answer is recorded. All 67
-  clickbench answers meet DuckDB's.
+- The run's record, 31,700 calls in 3.3 MB, is in the `calibration` bucket.
+  `testdata/calibration/records.sha256` pins it, and
+  `scripts/calibration/fetch_record.sh h100-80gb-hbm3/clickbench.sf10` fetches it.
+- `every_bench_device_answer_meets_duckdb` holds every mode of a row. A missing answer fails, except
+  at a later `tp4_sized` of tpch and tpcds while their sf40 file holds no section at that mode. A
+  `wrong` row needs one mode that differs. All 67 clickbench answers meet DuckDB's.
 
 ## Departures from the spec
 
+- **CPU memory** was measured under an 11 GB cap, where the spec asks for 14 GB: the host has 14 GB in
+  all. CI's 16 GB runner decided the one cell that the cap left open, Q24's `tp4-single`.
+- **The plan cells** of Q1, Q7 and Q43 are `disabled`, where the spec has `na`. The registry test
+  takes a refusal by our planner for `disabled`.
 - **The device cycle** uses `run filter`, not `run list`, which takes no filter.
 - **DuckDB's sf10 times** are not measured. No 128-core CPU host exists, so #329 holds them. There is
   no `duckdb-cpu128/clickbench.sf10/` tree, and the report's clickbench tables show no DuckDB time.
@@ -209,3 +243,16 @@ at `tp4_sized`. All 67 are timed, and none failed. The VM was up for 108 min.
   It ran the 34 query texts at `threads=1` over a view of `hits.parquet`, in about 6 min.
   `duckdb_result.py --dataset clickbench --sf 10 --answers` wrote the golden from them. An answer does
   not depend on the host: the tie check finds no tie in the texts.
+- **Files outside the spec's Scope** change too:
+  - `scripts/env/provision-vm.sh` sends `peacock.env` before it runs `bootstrap-vm.sh`, which fetches
+    clickbench.sf1 with its keys. `scripts/env/tests/laptop.py` and `test_provision.py` hold that order.
+  - `cost-report/tests/test_source_formatting/ci_images.rs` lists the fetch among the commands that run
+    outside the build image. Its keys come on stdin, which `build-test.sh` does not pass in CI.
+  - `peacockdb-core/tests/test_cpu_corpus.rs` changes past the renames. The sf10 run is the first with
+    answers at two modes, so the answer check covers each mode.
+  - `peacockdb-core/tests/peacock_gpu_benchmarks.rs` and
+    `scripts/exec_model/tests/optimizer/test_disassembly_corpus.py` change in a comment alone, since
+    each names the datasets.
+  - `llm-wiki/architecture.md` says that clickbench, like pbench, has no DuckDB cost oracle.
+  - `llm-wiki/tickets/benchmarks.md` and `performance.md` gain #329 and #330, which the sf10 run
+    showed. `llm-wiki/tasks/tasks.md` holds the board's line.

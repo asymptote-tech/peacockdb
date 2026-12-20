@@ -171,7 +171,7 @@ this ticket removes.
 ### #170 (one-batch lane shortcuts) a source whose lanes each hold one batch could say so, and three shortcuts would fire
 
 The loader declares `MultipleBatches` unconditionally
-([architecture.md](architecture.md#modes-and-knobs)), so no downstream node may assume one
+([architecture.md](../architecture.md#modes-and-knobs)), so no downstream node may assume one
 batch per partition. That was incremental simplicity rather than a missing fact: `scan_mapping/partition.rs`
 computes the row-group → (partition, batch) mapping once at plan time and everything downstream
 consumes it verbatim, so the batch count per lane is `partition_groups[lane].len()` — known in all
@@ -308,25 +308,20 @@ which gates [#141](#t141). Land after #19.
 
 <a id="t158"></a>
 ### #158 (stats-answered aggregate) an aggregate DataFusion answers from statistics reaches no executor
-`SELECT count(*) FROM nation` never reaches an `AggregateExec`: DataFusion's
-`AggregateStatistics` rule answers it from parquet metadata and emits `PlaceholderRowExec`
-holding the result.
+DataFusion's `AggregateStatistics` rule answers `SELECT count(*) FROM nation` from parquet metadata
+and emits a `PlaceholderRowExec` holding the result. The planner refuses that plan at every mode.
 
-The mode refuses it at plan time, so nothing here runs it. The rule fires wherever the input's
-row count is exact, not only over a bare table: a cross join multiplies two exact counts, so
-`select count(*) from region, nation` is refused too, and so is a `count(*)` over a `LIMIT`
-subquery (`Exact(3)` for `limit 3`). A WHERE, a GROUP BY or an equi-join makes the count inexact
-and stops it. Two corpus queries reach it: clickbench sf1 Q1, `SELECT COUNT(*) FROM hits`, and
-Q7. The rule answers Q7's `MIN` and `MAX` of `EventDate` from the column's exact statistics. Their
-cells are off here. The 31 tpch and tpcds queries using `count(*)` filter, group or equi-join.
-Tests that want a count over a limit or a cross join use `count(<column>)`, as #186's and #63's
-do.
+The rule fires wherever the input's row count is exact. So a `count(*)` over a cross join (`region,
+nation`) or over a `LIMIT` subquery is refused too. A WHERE, a GROUP BY or an equi-join makes the
+count inexact and stops the rule. Tests of such a count use `count(<column>)` instead.
 
-The fix is small on the CPU and unavailable on a device: the node is a source of constant rows,
-and a table of literals made from no input is what the frozen surface has no call for — the same
-wall as [#173](../archive/archived-tickets.md#t173) and [#175](../archive/archived-tickets.md#t175). T17 was to have discharged it and did not: writing the
-CPU half alone makes the oracle answer a query the device refuses, and the oracle is what the
-device is checked against. Waits on the make-a-table-of-literals call all three want.
+**Corpus queries:** clickbench sf1 Q1 (`COUNT(*)`) and Q7 (`MIN` and `MAX` of `EventDate`, exact in
+the statistics), their cells off here. The 31 tpch and tpcds queries with `count(*)` avoid the rule.
+
+The node is a source of constant rows, which is small work on the cpu. The device has no ABI call
+that makes a table of literals from no input, and the fix waits on that call. The cpu half alone
+would make the oracle answer a query the device refuses, and the device is checked against the
+oracle.
 
 <a id="t142"></a>
 ### #142 (split large batches) split large batches
