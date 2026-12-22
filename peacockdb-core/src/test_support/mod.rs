@@ -835,6 +835,17 @@ pub async fn fused_exec_verdict(dataset: &str, sf: &str, query: &str) -> AnswerV
     duckdb_oracle::bench_verdict(dataset, sf, query, duckdb_oracle::BenchAnswer::FusedExec).await
 }
 
+/// [`fused_exec_verdict`] with the rows of both answers in any order. A `wrong` row whose rows
+/// only tie on the sort keys in another order meets it (#306).
+pub async fn fused_exec_verdict_in_any_order(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+) -> AnswerVerdict {
+    let answer = duckdb_oracle::BenchAnswer::FusedExecInAnyOrder;
+    duckdb_oracle::bench_verdict(dataset, sf, query, answer).await
+}
+
 /// Whether `query`'s plan, at one partition, ends in a sort — under any limit or projection —
 /// or why it has no plan. Such a line says `no_sort`.
 pub async fn ends_in_sort(dataset: &str, sf: &str, query: &str) -> Result<bool, String> {

@@ -557,6 +557,8 @@ pub(crate) enum BenchAnswer<'a> {
     Sirius,
     /// The executor of the fused plan's, in `fused-exec-result.txt`.
     FusedExec,
+    /// The executor's again, its rows in any order: a `no_sort` oracle compares as `sort`.
+    FusedExecInAnyOrder,
 }
 
 /// An answer at the benchmark sf `sf` against DuckDB's answer at that sf. The oracle is the one
@@ -582,7 +584,15 @@ pub(crate) async fn bench_verdict(
         }
         BenchAnswer::Sirius => sirius_verdict(dataset, sf, declared, &query, oracle).await,
         BenchAnswer::FusedExec => fused_exec_verdict(dataset, sf, declared, &query, oracle).await,
+        BenchAnswer::FusedExecInAnyOrder => {
+            fused_exec_verdict(dataset, sf, declared, &query, &in_any_order(oracle)).await
+        }
     }
+}
+
+/// `spelled` with the row order `sort`: the same cells compared, the rows paired after a sort.
+fn in_any_order(spelled: &str) -> String {
+    tight(spelled).replacen("duckdb(no_sort,", "duckdb(sort,", 1)
 }
 
 /// The executor's recorded answer against DuckDB's, compared as Sirius's is. No DuckDB section is

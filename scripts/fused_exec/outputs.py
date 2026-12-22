@@ -151,7 +151,8 @@ def plan_lines(plan):
 class NodeCheck:
     """One node measured against its recording, and against the plan where a mask or a share
     gives it a figure. `mask` is `(read, plan rows, hidden, hides)`; `shares` has per line
-    `(line, plan share, measured share, compared)`."""
+    `(line, plan share, measured share, compared)`. `plan_differs` is true where the mask or a
+    union's share differs from the plan, and `differs` where that or the rows or bytes differ."""
     index: int
     kind: str
     rows: int
@@ -160,6 +161,7 @@ class NodeCheck:
     recorded_bytes: int
     mask: tuple | None
     shares: list
+    plan_differs: bool
     differs: bool
 
 
@@ -173,10 +175,10 @@ def node_checks(recorded, measured, extras, lines):
         mine = of_node.get(got.index, [])
         masked = next((x for x in mine if x.hides is not None or x.rows != was.rows), None)
         mask = None
-        differs = (got.rows, got.bytes) != (was.rows, was.bytes)
+        plan_differs = False
         if masked is not None:
             mask = (got.rows + extra.hidden, masked.rows, extra.hidden, masked.hides)
-            differs |= mask[0] != mask[1] or (masked.hides is not None and mask[2] != mask[3])
+            plan_differs = mask[0] != mask[1] or (masked.hides is not None and mask[2] != mask[3])
         shares = []
         whole = sum(extra.by.values())
         for line in mine:
@@ -185,9 +187,10 @@ def node_checks(recorded, measured, extras, lines):
             share = extra.by.get(line.line, 0) / whole if whole else 0.0
             compared = line.kind == "GpuUnion"
             shares.append((line.line, line.share, share, compared))
-            differs |= compared and abs(share - float(line.share)) > SHARE_ROUNDING
+            plan_differs |= compared and abs(share - float(line.share)) > SHARE_ROUNDING
+        differs = plan_differs or (got.rows, got.bytes) != (was.rows, was.bytes)
         out.append(NodeCheck(got.index, got.kind, got.rows, was.rows, got.bytes, was.bytes, mask,
-                             shares, differs))
+                             shares, plan_differs, differs))
     return out
 
 

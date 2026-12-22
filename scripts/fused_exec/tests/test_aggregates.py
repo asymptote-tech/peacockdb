@@ -103,5 +103,19 @@ def test_the_states_of_stddev_merge_over_batches():
     assert merged[0][0] == "a" and math.isclose(merged[0][1], math.sqrt(32 / 7))
 
 
+def test_the_mean_of_a_decimal_is_that_of_the_floats_nearest_its_values():
+    # 35 * 0.01 is 0.35000000000000003, and so is the mean of two such.
+    _, got = run("GpuAggregate: group_by=[], aggs=[mean(x@1) as m], lanes=1, batches=multiple",
+                 data=[("a", "0.35", None), ("b", "0.35", None)], cuts=())
+    assert got == [(0.35,)]
+
+
+def test_the_mean_of_a_decimal_in_each_group_is_that_of_the_floats_nearest_its_values():
+    data = [(g, "0.35", None) for g in "aabb"]
+    _, got = run("GpuAggregate: group_by=[g@0], aggs=[mean(x@1) as m, m2(x@1) as q], lanes=1, "
+                 "batches=multiple", data=data, cuts=())
+    assert sorted(got) == [("a", 0.35, 0.0), ("b", 0.35, 0.0)]
+
+
 if __name__ == "__main__":
     raise SystemExit(main(globals()))

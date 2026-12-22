@@ -17,6 +17,13 @@ the reason. The code is in `scripts/fused_exec/`.
   elsewhere.
 - **A `Timestamp(Second)` is held in milliseconds.** Polars has no second unit, and no planned
   query reaches that type.
+- **A float quotient is rounded once, as arrow divides.** Polars 2.2.0 divides a column by a
+  scalar through the scalar's reciprocal. Of 100000 random integers divided by 100, 13561 were
+  one ulp off (measured). `quotient` in `exprs.py` divides two columns of one length, element by
+  element. It serves `/` of floats, the cast of a decimal to a float, and the `mean` and `m2`
+  states of a decimal.
+- **The executor refuses a `%` of floats.** Arrow gives NaN for a zero divisor, and a polars cast
+  of the quotient to an integer raises there. No recorded tree has a `%`.
 
 ## Following the plan
 
@@ -77,6 +84,12 @@ the reason. The code is in `scripts/fused_exec/`.
 - **The peak of a pass is the highest resident memory of the process**, sampled every 50 ms. It
   holds the pools of pyarrow and polars. `execute.py` sets `MIMALLOC_PURGE_DELAY=0`, so that
   pyarrow's pool gives freed pages back at once.
+- **The device prices each of its batches alone, and the executor prices a node's total rows.**
+  Each device batch rounds the bitmap of each column up to a whole byte, and a string column has
+  one more offset per batch. So a node of several device batches records a few bytes more. At sf40
+  this is the only difference of 80 nodes: 2 of TPC-H, 76 of TPC-DS and 2 of ClickBench. The cause
+  is `PRICED_PER_BATCH` in `causes.py`. Its check prices the measured rows per recorded batch, and
+  must give the recorded bytes.
 - **The figures of each pass and of the run are lines before the first section of the sizes
   file.** The report reads them from there. The `run` line has the host's cores and RAM, and the
   polars thread pool. It has the versions of polars and pyarrow, and the resident bytes before the
@@ -104,6 +117,13 @@ the reason. The code is in `scripts/fused_exec/`.
   `unverified`, and keeps a known query's row. The Rust check sets the statuses under
   `UPDATE_CANONICAL=1`, and holds them otherwise.
 - **An answer's column names are those of the plan's output**, as in the device's answers.
+- **A `wrong` answer whose rows only tie in another order has the note `#306`.** tpcds q18 and
+  q73 at sf40 have DuckDB's rows, and rows that tie on every sort key in another order. The Rust
+  check holds an answer with this note to DuckDB's with the rows of both in any order. A full run
+  and the Rust check keep the note. A run with `--merge` sets its queries `unverified` with no note.
+- **Each cause of the report holds a check** (`causes.py`). `exec_report.py` stops on a difference
+  that its cause does not explain, and on a cause for a node or an answer that meets. `TIES` checks
+  the note `#306`, and the Rust check holds the rows, because the oracle's cell rules are in Rust.
 
 ## The plan's figures over measured sizes
 
@@ -137,6 +157,20 @@ the reason. The code is in `scripts/fused_exec/`.
 
 - **The spec says that a column that can be null takes one more bit per row.** The code of the
   recorded trees, `type_structural_size`, gives each column the bit. The executor follows the code.
+- **Two rules of the spec fail on the lanes of a union.** First, a `GpuAggregateBatches` with no
+  `final=` merges the batches of its lane, so its rows depend on the split. The spec's list of
+  per-batch nodes does not have it. Second, the spec sends the merge of all chunks of a per-batch
+  node to the next node. On lanes, the device sends the result of each lane up to
+  `GpuMergePartitions`, which joins the lanes with no merge.
+- **The executor counts a partial aggregate per device batch, and merges all batches at its
+  output.** A partial aggregate gives the result of each batch. So it meets the recording, as in
+  tpcds q75 node 10. A `GpuAggregateBatches` with no `final=` above it merges the batches of its
+  lane, as q75 node 9 records. The executor gives these nodes and `GpuMergePartitions` the merge
+  of all lanes, which has the rows of the final aggregate. The cause is `LANES` in `causes.py`.
+- **So the measured sizes of these nodes are low against the device's**, by up to the number of
+  lanes. At sf40, 20 TPC-DS nodes count fewer rows. The largest gap is tpcds q75 node 60, 555984
+  bytes. Sizes at sf200 and sf1000 have the same fault. A model of the lanes in the executor is
+  for the human to decide.
 
 ## The build image
 

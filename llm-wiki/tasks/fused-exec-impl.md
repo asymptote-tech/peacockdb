@@ -28,6 +28,7 @@ module name repeats one of `scripts/fused_plan/`.
 | `plan_figures.py` | the loaded bytes, processing and peak of a plan over some trees | `plan_figures` |
 | `execute.py` | the one command per benchmark | `execute`, `main` |
 | `exec_report.py` | `<ds>.txt` and the report, from the committed files | `write_comparison`, `render_report` |
+| `causes.py` | the causes of the report's differences, each with its check | `Cause`, `NodePlace` |
 | `report.md.in` | the report's text, with its figures left open | |
 
 The Rust side is `peacockdb-core/src/test_support/fused_exec_status.rs`, the verdict

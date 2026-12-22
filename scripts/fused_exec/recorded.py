@@ -5,6 +5,7 @@ The measurement lines of a section are removed, and a section with no `device_us
 sections for the rows and bytes of each node and for the cut into streams (`flow.py`).
 """
 
+import re
 from dataclasses import dataclass
 
 import trees
@@ -14,7 +15,8 @@ from scripts.exec_model.plans.engine_plan import parse_plans
 @dataclass
 class Recorded:
     """`nodes` are in pre-order, and `rows` and `bytes` are those of the recording, by node. `lines`
-    are the node lines of the tree as recorded."""
+    are the node lines of the tree as recorded. `batches` has the rows of each recorded batch of
+    each node, its lanes one after the other."""
     name: str
     root: object
     nodes: list
@@ -22,6 +24,7 @@ class Recorded:
     bytes: list
     flow_query: object
     lines: list
+    batches: list
 
 
 def preorder(root):
@@ -42,13 +45,19 @@ def read_recorded(text, timed=True):
     for name, body in trees.sections(text):
         if name not in sized:
             continue
-        tree = [line for line in body.partition("--- run ---")[0].splitlines()
+        lines = body.partition("--- run ---")[0].splitlines()
+        tree = [line for line in lines
                 if line.strip() and not line.lstrip().startswith(("time_us=", "batch_rows="))]
+        batches = [_batch_rows(line) for line in lines if "batch_rows=" in line]
         root = parse_plans(f"== {name}\n" + "\n".join(tree) + "\n", name)[name]
         query = sized[name]
         out[name] = Recorded(name, root, preorder(root), [n.rows for n in query.nodes],
-                             [n.bytes for n in query.nodes], query, tree)
+                             [n.bytes for n in query.nodes], query, tree, batches)
     return out
+
+
+def _batch_rows(line):
+    return [int(n) for n in re.findall(r"\d+", re.search(r"batch_rows=(\[\[.*?\]\])", line)[1])]
 
 
 def recorded(dataset, results=trees.RESULTS):

@@ -9,7 +9,7 @@ sum of squares of the deviations, which merge by Chan's rule, as `merge_m2` does
 import polars as pl
 
 from engine_types import decimal_type, parse_type
-from exprs import MASK, Scope, compile_expr, frame_name
+from exprs import MASK, Scope, compile_expr, convert, frame_name
 from measure import Tally
 from scripts.exec_model.plans import engine_expr as E
 
@@ -61,9 +61,7 @@ class _Call:
         if self.func in ("min", "max"):
             return [getattr(x, self.func)().alias(self.part("v"))]
         if self.func in ("mean", "m2"):
-            value = self.args[0]
-            f = (value.expr.cast(pl.Float64) / float(10 ** value.type.scale)
-                 if value.type.kind == "decimal" else value.expr.cast(pl.Float64))
+            f = convert(self.args[0], FLOAT64).expr
             return [f.count().cast(pl.Int64).alias(self.part("n")), f.mean().alias(self.part("mean")),
                     (f.var(ddof=0) * f.count()).alias(self.part("m2"))]
         n, mean, m2 = (a.expr for a in self.args)

@@ -85,6 +85,23 @@ def test_a_decimal_becomes_a_float_by_its_value():
     assert evaluate("CAST(price@0 AS Float64)")[1] == [10.25, -3.1, None, 7.0]
 
 
+def test_a_float_divided_by_a_literal_is_rounded_once():
+    # Polars divides by a scalar through its reciprocal: 7 * (1 / 3) is 2.333333333333333.
+    assert evaluate("CAST(n@2 AS Float64) / 3")[1] == [7 / 3, -7 / 3, None, 0.0]
+
+
+def test_a_remainder_of_floats_is_refused():
+    # No recorded tree has one, and arrow's NaN for a zero divisor has no polars form here.
+    with raises(ValueError, match="no `%` of floats"):
+        compile_text("f@6 % 2", scope())
+
+
+def test_a_decimal_becomes_the_float_nearest_its_value():
+    # 35 * 0.01 is 0.35000000000000003.
+    assert evaluate("CAST(CAST(n@2 AS Decimal128(20,0)) * 0.05 AS Float64)")[1] == \
+        [0.35, -0.35, None, 0.0]
+
+
 def test_like_with_several_wildcards_and_an_underscore():
     assert evaluate("s@4 LIKE a%d%f")[1] == [True, False, None, False]
     assert evaluate("s@4 NOT LIKE x_z")[1] == [True, False, None, True]

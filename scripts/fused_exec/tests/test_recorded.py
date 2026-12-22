@@ -46,6 +46,11 @@ def test_a_sizes_file_of_the_executor_reads_as_its_trees_with_no_time():
     assert q.lines == [line.partition(" | ")[0] for line in TREE.strip("\n").splitlines()]
 
 
+def test_a_node_keeps_the_rows_of_each_recorded_batch():
+    text = section("q1", TREE).replace("batch_rows=[[9]]", "batch_rows=[[4,0],[5]]", 1)
+    assert read_recorded(text)["q1"].batches == [[2], [2], [3], [3], [4, 0, 5]]
+
+
 def test_preorder_walks_the_first_child_first():
     q = read_recorded(section("q1", TREE))["q1"]
     assert [n.kind for n in preorder(q.root)] == [n.kind for n in q.nodes]

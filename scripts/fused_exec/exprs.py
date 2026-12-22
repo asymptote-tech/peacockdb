@@ -229,8 +229,10 @@ def _round_division(x, power):
 def arithmetic(op, a, b):
     kinds = {a.type.kind, b.type.kind}
     if "float" in kinds:
+        if op == "%":
+            raise ValueError("the executor has no `%` of floats")
         x, y = convert(a, FLOAT64).expr, convert(b, FLOAT64).expr
-        out = {"+": x + y, "-": x - y, "*": x * y, "/": x / y, "%": x - y * (x / y).cast(pl.Int64)}
+        out = {"+": x + y, "-": x - y, "*": x * y, "/": quotient(x, y)}
         return Typed(out[op], FLOAT64)
     if "decimal" in kinds:
         return _decimal_arithmetic(op, a, b)
@@ -263,6 +265,14 @@ def _decimal_arithmetic(op, a, b):
     return Typed(out, decimal_type(pa - sa + sb + s, s))
 
 
+def quotient(x, y):
+    """`x / y` of two Float64 expressions, rounded once, as arrow divides. Polars divides a column
+    by a scalar through the scalar's reciprocal, which can miss by an ulp. Two columns of one length
+    divide element by element."""
+    return pl.struct(x.alias("x"), y.alias("y")).map_batches(
+        lambda s: s.struct.field("x") / s.struct.field("y"), pl.Float64, is_elementwise=True)
+
+
 def convert(typed, target):
     """`typed` as a value of `target`, by arrow's casts."""
     source = typed.type
@@ -278,7 +288,8 @@ def convert(typed, target):
         return Typed(_rescaled(typed, target.scale).expr, target)
     if source.kind == "decimal":
         if target.kind == "float":
-            return Typed(typed.expr.cast(pl.Float64) / float(10 ** source.scale), target)
+            return Typed(quotient(typed.expr.cast(pl.Float64), pl.lit(float(10 ** source.scale))),
+                         target)
         if target.kind == "integer":
             whole = _truncated(typed.expr, _int128(10 ** source.scale))
             return Typed(whole.cast(target.polars), target)

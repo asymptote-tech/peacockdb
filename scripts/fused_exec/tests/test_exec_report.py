@@ -5,25 +5,34 @@ import re
 import tempfile
 
 import small_batch
-import trees
+from causes import PRICED_PER_BATCH, TIES, Cause
+from chunks import file_types
 from exec_report import BenchmarkRun, Unfit, render_report
 from harness import main, raises
 from outputs import read_statuses, statuses_text
+from recorded import read_recorded
 from test_execute import BUDGET, TREES, run
 
+#: A cause that explains any difference, for the tests of the report's other rules.
+ANY = Cause("ANY", "A partial aggregate.", lambda place: True)
 
-def benchmark(statuses=None, causes=None, node_causes=None, sizes=None, plan=None, bound=0):
+
+def benchmark(statuses=None, causes=None, node_causes=None, sizes=None, plan=None, bound=0,
+              recording=None):
+    """`sizes` changes the measured sizes, and `recording` the recorded ones."""
     out, _ = run(pathlib.Path(tempfile.mkdtemp()))
     names = list(read_statuses(out["status"].read_text()))
     known = {n: ("ok", "-") for n in names} | (statuses or {})
     # The small trees give made-up bytes; the recording here is the run's own sizes.
-    recorded = trees.sized_queries(out["sizes"])
+    own = out["sizes"].read_text()
+    recorded = read_recorded(recording(own) if recording else own, timed=False)
     if sizes:
-        out["sizes"].write_text(sizes(out["sizes"].read_text()))
+        out["sizes"].write_text(sizes(own))
     text, _, _ = small_batch.planned(TREES, 1, BUDGET)
+    types = file_types(small_batch.write_tables(small_batch.folder()))
     return BenchmarkRun("tpch", plan(text) if plan else text, out["sizes"],
                         statuses_text(names, known), recorded, small_batch.GROUP, None, causes,
-                        node_causes, bound)
+                        node_causes, bound, types)
 
 
 def test_a_run_whose_answers_meet_gives_its_figures():
@@ -111,29 +120,64 @@ def test_a_status_that_the_check_has_not_set_needs_the_check():
         render_report([benchmark({"q3": ("unverified", "-")})])
 
 
-def test_a_wrong_answer_needs_its_cause():
+def test_a_wrong_answer_needs_a_cause_that_explains_it():
     with raises(Unfit, "the cause of TPC-H q3"):
         render_report([benchmark({"q3": ("wrong", "#401")})])
-    text = render_report([benchmark({"q3": ("wrong", "#401")},
-                                    causes={"q3": "Its recorded tree drops a null key (#401)."})])
-    assert "- TPC-H q3: Its recorded tree drops a null key (#401)." in text
+    with raises(Unfit, "the answer of q3 is `wrong`, and TIES does not explain it"):
+        render_report([benchmark({"q3": ("wrong", "#401")}, causes={"q3": TIES})])
+    text = render_report([benchmark({"q3": ("wrong", "#306")}, causes={"q3": TIES})])
+    assert "- TPC-H q3: The answer has DuckDB's rows" in text
 
 
-def test_a_node_whose_rows_differ_needs_its_cause():
-    def one_less(text):
-        return text.replace("batch_rows=[[6]]", "batch_rows=[[5]]", 1)
-    with raises(Unfit, "differs from the recording"):
+def test_an_answer_that_meets_has_no_cause():
+    with raises(Unfit, "the answer of q3 is `ok`, and TIES does not explain it"):
+        render_report([benchmark(causes={"q3": TIES})])
+
+
+def one_less(text):
+    return text.replace("batch_rows=[[6]]", "batch_rows=[[5]]", 1)
+
+
+def test_a_node_whose_rows_differ_needs_a_cause_that_explains_them():
+    with raises(Unfit, "node 0 of q1 differs from the recording or the plan, and the report needs"):
         render_report([benchmark(sizes=one_less)])
-    text = render_report([benchmark(sizes=one_less, node_causes={("q1", 0): "A partial aggregate."})])
+    with raises(Unfit, "node 0 of q1 differs from the recording or the plan, and PRICED_PER_BATCH "
+                       "does not explain it"):
+        render_report([benchmark(sizes=one_less, node_causes={("q1", 0): PRICED_PER_BATCH})])
+    text = render_report([benchmark(sizes=one_less, node_causes={("q1", 0): ANY})])
     assert "- TPC-H q1, node 0: A partial aggregate." in text
 
 
-def test_the_cause_of_one_node_explains_no_other_node_of_its_query():
-    def one_less(text):
-        return text.replace("batch_rows=[[6]]", "batch_rows=[[5]]", 1)
-    with raises(Unfit, "node 0 of q1 differs from the recording"):
-        render_report([benchmark(sizes=one_less, node_causes={("q1", 1): "Another node."})])
+def test_a_price_per_batch_explains_the_bytes_of_two_recorded_batches():
+    # q1's root has 6 rows of an Int64 and a Decimal128: 1 + 48 and 1 + 96 bytes, and 2 more in
+    # two batches of 3.
+    def two_batches(text):
+        assert "batch_rows=[[6]] batch_bytes=[[146]]" in text
+        return text.replace("batch_rows=[[6]] batch_bytes=[[146]]",
+                            "batch_rows=[[3,3]] batch_bytes=[[74,74]]", 1)
+    text = render_report([benchmark(recording=two_batches,
+                                    node_causes={("q1", 0): PRICED_PER_BATCH})])
+    assert "- TPC-H q1, node 0: The rows meet the recording." in text
 
+
+def test_a_node_that_meets_has_no_cause():
+    with raises(Unfit, "node 1 of q1 meets the recording and the plan, and has the cause ANY"):
+        render_report([benchmark(node_causes={("q1", 1): ANY})])
+
+
+def test_the_cause_of_one_node_explains_no_other_node_of_its_query():
+    with raises(Unfit, "node 0 of q1 differs from the recording"):
+        render_report([benchmark(sizes=one_less, node_causes={("q1", 1): ANY})])
+
+
+def test_the_nodes_of_one_cause_are_one_item():
+    def three_less(text):
+        text = text.replace("batch_rows=[[6]]", "batch_rows=[[5]]", 2)
+        return text.replace("batch_rows=[[2]]", "batch_rows=[[1]]", 1)
+    text = render_report([benchmark(sizes=three_less, node_causes={
+        ("q1", 0): ANY, ("q1", 1): ANY, ("q3", 0): ANY})])
+    assert "- TPC-H q1, nodes 0 and 1; q3, node 0: A partial aggregate." in text
+    assert text.count(ANY.text) == 1
 
 
 def test_a_mask_that_hides_other_rows_than_the_plan_needs_its_cause():

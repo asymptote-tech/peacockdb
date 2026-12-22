@@ -16,6 +16,7 @@ if __name__ == "__main__":
     sys.path[1:1] = [os.path.join(HERE, "..", "fused_plan"), os.path.join(HERE, "..", "..")]
 
 import trees  # noqa: E402
+from causes import LANES, PRICED_PER_BATCH, SORT_PER_BATCH, TIES, AnswerPlace, NodePlace  # noqa: E402
 from engine import SHARE_ROUNDING  # noqa: E402
 from figures import Benchmark  # noqa: E402
 from flow import Flow  # noqa: E402
@@ -24,6 +25,7 @@ from outputs import (comparison_text, node_checks, node_extras, passed_share, pl
 from planner import BUDGET  # noqa: E402
 from plan_figures import plan_figures  # noqa: E402
 from recorded import recorded as recorded_queries  # noqa: E402
+from schemas import catalog, derived_schemas, sf1_match  # noqa: E402
 from text import parse  # noqa: E402
 from widths import GROUP_ROWS, Widths  # noqa: E402
 
@@ -38,14 +40,36 @@ GIB = 1 << 30
 RATIO_FLOOR = GIB
 
 #: Per benchmark, the cause of each answer that does not meet DuckDB's, by query.
-CAUSES = {"tpch": {}, "tpcds": {}, "clickbench": {}}
+CAUSES = {"tpch": {}, "tpcds": {"q18": TIES, "q73": TIES}, "clickbench": {}}
+
+
+def _each(cause, nodes):
+    """`cause` for each node of `nodes`, which has the node numbers by query."""
+    return {(query, node): cause for query, numbers in nodes.items() for node in numbers}
+
+
 #: Per benchmark, the cause of each node that differs from the recording or the plan, by
 #: `(query, node)`.
-NODE_CAUSES = {"tpch": {}, "tpcds": {}, "clickbench": {
-    ("q24", 2): "Its run is recorded in the mode `tp4_sized`, in four lanes of many batches. Its "
-                "sort with a fetch keeps 10 rows of each batch. The executor runs one batch per "
-                "stream.",
-}}
+NODE_CAUSES = {
+    "tpch": _each(PRICED_PER_BATCH, {"q13": (7, 8)}),
+    "tpcds": {
+        **_each(PRICED_PER_BATCH, {
+            "q2": (14, 15, 18, 19, 32, 33, 36, 37),
+            "q5": (6, 7, 11, 12, 13, 20, 21, 29, 30, 31, 34, 38, 39, 47, 48, 49, 52),
+            "q6": (8, 9), "q14": (7, 8, 16, 96, 176), "q23": (2,), "q33": (6, 7), "q41": (5, 6),
+            "q54": (27, 31, 32), "q56": (6, 7), "q60": (6, 7), "q66": (6, 7, 8),
+            "q71": (6, 7, 8, 12, 16, 17), "q75": (10, 11, 12, 13, 62, 63, 94, 95),
+            "q76": (5, 6, 7, 8), "q77": (7, 8), "q78": (3, 4, 5, 6), "q80": (6, 7),
+            "q97": (4, 5, 6)}),
+        **_each(LANES, {
+            "q5": (5,), "q14": (5, 6, 14, 15, 94, 95, 174, 175), "q33": (5,), "q56": (5,),
+            "q60": (5,), "q66": (5,), "q75": (8, 9, 60, 61), "q77": (5, 6), "q80": (5,)}),
+    },
+    "clickbench": {
+        **_each(SORT_PER_BATCH, {"q24": (2,)}),
+        **_each(PRICED_PER_BATCH, {"q24": (3, 4)}),
+    },
+}
 
 
 class Unfit(Exception):
@@ -75,21 +99,26 @@ def write_comparison(dataset):
 
 
 class BenchmarkRun:
-    """The committed figures of one benchmark's run. `recorded` has a `trees.Query` per query.
+    """The committed figures of one benchmark's run. `recorded` has a `Recorded` tree per query.
     `group_rows` and `tables` size the tables, as for the planner. `repeated_bound` is the
-    fused-plan script's bound on the bytes of repeated groups (`Benchmark.repeated_states`)."""
+    fused-plan script's bound on the bytes of repeated groups (`Benchmark.repeated_states`).
+    `types` and `copies` give the schemas of the nodes. The report takes the types of the sf1
+    scans, which the executor's types meet (`test_committed_plans.py`)."""
 
     def __init__(self, dataset, plan_text, sizes_path, status_text, recorded, group_rows=GROUP_ROWS,
-                 tables=None, causes=None, node_causes=None, repeated_bound=0):
+                 tables=None, causes=None, node_causes=None, repeated_bound=0, types=None,
+                 copies=None):
         self.title = TITLES[dataset]
         self.plan, self.statuses = parse(plan_text), read_statuses(status_text)
-        self.recorded, self.measured = recorded, trees.sized_queries(sizes_path)
+        self.trees, self.types, self.copies, self.ops = recorded, types, copies or {}, {}
+        self.recorded = {name: tree.flow_query for name, tree in recorded.items()}
+        self.measured = trees.sized_queries(sizes_path)
         self.passes, self.run = read_passes(sizes_path.read_text())
         planned = {name for c in self.plan.clusters for name in c.queries}
         if set(self.measured) != planned or set(self.statuses) != planned:
             raise Unfit(f"{self.title}: the run lacks a query of the plan, or has one more")
         self.extras, lines = node_extras(sizes_path.read_text()), plan_lines(self.plan)
-        self.checks = {name: node_checks(recorded[name], query, self.extras[name],
+        self.checks = {name: node_checks(self.recorded[name], query, self.extras[name],
                                          lines.get(name, []))
                        for name, query in self.measured.items()}
         self.causes, self.node_causes = causes or {}, node_causes or {}
@@ -97,17 +126,26 @@ class BenchmarkRun:
         self.modelled = [one.peak["total"] for c in self.plan.clusters for one in c.passes]
         self.base = int(self.run["base_rss"])
         self.figures = {}
-        for side, queries in (("recorded", recorded), ("measured", self.measured)):
+        for side, queries in (("recorded", self.recorded), ("measured", self.measured)):
             widths = Widths([s for q in queries.values() for s in q.scans], group_rows, tables)
             self.figures[side] = plan_figures(plan_text, queries, widths)
 
     @classmethod
     def committed(cls, dataset):
         sizes, status = committed(dataset)
-        recorded = {name: r.flow_query for name, r in recorded_queries(dataset).items()}
+        recorded = recorded_queries(dataset)
+        copies = {name: sf1_match(dataset, name, tree.root) for name, tree in recorded.items()}
         return cls(dataset, (PLANS / f"{dataset}.txt").read_text(), sizes, status.read_text(),
                    recorded, GROUP_ROWS, trees.measured(dataset), CAUSES[dataset],
-                   NODE_CAUSES[dataset], Benchmark.of(dataset).repeated_states)
+                   NODE_CAUSES[dataset], Benchmark.of(dataset).repeated_states, catalog(dataset),
+                   copies)
+
+    def place(self, name, node):
+        """The `NodePlace` of a node, for its cause."""
+        tree = self.trees[name]
+        if name not in self.ops:
+            self.ops[name] = derived_schemas(tree.root, self.types, copy=self.copies.get(name))
+        return NodePlace(node, self.checks[name], tree, self.ops[name][node].schema)
 
     def differing(self):
         """`(query, node)` of each node that differs from the recording or from the plan."""
@@ -155,13 +193,26 @@ def _table(heads, rows, text_columns=1):
 def _check(b):
     if any(status == "unverified" for status, _ in b.statuses.values()):
         raise Unfit(f"{b.title}: the Rust check sets each status before the report")
-    for name, (status, _) in b.statuses.items():
-        if status != "ok" and name not in b.causes:
+    for name, (status, note) in b.statuses.items():
+        cause = b.causes.get(name)
+        if status != "ok" and cause is None:
             raise Unfit(f"{b.title}: the report needs the cause of {b.title} {name}")
-    for name, node in b.differing():
-        if (name, node) not in b.node_causes:
+        if cause is not None and not cause.explains(AnswerPlace(status, note)):
+            raise Unfit(f"{b.title}: the answer of {name} is `{status}`, and {cause.name} does not "
+                        f"explain it")
+    differing = b.differing()
+    for name, node in differing:
+        cause = b.node_causes.get((name, node))
+        if cause is None:
             raise Unfit(f"{b.title}: node {node} of {name} differs from the recording or the plan, "
                         f"and the report needs its cause")
+        if not cause.explains(b.place(name, node)):
+            raise Unfit(f"{b.title}: node {node} of {name} differs from the recording or the plan, "
+                        f"and {cause.name} does not explain it")
+    for (name, node), cause in b.node_causes.items():
+        if (name, node) not in differing:
+            raise Unfit(f"{b.title}: node {node} of {name} meets the recording and the plan, and "
+                        f"has the cause {cause.name}")
     if len(b.passes) != sum(len(c.passes) for c in b.plan.clusters):
         raise Unfit(f"{b.title}: the run has other passes than the plan")
 
@@ -174,15 +225,32 @@ def _answers(runs):
 
 
 def _causes(runs, of, none):
-    """A list item per cause that `of(run)` gives, by query or by `(query, node)`."""
+    """A list item per benchmark and cause that `of(run)` gives, by query or by `(query, node)`.
+    The item names each query or node of that cause."""
     def order(key):
         return (trees.number(key[0]), key[1]) if isinstance(key, tuple) else (trees.number(key), -1)
-
-    def label(key):
-        return f"{key[0]}, node {key[1]}" if isinstance(key, tuple) else key
-    items = [f"- {b.title} {label(key)}: {cause}" for b in runs
-             for key, cause in sorted(of(b).items(), key=lambda item: order(item[0]))]
+    items = []
+    for b in runs:
+        keys = {}
+        for key, cause in sorted(of(b).items(), key=lambda item: order(item[0])):
+            keys.setdefault(cause, []).append(key)
+        items += [f"- {b.title} {_label(of_cause)}: {cause.text}" for cause, of_cause in keys.items()]
     return "\n".join(items) if items else none
+
+
+def _label(keys):
+    """`q3`, `q3 and q5`, or `q1, nodes 0 and 1; q3, node 0`."""
+    if not isinstance(keys[0], tuple):
+        return _listed(keys)
+    nodes = {}
+    for query, node in keys:
+        nodes.setdefault(query, []).append(str(node))
+    return "; ".join(f"{query}, node{'s' if len(of) > 1 else ''} {_listed(of)}"
+                     for query, of in nodes.items())
+
+
+def _listed(words):
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 def _nodes(runs):

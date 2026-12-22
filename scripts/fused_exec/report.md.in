@@ -20,9 +20,12 @@ The same check judges the answers of the H100. The status of each query is in
 `fused-exec-status.tsv`, beside the answers.
 
 The executor counts the output rows and bytes of each node. The bytes follow cuDF's layout, as
-the recorded bytes do. A **per-batch node** is a partial aggregate or a sort with a limit. It
-gives the sum of the rows of each device batch alone. A batch is a branch of a union, a stored
-result, or the unmatched rows of a Left or Full join.
+the recorded bytes do. A **partial aggregate** gives the groups of each batch of its input apart,
+and the **final aggregate** above it merges them. A **per-batch node** is a partial aggregate or a
+sort with a limit. It gives the sum of the rows of each device batch alone. For the executor, a
+device batch is a branch of a union, a stored result, or the unmatched rows of a Left or Full
+join. The H100 runs some nodes on several **lanes**, side by side. A union gives each of its
+branches a lane of its own.
 
 The **peak** of a pass is the most resident memory of the executor's process in that pass
 (measured, sampled every 50 ms). The **modelled peak** is the plan's peak of the same pass on
@@ -96,7 +99,8 @@ that bound.
 ## Glossary
 
 - **executor**, **recorded tree**: [The question](#the-question).
-- **meets DuckDB**, **per-batch node**, **peak**, **modelled peak**:
+- **meets DuckDB**, **partial aggregate**, **final aggregate**, **per-batch node**, **lanes**,
+  **peak**, **modelled peak**:
   [How the numbers are produced](#how-the-numbers-are-produced).
 - **under a mask**, **differs from the plan**, **share**, **mask filter**:
   [Rows and bytes of the nodes](#rows-and-bytes-of-the-nodes).

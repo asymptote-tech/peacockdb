@@ -3,17 +3,22 @@
 //! answer check**.
 
 use peacockdb_core::test_support::{
-    BENCHMARK_SETS, FusedExecRow, fused_exec_status_for, fused_exec_status_name,
-    fused_exec_status_path, fused_exec_verdict, parse_fused_exec_statuses,
-    replace_fused_exec_statuses, write_fused_exec_statuses,
+    AnswerVerdict, BENCHMARK_SETS, FusedExecRow, fused_exec_status_for, fused_exec_status_name,
+    fused_exec_status_path, fused_exec_verdict, fused_exec_verdict_in_any_order,
+    parse_fused_exec_statuses, replace_fused_exec_statuses, write_fused_exec_statuses,
 };
+
+/// The note of a row whose answer has DuckDB's rows, with rows that tie on every sort key in
+/// another order (#306). `scripts/fused_exec/causes.py` reads the same note.
+const TIES_NOTE: &str = "#306";
 
 const REWRITE: &str = "UPDATE_CANONICAL=1 cargo test --features rust-only -p peacockdb-core \
                        --test test_cpu_corpus -- every_fused_exec_status_meets_its_answer";
 
 /// Each row of the status file of each benchmark holds the status its answer sets against
 /// DuckDB's. Under `UPDATE_CANONICAL=1` the statuses are written instead, and nothing else in the
-/// file moves. A benchmark with no status file fails, naming the command that writes it.
+/// file moves. A benchmark with no status file fails, naming the command that writes it. A row
+/// noted [`TIES_NOTE`] meets DuckDB's answer in any order, with or without the rewrite.
 #[tokio::test]
 async fn every_fused_exec_status_meets_its_answer() {
     let update = std::env::var("UPDATE_CANONICAL").is_ok();
@@ -37,6 +42,10 @@ async fn every_fused_exec_status_meets_its_answer() {
                     problems.push(format!("{dataset}/{} on the executor: {said}", row.query))
                 }
             }
+            if row.note == TIES_NOTE {
+                let in_any_order = fused_exec_verdict_in_any_order(dataset, sf, &row.query).await;
+                problems.extend(ties_problem(dataset, &row.query, in_any_order));
+            }
         }
         match update {
             true if set != recorded => {
@@ -47,6 +56,17 @@ async fn every_fused_exec_status_meets_its_answer() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// A line for a row noted [`TIES_NOTE`] whose answer does not meet DuckDB's in any order.
+fn ties_problem(dataset: &str, query: &str, in_any_order: AnswerVerdict) -> Option<String> {
+    match in_any_order {
+        AnswerVerdict::Meets => None,
+        other => Some(format!(
+            "{dataset}/{query} is noted {TIES_NOTE}, rows that tie on the sort keys in another \
+             order, and in any order its answer against DuckDB's is {other:?}"
+        )),
+    }
 }
 
 /// A line for each row whose recorded status is not the one its answer sets.
@@ -84,4 +104,13 @@ fn a_row_that_meets_marked_wrong_is_named() {
         write_fused_exec_statuses(&set),
         "query\tstatus\tnote\nq1\tok\t#401\nq2\tok\t-\n"
     );
+}
+
+/// A ties note holds only an answer that meets DuckDB's once the rows of both are sorted.
+#[test]
+fn a_ties_note_on_an_answer_with_other_rows_is_named() {
+    assert_eq!(ties_problem("tpcds", "q18", AnswerVerdict::Meets), None);
+    let other = AnswerVerdict::Differs("row 100: AAAAAAAAAAILAAAA against AAAAAAAAAAIMAAAA".into());
+    let said = ties_problem("tpcds", "q18", other).expect("a row DuckDB lacks is named");
+    assert!(said.contains("tpcds/q18 is noted #306"), "{said}");
 }

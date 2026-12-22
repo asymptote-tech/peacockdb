@@ -12,6 +12,11 @@ import polars as pl
 from exprs import MASK, frame_name
 
 
+def price(schema, rows):
+    """The bytes of `rows` rows of `schema`, less the text of its strings."""
+    return sum(_structural(t, rows) for _, t in schema)
+
+
 def _structural(t, rows):
     bitmap = -(-rows // 8)
     if t.kind == "boolean":
@@ -41,4 +46,4 @@ class Tally:
 
     @property
     def bytes(self):
-        return sum(_structural(t, self.rows) for _, t in self.schema) + self.content
+        return price(self.schema, self.rows) + self.content
