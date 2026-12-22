@@ -7,8 +7,8 @@ so a VM restarted after days stopped is not stopped on its first tick.
 
 The install file names the instance and its kind. On a `gpu` VM a test is a process on the
 card, or one named like a test binary (a hung CPU-side test is never on the card). A `cpu` VM
-has no card: there a test is a DuckDB run or a data fetch, and input on an ssh terminal is use
-too, without a cap.
+has no card: there a test is a DuckDB run, a data fetch or the fused-plan executor. Input on an
+ssh terminal is use too, without a cap.
 """
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ PTS = "/dev/pts"
 TEST_NAMES = ("peacock_", "test_gpu_corpus", "test_node_timing", "peacockdb_core_gpu_lib",
               "prototype_fused_benchmarks")
 BUILD_NAMES = ("rsync", "cargo", "cmake", "ninja", "nvcc", "cc1plus")
-CPU_TEST_NAMES = ("duckdb", "aws")
+#: `fused_exec` is the name that `scripts/fused_exec/execute.py` gives its process.
+CPU_TEST_NAMES = ("duckdb", "aws", "fused_exec")
 #: The fresh-VM bootstrap's work. `docker` is the client: it is matched by its whole name,
 #: because dockerd and docker-proxy run all day and would read as a build forever.
 CPU_BUILD_NAMES = BUILD_NAMES + ("apt-get", "dpkg", "docker", "git", "curl")

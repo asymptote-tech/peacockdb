@@ -1,5 +1,7 @@
 """`trees.py`: the recorded trees, read into nodes."""
 
+import pathlib
+
 import small_trees
 import trees
 from harness import main
@@ -42,6 +44,18 @@ def test_the_batches_of_a_node_add_up():
             "--- run ---\ndevice_us=6\n")
     node = trees.read_query("q", body).nodes[0]
     assert (node.rows, node.bytes) == (35, 280)
+
+
+def test_a_sizes_file_has_the_rows_and_bytes_of_each_node_and_no_time():
+    import tempfile
+    path = pathlib.Path(tempfile.mkdtemp()) / "small.sizes.txt"
+    path.write_text("# measured\n== q1\nGpuLimit: fetch=1\n  batch_rows=[[35]] batch_bytes=[[280]]\n"
+                    "  GpuLoadParquet: table=t, projections=[a@0], partition_groups=[[[0]]]\n"
+                    "    batch_rows=[[40]] batch_bytes=[[320]]\n")
+    q = trees.sized_queries(path)["q1"]
+    assert [(n.kind, n.rows, n.bytes) for n in q.nodes] == [("GpuLimit", 35, 280),
+                                                            ("GpuLoadParquet", 40, 320)]
+    assert q.nodes[1].parent is q.nodes[0]
 
 
 def test_a_section_with_no_measurement_is_left_out():

@@ -138,6 +138,20 @@ def test_a_fused_run_is_a_test_process():
     assert len(x.stops()) == 1
 
 
+def test_cpu_fused_plan_executor_is_activity_and_capped():
+    """`scripts/fused_exec/execute.py` names its process `fused_exec`."""
+    x = cpu()
+    x.ps = " 1 900 bash\n 7 60 fused_exec\n"
+    x.go()
+    line = x.line()
+    assert line["decision"] == "keep" and not x.stops(), line
+    assert [p["pid"] for p in line["test_procs"]] == [7]
+    x = cpu()
+    x.ps = " 1 900 bash\n 7 14411 fused_exec\n"
+    x.go()
+    assert x.line()["decision"] == "cap-stop" and len(x.stops()) == 1
+
+
 def test_cpu_fetch_is_activity():
     x = cpu()
     x.ps = " 1 900 bash\n 9 60 aws\n"

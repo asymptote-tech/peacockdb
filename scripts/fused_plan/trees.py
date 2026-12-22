@@ -131,7 +131,7 @@ def read_query(name, body):
         text = line.lstrip(" ")
         if not text:
             continue
-        if text.startswith("time_us="):
+        if text.startswith(("time_us=", "batch_rows=")):
             rows, sizes = _SIZES.search(text).groups()
             nodes[-1].rows = sum(int(n) for n in re.findall(r"\d+", rows))
             nodes[-1].bytes = sum(int(n) for n in re.findall(r"\d+", sizes))
@@ -152,6 +152,17 @@ def read_queries(text):
     """Every measured section. A failed one has a status line and no tree."""
     return {name: read_query(name, body) for name, body in sections(text)
             if "\ndevice_us=" in body}
+
+
+def sized_queries(path):
+    """Every section of a sizes file: a recorded tree whose nodes have their rows and bytes and no
+    time, such as the executor writes."""
+    return {name: read_query(name, body) for name, body in sections(path.read_text())}
+
+
+def sized_sf(path):
+    """The scale factor that the header of a sizes file names."""
+    return int(re.search(r" at sf(\d+)\b", path.read_text().partition("\n== ")[0])[1])
 
 
 @dataclass(frozen=True)
