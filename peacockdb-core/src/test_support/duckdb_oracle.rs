@@ -555,6 +555,10 @@ pub(crate) enum BenchAnswer<'a> {
     Device(&'a str),
     /// Sirius's, in `sirius-result.txt`.
     Sirius,
+    /// The executor of the fused plan's, in `fused-exec-result.txt`.
+    FusedExec,
+    /// The executor's again, its rows in any order: a `no_sort` oracle compares as `sort`.
+    FusedExecInAnyOrder,
 }
 
 /// An answer at the benchmark sf `sf` against DuckDB's answer at that sf. The oracle is the one
@@ -579,7 +583,40 @@ pub(crate) async fn bench_verdict(
             device_verdict(dataset, sf, declared, &query, mode, oracle, true).await
         }
         BenchAnswer::Sirius => sirius_verdict(dataset, sf, declared, &query, oracle).await,
+        BenchAnswer::FusedExec => fused_exec_verdict(dataset, sf, declared, &query, oracle).await,
+        BenchAnswer::FusedExecInAnyOrder => {
+            fused_exec_verdict(dataset, sf, declared, &query, &in_any_order(oracle)).await
+        }
     }
+}
+
+/// `spelled` with the row order `sort`: the same cells compared, the rows paired after a sort.
+fn in_any_order(spelled: &str) -> String {
+    tight(spelled).replacen("duckdb(no_sort,", "duckdb(sort,", 1)
+}
+
+/// The executor's recorded answer against DuckDB's, compared as Sirius's is. No DuckDB section is
+/// [`AnswerVerdict::NoReference`]; a missing file or section is unanswered.
+async fn fused_exec_verdict(
+    dataset: &str,
+    sf: &str,
+    kinds_sf: &str,
+    query: &str,
+    oracle: &str,
+) -> AnswerVerdict {
+    if section(&corpus_golden::duckdb_golden(dataset, sf), query).is_none() {
+        return AnswerVerdict::NoReference;
+    }
+    let path = corpus_golden::fused_exec_result_golden(dataset, sf);
+    let record = format!("Record it with scripts/fused_exec/execute.py {dataset}.");
+    let Some(ours) = section(&path, query) else {
+        return AnswerVerdict::Unanswered(format!(
+            "{} holds no answer for {query}. {record}",
+            path.display()
+        ));
+    };
+    let side = Side::Scaled("tp1_single");
+    verdict(dataset, sf, kinds_sf, query, oracle, Some(ours), side).await
 }
 
 /// Sirius's recorded answer against DuckDB's, compared as the device's is at a scale no line is

@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 // A test target's child modules resolve against tests/ itself, and a file there would be
 // another target. The path keeps it under a directory named for this one.
+#[path = "test_cpu_corpus/fused_exec.rs"]
+mod fused_exec;
 #[path = "test_cpu_corpus/sirius.rs"]
 mod sirius;
 

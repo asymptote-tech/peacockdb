@@ -204,6 +204,10 @@ def _wrapped(block):
 
 def render_report(tpch, tpcds, clickbench):
     every = (tpch, tpcds, clickbench)
+    for b in every:
+        # A benchmark planned from a sizes file has no time and no fused run to compare with.
+        if b.load_share is None:
+            raise Unfit(f"{b.title}: the report needs the recorded runs and their times")
     chunk = tpch.reads.chunk_bytes
     text = TEMPLATE.read_text().format(
         h=_tpc_figures(tpch), d=_tpc_figures(tpcds), c=_clickbench_figures(clickbench),

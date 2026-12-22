@@ -227,3 +227,9 @@ Chain R makes a batch of queries read each table once, or as few times as device
 A CPU script that plans one fused batch for all of TPC-H, and one for all of TPC-DS, from the sizes
 that the H100 recorded at sf40. It shares the loads, replaces filters by bitmasks, and splits the
 queries into clusters where memory does not fit. Output: text plans, HTML pages, a short report.
+
+### 3. [`fused-exec.md`](fused-exec.md) — closes no ticket — state: building
+
+A CPU executor on polars that runs the plans of `fused-plan` on real data: TPC-H and TPC-DS at
+sf40, ClickBench at sf10. It checks each answer against DuckDB's, and the rows of each node against
+the H100's recordings. Output: the checks, the measured sizes, a short report.

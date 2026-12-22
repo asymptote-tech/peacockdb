@@ -5,6 +5,9 @@
 # No trailing /: on a VM each is a link to the machine's set, which git sees as a file.
 /tpch.sf*
 /tpcds.sf*
+# The lock of `fetch-datasets.sh --data-dir testdata`, as the executor's check of a set takes it.
+/.tpch.sf*.lock
+/.tpcds.sf*.lock
 # ClickBench's sets are fetched (scripts/env/fetch-datasets.sh) or prepared
 # (prepare_clickbench.sh), with their lock, the preparation's output before it is checked, and
 # the sources preparation downloads.

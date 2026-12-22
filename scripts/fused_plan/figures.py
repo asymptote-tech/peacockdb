@@ -72,12 +72,22 @@ class Benchmark:
 
     @staticmethod
     @lru_cache(None)
-    def of(dataset, budget=BUDGET):
-        recorded = trees.recorded_queries(dataset)
-        return Benchmark(dataset, {n: recorded[n] for n in trees.planned(dataset)},
-                         list(recorded.values()), trees.fused_run(dataset), budget=budget,
-                         sizes=trees.measured(dataset), sf=trees.SF[dataset],
-                         other_mode=trees.OTHER_MODE.get(dataset))
+    def of(dataset, budget=BUDGET, sizes_file=None):
+        """The benchmark from its recorded runs, or from the trees of a sizes file of the fused
+        plan's executor. Such trees have no times. The tables measured in their files hold at the
+        recorded scale factor alone."""
+        if sizes_file is None:
+            recorded = trees.recorded_queries(dataset)
+            return Benchmark(dataset, {n: recorded[n] for n in trees.planned(dataset)},
+                             list(recorded.values()), trees.fused_run(dataset), budget=budget,
+                             sizes=trees.measured(dataset), sf=trees.SF[dataset],
+                             other_mode=trees.OTHER_MODE.get(dataset))
+        sized = trees.sized_queries(sizes_file)
+        sf = trees.sized_sf(sizes_file)
+        planned = sorted((n for n in sized if re.fullmatch(r"q\d+", n)), key=trees.number)
+        return Benchmark(dataset, {n: sized[n] for n in planned},
+                         list(sized.values()), None, budget=budget,
+                         sizes=trees.measured(dataset) if sf == trees.SF[dataset] else None, sf=sf)
 
     def plan_at(self, budget, chunk):
         """The plan under another budget and chunk size."""
@@ -89,8 +99,10 @@ class Benchmark:
 
     @property
     def load_share(self):
-        """The part of the time of the separate runs that their loads take."""
-        return self.load_us / sum(self.queries[n].device_us for n in self._timed)
+        """The part of the time of the separate runs that their loads take, or None for trees
+        with no time."""
+        device_us = sum(self.queries[n].device_us for n in self._timed)
+        return self.load_us / device_us if device_us else None
 
     @property
     def _timed(self):
