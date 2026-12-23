@@ -2,11 +2,12 @@ name: CI Pipeline
 
 # Documentation-only changes skip the whole pipeline. Nothing under llm-wiki/ or any
 # .md file is read by a build, a test or a golden, so a doc file that becomes an input
-# has to come off this list. Three sets of such files are off it. A step checks
+# has to come off this list. Four sets of such files are off it. A step checks
 # llm-wiki/reports/query-batching.md against batching_report.py. The tests of
 # scripts/fused_plan/ compare the outputs of its run.py with new ones. The tests of
-# scripts/fused_exec/ check its outputs against the plans. Both `paths:` triggers re-include
-# them and the `changes` job counts them as code. A run starts when any changed file is left in.
+# scripts/fused_exec/ check its outputs against the plans. The tests of scripts/mask_join/
+# check its committed run and its report. Both `paths:` triggers re-include them and the
+# `changes` job counts them as code. A run starts when any changed file is left in.
 # No status check is required on master, so a skipped run leaves a PR mergeable.
 on:
   push:
@@ -20,6 +21,8 @@ on:
       - 'llm-wiki/artifacts/fused-plan/**'
       - 'llm-wiki/reports/fused-exec.md'
       - 'llm-wiki/artifacts/fused-exec/**'
+      - 'llm-wiki/reports/mask-join.md'
+      - 'llm-wiki/artifacts/mask-join/**'
   pull_request:
     paths:
       - '**'
@@ -30,6 +33,8 @@ on:
       - 'llm-wiki/artifacts/fused-plan/**'
       - 'llm-wiki/reports/fused-exec.md'
       - 'llm-wiki/artifacts/fused-exec/**'
+      - 'llm-wiki/reports/mask-join.md'
+      - 'llm-wiki/artifacts/mask-join/**'
   # The only way a branch reaches gpu-tests: `gh workflow run pipeline.yml --ref <branch>`, by
   # an actor with write access who is also listed in GPU_ALLOWED_ACTORS. It runs the whole
   # pipeline, as a push to master does (`changes` answers code=true for any non-PR event).
@@ -84,7 +89,7 @@ jobs:
           echo "changed in this push:"; echo "${files:-(nothing)}" | sed 's/^/  /'
           # The trigger lists' patterns above; they must stay in step, the re-included files too.
           if grep -qvE '(\.md$|^llm-wiki/)' <<<"$files" \
-              || grep -qE '^llm-wiki/(reports/(query-batching|fused-plan|fused-exec)\.md$|artifacts/fused-(plan|exec)/)' <<<"$files"; then
+              || grep -qE '^llm-wiki/(reports/(query-batching|fused-plan|fused-exec|mask-join)\.md$|artifacts/(fused-plan|fused-exec|mask-join)/)' <<<"$files"; then
             everything "the push changes more than documentation"
           fi
           echo "code=false" >> "$GITHUB_OUTPUT"
@@ -159,6 +164,12 @@ jobs:
 
       - name: Run CPU tests (CPP)
         run: scripts/build-test.sh -- ctest --test-dir cpp/build -L cpu --output-on-failure
+
+      # The mask-join program, standalone beside the engine: its build against the image's cuDF,
+      # then its host tests, which need no device. It uses the hash_join of cuDF 25.02, so one leg.
+      - name: Mask-join program and its host tests (C++)
+        if: matrix.cudf == '25.02'
+        run: cpp/benchmarks/mask_join/build.sh
 
       - name: Generate SF-1 test data
         run: |
@@ -759,6 +770,12 @@ jobs:
       # write. Also the committed outputs of its runs, against the plans. No dataset, no device.
       - name: Fused-exec script tests (Python)
         run: scripts/build-test.sh -- python3 scripts/fused_exec/tests/run_all.py
+
+      # The mask-join program's committed run against the checks of its spec, and its report against
+      # that run and the masks of the fused plans. The fused-plan report states the run's crossings.
+      # Python over committed text: no device.
+      - name: Mask-join script tests (Python)
+        run: scripts/build-test.sh -- python3 scripts/mask_join/tests/run_all.py
 
       # The Nebius VM scripts, against fake nebius/ssh and synthetic clocks: no VM, no secret.
       # The tests run in the image. shellcheck stays on the runner, which has it: a linter over

@@ -89,6 +89,12 @@ it. Of the filters, 17 of 43, 32 of 360 and 0 of 22 become masks. TPC-DS gains l
 its filters are on a build side, which needs the copied rows. ClickBench gains nothing: 15 of its
 filters feed a group-by with keys that can be null. Its file declares no column not null.
 
+The **selectivity** of a filter is the part of its input rows that it passes. A device timed one
+hash join after a copy and after a mask, in [the mask-join report](mask-join.md). On an H100 with
+cuDF 25.02, the join after a mask was faster only at a high selectivity. Without a string column,
+the two took the same time at a selectivity from 0.87 to 0.88 (interpolated from measured). With
+one, they did from 0.55 to 0.58.
+
 ## Verdict
 
 In the model, one pass per table fits the budget on all three. Pairs are TPC-H, then TPC-DS:
@@ -97,9 +103,10 @@ In the model, one pass per table fits the budget on all three. Pairs are TPC-H, 
 - Then held rows. They save 14.7 GB and 7.9 GB more, for 10.8 GiB and 3.7 GiB of peak.
 - Masks last. They change processing by −24.3% and −2.2%, and rows read by +10.3% and +8.3%.
 
-Read the two changes of masks together: a mask removes a copy, and adds work to the join. The model
-cannot say which wins in time. Before the engine uses masks, a device must time the same join after
-a filter that copies and after a mask, at several selectivities.
+Read the two changes of masks together: a mask removes a copy, and adds work to the join. On the
+device, the join after a mask was faster only where its filter passes most rows, as [the mask-join
+report](mask-join.md) gives. The figures with masks count a mask wherever it saves bytes, at any
+selectivity.
 
 Shared passes do not lower processing: with masks it is 801.5 GB on TPC-DS, against 59.1 GB of
 loads.
@@ -195,4 +202,4 @@ The plans are one HTML page to download and open,
 - **scan**, **pass**, **M/N**, **held rows**, **cluster**, **budget**, **peak**: see [The
   model](#the-model).
 - **lower bound**: see [Passes and loaded bytes](#passes-and-loaded-bytes).
-- **mask**, **processing**: see [Masks](#masks).
+- **mask**, **processing**, **selectivity**: see [Masks](#masks).

@@ -1,0 +1,156 @@
+# A hash join after a filter, two ways
+
+<!-- scripts/mask_join/mask_report.py writes this file from report.md.in. Change the template. -->
+
+## The question
+
+A **mask filter** writes one bit per row in place of a new table of the rows that it passes
+([the fused-exec report](fused-exec.md)). The rows that it drops stay in the table, and the join
+after it reads and skips them. The **selectivity** of a filter is the part of its input rows
+that it passes.
+
+Which is faster on the device: a join over a new table of the kept rows, or one over all rows
+after a mask filter? The bar is the **crossing**, the selectivity where the two take the same time. One run on an H100 with cuDF 25.02
+gives the answer.
+
+## The program
+
+The mask-join program ([`cpp/benchmarks/mask_join/`](../../cpp/benchmarks/mask_join/README.md))
+times one **step** on the device, in two **variants**:
+
+- **copy**: `cudf::apply_boolean_mask` over the whole probe table, then `hash_join::inner_join` on
+  the kept rows, then a gather of the probe and build payloads. The engine's filter and join do the
+  same.
+- **mask**: `cudf::bools_to_mask` makes the keys of the dropped rows null. Then the same join runs
+  on all rows with `null_equality::UNEQUAL`, so that a null key matches nothing. The same gather
+  follows.
+
+The probe table has {probe} rows, as lineitem at sf40. Its payload has five numeric columns of 36
+bytes a row. With **strings** on, it also has a string column of 10 to 25 characters. The build
+table has a unique key and two int64 columns. Each probe row matches one build row, and the kept
+rows are a random part of the probe.
+
+Each variant probes a hash table of its own. It is built with `nullable_join::YES`, which lets a
+probe key be null, as the engine builds it. Both variants start from the same BOOL8 column, one
+byte per probe row that is true for a kept row. That column and the hash build are made outside the
+step. A run stops when the two variants give other rows or other payload sums.
+
+## How the numbers are produced
+
+A **point** is one build size, one string setting and one selectivity. The grid has build sizes of
+{builds} rows, where M is 10^6, and strings off and on. Its selectivities are {selectivities}. At each point, each variant
+ran once untimed, then 5 times (measured). A time is the host clock between two stream syncs around
+the step.
+
+The **median** of the five times is the figure of a variant. The **ratio** is the median of mask over
+the median of copy. A ratio below 1 means that the mask took less time. The **step peak** is the most
+memory that the step allocated above what it held at its start. A **block** is the points of one
+build size and string setting.
+
+A crossing lies between two points of a block. There, the medians of the two variants are taken as
+linear in the selectivity (interpolated from measured). Below the grid they are those of the first
+point, and above it those of the last.
+
+{spread} That spread does not cover the difference between runs: the grid ran once, in one
+session, and copy ran before mask at every point. The **margin** of a block at a selectivity is the
+difference of the two medians there, without its sign, over the median of copy. This report counts
+a variant as faster only by a margin of {band} or more. That bound is a choice of this report, not a
+result of the run.
+
+## Results
+
+A row is a selectivity. A column is a block: the build size in M, and strings off or on.
+A cell is the ratio (measured).
+
+{ratios}
+
+{ratio_text}
+
+A row is a block's build size. A cell is the crossing with strings off and with strings on
+(interpolated from measured).
+
+{crossings}
+
+{crossing_text}
+
+A row is a selectivity, at a build of {largest} rows. A column is a variant and a string setting.
+A cell is the median in ms (measured). [Appendix A](#appendix-a-all-points) has every block.
+
+{times}
+
+{time_text}
+
+A row is a selectivity, at a build of {largest} rows. A column is a variant and a string setting.
+A cell is the step peak in GiB (measured). {peak_spread}
+
+{peaks}
+
+{peak_text}
+
+## The mask filters of the fused plans
+
+The selectivity of each mask filter is that of the executor of
+[the fused-exec report](fused-exec.md). That executor ran the fused plans with polars on a CPU, at
+sf40 for TPC-H and TPC-DS (measured). {readers} This run times a join, so it says nothing about the
+mask filters that an aggregate reads.
+
+A mask filter that a join reads is **mask faster** when the mask is faster at its selectivity in every
+block. It is **copy faster** when the copy is faster in every block. Else it **depends** on the block.
+
+A row is a benchmark. The first two columns count its mask filters and those that a join reads.
+The next columns count the second group by class (interpolated from measured). A least margin is
+the smallest margin of the class to its left, over its filters and the blocks.
+
+{masks}
+
+{depends}
+
+## Verdict
+
+{verdict}
+
+## Glossary
+
+- **mask filter**, **selectivity**, **crossing**: [The question](#the-question).
+- **step**, **variants**, **copy**, **mask**, **strings**: [The program](#the-program).
+- **point**, **median**, **ratio**, **step peak**, **block**, **margin**:
+  [How the numbers are produced](#how-the-numbers-are-produced).
+- **mask faster**, **copy faster**, **depends**:
+  [The mask filters of the fused plans](#the-mask-filters-of-the-fused-plans).
+
+## Appendix A: all points
+
+A row is a point. The times are medians in ms, and the peaks are step peaks in GiB (measured).
+
+{points}
+
+## Appendix B: limits of the run
+
+- **One probe call over all rows.** The engine probes one batch at a time. Here the fixed costs of
+  a call count once over {probe} rows. Such costs are the host syncs of `apply_boolean_mask` and the
+  size pass of the join. With a probe per batch, each variant pays them once per batch. This run
+  does not show which way that moves the crossing.
+- **Kept rows are a random part of the probe.** The mask then gathers from rows spread over the
+  whole table. A filter on clustered values, such as dates, keeps rows close together. So this run
+  is the worst case of the mask, and a clustered filter moves the crossing lower (modelled).
+- **A fixed payload width.** The payload is five numeric columns, and one string column with strings
+  on. The copy moves the whole payload, so its time grows with the width.
+- **The counts take each join as the program's inner join.** A join of a plan that reads a mask
+  filter can be of another type that drops a null key, such as a semi join.
+- **cuDF 25.02 only.** The engine also builds with cuDF 26.02. Its join needs a run of its own.
+- **Copy before mask.** At each point, copy ran before mask. Each variant had its own untimed run
+  first.
+- **One sample of `hash_build_ms`.** {hash_build} No figure of this report uses it.
+
+## Appendix C: the run and the sources
+
+- The run: an H100 80GB HBM3, cuDF 25.02, the run image `peacockdb-run:cudf-25.02` and a pool of
+  70 GiB, on 2026-12-22. The grid is the default grid of the program.
+- The CSV, as the program wrote it:
+  [`h100-cudf-25.02.csv`](../artifacts/mask-join/h100-cudf-25.02.csv). Its columns are in the
+  program's README. A test checks that each point has one copy row and one mask row with the same
+  rows of the join, `out_rows`. The `out_rows` of a point differ from its selectivity times the probe rows by at most
+  0.001 of the probe rows. The test also checks the grid.
+- The mask filters: the fused plans in `llm-wiki/artifacts/fused-plan/<ds>.txt`, and the executor's run in
+  `llm-wiki/artifacts/fused-exec/<ds>.txt`.
+- `scripts/mask_join/mask_report.py` writes this report.
