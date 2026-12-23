@@ -79,6 +79,11 @@ Of the filters, {h.masks} of {h.filters}, {d.masks} of {d.filters} and {c.masks}
 little because {d.at_build} of its filters are on a build side, which needs the copied rows. ClickBench gains
 nothing: {c.nullable} of its filters feed a group-by with keys that can be null. Its file declares no column not null.
 
+The **selectivity** of a filter is the part of its input rows that it passes. A device timed one hash join after a copy
+and after a mask, in [the mask-join report](mask-join.md). On an H100 with cuDF 25.02, the join after a mask was faster
+only at a high selectivity. Without a string column, the two took the same time at a selectivity from 0.87 to 0.88
+(interpolated from measured). With one, they did from 0.55 to 0.58.
+
 ## Verdict
 
 In the model, one pass per table fits the budget on all three. Pairs are TPC-H, then TPC-DS:
@@ -88,9 +93,9 @@ In the model, one pass per table fits the budget on all three. Pairs are TPC-H, 
 - Masks last. They change processing by {h.processing_change} and {d.processing_change}, and rows read by
   {h.rows_change} and {d.rows_change}.
 
-Read the two changes of masks together: a mask removes a copy, and adds work to the join. The model
-cannot say which wins in time. Before the engine uses masks, a device must time the same join after a
-filter that copies and after a mask, at several selectivities.
+Read the two changes of masks together: a mask removes a copy, and adds work to the join. On the
+device, the join after a mask was faster only where its filter passes most rows, as
+[the mask-join report](mask-join.md) gives. The figures with masks count a mask wherever it saves bytes, at any selectivity.
 
 Shared passes do not lower processing: with masks it is {d.processing_masked} on TPC-DS, against {d.loaded} of loads.
 
@@ -157,4 +162,4 @@ runs are `tp1_single` in
 - **scan**, **pass**, **M/N**, **held rows**, **cluster**, **budget**, **peak**: see
   [The model](#the-model).
 - **lower bound**: see [Passes and loaded bytes](#passes-and-loaded-bytes).
-- **mask**, **processing**: see [Masks](#masks).
+- **mask**, **processing**, **selectivity**: see [Masks](#masks).

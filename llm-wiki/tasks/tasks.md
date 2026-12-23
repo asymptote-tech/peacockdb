@@ -234,7 +234,7 @@ A CPU executor on polars that runs the plans of `fused-plan` on real data: TPC-H
 sf40, ClickBench at sf10. It checks each answer against DuckDB's, and the rows of each node against
 the H100's recordings. Output: the checks, the measured sizes, a short report.
 
-### 4. [`mask-join.md`](mask-join.md) — closes no ticket — state: approved to build
+### 4. [`mask-join.md`](mask-join.md) — closes no ticket — state: building
 
 The device time of a hash join after a filter that copies and after a mask, on an H100 with cuDF
 25.02, at selectivities from 0.01 to 0.99. Output: the program, the committed run, its checks, a
