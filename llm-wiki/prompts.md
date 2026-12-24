@@ -564,6 +564,8 @@ label alone would not say enough to decide on.
   primary checkout, because a new worktree does not contain the uncommitted drafts. Address each finding
   by changing the spec, then update the plan to match. If a finding is wrong, leave the spec
   as it is and tell the human why. Tell the human what changed before you ask for the final word.
+  This review is in addition to the fresh-subagent reading of the spec that `coding-style.md`
+  (Documentation, Pages and task specs) requires. Neither replaces the other.
 - **Administrative operations**: merging a chain and the archival commit; debugging a CI
   failure on master; repairing the board — clearing a block, marking `rebase needed(<prev>)`
   after a merge, resequencing a chain; ticket triage; retargeting PRs.
