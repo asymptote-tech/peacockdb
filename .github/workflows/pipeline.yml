@@ -2,9 +2,10 @@ name: CI Pipeline
 
 # Documentation-only changes skip the whole pipeline. Nothing under llm-wiki/ or any
 # .md file is read by a build, a test or a golden, so a doc file that becomes an input
-# has to come off this list. One has: llm-wiki/reports/query-batching.md, which a step
-# checks against batching_report.py. Both `paths:` triggers re-include it and the
-# `changes` job counts it as code. A run starts when any changed file is left in. No
+# has to come off this list. Two sets have: llm-wiki/reports/query-batching.md, which a step
+# checks against batching_report.py, and the outputs of scripts/fused_plan/run.py, which its
+# tests compare with new ones. Both `paths:` triggers re-include them and the `changes` job
+# counts them as code. A run starts when any changed file is left in. No
 # status check is required on master, so a skipped run leaves a PR mergeable.
 on:
   push:
@@ -14,12 +15,16 @@ on:
       - '!**.md'
       - '!llm-wiki/**'
       - 'llm-wiki/reports/query-batching.md'
+      - 'llm-wiki/reports/fused-plan.md'
+      - 'llm-wiki/artifacts/fused-plan/**'
   pull_request:
     paths:
       - '**'
       - '!**.md'
       - '!llm-wiki/**'
       - 'llm-wiki/reports/query-batching.md'
+      - 'llm-wiki/reports/fused-plan.md'
+      - 'llm-wiki/artifacts/fused-plan/**'
   # The only way a branch reaches gpu-tests: `gh workflow run pipeline.yml --ref <branch>`, by
   # an actor with write access who is also listed in GPU_ALLOWED_ACTORS. It runs the whole
   # pipeline, as a push to master does (`changes` answers code=true for any non-PR event).
@@ -72,9 +77,9 @@ jobs:
 
           files=$(jq -r '(.files // [])[].filename' <<<"$cmp")
           echo "changed in this push:"; echo "${files:-(nothing)}" | sed 's/^/  /'
-          # The trigger lists' patterns above; they must stay in step, the page included.
+          # The trigger lists' patterns above; they must stay in step, the re-included files too.
           if grep -qvE '(\.md$|^llm-wiki/)' <<<"$files" \
-              || grep -qxF 'llm-wiki/reports/query-batching.md' <<<"$files"; then
+              || grep -qE '^llm-wiki/(reports/(query-batching|fused-plan)\.md$|artifacts/fused-plan/)' <<<"$files"; then
             everything "the push changes more than documentation"
           fi
           echo "code=false" >> "$GITHUB_OUTPUT"
@@ -737,6 +742,13 @@ jobs:
             scripts/build-test.sh -- python3 "$f" || status=1
           done
           exit "$status"
+
+      # The planner of one fused batch per benchmark, on small trees written in the tests, and the
+      # checker over its committed plans. test_run.py makes every output again, so a commit that
+      # changes the script or a recorded result fails here until run.py is run again. Python over
+      # committed text: no dataset and no device.
+      - name: Fused-plan script tests (Python)
+        run: scripts/build-test.sh -- python3 scripts/fused_plan/tests/run_all.py
 
       # The Nebius VM scripts, against fake nebius/ssh and synthetic clocks: no VM, no secret.
       # The tests run in the image. shellcheck stays on the runner, which has it: a linter over

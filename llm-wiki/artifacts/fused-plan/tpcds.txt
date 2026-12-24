@@ -1,0 +1,3213 @@
+# One fused batch for every query of tpcds at sf40, from recorded sizes. All sizes are bytes.
+# read     the columns that the pass reads in these row groups
+# drop     every scan has a filter, so the pass could drop the rows that pass none. Between `least`
+#          and `most` of its `rows` stay, and `bytes` is a copy of `most`
+# scan     a scan whose rows go to the end of their path; `to` is the node that keeps them
+# held     a scan whose rows stay in memory until a `replay`: the rows before node `stops`, or with
+#          `stops=columns` the scan's own columns, in a `copy`
+# copy     one copy of the columns that these held scans need
+# replay, drain, finish
+#          work after the pass: held rows go on, a stored result goes on, a join gives its last rows
+# mask     a filter that writes one bit per row; `hides` is the rows that its reader gets and drops
+# share    of a node above a union: the part of its rows that this scan or stored result brings
+# peak     the largest sum of the pass, with the one query whose outputs are in it. `chunk` has the
+#          copy of an applied drop too
+# keeps    what the next pass finds in memory, by query
+batch dataset=tpcds budget=66679367271 chunk=4294967296 clusters=1 loaded=59149926014 unfit=[]
+cluster 1 passes=24 loaded=59149926014 peak=51967863529 queries=[q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,q11,q13,q14,q15,q16,q18,q19,q21,q22,q23,q24,q26,q28,q30,q31,q32,q33,q34,q35,q37,q38,q39,q40,q41,q42,q43,q45,q46,q48,q50,q52,q54,q55,q56,q58,q59,q60,q61,q62,q64,q65,q66,q68,q69,q71,q73,q74,q75,q76,q77,q78,q79,q80,q81,q82,q83,q84,q85,q87,q88,q90,q91,q92,q93,q94,q95,q96,q97,q99]
+ pass 1 table=catalog_page loaded=331038 groups=1 chunks=1 feeds=2 holds=0
+  read groups=[0] columns=[cp_catalog_page_id,cp_catalog_page_sk]
+  scan q5/4 node=33 side=build rows=11718 bytes=331038 to=32 as=build
+  scan q80/8 node=48 side=build rows=11718 bytes=331038 to=47 as=build
+  peak total=1368090 stored=1037052 held=0 chunk=331038 outputs=0 query=q5 at=pass
+  keeps stored=1037052 held=0 queries=[q5:518526,q80:518526]
+ pass 2 table=web_site loaded=729 groups=1 chunks=1 feeds=5 holds=0
+  read groups=[0] columns=[web_company_name,web_name,web_site_id,web_site_sk]
+  scan q5/8 node=51 side=build rows=24 bytes=682 to=50 as=build
+  scan q62/1 node=14 side=build rows=24 bytes=442 to=13 as=build
+  scan q80/14 node=73 side=build rows=24 bytes=682 to=72 as=build
+  scan q94/0 node=14 side=build rows=24 bytes=395 to=12 as=build
+   GpuFilter node=13 rows=2 bytes=17
+  scan q95/0 node=14 side=build rows=24 bytes=395 to=12 as=build
+   GpuFilter node=13 rows=2 bytes=17
+  peak total=1040854 stored=1040108 held=0 chunk=729 outputs=17 query=q94 at=pass
+  keeps stored=1040108 held=0 queries=[q5:519592,q62:826,q80:519592,q94:49,q95:49]
+ pass 3 table=reason loaded=1075 groups=1 chunks=1 feeds=3 holds=0
+  read groups=[0] columns=[r_reason_desc,r_reason_sk]
+  scan q9/0 node=34 side=build rows=38 bytes=309 to=31 as=build
+   GpuFilter node=33 rows=1 bytes=9
+   GpuProject node=32 rows=1 bytes=2
+  scan q85/0 node=10 side=build rows=38 bytes=1075 to=9 as=build
+  scan q93/0 node=10 side=build rows=38 bytes=1075 to=8 as=build
+   GpuFilter node=9 rows=1 bytes=9
+  peak total=1042905 stored=1041819 held=0 chunk=1075 outputs=11 query=q9 at=pass
+  keeps stored=1041819 held=0 queries=[q5:519592,q9:3,q62:826,q80:519592,q85:1683,q93:25,q94:49,q95:49]
+ pass 4 table=call_center loaded=516 groups=1 chunks=1 feeds=3 holds=0
+  read groups=[0] columns=[cc_call_center_id,cc_call_center_sk,cc_county,cc_manager,cc_name]
+  scan q16/0 node=14 side=build rows=8 bytes=218 to=12 as=build
+   GpuFilter node=13 rows=2 bytes=17
+  scan q91/3 node=25 side=build rows=8 bytes=498 to=24 as=build
+  scan q99/1 node=14 side=build rows=8 bytes=200 to=13 as=build
+  peak total=1043355 stored=1042822 held=0 chunk=516 outputs=17 query=q16 at=pass
+  keeps stored=1042822 held=0 queries=[q5:519592,q9:3,q16:49,q62:826,q80:519592,q85:1683,q91:626,q93:25,q94:49,q95:49,q99:328]
+ pass 5 table=warehouse loaded=551 groups=1 chunks=1 feeds=8 holds=0
+  read groups=[0] columns=[w_city,w_country,w_county,w_state,w_warehouse_name,w_warehouse_sk,w_warehouse_sq_ft]
+  scan q21/2 node=21 side=build rows=6 bytes=162 to=20 as=build
+  scan q39/1 node=19 side=build rows=6 bytes=162 to=18 as=build
+  scan q39/5 node=38 side=build rows=6 bytes=162 to=37 as=build
+  scan q40/2 node=19 side=build rows=6 bytes=90 to=18 as=build
+  scan q62/3 node=23 side=build rows=6 bytes=162 to=21 as=build
+   GpuProject node=22 rows=6 bytes=162
+  scan q66/3 node=29 side=build rows=6 bytes=551 to=28 as=build
+  scan q66/8 node=51 side=build rows=6 bytes=551 to=50 as=build
+  scan q99/3 node=23 side=build rows=6 bytes=162 to=21 as=build
+   GpuProject node=22 rows=6 bytes=162
+  peak total=1046305 stored=1045592 held=0 chunk=551 outputs=162 query=q62 at=pass
+  keeps stored=1045592 held=0 queries=[q5:519592,q9:3,q16:49,q21:258,q39:516,q40:186,q62:1084,q66:1294,q80:519592,q85:1683,q91:626,q93:25,q94:49,q95:49,q99:586]
+ pass 6 table=ship_mode loaded=400 groups=1 chunks=1 feeds=4 holds=0
+  read groups=[0] columns=[sm_carrier,sm_ship_mode_sk,sm_type]
+  scan q62/2 node=18 side=build rows=20 bytes=400 to=17 as=build
+  scan q66/0 node=16 side=build rows=20 bytes=383 to=14 as=build
+   GpuFilter node=15 rows=2 bytes=17
+  scan q66/5 node=38 side=build rows=20 bytes=383 to=36 as=build
+   GpuFilter node=37 rows=2 bytes=17
+  scan q99/2 node=18 side=build rows=20 bytes=400 to=17 as=build
+  peak total=1047564 stored=1047130 held=0 chunk=400 outputs=34 query=q66 at=pass
+  keeps stored=1047130 held=0 queries=[q5:519592,q9:3,q16:49,q21:258,q39:516,q40:186,q62:1804,q66:1392,q80:519592,q85:1683,q91:626,q93:25,q94:49,q95:49,q99:1306]
+ pass 7 table=time_dim loaded=2710804 groups=1 chunks=1 feeds=14 holds=0
+  read groups=[0] columns=[t_hour,t_meal_time,t_minute,t_time,t_time_sk]
+  drop applied=no rows=86400 most=86400 least=28801 bytes=2710804
+  scan q66/1 node=20 side=build rows=86400 bytes=1404000 to=18 as=build
+   GpuFilter node=19 rows=28801 bytes=234009
+  scan q66/6 node=42 side=build rows=86400 bytes=1404000 to=40 as=build
+   GpuFilter node=41 rows=28801 bytes=234009
+  scan q71/0 node=11 side=build rows=86400 bytes=2710804 to=9 as=build
+   GpuFilter node=10 rows=25200 bytes=614250
+  scan q88/1 node=14 side=build rows=86400 bytes=2106000 to=12 as=build
+   GpuFilter node=13 rows=1800 bytes=14625
+  scan q88/5 node=33 side=build rows=86400 bytes=2106000 to=31 as=build
+   GpuFilter node=32 rows=1800 bytes=14625
+  scan q88/9 node=52 side=build rows=86400 bytes=2106000 to=50 as=build
+   GpuFilter node=51 rows=1800 bytes=14625
+  scan q88/13 node=71 side=build rows=86400 bytes=2106000 to=69 as=build
+   GpuFilter node=70 rows=1800 bytes=14625
+  scan q88/17 node=90 side=build rows=86400 bytes=2106000 to=88 as=build
+   GpuFilter node=89 rows=1800 bytes=14625
+  scan q88/21 node=109 side=build rows=86400 bytes=2106000 to=107 as=build
+   GpuFilter node=108 rows=1800 bytes=14625
+  scan q88/25 node=127 side=build rows=86400 bytes=2106000 to=125 as=build
+   GpuFilter node=126 rows=1800 bytes=14625
+  scan q88/29 node=144 side=build rows=86400 bytes=2106000 to=142 as=build
+   GpuFilter node=143 rows=1800 bytes=14625
+  scan q90/1 node=16 side=build rows=86400 bytes=1404000 to=14 as=build
+   GpuFilter node=15 rows=7200 bytes=58500
+  scan q90/5 node=33 side=build rows=86400 bytes=1404000 to=31 as=build
+   GpuFilter node=32 rows=7200 bytes=58500
+  scan q96/1 node=11 side=build rows=86400 bytes=2106000 to=9 as=build
+   GpuFilter node=10 rows=1800 bytes=14625
+  peak total=7517509 stored=4192455 held=0 chunk=2710804 outputs=614250 query=q71 at=pass
+  keeps stored=4192455 held=0 queries=[q5:519592,q9:3,q16:49,q21:258,q39:516,q40:186,q62:1804,q66:1391042,q71:1017450,q80:519592,q85:1683,q88:347400,q90:347400,q91:626,q93:25,q94:49,q95:49,q96:43425,q99:1306]
+ pass 8 table=web_page loaded=10920 groups=1 chunks=1 feeds=5 holds=0
+  read groups=[0] columns=[wp_char_count,wp_web_page_sk]
+  scan q77/10 node=64 side=build rows=672 bytes=5460 to=63 as=build
+  scan q77/13 node=76 side=build rows=672 bytes=5460 to=75 as=build
+  scan q85/4 node=28 side=build rows=672 bytes=5460 to=27 as=build
+  scan q90/0 node=12 side=build rows=672 bytes=10920 to=10 as=build
+   GpuFilter node=11 rows=7 bytes=57
+  scan q90/4 node=29 side=build rows=672 bytes=10920 to=27 as=build
+   GpuFilter node=28 rows=7 bytes=57
+  peak total=4252463 stored=4241429 held=0 chunk=10920 outputs=114 query=q90 at=pass
+  keeps stored=4241429 held=0 queries=[q5:519592,q9:3,q16:49,q21:258,q39:516,q40:186,q62:1804,q66:1391042,q71:1017450,q77:32424,q80:519592,q85:17895,q88:347400,q90:347738,q91:626,q93:25,q94:49,q95:49,q96:43425,q99:1306]
+ pass 9 table=promotion loaded=10948 groups=1 chunks=1 feeds=6 holds=2
+  read groups=[0] columns=[p_channel_dmail,p_channel_email,p_channel_event,p_channel_tv,p_promo_sk]
+  scan q7/0 node=9 side=build rows=466 bytes=8562 to=7 as=build
+   GpuFilter node=8 rows=465 bytes=3779
+  scan q26/0 node=9 side=build rows=466 bytes=8562 to=7 as=build
+   GpuFilter node=8 rows=465 bytes=3779
+  scan q61/4 node=27 side=build rows=466 bytes=10947 to=25 as=build
+   GpuFilter node=26 rows=235 bytes=1910
+  held q64/11 node=61 side=probe rows=466 bytes=3787 stops=columns kept_rows=466 kept_bytes=3787
+  held q64/30 node=125 side=probe rows=466 bytes=3787 stops=columns kept_rows=466 kept_bytes=3787
+  scan q80/0 node=15 side=build rows=466 bytes=6173 to=13 as=build
+   GpuFilter node=14 rows=459 bytes=3730
+  scan q80/6 node=40 side=build rows=466 bytes=6173 to=38 as=build
+   GpuFilter node=39 rows=459 bytes=3730
+  scan q80/12 node=65 side=build rows=466 bytes=6173 to=63 as=build
+   GpuFilter node=64 rows=459 bytes=3730
+  copy scans=[q64/11,q64/30] bytes=3787
+  peak total=4328684 stored=4302759 held=3787 chunk=10948 outputs=11190 query=q80 at=pass
+  keeps stored=4302759 held=3787 queries=[q5:519592,q7:11219,q9:3,q16:49,q21:258,q26:11219,q39:516,q40:186,q61:5670,q62:1804,q66:1391042,q71:1017450,q77:32424,q80:552814,q85:17895,q88:347400,q90:347738,q91:626,q93:25,q94:49,q95:49,q96:43425,q99:1306]
+ pass 10 table=store loaded=18513 groups=1 chunks=1 feeds=32 holds=3
+  read groups=[0] columns=[s_city,s_company_id,s_county,s_gmt_offset,s_market_id,s_number_employees,s_state,s_store_id,s_store_name,s_store_sk,s_street_name,s_street_number,s_street_type,s_suite_number,s_zip]
+  scan q1/0 node=10 side=build rows=112 bytes=1598 to=8 as=build
+   GpuFilter node=9 rows=33 bytes=269
+  scan q5/0 node=15 side=build rows=112 bytes=3168 to=14 as=build
+  scan q8/3 node=26 side=build rows=112 bytes=2847 to=25 as=build
+  scan q13/4 node=23 side=build rows=112 bytes=910 to=22 as=build
+  scan q19/0 node=9 side=build rows=112 bytes=1936 to=8 as=build
+  scan q24/3 node=26 side=build rows=112 bytes=4445 to=24 as=build
+   GpuFilter node=25 rows=11 bytes=359
+  scan q24/9 node=52 side=build rows=112 bytes=4445 to=50 as=build
+   GpuFilter node=51 rows=11 bytes=359
+  scan q34/2 node=18 side=build rows=112 bytes=2988 to=16 as=build
+   GpuFilter node=17 rows=33 bytes=269
+  scan q43/0 node=10 side=build rows=112 bytes=5885 to=8 as=build
+   GpuFilter node=9 rows=34 bytes=1262
+  scan q46/3 node=24 side=build rows=112 bytes=2488 to=22 as=build
+   GpuFilter node=23 rows=32 bytes=260
+  scan q48/3 node=17 side=build rows=112 bytes=910 to=16 as=build
+  scan q50/2 node=17 side=build rows=112 bytes=12629 to=16 as=build
+  held q54/7 node=40 side=probe rows=112 bytes=2766 stops=14 kept_rows=112 kept_bytes=2766
+  scan q59/0 node=12 side=build rows=112 bytes=4079 to=11 as=build
+  scan q59/4 node=29 side=build rows=112 bytes=3168 to=28 as=build
+  scan q61/5 node=31 side=build rows=112 bytes=2716 to=29 as=build
+   GpuFilter node=30 rows=34 bytes=277
+  scan q61/10 node=53 side=build rows=112 bytes=2716 to=51 as=build
+   GpuFilter node=52 rows=34 bytes=277
+  held q64/5 node=55 side=probe rows=112 bytes=2847 stops=columns kept_rows=112 kept_bytes=2847
+  held q64/24 node=119 side=probe rows=112 bytes=2847 stops=columns kept_rows=112 kept_bytes=2847
+  scan q65/0 node=10 side=build rows=112 bytes=1821 to=9 as=build
+  scan q68/3 node=24 side=build rows=112 bytes=2488 to=22 as=build
+   GpuFilter node=23 rows=32 bytes=260
+  scan q73/2 node=18 side=build rows=112 bytes=2988 to=16 as=build
+   GpuFilter node=17 rows=33 bytes=269
+  scan q77/0 node=18 side=build rows=112 bytes=910 to=17 as=build
+  scan q77/3 node=30 side=build rows=112 bytes=910 to=29 as=build
+  scan q79/2 node=18 side=build rows=112 bytes=3398 to=16 as=build
+   GpuFilter node=17 rows=104 bytes=2310
+  scan q80/2 node=23 side=build rows=112 bytes=3168 to=22 as=build
+  scan q88/0 node=10 side=build rows=112 bytes=1821 to=8 as=build
+   GpuFilter node=9 rows=15 bytes=122
+  scan q88/4 node=29 side=build rows=112 bytes=1821 to=27 as=build
+   GpuFilter node=28 rows=15 bytes=122
+  scan q88/8 node=48 side=build rows=112 bytes=1821 to=46 as=build
+   GpuFilter node=47 rows=15 bytes=122
+  scan q88/12 node=67 side=build rows=112 bytes=1821 to=65 as=build
+   GpuFilter node=66 rows=15 bytes=122
+  scan q88/16 node=86 side=build rows=112 bytes=1821 to=84 as=build
+   GpuFilter node=85 rows=15 bytes=122
+  scan q88/20 node=105 side=build rows=112 bytes=1821 to=103 as=build
+   GpuFilter node=104 rows=15 bytes=122
+  scan q88/24 node=123 side=build rows=112 bytes=1821 to=121 as=build
+   GpuFilter node=122 rows=15 bytes=122
+  scan q88/28 node=140 side=build rows=112 bytes=1821 to=138 as=build
+   GpuFilter node=139 rows=15 bytes=122
+  scan q96/0 node=7 side=build rows=112 bytes=1821 to=5 as=build
+   GpuFilter node=6 rows=15 bytes=122
+  copy scans=[q64/5,q64/24] bytes=2847
+  peak total=4406627 stored=4376404 held=9400 chunk=18513 outputs=2310 query=q79 at=pass
+  keeps stored=4376404 held=9400 queries=[q1:797,q5:524552,q7:11219,q8:4639,q9:3,q13:2702,q16:49,q19:3728,q21:258,q24:1070,q26:11219,q34:797,q39:516,q40:186,q43:1806,q46:772,q48:2702,q50:14421,q59:10831,q61:7312,q62:1804,q65:3613,q66:1391042,q68:772,q71:1017450,q73:797,q77:37828,q79:3974,q80:557774,q85:17895,q88:350296,q90:347738,q91:626,q93:25,q94:49,q95:49,q96:43787,q99:1306]
+ pass 11 table=household_demographics loaded=288904 groups=1 chunks=1 feeds=19 holds=4
+  read groups=[0] columns=[hd_buy_potential,hd_demo_sk,hd_dep_count,hd_income_band_sk,hd_vehicle_count]
+  scan q13/2 node=15 side=build rows=7200 bytes=117000 to=13 as=build
+   GpuFilter node=14 rows=1440 bytes=23400
+  scan q34/1 node=14 side=build rows=7200 bytes=230404 to=12 as=build
+   GpuFilter node=13 rows=1040 bytes=8450
+  scan q46/2 node=20 side=build rows=7200 bytes=146700 to=18 as=build
+   GpuFilter node=19 rows=1800 bytes=14625
+  held q64/12 node=62 side=probe rows=7200 bytes=117000 stops=columns kept_rows=7200 kept_bytes=117000
+  held q64/13 node=63 side=probe rows=7200 bytes=117000 stops=columns kept_rows=7200 kept_bytes=117000
+  held q64/31 node=126 side=probe rows=7200 bytes=117000 stops=columns kept_rows=7200 kept_bytes=117000
+  held q64/32 node=127 side=probe rows=7200 bytes=117000 stops=columns kept_rows=7200 kept_bytes=117000
+  scan q68/2 node=20 side=build rows=7200 bytes=146700 to=18 as=build
+   GpuFilter node=19 rows=1800 bytes=14625
+  scan q73/1 node=14 side=build rows=7200 bytes=230404 to=12 as=build
+   GpuFilter node=13 rows=1040 bytes=8450
+  scan q79/1 node=13 side=build rows=7200 bytes=146700 to=11 as=build
+   GpuFilter node=12 rows=2880 bytes=23400
+  scan q84/1 node=14 side=build rows=7200 bytes=117000 to=13 as=build
+  scan q88/2 node=18 side=build rows=7200 bytes=146700 to=16 as=build
+   GpuFilter node=17 rows=1920 bytes=15600
+  scan q88/6 node=37 side=build rows=7200 bytes=146700 to=35 as=build
+   GpuFilter node=36 rows=1920 bytes=15600
+  scan q88/10 node=56 side=build rows=7200 bytes=146700 to=54 as=build
+   GpuFilter node=55 rows=1920 bytes=15600
+  scan q88/14 node=75 side=build rows=7200 bytes=146700 to=73 as=build
+   GpuFilter node=74 rows=1920 bytes=15600
+  scan q88/18 node=94 side=build rows=7200 bytes=146700 to=92 as=build
+   GpuFilter node=93 rows=1920 bytes=15600
+  scan q88/22 node=113 side=build rows=7200 bytes=146700 to=111 as=build
+   GpuFilter node=112 rows=1920 bytes=15600
+  scan q88/26 node=131 side=build rows=7200 bytes=146700 to=129 as=build
+   GpuFilter node=130 rows=1920 bytes=15600
+  scan q88/30 node=148 side=build rows=7200 bytes=146700 to=146 as=build
+   GpuFilter node=147 rows=1920 bytes=15600
+  scan q90/2 node=20 side=build rows=7200 bytes=117000 to=18 as=build
+   GpuFilter node=19 rows=720 bytes=5850
+  scan q90/6 node=37 side=build rows=7200 bytes=117000 to=35 as=build
+   GpuFilter node=36 rows=720 bytes=5850
+  scan q91/0 node=10 side=build rows=7200 bytes=142204 to=8 as=build
+   GpuFilter node=9 rows=1200 bytes=9750
+  scan q96/2 node=15 side=build rows=7200 bytes=117000 to=13 as=build
+   GpuFilter node=14 rows=720 bytes=5850
+  copy scans=[q64/12,q64/13,q64/31,q64/32] bytes=117000
+  peak total=5853278 stored=5313174 held=126400 chunk=288904 outputs=124800 query=q88 at=pass
+  keeps stored=5313174 held=126400 queries=[q1:797,q5:524552,q7:11219,q8:4639,q9:3,q13:49142,q16:49,q19:3728,q21:258,q24:1070,q26:11219,q34:25887,q39:516,q40:186,q43:1806,q46:44197,q48:2702,q50:14421,q59:10831,q61:7312,q62:1804,q65:3613,q66:1391042,q68:44197,q71:1017450,q73:25887,q77:37828,q79:73454,q80:557774,q84:232200,q85:17895,q88:720856,q90:382478,q91:29576,q93:25,q94:49,q95:49,q96:61157,q99:1306]
+ pass 12 table=income_band loaded=409 groups=1 chunks=1 feeds=1 holds=4
+  read groups=[0] columns=[ib_income_band_sk,ib_lower_bound,ib_upper_bound]
+  held q64/16 node=66 side=probe rows=20 bytes=163 stops=columns kept_rows=20 kept_bytes=163
+  held q64/17 node=67 side=probe rows=20 bytes=163 stops=columns kept_rows=20 kept_bytes=163
+  held q64/35 node=130 side=probe rows=20 bytes=163 stops=columns kept_rows=20 kept_bytes=163
+  held q64/36 node=131 side=probe rows=20 bytes=163 stops=columns kept_rows=20 kept_bytes=163
+  scan q84/0 node=10 side=build rows=20 bytes=409 to=8 as=build
+   GpuFilter node=9 rows=4 bytes=33
+  copy scans=[q64/16,q64/17,q64/35,q64/36] bytes=163
+  peak total=5440276 stored=5313271 held=126563 chunk=409 outputs=33 query=q84 at=pass
+  keeps stored=5313271 held=126563 queries=[q1:797,q5:524552,q7:11219,q8:4639,q9:3,q13:49142,q16:49,q19:3728,q21:258,q24:1070,q26:11219,q34:25887,q39:516,q40:186,q43:1806,q46:44197,q48:2702,q50:14421,q59:10831,q61:7312,q62:1804,q65:3613,q66:1391042,q68:44197,q71:1017450,q73:25887,q77:37828,q79:73454,q80:557774,q84:232297,q85:17895,q88:720856,q90:382478,q91:29576,q93:25,q94:49,q95:49,q96:61157,q99:1306]
+ pass 13 table=date_dim loaded=5872631 groups=1 chunks=1 feeds=174 holds=15
+  read groups=[0] columns=[d_date,d_date_sk,d_day_name,d_dom,d_dow,d_month_seq,d_moy,d_qoy,d_week_seq,d_year]
+  scan q1/1 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=366 bytes=2974
+  scan q1/4 node=28 side=build rows=73049 bytes=1187048 to=26 as=build
+   GpuFilter node=27 rows=366 bytes=2974
+  scan q2/0 node=10 side=build rows=73049 bytes=1187048 to=8 as=build
+   GpuFilter node=9 rows=365 bytes=2966
+  scan q2/1 node=17 side=build rows=73049 bytes=2010159 to=16 as=build
+  scan q2/4 node=28 side=build rows=73049 bytes=1187048 to=26 as=build
+   GpuFilter node=27 rows=365 bytes=2966
+  scan q2/5 node=35 side=build rows=73049 bytes=2010159 to=34 as=build
+  scan q3/1 node=14 side=build rows=73049 bytes=1780572 to=12 as=build
+   GpuFilter node=13 rows=6000 bytes=97500
+  scan q4/0 node=21 side=build rows=73049 bytes=1187048 to=19 as=build
+   GpuFilter node=20 rows=365 bytes=5932
+  scan q4/3 node=33 side=build rows=73049 bytes=1187048 to=31 as=build
+   GpuFilter node=32 rows=365 bytes=5932
+  scan q4/6 node=47 side=build rows=73049 bytes=1187048 to=45 as=build
+   GpuFilter node=46 rows=365 bytes=5932
+  scan q4/9 node=59 side=build rows=73049 bytes=1187048 to=57 as=build
+   GpuFilter node=58 rows=365 bytes=5932
+  scan q4/12 node=73 side=build rows=73049 bytes=1187048 to=71 as=build
+   GpuFilter node=72 rows=365 bytes=5932
+  scan q4/15 node=85 side=build rows=73049 bytes=1187048 to=83 as=build
+   GpuFilter node=84 rows=365 bytes=5932
+  scan q5/1 node=19 side=build rows=73049 bytes=894852 to=17 as=build
+   GpuFilter node=18 rows=15 bytes=122
+  scan q5/5 node=37 side=build rows=73049 bytes=894852 to=35 as=build
+   GpuFilter node=36 rows=15 bytes=122
+  scan q5/9 node=55 side=build rows=73049 bytes=894852 to=53 as=build
+   GpuFilter node=54 rows=15 bytes=122
+  scan q6/0 node=15 side=aggregate rows=73049 bytes=1780572 to=13 as=state
+   GpuFilter node=14 rows=31 bytes=252
+  scan q6/2 node=23 side=build rows=73049 bytes=1187048 to=22 as=build
+  scan q7/2 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=366 bytes=2974
+  scan q8/4 node=30 side=build rows=73049 bytes=1780572 to=28 as=build
+   GpuFilter node=29 rows=91 bytes=740
+  scan q10/3 node=24 side=build rows=73049 bytes=1780572 to=22 as=build
+   GpuFilter node=23 rows=120 bytes=975
+  scan q10/5 node=29 side=build rows=73049 bytes=1780572 to=27 as=build
+   GpuFilter node=28 rows=120 bytes=975
+  scan q10/7 node=34 side=build rows=73049 bytes=1780572 to=32 as=build
+   GpuFilter node=33 rows=120 bytes=975
+  scan q11/0 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=365 bytes=5932
+  scan q11/3 node=29 side=build rows=73049 bytes=1187048 to=27 as=build
+   GpuFilter node=28 rows=365 bytes=5932
+  scan q11/6 node=43 side=build rows=73049 bytes=1187048 to=41 as=build
+   GpuFilter node=42 rows=365 bytes=5932
+  scan q11/9 node=55 side=build rows=73049 bytes=1187048 to=53 as=build
+   GpuFilter node=54 rows=365 bytes=5932
+  scan q13/0 node=7 side=build rows=73049 bytes=1187048 to=5 as=build
+   GpuFilter node=6 rows=365 bytes=2966
+  scan q14/0 node=22 side=build rows=73049 bytes=1187048 to=20 as=build
+   GpuFilter node=21 rows=1096 bytes=8905
+  scan q14/2 node=28 side=build rows=73049 bytes=1187048 to=26 as=build
+   GpuFilter node=27 rows=1096 bytes=8905
+  scan q14/4 node=34 side=build rows=73049 bytes=1187048 to=32 as=build
+   GpuFilter node=33 rows=1096 bytes=8905
+  scan q14/6 node=43 side=build rows=73049 bytes=1780572 to=41 as=build
+   GpuFilter node=42 rows=30 bytes=244
+  scan q14/10 node=58 side=build rows=73049 bytes=1187048 to=56 as=build
+   GpuFilter node=57 rows=1096 bytes=8905
+  scan q14/13 node=71 side=build rows=73049 bytes=1187048 to=69 as=build
+   GpuFilter node=70 rows=1096 bytes=8905
+  scan q14/16 node=83 side=build rows=73049 bytes=1187048 to=81 as=build
+   GpuFilter node=82 rows=1096 bytes=8905
+  scan q14/19 node=102 side=build rows=73049 bytes=1187048 to=100 as=build
+   GpuFilter node=101 rows=1096 bytes=8905
+  scan q14/21 node=108 side=build rows=73049 bytes=1187048 to=106 as=build
+   GpuFilter node=107 rows=1096 bytes=8905
+  scan q14/23 node=114 side=build rows=73049 bytes=1187048 to=112 as=build
+   GpuFilter node=113 rows=1096 bytes=8905
+  scan q14/25 node=123 side=build rows=73049 bytes=1780572 to=121 as=build
+   GpuFilter node=122 rows=30 bytes=244
+  scan q14/29 node=138 side=build rows=73049 bytes=1187048 to=136 as=build
+   GpuFilter node=137 rows=1096 bytes=8905
+  scan q14/32 node=151 side=build rows=73049 bytes=1187048 to=149 as=build
+   GpuFilter node=150 rows=1096 bytes=8905
+  scan q14/35 node=163 side=build rows=73049 bytes=1187048 to=161 as=build
+   GpuFilter node=162 rows=1096 bytes=8905
+  scan q14/38 node=182 side=build rows=73049 bytes=1187048 to=180 as=build
+   GpuFilter node=181 rows=1096 bytes=8905
+  scan q14/40 node=188 side=build rows=73049 bytes=1187048 to=186 as=build
+   GpuFilter node=187 rows=1096 bytes=8905
+  scan q14/42 node=194 side=build rows=73049 bytes=1187048 to=192 as=build
+   GpuFilter node=193 rows=1096 bytes=8905
+  scan q14/44 node=203 side=build rows=73049 bytes=1780572 to=201 as=build
+   GpuFilter node=202 rows=30 bytes=244
+  scan q14/48 node=218 side=build rows=73049 bytes=1187048 to=216 as=build
+   GpuFilter node=217 rows=1096 bytes=8905
+  scan q14/51 node=231 side=build rows=73049 bytes=1187048 to=229 as=build
+   GpuFilter node=230 rows=1096 bytes=8905
+  scan q14/54 node=243 side=build rows=73049 bytes=1187048 to=241 as=build
+   GpuFilter node=242 rows=1096 bytes=8905
+  scan q15/0 node=8 side=build rows=73049 bytes=1780572 to=6 as=build
+   GpuFilter node=7 rows=91 bytes=740
+  scan q16/2 node=22 side=build rows=73049 bytes=894852 to=20 as=build
+   GpuFilter node=21 rows=61 bytes=496
+  scan q18/1 node=13 side=build rows=73049 bytes=1187048 to=11 as=build
+   GpuFilter node=12 rows=365 bytes=2966
+  scan q19/2 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=30 bytes=244
+  scan q21/0 node=12 side=build rows=73049 bytes=894852 to=10 as=build
+   GpuFilter node=11 rows=61 bytes=748
+  scan q22/1 node=13 side=build rows=73049 bytes=1187048 to=11 as=build
+   GpuFilter node=12 rows=366 bytes=2974
+  scan q23/0 node=15 side=build rows=73049 bytes=1780572 to=13 as=build
+   GpuFilter node=14 rows=29 bytes=236
+  scan q23/4 node=35 side=build rows=73049 bytes=1488376 to=33 as=build
+   GpuFilter node=34 rows=1461 bytes=17898
+  scan q23/6 node=50 side=build rows=73049 bytes=1187048 to=48 as=build
+   GpuFilter node=49 rows=1461 bytes=11871
+  scan q23/11 node=73 side=build rows=73049 bytes=1780572 to=71 as=build
+   GpuFilter node=72 rows=29 bytes=236
+  scan q23/15 node=93 side=build rows=73049 bytes=1488376 to=91 as=build
+   GpuFilter node=92 rows=1461 bytes=17898
+  scan q23/17 node=108 side=build rows=73049 bytes=1187048 to=106 as=build
+   GpuFilter node=107 rows=1461 bytes=11871
+  scan q26/2 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=366 bytes=2974
+  scan q30/1 node=19 side=build rows=73049 bytes=1187048 to=17 as=build
+   GpuFilter node=18 rows=365 bytes=2966
+  scan q30/6 node=36 side=build rows=73049 bytes=1187048 to=34 as=build
+   GpuFilter node=35 rows=365 bytes=2966
+  scan q31/1 node=25 side=build rows=73049 bytes=1780572 to=23 as=build
+   GpuFilter node=24 rows=91 bytes=2220
+  scan q31/4 node=38 side=build rows=73049 bytes=1780572 to=36 as=build
+   GpuFilter node=37 rows=91 bytes=2220
+  scan q31/7 node=51 side=build rows=73049 bytes=1780572 to=49 as=build
+   GpuFilter node=50 rows=92 bytes=2244
+  scan q31/10 node=64 side=build rows=73049 bytes=1780572 to=62 as=build
+   GpuFilter node=63 rows=91 bytes=2220
+  scan q31/13 node=77 side=build rows=73049 bytes=1780572 to=75 as=build
+   GpuFilter node=76 rows=91 bytes=2220
+  scan q31/16 node=90 side=build rows=73049 bytes=1780572 to=88 as=build
+   GpuFilter node=89 rows=92 bytes=2244
+  scan q32/0 node=10 side=build rows=73049 bytes=894852 to=8 as=build
+   GpuFilter node=9 rows=91 bytes=740
+  scan q32/3 node=23 side=build rows=73049 bytes=894852 to=21 as=build
+   GpuFilter node=22 rows=91 bytes=740
+  scan q33/3 node=26 side=build rows=73049 bytes=1780572 to=24 as=build
+   GpuFilter node=25 rows=31 bytes=252
+  scan q33/8 node=46 side=build rows=73049 bytes=1780572 to=44 as=build
+   GpuFilter node=45 rows=31 bytes=252
+  scan q33/13 node=66 side=build rows=73049 bytes=1780572 to=64 as=build
+   GpuFilter node=65 rows=31 bytes=252
+  scan q34/3 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=252 bytes=2048
+  scan q35/3 node=24 side=build rows=73049 bytes=1780572 to=22 as=build
+   GpuFilter node=23 rows=274 bytes=2227
+  scan q35/5 node=29 side=build rows=73049 bytes=1780572 to=27 as=build
+   GpuFilter node=28 rows=274 bytes=2227
+  scan q35/7 node=34 side=build rows=73049 bytes=1780572 to=32 as=build
+   GpuFilter node=33 rows=274 bytes=2227
+  scan q37/0 node=10 side=build rows=73049 bytes=894852 to=8 as=build
+   GpuFilter node=9 rows=61 bytes=496
+  scan q38/1 node=15 side=build rows=73049 bytes=1488376 to=13 as=build
+   GpuFilter node=14 rows=366 bytes=4484
+  scan q38/4 node=30 side=build rows=73049 bytes=1488376 to=28 as=build
+   GpuFilter node=29 rows=366 bytes=4484
+  scan q38/7 node=42 side=build rows=73049 bytes=1488376 to=40 as=build
+   GpuFilter node=41 rows=366 bytes=4484
+  scan q39/0 node=15 side=build rows=73049 bytes=1780572 to=13 as=build
+   GpuFilter node=14 rows=31 bytes=504
+  scan q39/4 node=34 side=build rows=73049 bytes=1780572 to=32 as=build
+   GpuFilter node=33 rows=28 bytes=456
+  scan q40/0 node=10 side=build rows=73049 bytes=894852 to=8 as=build
+   GpuFilter node=9 rows=61 bytes=748
+  scan q42/1 node=13 side=build rows=73049 bytes=1780572 to=11 as=build
+   GpuFilter node=12 rows=30 bytes=488
+  scan q43/1 node=14 side=build rows=73049 bytes=2010159 to=12 as=build
+   GpuFilter node=13 rows=366 bytes=7102
+  scan q45/1 node=15 side=build rows=73049 bytes=1780572 to=13 as=build
+   GpuFilter node=14 rows=91 bytes=740
+  scan q46/4 node=28 side=build rows=73049 bytes=1780572 to=26 as=build
+   GpuFilter node=27 rows=314 bytes=2552
+  scan q48/0 node=6 side=build rows=73049 bytes=1187048 to=4 as=build
+   GpuFilter node=5 rows=366 bytes=2974
+  scan q50/0 node=10 side=build rows=73049 bytes=1780572 to=8 as=build
+   GpuFilter node=9 rows=31 bytes=252
+  scan q50/1 node=13 side=build rows=73049 bytes=593524 to=12 as=build
+  scan q52/1 node=14 side=build rows=73049 bytes=1780572 to=12 as=build
+   GpuFilter node=13 rows=30 bytes=488
+  scan q54/0 node=26 side=build rows=73049 bytes=1780572 to=24 as=build
+   GpuFilter node=25 rows=31 bytes=252
+  held q54/8 node=41 side=probe rows=73049 bytes=1187048 stops=columns kept_rows=73049 kept_bytes=1187048
+  scan q54/9 node=46 side=aggregate rows=73049 bytes=1780572 to=43 as=state
+   GpuFilter node=45 rows=31 bytes=252
+   GpuProject node=44 rows=31 bytes=252
+  scan q54/10 node=51 side=aggregate rows=73049 bytes=1780572 to=48 as=state
+   GpuFilter node=50 rows=31 bytes=252
+   GpuProject node=49 rows=31 bytes=252
+  scan q55/1 node=15 side=build rows=73049 bytes=1780572 to=13 as=build
+   GpuFilter node=14 rows=30 bytes=244
+  scan q56/3 node=26 side=build rows=73049 bytes=1780572 to=24 as=build
+   GpuFilter node=25 rows=28 bytes=228
+  scan q56/8 node=46 side=build rows=73049 bytes=1780572 to=44 as=build
+   GpuFilter node=45 rows=28 bytes=228
+  scan q56/13 node=66 side=build rows=73049 bytes=1780572 to=64 as=build
+   GpuFilter node=65 rows=28 bytes=228
+  scan q58/0 node=17 side=build rows=73049 bytes=894852 to=15 as=build
+   GpuFilter node=16 rows=1 bytes=9
+  held q58/1 node=18 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q58/2 node=22 side=build rows=73049 bytes=894852 to=21 as=build
+  scan q58/5 node=36 side=build rows=73049 bytes=894852 to=34 as=build
+   GpuFilter node=35 rows=1 bytes=9
+  held q58/6 node=37 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q58/7 node=41 side=build rows=73049 bytes=894852 to=40 as=build
+  scan q58/10 node=55 side=build rows=73049 bytes=894852 to=53 as=build
+   GpuFilter node=54 rows=1 bytes=9
+  held q58/11 node=56 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q58/12 node=60 side=build rows=73049 bytes=894852 to=59 as=build
+  scan q59/1 node=19 side=build rows=73049 bytes=2010159 to=18 as=build
+  held q59/3 node=22 side=probe rows=73049 bytes=1187048 stops=7 kept_rows=365 kept_bytes=2966
+   GpuFilter node=21 rows=365 bytes=2966
+  scan q59/5 node=36 side=build rows=73049 bytes=2010159 to=35 as=build
+  held q59/7 node=39 side=probe rows=73049 bytes=1187048 stops=24 kept_rows=365 kept_bytes=2966
+   GpuFilter node=38 rows=365 bytes=2966
+  scan q60/3 node=26 side=build rows=73049 bytes=1780572 to=24 as=build
+   GpuFilter node=25 rows=30 bytes=244
+  scan q60/8 node=46 side=build rows=73049 bytes=1780572 to=44 as=build
+   GpuFilter node=45 rows=30 bytes=244
+  scan q60/13 node=66 side=build rows=73049 bytes=1780572 to=64 as=build
+   GpuFilter node=65 rows=30 bytes=244
+  scan q61/3 node=23 side=build rows=73049 bytes=1780572 to=21 as=build
+   GpuFilter node=22 rows=30 bytes=244
+  scan q61/9 node=49 side=build rows=73049 bytes=1780572 to=47 as=build
+   GpuFilter node=48 rows=30 bytes=244
+  scan q62/0 node=10 side=build rows=73049 bytes=1187048 to=8 as=build
+   GpuFilter node=9 rows=366 bytes=2974
+  held q64/4 node=54 side=probe rows=73049 bytes=1187048 stops=38 kept_rows=365 kept_bytes=5932
+   GpuFilter node=53 rows=365 bytes=5932
+  held q64/7 node=57 side=probe rows=73049 bytes=1187048 stops=columns kept_rows=73049 kept_bytes=1187048
+  held q64/8 node=58 side=probe rows=73049 bytes=1187048 stops=columns kept_rows=73049 kept_bytes=1187048
+  held q64/23 node=118 side=probe rows=73049 bytes=1187048 stops=102 kept_rows=366 kept_bytes=5948
+   GpuFilter node=117 rows=366 bytes=5948
+  held q64/26 node=121 side=probe rows=73049 bytes=1187048 stops=columns kept_rows=73049 kept_bytes=1187048
+  held q64/27 node=122 side=probe rows=73049 bytes=1187048 stops=columns kept_rows=73049 kept_bytes=1187048
+  scan q65/1 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=365 bytes=2966
+  scan q65/4 node=28 side=build rows=73049 bytes=1187048 to=26 as=build
+   GpuFilter node=27 rows=365 bytes=2966
+  scan q66/2 node=25 side=build rows=73049 bytes=1780572 to=23 as=build
+   GpuFilter node=24 rows=365 bytes=8898
+  scan q66/7 node=47 side=build rows=73049 bytes=1780572 to=45 as=build
+   GpuFilter node=46 rows=365 bytes=8898
+  scan q68/4 node=28 side=build rows=73049 bytes=1780572 to=26 as=build
+   GpuFilter node=27 rows=72 bytes=585
+  scan q69/3 node=23 side=build rows=73049 bytes=1780572 to=21 as=build
+   GpuFilter node=22 rows=91 bytes=740
+  scan q69/5 node=28 side=build rows=73049 bytes=1780572 to=26 as=build
+   GpuFilter node=27 rows=91 bytes=740
+  scan q69/7 node=33 side=build rows=73049 bytes=1780572 to=31 as=build
+   GpuFilter node=32 rows=91 bytes=740
+  scan q71/2 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=30 bytes=244
+  scan q71/4 node=28 side=build rows=73049 bytes=1780572 to=26 as=build
+   GpuFilter node=27 rows=30 bytes=244
+  scan q71/6 node=34 side=build rows=73049 bytes=1780572 to=32 as=build
+   GpuFilter node=33 rows=30 bytes=244
+  scan q73/3 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=72 bytes=585
+  scan q74/0 node=17 side=build rows=73049 bytes=1187048 to=15 as=build
+   GpuFilter node=16 rows=365 bytes=5932
+  scan q74/3 node=29 side=build rows=73049 bytes=1187048 to=27 as=build
+   GpuFilter node=28 rows=365 bytes=5932
+  scan q74/6 node=43 side=build rows=73049 bytes=1187048 to=41 as=build
+   GpuFilter node=42 rows=365 bytes=5932
+  scan q74/9 node=55 side=build rows=73049 bytes=1187048 to=53 as=build
+   GpuFilter node=54 rows=365 bytes=5932
+  scan q75/0 node=19 side=build rows=73049 bytes=1187048 to=17 as=build
+   GpuFilter node=18 rows=365 bytes=5932
+  scan q75/4 node=34 side=build rows=73049 bytes=1187048 to=32 as=build
+   GpuFilter node=33 rows=365 bytes=5932
+  scan q75/8 node=49 side=build rows=73049 bytes=1187048 to=47 as=build
+   GpuFilter node=48 rows=365 bytes=5932
+  scan q75/12 node=71 side=build rows=73049 bytes=1187048 to=69 as=build
+   GpuFilter node=70 rows=365 bytes=5932
+  scan q75/16 node=86 side=build rows=73049 bytes=1187048 to=84 as=build
+   GpuFilter node=85 rows=365 bytes=5932
+  scan q75/20 node=101 side=build rows=73049 bytes=1187048 to=99 as=build
+   GpuFilter node=100 rows=365 bytes=5932
+  scan q76/0 node=13 side=build rows=73049 bytes=1780572 to=12 as=build
+  scan q76/3 node=24 side=build rows=73049 bytes=1780572 to=23 as=build
+  scan q76/6 node=35 side=build rows=73049 bytes=1780572 to=34 as=build
+  scan q77/1 node=22 side=build rows=73049 bytes=894852 to=20 as=build
+   GpuFilter node=21 rows=31 bytes=252
+  scan q77/4 node=34 side=build rows=73049 bytes=894852 to=32 as=build
+   GpuFilter node=33 rows=31 bytes=252
+  scan q77/6 node=45 side=build rows=73049 bytes=894852 to=43 as=build
+   GpuFilter node=44 rows=31 bytes=252
+  scan q77/8 node=53 side=build rows=73049 bytes=894852 to=51 as=build
+   GpuFilter node=52 rows=31 bytes=252
+  scan q77/11 node=68 side=build rows=73049 bytes=894852 to=66 as=build
+   GpuFilter node=67 rows=31 bytes=252
+  scan q77/14 node=80 side=build rows=73049 bytes=894852 to=78 as=build
+   GpuFilter node=79 rows=31 bytes=252
+  scan q78/0 node=17 side=build rows=73049 bytes=1187048 to=16 as=build
+  scan q78/3 node=31 side=build rows=73049 bytes=1187048 to=29 as=build
+   GpuFilter node=30 rows=366 bytes=5948
+  scan q78/6 node=44 side=build rows=73049 bytes=1187048 to=43 as=build
+  scan q79/3 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=157 bytes=1276
+  scan q80/3 node=27 side=build rows=73049 bytes=894852 to=25 as=build
+   GpuFilter node=26 rows=31 bytes=252
+  scan q80/9 node=52 side=build rows=73049 bytes=894852 to=50 as=build
+   GpuFilter node=51 rows=31 bytes=252
+  scan q80/15 node=77 side=build rows=73049 bytes=894852 to=75 as=build
+   GpuFilter node=76 rows=31 bytes=252
+  scan q81/2 node=23 side=build rows=73049 bytes=1187048 to=21 as=build
+   GpuFilter node=22 rows=366 bytes=2974
+  scan q81/6 node=39 side=build rows=73049 bytes=1187048 to=37 as=build
+   GpuFilter node=38 rows=366 bytes=2974
+  scan q82/0 node=10 side=build rows=73049 bytes=894852 to=8 as=build
+   GpuFilter node=9 rows=61 bytes=496
+  scan q83/0 node=17 side=build rows=73049 bytes=894852 to=15 as=build
+   GpuFilter node=16 rows=3 bytes=25
+  held q83/1 node=18 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q83/2 node=22 side=build rows=73049 bytes=894852 to=21 as=build
+  scan q83/5 node=36 side=build rows=73049 bytes=894852 to=34 as=build
+   GpuFilter node=35 rows=3 bytes=25
+  held q83/6 node=37 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q83/7 node=41 side=build rows=73049 bytes=894852 to=40 as=build
+  scan q83/10 node=55 side=build rows=73049 bytes=894852 to=53 as=build
+   GpuFilter node=54 rows=3 bytes=25
+  held q83/11 node=56 side=probe rows=73049 bytes=894852 stops=columns kept_rows=73049 kept_bytes=894852
+  scan q83/12 node=60 side=build rows=73049 bytes=894852 to=59 as=build
+  scan q85/1 node=14 side=build rows=73049 bytes=1187048 to=12 as=build
+   GpuFilter node=13 rows=366 bytes=2974
+  scan q87/1 node=15 side=build rows=73049 bytes=1488376 to=13 as=build
+   GpuFilter node=14 rows=366 bytes=4484
+  scan q87/4 node=30 side=build rows=73049 bytes=1488376 to=28 as=build
+   GpuFilter node=29 rows=366 bytes=4484
+  scan q87/7 node=42 side=build rows=73049 bytes=1488376 to=40 as=build
+   GpuFilter node=41 rows=366 bytes=4484
+  scan q91/2 node=22 side=build rows=73049 bytes=1780572 to=20 as=build
+   GpuFilter node=21 rows=30 bytes=244
+  scan q92/0 node=11 side=build rows=73049 bytes=894852 to=9 as=build
+   GpuFilter node=10 rows=91 bytes=740
+  scan q92/3 node=24 side=build rows=73049 bytes=894852 to=22 as=build
+   GpuFilter node=23 rows=91 bytes=740
+  scan q94/2 node=22 side=build rows=73049 bytes=894852 to=20 as=build
+   GpuFilter node=21 rows=61 bytes=496
+  scan q95/2 node=22 side=build rows=73049 bytes=894852 to=20 as=build
+   GpuFilter node=21 rows=61 bytes=496
+  scan q97/0 node=13 side=build rows=73049 bytes=1187048 to=11 as=build
+   GpuFilter node=12 rows=366 bytes=2974
+  scan q97/2 node=21 side=build rows=73049 bytes=1187048 to=19 as=build
+   GpuFilter node=20 rows=366 bytes=2974
+  scan q99/0 node=10 side=build rows=73049 bytes=1187048 to=8 as=build
+   GpuFilter node=9 rows=366 bytes=2974
+  copy scans=[q54/8,q58/1,q58/6,q58/11,q64/7,q64/8,q64/26,q64/27,q83/1,q83/6,q83/11] bytes=2675424
+  drain q6 node=13 to=12 as=build
+  drain q54 node=43 to=42 as=state
+  drain q54 node=48 to=47 as=state
+  replay q58/1 node=18 to=13 as=build
+   GpuHashJoin node=14 rows=7 bytes=29 build=15
+  replay q58/6 node=37 to=32 as=build
+   GpuHashJoin node=33 rows=7 bytes=29 build=34
+  replay q58/11 node=56 to=51 as=build
+   GpuHashJoin node=52 rows=7 bytes=29 build=53
+  replay q83/1 node=18 to=13 as=build
+   GpuHashJoin node=14 rows=21 bytes=87 build=15
+  replay q83/6 node=37 to=32 as=build
+   GpuHashJoin node=33 rows=21 bytes=87 build=34
+  replay q83/11 node=56 to=51 as=build
+   GpuHashJoin node=52 rows=21 bytes=87 build=53
+  peak total=58435314 stored=49581862 held=2819799 chunk=5872631 outputs=161022 query=q14 at=pass
+  keeps stored=49583540 held=1924947 queries=[q1:18457,q2:6375498,q3:193500,q4:70632,q5:525638,q6:2355857,q7:20049,q8:6835,q9:3,q10:8685,q11:47088,q13:57948,q14:478110,q15:2196,q16:1521,q18:8806,q19:4452,q21:1982,q22:8830,q23:154442,q24:1070,q26:20049,q30:17612,q31:22136,q32:4392,q33:2244,q34:31967,q35:19833,q37:1472,q38:31020,q39:2420,q40:1910,q42:968,q43:14764,q45:2196,q46:51773,q48:11532,q50:1777477,q52:968,q54:766,q55:724,q56:2028,q58:6191415,q59:6368717,q60:2172,q61:8760,q62:10634,q65:21225,q66:1420518,q68:45934,q69:6588,q71:1019622,q73:27624,q74:47088,q75:70632,q76:8848068,q77:42316,q78:4723468,q79:77242,q80:560018,q81:17660,q82:1472,q83:6192429,q84:232297,q85:26725,q87:31020,q88:720856,q90:382478,q91:30300,q92:4392,q93:25,q94:1521,q95:1521,q96:61157,q97:17660,q99:10136]
+ pass 14 table=item loaded=16229857 groups=1 chunks=1 feeds=81 holds=4
+  read groups=[0] columns=[i_brand,i_brand_id,i_category,i_category_id,i_class,i_class_id,i_color,i_current_price,i_item_desc,i_item_id,i_item_sk,i_manager_id,i_manufact,i_manufact_id,i_product_name,i_size,i_units,i_wholesale_cost]
+  scan q3/0 node=10 side=build rows=52000 bytes=2321238 to=8 as=build
+   GpuFilter node=9 rows=101 bytes=3696
+  scan q6/1 node=19 side=build rows=52000 bytes=1781768 to=18 as=build
+  scan q6/6 node=34 side=aggregate rows=52000 bytes=1359268 to=33 as=state
+  scan q7/1 node=13 side=build rows=52000 bytes=1469004 to=12 as=build
+  scan q14/7 node=47 side=build rows=52000 bytes=1690000 to=46 as=build
+  scan q14/9 node=52 side=build rows=52000 bytes=1690000 to=51 as=build
+  scan q14/11 node=62 side=build rows=52000 bytes=1690000 to=61 as=build
+  scan q14/14 node=75 side=build rows=52000 bytes=1690000 to=74 as=build
+  scan q14/17 node=87 side=build rows=52000 bytes=1690000 to=86 as=build
+  scan q14/26 node=127 side=build rows=52000 bytes=1690000 to=126 as=build
+  scan q14/28 node=132 side=build rows=52000 bytes=1690000 to=131 as=build
+  scan q14/30 node=142 side=build rows=52000 bytes=1690000 to=141 as=build
+  scan q14/33 node=155 side=build rows=52000 bytes=1690000 to=154 as=build
+  scan q14/36 node=167 side=build rows=52000 bytes=1690000 to=166 as=build
+  scan q14/45 node=207 side=build rows=52000 bytes=1690000 to=206 as=build
+  scan q14/47 node=212 side=build rows=52000 bytes=1690000 to=211 as=build
+  scan q14/49 node=222 side=build rows=52000 bytes=1690000 to=221 as=build
+  scan q14/52 node=235 side=build rows=52000 bytes=1690000 to=234 as=build
+  scan q14/55 node=247 side=build rows=52000 bytes=1690000 to=246 as=build
+  scan q18/0 node=9 side=build rows=52000 bytes=1469004 to=8 as=build
+  scan q19/1 node=18 side=build rows=52000 bytes=3544692 to=16 as=build
+   GpuFilter node=17 rows=908 bytes=54436
+  scan q21/1 node=17 side=build rows=52000 bytes=2307504 to=15 as=build
+   GpuFilter node=16 rows=3309 bytes=93484
+  scan q22/0 node=9 side=build rows=52000 bytes=3813779 to=8 as=build
+  scan q23/3 node=30 side=build rows=52000 bytes=5836984 to=28 as=build
+   GpuProject node=29 rows=52000 bytes=2080251
+  scan q23/14 node=88 side=build rows=52000 bytes=5836984 to=86 as=build
+   GpuProject node=87 rows=52000 bytes=2080251
+  scan q24/2 node=21 side=build rows=52000 bytes=3048136 to=20 as=build
+  scan q24/8 node=47 side=build rows=52000 bytes=3048136 to=45 as=build
+   GpuFilter node=46 rows=1132 bytes=66055
+  scan q26/1 node=13 side=build rows=52000 bytes=1469004 to=12 as=build
+  scan q32/1 node=15 side=build rows=52000 bytes=845000 to=13 as=build
+   GpuFilter node=14 rows=6 bytes=49
+  scan q33/0 node=14 side=build rows=52000 bytes=943268 to=12 as=build
+   GpuFilter node=13 rows=5262 bytes=42754
+  scan q33/1 node=18 side=build rows=52000 bytes=845000 to=17 as=build
+  scan q33/5 node=34 side=build rows=52000 bytes=943268 to=32 as=build
+   GpuFilter node=33 rows=5262 bytes=42754
+  scan q33/6 node=38 side=build rows=52000 bytes=845000 to=37 as=build
+  scan q33/10 node=54 side=build rows=52000 bytes=943268 to=52 as=build
+   GpuFilter node=53 rows=5262 bytes=42754
+  scan q33/11 node=58 side=build rows=52000 bytes=845000 to=57 as=build
+  scan q37/1 node=14 side=build rows=52000 bytes=8144488 to=12 as=build
+   GpuFilter node=13 rows=4 bytes=742
+  scan q39/2 node=23 side=build rows=52000 bytes=422500 to=22 as=build
+  scan q39/6 node=42 side=build rows=52000 bytes=422500 to=41 as=build
+  scan q40/1 node=15 side=build rows=52000 bytes=2307504 to=13 as=build
+   GpuFilter node=14 rows=3309 bytes=93484
+  scan q41/0 node=9 side=build rows=52000 bytes=2422360 to=7 as=build
+   GpuFilter node=8 rows=671 bytes=26917
+  scan q41/1 node=15 side=aggregate rows=52000 bytes=2686358 to=12 as=state
+   GpuProject node=14 rows=52000 bytes=2699358
+   GpuFilter node=13 rows=23 bytes=364
+  scan q42/0 node=9 side=build rows=52000 bytes=1788268 to=7 as=build
+   GpuFilter node=8 rows=937 bytes=24692
+  scan q45/0 node=11 side=build rows=52000 bytes=1469004 to=10 as=build
+  held q45/5 node=26 side=probe rows=52000 bytes=1469004 stops=6 kept_rows=10 kept_bytes=206
+   GpuFilter node=25 rows=10 bytes=206
+  scan q52/0 node=10 side=build rows=52000 bytes=2321238 to=8 as=build
+   GpuFilter node=9 rows=937 bytes=34320
+  scan q54/1 node=30 side=build rows=52000 bytes=1561135 to=28 as=build
+   GpuFilter node=29 rows=1261 bytes=10246
+  scan q55/0 node=11 side=build rows=52000 bytes=2321238 to=9 as=build
+   GpuFilter node=10 rows=907 bytes=33319
+  scan q56/0 node=14 side=build rows=52000 bytes=1539943 to=12 as=build
+   GpuFilter node=13 rows=1432 bytes=28823
+  scan q56/1 node=18 side=build rows=52000 bytes=1469004 to=17 as=build
+  scan q56/5 node=34 side=build rows=52000 bytes=1539943 to=32 as=build
+   GpuFilter node=33 rows=1432 bytes=28823
+  scan q56/6 node=38 side=build rows=52000 bytes=1469004 to=37 as=build
+  scan q56/10 node=54 side=build rows=52000 bytes=1539943 to=52 as=build
+   GpuFilter node=53 rows=1432 bytes=28823
+  scan q56/11 node=58 side=build rows=52000 bytes=1469004 to=57 as=build
+  scan q58/3 node=26 side=build rows=52000 bytes=1469004 to=25 as=build
+  scan q58/8 node=45 side=build rows=52000 bytes=1469004 to=44 as=build
+  scan q58/13 node=64 side=build rows=52000 bytes=1469004 to=63 as=build
+  scan q60/0 node=14 side=build rows=52000 bytes=1567272 to=12 as=build
+   GpuFilter node=13 rows=5253 bytes=105721
+  scan q60/1 node=18 side=build rows=52000 bytes=1469004 to=17 as=build
+  scan q60/5 node=34 side=build rows=52000 bytes=1567272 to=32 as=build
+   GpuFilter node=33 rows=5253 bytes=105721
+  scan q60/6 node=38 side=build rows=52000 bytes=1469004 to=37 as=build
+  scan q60/10 node=54 side=build rows=52000 bytes=1567272 to=52 as=build
+   GpuFilter node=53 rows=5253 bytes=105721
+  scan q60/11 node=58 side=build rows=52000 bytes=1469004 to=57 as=build
+  scan q61/0 node=11 side=build rows=52000 bytes=943268 to=9 as=build
+   GpuFilter node=10 rows=5125 bytes=41641
+  scan q61/7 node=39 side=build rows=52000 bytes=943268 to=37 as=build
+   GpuFilter node=38 rows=5125 bytes=41641
+  held q64/18 node=69 side=probe rows=52000 bytes=2953345 stops=10 kept_rows=34 kept_bytes=1086
+   GpuFilter node=68 rows=34 bytes=1086
+  held q64/37 node=133 side=probe rows=52000 bytes=2953345 stops=74 kept_rows=34 kept_bytes=1086
+   GpuFilter node=132 rows=34 bytes=1086
+  held q65/3 node=19 side=probe rows=52000 bytes=8567722 stops=6 kept_rows=52000 kept_bytes=8567722
+  scan q71/1 node=15 side=build rows=52000 bytes=2321238 to=13 as=build
+   GpuFilter node=14 rows=937 bytes=34320
+  scan q75/1 node=24 side=build rows=52000 bytes=2633268 to=22 as=build
+   GpuFilter node=23 rows=5117 bytes=207880
+  scan q75/5 node=39 side=build rows=52000 bytes=2633268 to=37 as=build
+   GpuFilter node=38 rows=5117 bytes=207880
+  scan q75/9 node=54 side=build rows=52000 bytes=2633268 to=52 as=build
+   GpuFilter node=53 rows=5117 bytes=207880
+  scan q75/13 node=76 side=build rows=52000 bytes=2633268 to=74 as=build
+   GpuFilter node=75 rows=5117 bytes=207880
+  scan q75/17 node=91 side=build rows=52000 bytes=2633268 to=89 as=build
+   GpuFilter node=90 rows=5117 bytes=207880
+  scan q75/21 node=106 side=build rows=52000 bytes=2633268 to=104 as=build
+   GpuFilter node=105 rows=5117 bytes=207880
+  scan q76/1 node=17 side=build rows=52000 bytes=943268 to=16 as=build
+  scan q76/4 node=28 side=build rows=52000 bytes=943268 to=27 as=build
+  scan q76/7 node=39 side=build rows=52000 bytes=943268 to=38 as=build
+  scan q80/1 node=19 side=build rows=52000 bytes=1261000 to=17 as=build
+   GpuFilter node=18 rows=2965 bytes=24091
+  scan q80/7 node=44 side=build rows=52000 bytes=1261000 to=42 as=build
+   GpuFilter node=43 rows=2965 bytes=24091
+  scan q80/13 node=69 side=build rows=52000 bytes=1261000 to=67 as=build
+   GpuFilter node=68 rows=2965 bytes=24091
+  scan q82/1 node=14 side=build rows=52000 bytes=8144488 to=12 as=build
+   GpuFilter node=13 rows=8 bytes=1019
+  scan q83/3 node=26 side=build rows=52000 bytes=1469004 to=25 as=build
+  scan q83/8 node=45 side=build rows=52000 bytes=1469004 to=44 as=build
+  scan q83/13 node=64 side=build rows=52000 bytes=1469004 to=63 as=build
+  scan q92/1 node=16 side=build rows=52000 bytes=845000 to=14 as=build
+   GpuFilter node=15 rows=61 bytes=496
+  drain q6 node=33 to=32 as=state
+  drain q41 node=12 to=11 as=state
+  drain q41 node=11 to=4 as=state
+   GpuProject node=10 rows=23 bytes=557
+   GpuHashJoin node=6 rows=671 bytes=21095 build=7
+   GpuFilter node=5 rows=16 bytes=363
+  drain q41 node=4 to=3 as=state
+  drain q41 node=3 to=1 as=state
+   GpuSort node=2 rows=16 bytes=359
+  drain q41 node=1 to=0 as=answer
+  peak total=189408586 stored=158523180 held=10495047 chunk=16229857 outputs=4160502 query=q23 at=pass
+  keeps stored=158484215 held=10495047 queries=[q1:18457,q2:6375498,q3:198812,q4:70632,q5:525638,q6:4969912,q7:2321053,q8:6835,q9:3,q10:8685,q11:47088,q13:57948,q14:38308110,q15:2196,q16:1521,q18:2309810,q19:73416,q21:148410,q22:4654609,q23:5978944,q24:3965373,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:31967,q35:19833,q37:2278,q38:31020,q39:2511420,q40:148338,q42:40652,q43:14764,q45:2303200,q46:51773,q48:11532,q50:1777477,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:256042,q62:10634,q65:21225,q66:1420518,q68:45934,q69:6588,q71:1068934,q73:27624,q74:47088,q75:1809144,q76:14173872,q77:42316,q78:4723468,q79:77242,q80:774611,q81:17660,q82:2619,q83:13095441,q84:232297,q85:26725,q87:31020,q88:720856,q90:382478,q91:30300,q92:5864,q93:25,q94:1521,q95:1521,q96:61157,q97:17660,q99:10136]
+ pass 15 table=customer loaded=106075322 groups=5 chunks=1 feeds=39 holds=13
+  read groups=[0-4] columns=[c_birth_country,c_birth_day,c_birth_month,c_birth_year,c_current_addr_sk,c_current_cdemo_sk,c_current_hdemo_sk,c_customer_id,c_customer_sk,c_email_address,c_first_name,c_first_sales_date_sk,c_first_shipto_date_sk,c_last_name,c_last_review_date_sk,c_login,c_preferred_cust_flag,c_salutation]
+  held q1/3 node=19 side=probe rows=600000 bytes=16950004 stops=columns kept_rows=600000 kept_bytes=16950004
+  scan q4/1 node=24 side=build rows=600000 bytes=60247392 to=23 as=build
+  scan q4/4 node=36 side=build rows=600000 bytes=60247392 to=35 as=build
+  scan q4/7 node=50 side=build rows=600000 bytes=60247392 to=49 as=build
+  scan q4/10 node=62 side=build rows=600000 bytes=60247392 to=61 as=build
+  scan q4/13 node=76 side=build rows=600000 bytes=60247392 to=75 as=build
+  scan q4/16 node=88 side=build rows=600000 bytes=60247392 to=87 as=build
+  held q6/4 node=29 side=probe rows=600000 bytes=9750000 stops=columns kept_rows=600000 kept_bytes=9750000
+  scan q8/1 node=21 side=build rows=600000 bytes=7929139 to=19 as=build
+   GpuFilter node=20 rows=284158 bytes=2308784
+  held q10/1 node=19 side=probe rows=600000 bytes=14625000 stops=columns kept_rows=600000 kept_bytes=14625000
+  scan q11/1 node=20 side=build rows=600000 bytes=60247392 to=19 as=build
+  scan q11/4 node=32 side=build rows=600000 bytes=60247392 to=31 as=build
+  scan q11/7 node=46 side=build rows=600000 bytes=60247392 to=45 as=build
+  scan q11/10 node=58 side=build rows=600000 bytes=60247392 to=57 as=build
+  scan q15/2 node=16 side=build rows=600000 bytes=9750000 to=15 as=build
+  scan q18/4 node=26 side=build rows=600000 bytes=24375000 to=24 as=build
+   GpuFilter node=25 rows=287381 bytes=9339884
+  held q19/4 node=24 side=probe rows=600000 bytes=9750000 stops=columns kept_rows=600000 kept_bytes=9750000
+  scan q23/1 node=19 side=build rows=600000 bytes=16754772 to=18 as=build
+  scan q23/7 node=54 side=build rows=600000 bytes=4875000 to=53 as=build
+  scan q23/9 node=59 side=build rows=600000 bytes=4875000 to=58 as=build
+  scan q23/12 node=77 side=build rows=600000 bytes=16754772 to=76 as=build
+  scan q23/18 node=112 side=build rows=600000 bytes=4875000 to=111 as=build
+  scan q23/20 node=117 side=build rows=600000 bytes=4875000 to=116 as=build
+  scan q24/1 node=17 side=build rows=600000 bytes=29140794 to=16 as=build
+  scan q24/7 node=42 side=build rows=600000 bytes=29140794 to=41 as=build
+  held q30/3 node=21 side=probe rows=600000 bytes=86575322 stops=columns kept_rows=600000 kept_bytes=86575322
+  scan q34/0 node=6 side=build rows=600000 bytes=24161841 to=5 as=build
+  held q35/1 node=19 side=probe rows=600000 bytes=14625000 stops=columns kept_rows=600000 kept_bytes=14625000
+  scan q38/0 node=10 side=build rows=600000 bytes=16754772 to=9 as=build
+  scan q38/3 node=25 side=build rows=600000 bytes=16754772 to=24 as=build
+  scan q38/6 node=37 side=build rows=600000 bytes=16754772 to=36 as=build
+  scan q45/3 node=23 side=build rows=600000 bytes=9750000 to=22 as=build
+  scan q46/0 node=9 side=build rows=600000 bytes=21629772 to=8 as=build
+  held q54/4 node=37 side=probe rows=600000 bytes=9750000 stops=columns kept_rows=600000 kept_bytes=9750000
+  scan q61/2 node=19 side=build rows=600000 bytes=9750000 to=18 as=build
+  held q61/12 node=55 side=probe rows=600000 bytes=9750000 stops=columns kept_rows=600000 kept_bytes=9750000
+  held q64/6 node=56 side=probe rows=600000 bytes=29250000 stops=columns kept_rows=600000 kept_bytes=29250000
+  held q64/25 node=120 side=probe rows=600000 bytes=29250000 stops=columns kept_rows=600000 kept_bytes=29250000
+  scan q68/0 node=9 side=build rows=600000 bytes=21629772 to=8 as=build
+  held q69/1 node=18 side=probe rows=600000 bytes=14625000 stops=columns kept_rows=600000 kept_bytes=14625000
+  scan q73/0 node=6 side=build rows=600000 bytes=24161841 to=5 as=build
+  scan q74/1 node=20 side=build rows=600000 bytes=28829776 to=19 as=build
+  scan q74/4 node=32 side=build rows=600000 bytes=28829776 to=31 as=build
+  scan q74/7 node=46 side=build rows=600000 bytes=28829776 to=45 as=build
+  scan q74/10 node=58 side=build rows=600000 bytes=28829776 to=57 as=build
+  scan q79/0 node=6 side=build rows=600000 bytes=16754772 to=5 as=build
+  scan q81/0 node=12 side=build rows=600000 bytes=38057706 to=11 as=build
+  held q84/3 node=21 side=probe rows=600000 bytes=38579776 stops=columns kept_rows=600000 kept_bytes=38579776
+  scan q87/0 node=10 side=build rows=600000 bytes=16754772 to=9 as=build
+  scan q87/3 node=25 side=build rows=600000 bytes=16754772 to=24 as=build
+  scan q87/6 node=37 side=build rows=600000 bytes=16754772 to=36 as=build
+  held q91/5 node=27 side=probe rows=600000 bytes=19500000 stops=columns kept_rows=600000 kept_bytes=19500000
+  copy scans=[q1/3,q6/4,q10/1,q19/4,q30/3,q35/1,q54/4,q61/12,q64/6,q64/25,q69/1,q84/3,q91/5] bytes=106075322
+  peak total=1871721574 stored=1639735999 held=116570369 chunk=106075322 outputs=9339884 query=q18 at=pass
+  keeps stored=1639735999 held=116570369 queries=[q1:18457,q2:6375498,q3:198812,q4:419154984,q5:525638,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:279436656,q13:57948,q14:38308110,q15:19352196,q16:1521,q18:16247790,q19:73416,q21:148410,q22:4654609,q23:116588488,q24:81446961,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:2278,q38:79095336,q39:2511420,q40:148338,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:1777477,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:19606042,q62:10634,q65:21225,q66:1420518,q68:31275706,q69:6588,q71:1068934,q73:33789465,q74:153766192,q75:1809144,q76:14173872,q77:42316,q78:4723468,q79:26432014,q80:774611,q81:47675366,q82:2619,q83:13095441,q84:232297,q85:26725,q87:79095336,q88:720856,q90:382478,q91:30300,q92:5864,q93:25,q94:1521,q95:1521,q96:61157,q97:17660,q99:10136]
+ pass 16 table=web_returns loaded=443108769 groups=24 chunks=1 feeds=7 holds=5
+  read groups=[0-23] columns=[wr_fee,wr_item_sk,wr_net_loss,wr_order_number,wr_reason_sk,wr_refunded_addr_sk,wr_refunded_cash,wr_refunded_cdemo_sk,wr_return_amt,wr_return_quantity,wr_returned_date_sk,wr_returning_addr_sk,wr_returning_cdemo_sk,wr_returning_customer_sk,wr_web_page_sk]
+  scan q5/11 node=63 side=build rows=2879667 bytes=163061147 to=62 as=build
+  held q30/2 node=20 side=probe rows=2879667 bytes=116626516 stops=columns kept_rows=2879667 kept_bytes=116626516
+  held q30/7 node=37 side=probe rows=2879667 bytes=116626516 stops=columns kept_rows=2879667 kept_bytes=116626516
+  held q75/11 node=56 side=probe rows=2879667 bytes=116626516 stops=columns kept_rows=2879667 kept_bytes=116626516
+  held q75/23 node=108 side=probe rows=2879667 bytes=116626516 stops=columns kept_rows=2879667 kept_bytes=116626516
+  scan q77/12 node=69 side=probe rows=2879667 bytes=139663852 to=60 as=state
+   GpuHashJoin node=65 rows=40624 bytes=1640194 build=66
+   GpuHashJoin node=62 rows=39668 bytes=1601597 build=63
+   GpuProject node=61 rows=39668 bytes=1601597
+  scan q78/1 node=22 side=build rows=2879667 bytes=46794590 to=21 as=build
+  scan q80/16 node=81 side=build rows=2879667 bytes=139663852 to=80 as=build
+  scan q83/14 node=65 side=probe rows=2879667 bytes=70191885 to=49 as=state
+   GpuHashJoin node=62 rows=2879667 bytes=104747893 build=63
+   GpuProject node=61 rows=2879667 bytes=104747893
+   GpuHashJoin node=58 rows=2750910 bytes=89060716 build=59
+   GpuProject node=57 rows=2750910 bytes=89060716
+   GpuHashJoin node=50 rows=28408 bytes=802530 build=51
+  scan q85/5 node=32 side=build rows=2879667 bytes=233253032 to=31 as=build
+  held q94/5 node=25 side=probe rows=2879667 bytes=23397295 stops=columns kept_rows=2879667 kept_bytes=23397295
+  scan q95/6 node=30 side=build rows=2879667 bytes=23397295 to=29 as=build
+  copy scans=[q30/2,q30/7,q75/11,q75/23,q94/5] bytes=186818401
+  drain q77 node=60 to=59 as=state
+  drain q77 node=59 to=58 as=build
+   GpuProject node=58 rows=448 bytes=18088
+  drain q83 node=49 to=48 as=state
+  peak total=3614582821 stored=2479665534 held=303388770 chunk=443108769 outputs=388419748 query=q83 at=pass
+  keeps stored=2475290595 held=303388770 queries=[q1:18457,q2:6375498,q3:198812,q4:419154984,q5:212541124,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:279436656,q13:57948,q14:38308110,q15:19352196,q16:1521,q18:16247790,q19:73416,q21:148410,q22:4654609,q23:116588488,q24:81446961,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:2278,q38:79095336,q39:2511420,q40:148338,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:1777477,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:19606042,q62:10634,q65:21225,q66:1420518,q68:31275706,q69:6588,q71:1068934,q73:33789465,q74:153766192,q75:1809144,q76:14173872,q77:50612,q78:97592730,q79:26432014,q80:186513135,q81:47675366,q82:2619,q83:9218798,q84:232297,q85:279354429,q87:79095336,q88:720856,q90:382478,q91:30300,q92:5864,q93:25,q94:1521,q95:69473488,q96:61157,q97:17660,q99:10136]
+ pass 17 table=catalog_returns loaded=791676059 groups=47 chunks=1 feeds=9 holds=5
+  read groups=[0-46] columns=[cr_call_center_sk,cr_catalog_page_sk,cr_item_sk,cr_net_loss,cr_order_number,cr_refunded_cash,cr_return_amount,cr_return_amt_inc_tax,cr_return_quantity,cr_returned_date_sk,cr_returning_addr_sk,cr_returning_customer_sk,cr_reversed_charge,cr_store_credit]
+  scan q5/7 node=43 side=probe rows=5762883 bytes=279499828 to=29 as=state
+   GpuProject node=42 rows=5762883 bytes=465352806
+   GpuUnion node=39 rows=63358892 bytes=5116230538 share=0.0910
+   GpuMergePartitions node=38 rows=63358892 bytes=5116230538 share=0.0910
+   GpuHashJoin node=34 rows=649501 bytes=47170017 build=35 share=0.0910
+   GpuHashJoin node=31 rows=647387 bytes=54785136 build=32 share=0.0910
+   GpuProject node=30 rows=647387 bytes=54785136 share=0.0910
+  held q16/5 node=25 side=probe rows=5762883 bytes=46823425 stops=columns kept_rows=5762883 kept_bytes=46823425
+  scan q40/3 node=23 side=build rows=5762883 bytes=186573339 to=22 as=build
+  scan q64/0 node=47 side=build rows=5762883 bytes=372426317 to=46 as=build
+  scan q64/19 node=111 side=build rows=5762883 bytes=372426317 to=110 as=build
+  held q75/3 node=26 side=probe rows=5762883 bytes=233396764 stops=columns kept_rows=5762883 kept_bytes=233396764
+  held q75/15 node=78 side=probe rows=5762883 bytes=233396764 stops=columns kept_rows=5762883 kept_bytes=233396764
+  scan q77/7 node=46 side=probe rows=5762883 bytes=279499828 to=41 as=state
+   GpuHashJoin node=42 rows=61060 bytes=2465299 build=43
+  scan q78/7 node=49 side=build rows=5762883 bytes=93646850 to=48 as=build
+  scan q80/10 node=56 side=build rows=5762883 bytes=279499828 to=55 as=build
+  held q81/3 node=24 side=probe rows=5762883 bytes=233396764 stops=columns kept_rows=5762883 kept_bytes=233396764
+  held q81/7 node=40 side=probe rows=5762883 bytes=233396764 stops=columns kept_rows=5762883 kept_bytes=233396764
+  scan q83/4 node=27 side=probe rows=5762883 bytes=140470275 to=11 as=state
+   GpuHashJoin node=24 rows=5762883 bytes=209624875 build=25
+   GpuProject node=23 rows=5762883 bytes=209624875
+   GpuHashJoin node=20 rows=5762883 bytes=186573343 build=21
+   GpuProject node=19 rows=5762883 bytes=186573343
+   GpuHashJoin node=12 rows=52682 bytes=1488272 build=13
+  scan q91/4 node=26 side=probe rows=5762883 bytes=233396764 to=18 as=build
+   GpuHashJoin node=23 rows=5647678 bytes=476386105 build=24
+   GpuHashJoin node=19 rows=75416 bytes=5748783 build=20
+  copy scans=[q16/5,q75/3,q75/15,q81/3,q81/7] bytes=466793528
+  drain q77 node=41 to=40 as=state
+  drain q77 node=40 to=39 as=build
+   GpuProject node=39 rows=7 bytes=226
+  drain q83 node=11 to=10 as=state
+  drain q83 node=10 to=9 as=build
+   GpuProject node=9 rows=22630 bytes=639302
+  peak total=6604370768 stored=4248627703 held=770182298 chunk=791676059 outputs=793884708 query=q83 at=pass
+  keeps stored=4244622481 held=770182298 queries=[q1:18457,q2:6375498,q3:198812,q4:419154984,q5:212679917,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:279436656,q13:57948,q14:38308110,q15:19352196,q16:1521,q18:16247790,q19:73416,q21:148410,q22:4654609,q23:116588488,q24:81446961,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:2278,q38:79095336,q39:2511420,q40:278927805,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:1777477,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:19606042,q62:10634,q64:929264890,q65:21225,q66:1420518,q68:31275706,q69:6588,q71:1068934,q73:33789465,q74:153766192,q75:1809144,q76:14173872,q77:50090,q78:283445708,q79:26432014,q80:558219091,q81:47675366,q82:2619,q83:5855033,q84:232297,q85:279354429,q87:79095336,q88:720856,q90:382478,q91:6984389,q92:5864,q93:25,q94:1521,q95:69473488,q96:61157,q97:17660,q99:10136]
+ pass 18 table=store_returns loaded=1026437212 groups=94 chunks=1 feeds=13 holds=3
+  read groups=[0-93] columns=[sr_cdemo_sk,sr_customer_sk,sr_item_sk,sr_net_loss,sr_reason_sk,sr_return_amt,sr_return_quantity,sr_returned_date_sk,sr_store_sk,sr_ticket_number]
+  scan q1/2 node=18 side=probe rows=11516827 bytes=466431496 to=13 as=state
+   GpuHashJoin node=14 rows=2231998 bytes=72260936 build=15
+  scan q1/5 node=29 side=probe rows=11516827 bytes=466431496 to=24 as=state
+   GpuHashJoin node=25 rows=2231998 bytes=72260936 build=26
+  scan q5/3 node=25 side=probe rows=11516827 bytes=558566112 to=11 as=state
+   GpuProject node=24 rows=11516827 bytes=929983784
+   GpuUnion node=21 rows=126720247 bytes=10232659952 share=0.0909
+   GpuMergePartitions node=20 rows=126720247 bytes=10232659952 share=0.0909
+   GpuHashJoin node=16 rows=1249187 bytes=90722209 build=17 share=0.0909
+   GpuHashJoin node=13 rows=1220035 bytes=103245473 build=14 share=0.0909
+   GpuProject node=12 rows=1220035 bytes=103245473 share=0.0909
+  scan q24/4 node=29 side=build rows=11516827 bytes=187148440 to=28 as=build
+  scan q24/10 node=55 side=build rows=11516827 bytes=187148440 to=54 as=build
+  scan q50/3 node=21 side=build rows=11516827 bytes=374296880 to=20 as=build
+  scan q64/2 node=51 side=build rows=11516827 bytes=187148440 to=50 as=build
+  scan q64/21 node=115 side=build rows=11516827 bytes=187148440 to=114 as=build
+  held q75/7 node=41 side=probe rows=11516827 bytes=466431496 stops=columns kept_rows=11516827 kept_bytes=466431496
+  held q75/19 node=93 side=probe rows=11516827 bytes=466431496 stops=columns kept_rows=11516827 kept_bytes=466431496
+  scan q77/2 node=23 side=probe rows=11516827 bytes=558566112 to=14 as=state
+   GpuHashJoin node=19 rows=134819 bytes=5443319 build=20
+   GpuHashJoin node=16 rows=132337 bytes=5343109 build=17
+   GpuProject node=15 rows=132337 bytes=5343109
+  scan q78/4 node=36 side=build rows=11516827 bytes=187148440 to=35 as=build
+  scan q80/4 node=31 side=build rows=11516827 bytes=558566112 to=30 as=build
+  scan q83/9 node=46 side=probe rows=11516827 bytes=280722660 to=30 as=state
+   GpuHashJoin node=43 rows=11516827 bytes=418924588 build=44
+   GpuProject node=42 rows=11516827 bytes=418924588
+   GpuHashJoin node=39 rows=11115611 bytes=359867912 build=40
+   GpuProject node=38 rows=11115611 bytes=359867912
+   GpuHashJoin node=31 rows=104181 bytes=2943118 build=32
+  held q84/5 node=23 side=probe rows=11516827 bytes=93574220 stops=5 kept_rows=11516827 kept_bytes=93574220
+  scan q93/1 node=14 side=build rows=11516827 bytes=374296880 to=13 as=build
+  copy scans=[q75/7,q75/19] bytes=466431496
+  drain q1 node=13 to=12 as=state
+  drain q1 node=24 to=23 as=state
+  drain q1 node=12 to=6 as=build
+   GpuProject node=11 rows=2114624 bytes=68460952
+   GpuHashJoin node=7 rows=699237 bytes=22637799 build=8
+  replay q1/3 node=19 to=4 as=build
+   GpuHashJoin node=5 rows=699218 bytes=31027805 build=6
+  drain q1 node=23 to=21 as=state
+   GpuProject node=22 rows=2114624 bytes=51279632
+  drain q1 node=21 to=1 as=state
+   GpuProject node=20 rows=58 bytes=1408
+   GpuHashJoin node=3 rows=180698 bytes=3636552 build=4
+   GpuSort node=2 rows=100 bytes=2017
+  drain q1 node=1 to=0 as=answer
+  drain q77 node=14 to=13 as=state
+  drain q77 node=13 to=12 as=build
+   GpuProject node=12 rows=57 bytes=2304
+  drain q83 node=30 to=29 as=state
+  drain q83 node=29 to=6 as=build
+   GpuProject node=28 rows=25510 bytes=720662
+   GpuHashJoin node=8 rows=22199 bytes=807493 build=9
+   GpuProject node=7 rows=22199 bytes=807493
+  drain q83 node=48 to=1 as=state
+   GpuProject node=47 rows=17292 bytes=488504
+   GpuHashJoin node=5 rows=14788 bytes=658072 build=6
+   GpuProject node=4 rows=14788 bytes=778225
+   GpuProject node=3 rows=14788 bytes=1138684
+   GpuSort node=2 rows=100 bytes=7708
+  drain q83 node=1 to=0 as=answer
+  peak total=12016486287 stored=8099332943 held=1330188014 chunk=1026437212 outputs=1560528118 query=q83 at=pass
+  keeps stored=7955814349 held=1330188014 queries=[q2:6375498,q3:198812,q4:419154984,q5:212689581,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:279436656,q13:57948,q14:38308110,q15:19352196,q16:1521,q18:16247790,q19:73416,q21:148410,q22:4654609,q23:116588488,q24:824282305,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:2278,q38:79095336,q39:2511420,q40:278927805,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:560343589,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:19606042,q62:10634,q64:1672100234,q65:21225,q66:1420518,q68:31275706,q69:6588,q71:1068934,q73:33789465,q74:153766192,q75:1809144,q76:14173872,q77:49856,q78:654863380,q79:26432014,q80:1301054435,q81:47675366,q82:2619,q84:232297,q85:279354429,q87:79095336,q88:720856,q90:382478,q91:6984389,q92:5864,q93:558566137,q94:1521,q95:69473488,q96:61157,q97:17660,q99:10136]
+ pass 19 table=inventory loaded=1160450632 groups=332 chunks=1 feeds=6 holds=0
+  read groups=[0-331] columns=[inv_date_sk,inv_item_sk,inv_quantity_on_hand,inv_warehouse_sk]
+  scan q21/3 node=22 side=probe rows=40717566 bytes=1160450632 to=7 as=state
+   GpuHashJoin node=19 rows=40717566 bytes=1567626296 build=20
+   GpuProject node=18 rows=40717566 bytes=1567626296
+   GpuHashJoin node=14 rows=2588922 bytes=130740572 build=15
+   GpuProject node=13 rows=2588922 bytes=130740572
+   GpuHashJoin node=9 rows=90882 bytes=4226024 build=10
+   GpuProject node=8 rows=90882 bytes=4226024
+  scan q22/2 node=14 side=probe rows=40717566 bytes=829620408 to=5 as=state
+   GpuHashJoin node=10 rows=8112312 bytes=99375822 build=11
+   GpuHashJoin node=7 rows=8112312 bytes=562816075 build=8
+   GpuProject node=6 rows=8112312 bytes=562816075
+  scan q37/2 node=16 side=probe rows=40717566 bytes=829620408 to=6 as=build
+   GpuFilter node=15 rows=40717566 bytes=5089696 mask=yes hides=25223020
+   GpuHashJoin node=11 rows=1170 bytes=246219 build=12
+   GpuHashJoin node=7 rows=26 bytes=6108 build=8
+  scan q39/3 node=24 side=probe rows=40717566 bytes=1160450632 to=10 as=state
+   GpuHashJoin node=21 rows=40717566 bytes=1160450632 build=22
+   GpuProject node=20 rows=40717566 bytes=1160450632
+   GpuHashJoin node=17 rows=40717566 bytes=1898456520 build=18
+   GpuProject node=16 rows=40717566 bytes=1898456520
+   GpuHashJoin node=12 rows=624024 bytes=29095123 build=13
+   GpuProject node=11 rows=624024 bytes=29095123
+  scan q39/7 node=43 side=probe rows=40717566 bytes=1160450632 to=29 as=state
+   GpuHashJoin node=40 rows=40717566 bytes=1160450632 build=41
+   GpuProject node=39 rows=40717566 bytes=1160450632
+   GpuHashJoin node=36 rows=40717566 bytes=1898456520 build=37
+   GpuProject node=35 rows=40717566 bytes=1898456520
+   GpuHashJoin node=31 rows=624024 bytes=29095123 build=32
+   GpuProject node=30 rows=624024 bytes=29095123
+  scan q82/2 node=16 side=probe rows=40717566 bytes=829620408 to=6 as=build
+   GpuFilter node=15 rows=40717566 bytes=5089696 mask=yes hides=25223020
+   GpuHashJoin node=11 rows=2113 bytes=287267 build=12
+   GpuHashJoin node=7 rows=35 bytes=3765 build=8
+  drain q21 node=7 to=6 as=state
+  drain q21 node=6 to=1 as=state
+   GpuProject node=5 rows=10098 bytes=632399
+   GpuFilter node=4 rows=5859 bytes=319312
+   GpuProject node=3 rows=5859 bytes=319312
+   GpuSort node=2 rows=100 bytes=4060
+  drain q21 node=1 to=0 as=answer
+  drain q22 node=5 to=4 as=state
+  drain q22 node=4 to=1 as=state
+   GpuProject node=3 rows=103903 bytes=6348197
+   GpuSort node=2 rows=100 bytes=6155
+  drain q22 node=1 to=0 as=answer
+  drain q39 node=10 to=9 as=state
+  drain q39 node=29 to=28 as=state
+  drain q39 node=9 to=6 as=build
+   GpuProject node=8 rows=156006 bytes=6337745
+   GpuFilter node=7 rows=10807 bytes=439035
+   GpuProject node=6 rows=10807 bytes=439035
+  drain q39 node=28 to=2 as=state
+   GpuProject node=27 rows=156006 bytes=6337745
+   GpuFilter node=26 rows=10962 bytes=445335
+   GpuProject node=25 rows=10962 bytes=445335
+   GpuHashJoin node=5 rows=750 bytes=60940 build=6
+   GpuProject node=4 rows=750 bytes=91410
+   GpuSort node=3 rows=750 bytes=91410
+  drain q39 node=2 to=0 as=answer
+   GpuProject node=1 rows=750 bytes=60940
+  peak total=22832268606 stored=7989620860 held=1330188014 chunk=1160450632 outputs=12352009100 query=q39 at=pass
+  keeps stored=7948505862 held=1330188014 queries=[q2:6375498,q3:198812,q4:419154984,q5:212689581,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:279436656,q13:57948,q14:38308110,q15:19352196,q16:1521,q18:16247790,q19:73416,q23:116588488,q24:824282305,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:6524,q38:79095336,q40:278927805,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:560343589,q52:50280,q54:31188,q55:48555,q56:7128981,q58:13094427,q59:6368717,q60:7726635,q61:19606042,q62:10634,q64:1672100234,q65:21225,q66:1420518,q68:31275706,q69:6588,q71:1068934,q73:33789465,q74:153766192,q75:1809144,q76:14173872,q77:49856,q78:654863380,q79:26432014,q80:1301054435,q81:47675366,q82:4325,q84:232297,q85:279354429,q87:79095336,q88:720856,q90:382478,q91:6984389,q92:5864,q93:558566137,q94:1521,q95:69473488,q96:61157,q97:17660,q99:10136]
+ pass 20 table=web_sales loaded=8387153634 groups=235 chunks=2 feeds=37 holds=16
+  read groups=[0-234] columns=[ws_bill_addr_sk,ws_bill_customer_sk,ws_ext_discount_amt,ws_ext_list_price,ws_ext_sales_price,ws_ext_ship_cost,ws_ext_wholesale_cost,ws_item_sk,ws_list_price,ws_net_paid,ws_net_profit,ws_order_number,ws_promo_sk,ws_quantity,ws_sales_price,ws_ship_addr_sk,ws_ship_customer_sk,ws_ship_date_sk,ws_ship_hdemo_sk,ws_ship_mode_sk,ws_sold_date_sk,ws_sold_time_sk,ws_warehouse_sk,ws_web_page_sk,ws_web_site_sk,ws_wholesale_cost]
+  scan q2/2 node=21 side=probe rows=28797094 bytes=698329530 to=13 as=state
+   GpuProject node=20 rows=28797094 bytes=698329530
+   GpuUnion node=19 rows=86393103 bytes=2095032750 share=0.3333
+   GpuMergePartitions node=18 rows=86393103 bytes=2095032750 share=0.3333
+   GpuHashJoin node=15 rows=86097535 bytes=3057975810 build=16 share=0.3333
+   GpuProject node=14 rows=86097535 bytes=3057975810 share=0.3333
+  scan q2/6 node=39 side=probe rows=28797094 bytes=698329530 to=31 as=state
+   GpuProject node=38 rows=28797094 bytes=698329530
+   GpuUnion node=37 rows=86393103 bytes=2095032750 share=0.3333
+   GpuMergePartitions node=36 rows=86393103 bytes=2095032750 share=0.3333
+   GpuHashJoin node=33 rows=86097535 bytes=3057975810 build=34 share=0.3333
+   GpuProject node=32 rows=86097535 bytes=3057975810 share=0.3333
+  scan q4/14 node=77 side=probe rows=28797094 bytes=2325365342 to=68 as=state
+   GpuHashJoin node=74 rows=28789989 bytes=4747669088 build=75
+   GpuHashJoin node=70 rows=5730874 bytes=945074639 build=71
+   GpuProject node=69 rows=5730874 bytes=945074639
+  scan q4/17 node=89 side=probe rows=28797094 bytes=2325365342 to=80 as=state
+   GpuHashJoin node=86 rows=28789989 bytes=4747669088 build=87
+   GpuHashJoin node=82 rows=5757356 bytes=949442375 build=83
+   GpuProject node=81 rows=5757356 bytes=949442375
+  scan q5/10 node=59 side=probe rows=28797094 bytes=1396659060 to=47 as=state
+   GpuProject node=58 rows=28797094 bytes=2325365342
+   GpuUnion node=57 rows=31676761 bytes=2557898456 share=0.9091
+   GpuMergePartitions node=56 rows=31676761 bytes=2557898456 share=0.9091
+   GpuHashJoin node=52 rows=333808 bytes=24242811 build=53 share=0.9091
+   GpuHashJoin node=49 rows=333767 bytes=28245045 build=50 share=0.9091
+   GpuProject node=48 rows=333767 bytes=28245045 share=0.9091
+  scan q5/12 node=64 side=probe rows=28797094 bytes=701929167 to=47 as=state
+   GpuHashJoin node=61 rows=2879667 bytes=233253032 build=62
+   GpuProject node=60 rows=2879667 bytes=232533114
+   GpuUnion node=57 rows=31676761 bytes=2557898456 share=0.0909
+   GpuMergePartitions node=56 rows=31676761 bytes=2557898456 share=0.0909
+   GpuHashJoin node=52 rows=333808 bytes=24242811 build=53 share=0.0909
+   GpuHashJoin node=49 rows=333767 bytes=28245045 build=50 share=0.0909
+   GpuProject node=48 rows=333767 bytes=28245045 share=0.0909
+  held q10/6 node=30 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  scan q11/8 node=47 side=probe rows=28797094 bytes=1396659060 to=38 as=state
+   GpuHashJoin node=44 rows=28789989 bytes=3819191942 build=45
+   GpuHashJoin node=40 rows=5730874 bytes=760253951 build=41
+   GpuProject node=39 rows=5730874 bytes=760253951
+  scan q11/11 node=59 side=probe rows=28797094 bytes=1396659060 to=50 as=state
+   GpuHashJoin node=56 rows=28789989 bytes=3819191942 build=57
+   GpuHashJoin node=52 rows=5757356 bytes=763767643 build=53
+   GpuProject node=51 rows=5757356 bytes=763767643
+  scan q14/5 node=35 side=probe rows=28797094 bytes=932305919 to=16 as=state
+   GpuHashJoin node=31 rows=17279936 bytes=419038448 build=32
+   GpuProject node=30 rows=17279936 bytes=419038448
+   GpuUnion node=17 rows=117545970 bytes=2850489774 share=0.1470
+  scan q14/12 node=63 side=probe rows=28797094 bytes=467952778 to=54 as=build
+   GpuHashJoin node=60 rows=28797094 bytes=935905556 build=61
+   GpuProject node=59 rows=28797094 bytes=935905556
+   GpuHashJoin node=55 rows=17279936 bytes=421198440 build=56
+  scan q14/24 node=115 side=probe rows=28797094 bytes=932305919 to=96 as=state
+   GpuHashJoin node=111 rows=17279936 bytes=419038448 build=112
+   GpuProject node=110 rows=17279936 bytes=419038448
+   GpuUnion node=97 rows=117545970 bytes=2850489774 share=0.1470
+  scan q14/31 node=143 side=probe rows=28797094 bytes=467952778 to=134 as=build
+   GpuHashJoin node=140 rows=28797094 bytes=935905556 build=141
+   GpuProject node=139 rows=28797094 bytes=935905556
+   GpuHashJoin node=135 rows=17279936 bytes=421198440 build=136
+  scan q14/43 node=195 side=probe rows=28797094 bytes=932305919 to=176 as=state
+   GpuHashJoin node=191 rows=17279936 bytes=419038448 build=192
+   GpuProject node=190 rows=17279936 bytes=419038448
+   GpuUnion node=177 rows=117545970 bytes=2850489774 share=0.1470
+  scan q14/46 node=208 side=probe rows=28797094 bytes=1166282308 to=199 as=build
+   GpuHashJoin node=205 rows=28797094 bytes=1868211475 build=206
+   GpuProject node=204 rows=28797094 bytes=1868211475
+   GpuHashJoin node=200 rows=919367 bytes=52174078 build=201
+  scan q14/50 node=223 side=probe rows=28797094 bytes=467952778 to=214 as=build
+   GpuHashJoin node=220 rows=28797094 bytes=935905556 build=221
+   GpuProject node=219 rows=28797094 bytes=935905556
+   GpuHashJoin node=215 rows=17279936 bytes=421198440 build=216
+  scan q23/13 node=78 side=probe rows=28797094 bytes=1400258697 to=69 as=build
+   GpuHashJoin node=75 rows=28789989 bytes=1969955072 build=76
+   GpuProject node=74 rows=28789989 bytes=1969955072
+   GpuHashJoin node=70 rows=262643 bytes=15844438 build=71
+  held q31/11 node=65 side=probe rows=28797094 bytes=932305919 stops=columns kept_rows=28797094 kept_bytes=932305919
+  held q31/14 node=78 side=probe rows=28797094 bytes=932305919 stops=columns kept_rows=28797094 kept_bytes=932305919
+  held q31/17 node=91 side=probe rows=28797094 bytes=932305919 stops=columns kept_rows=28797094 kept_bytes=932305919
+  held q33/14 node=67 side=probe rows=28797094 bytes=1166282308 stops=columns kept_rows=28797094 kept_bytes=1166282308
+  held q35/6 node=30 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  scan q38/2 node=16 side=probe rows=28797094 bytes=467952778 to=6 as=state
+   GpuHashJoin node=12 rows=5789128 bytes=70916818 build=13
+   GpuProject node=11 rows=5789128 bytes=70916818
+   GpuHashJoin node=8 rows=5788392 bytes=138501457 build=9
+   GpuProject node=7 rows=5788392 bytes=138501457
+  held q45/4 node=24 side=probe rows=28797094 bytes=1166282308 stops=columns kept_rows=28797094 kept_bytes=1166282308
+  scan q54/3 node=36 side=probe rows=28797094 bytes=701929167 to=22 as=build
+   GpuProject node=35 rows=28797094 bytes=701929167
+   GpuUnion node=32 rows=86393103 bytes=2105831889 share=0.3333
+   GpuMergePartitions node=31 rows=86393103 bytes=2105831889 share=0.3333
+   GpuHashJoin node=27 rows=2060772 bytes=33487548 build=28 share=0.3333
+   GpuHashJoin node=23 rows=67514 bytes=548552 build=24 share=0.3333
+  held q56/14 node=67 side=probe rows=28797094 bytes=1166282308 stops=columns kept_rows=28797094 kept_bytes=1166282308
+  scan q58/14 node=65 side=probe rows=28797094 bytes=932305919 to=49 as=state
+   GpuHashJoin node=62 rows=28797094 bytes=1277871051 build=63
+   GpuProject node=61 rows=28797094 bytes=1277871051
+   GpuHashJoin node=58 rows=28790056 bytes=1162398515 build=59
+   GpuProject node=57 rows=28790056 bytes=1162398515
+   GpuHashJoin node=50 rows=208297 bytes=7550772 build=51
+  held q60/14 node=67 side=probe rows=28797094 bytes=1166282308 stops=columns kept_rows=28797094 kept_bytes=1166282308
+  scan q62/4 node=24 side=probe rows=28797094 bytes=1169881945 to=5 as=state
+   GpuHashJoin node=20 rows=28790025 bytes=1457452661 build=21
+   GpuProject node=19 rows=28790025 bytes=1457452661
+   GpuHashJoin node=16 rows=28786495 bytes=1558030262 build=17
+   GpuProject node=15 rows=28786495 bytes=1558030262
+   GpuHashJoin node=12 rows=28784667 bytes=1615501259 build=13
+   GpuProject node=11 rows=28784667 bytes=1615501259
+   GpuHashJoin node=7 rows=5783286 bytes=324563741 build=8
+   GpuProject node=6 rows=5783286 bytes=277574542
+  scan q66/4 node=30 side=probe rows=28797094 bytes=2098588227 to=11 as=state
+   GpuHashJoin node=27 rows=28790025 bytes=4169711789 build=28
+   GpuProject node=26 rows=28790025 bytes=4169711789
+   GpuHashJoin node=22 rows=5730891 bytes=876573069 build=23
+   GpuProject node=21 rows=5730891 bytes=876573069
+   GpuHashJoin node=17 rows=2218160 bytes=321255826 build=18
+   GpuHashJoin node=13 rows=222214 bytes=30377661 build=14
+   GpuProject node=12 rows=222214 bytes=29238820
+  held q69/6 node=29 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  scan q71/3 node=23 side=probe rows=28797094 bytes=1166282308 to=6 as=state
+   GpuHashJoin node=19 rows=924981 bytes=29946261 build=20
+   GpuProject node=18 rows=924981 bytes=29946261
+   GpuUnion node=17 rows=6303922 bytes=204089480 share=0.1467
+   GpuMergePartitions node=16 rows=6303922 bytes=204089480 share=0.1467
+   GpuHashJoin node=12 rows=116761 bytes=6159930 build=13 share=0.1467
+   GpuHashJoin node=8 rows=44718 bytes=2722297 build=9 share=0.1467
+   GpuProject node=7 rows=44718 bytes=2722297 share=0.1467
+  scan q74/8 node=47 side=probe rows=28797094 bytes=932305919 to=38 as=state
+   GpuHashJoin node=44 rows=28789989 bytes=1847597622 build=45
+   GpuHashJoin node=40 rows=5730874 bytes=367782900 build=41
+   GpuProject node=39 rows=5730874 bytes=367782900
+  scan q74/11 node=59 side=probe rows=28797094 bytes=932305919 to=50 as=state
+   GpuHashJoin node=56 rows=28789989 bytes=1847597622 build=57
+   GpuHashJoin node=52 rows=5757356 bytes=369488219 build=53
+   GpuProject node=51 rows=5757356 bytes=369488219
+  scan q75/10 node=55 side=probe rows=28797094 bytes=1400258697 to=44 as=build
+   GpuHashJoin node=51 rows=2866628 bytes=232555201 build=52
+   GpuProject node=50 rows=2866628 bytes=232555201
+   GpuHashJoin node=46 rows=561801 bytes=45576114 build=47
+   GpuProject node=45 rows=561801 bytes=45576114
+  scan q75/22 node=107 side=probe rows=28797094 bytes=1400258697 to=96 as=build
+   GpuHashJoin node=103 rows=2866628 bytes=232555201 build=104
+   GpuProject node=102 rows=2866628 bytes=232555201
+   GpuHashJoin node=98 rows=567560 bytes=46043305 build=99
+   GpuProject node=97 rows=567560 bytes=46043305
+  scan q76/5 node=30 side=probe rows=28797094 bytes=1166282308 to=7 as=state
+   GpuFilter node=29 rows=7176 bytes=232323
+   GpuHashJoin node=26 rows=7176 bytes=245802 build=27
+   GpuProject node=25 rows=7176 bytes=245802
+   GpuHashJoin node=22 rows=3618 bytes=212193 build=23
+   GpuProject node=21 rows=3618 bytes=212193
+   GpuProject node=20 rows=3618 bytes=262853
+   GpuUnion node=8 rows=2738254 bytes=183357929 share=0.0013
+  scan q77/15 node=81 side=probe rows=28797094 bytes=1396659060 to=72 as=state
+   GpuHashJoin node=77 rows=648077 bytes=26166110 build=78
+   GpuHashJoin node=74 rows=647999 bytes=26162960 build=75
+   GpuProject node=73 rows=647999 bytes=26162960
+  scan q78/2 node=23 side=probe rows=28797094 bytes=2098588227 to=13 as=state
+   GpuHashJoin node=20 rows=28797094 bytes=2098588227 build=21
+   GpuProject node=19 rows=28797094 bytes=2098588227
+   GpuFilter node=18 rows=28797094 bytes=3599637 mask=yes hides=2879667
+   GpuHashJoin node=15 rows=25911111 bytes=1677744438 build=16
+   GpuProject node=14 rows=25911111 bytes=1677744438
+  scan q80/17 node=82 side=probe rows=28797094 bytes=2098588227 to=61 as=state
+   GpuHashJoin node=79 rows=28797094 bytes=2793318120 build=80
+   GpuProject node=78 rows=28797094 bytes=2793318120
+   GpuHashJoin node=74 rows=648077 bytes=57597846 build=75
+   GpuHashJoin node=71 rows=648001 bytes=65367111 build=72
+   GpuProject node=70 rows=648001 bytes=65367111
+   GpuHashJoin node=66 rows=36278 bytes=3364790 build=67
+   GpuHashJoin node=62 rows=35734 bytes=3023995 build=63
+  held q85/6 node=34 side=probe rows=28797094 bytes=2098588227 stops=22 kept_rows=102667 kept_bytes=11627044
+   GpuFilter node=33 rows=28797094 bytes=3599637 mask=yes hides=27773964
+   GpuHashJoin node=30 rows=102684 bytes=12463276 build=31
+   GpuProject node=29 rows=102684 bytes=12463276
+   GpuHashJoin node=26 rows=102667 bytes=11627044 build=27
+  scan q87/2 node=16 side=probe rows=28797094 bytes=467952778 to=6 as=state
+   GpuHashJoin node=12 rows=5789128 bytes=70916818 build=13
+   GpuProject node=11 rows=5789128 bytes=70916818
+   GpuHashJoin node=8 rows=5788392 bytes=138501457 build=9
+   GpuProject node=7 rows=5788392 bytes=138501457
+  scan q90/3 node=21 side=probe rows=28797094 bytes=701929167 to=7 as=state
+   GpuHashJoin node=17 rows=2873639 bytes=46696634 build=18
+   GpuHashJoin node=13 rows=257824 bytes=2094820 build=14
+   GpuHashJoin node=9 rows=2796 bytes=45436 build=10
+   GpuProject node=8 rows=2796 bytes=3146
+  scan q90/7 node=38 side=probe rows=28797094 bytes=701929167 to=24 as=state
+   GpuHashJoin node=34 rows=2873639 bytes=46696634 build=35
+   GpuHashJoin node=30 rows=429448 bytes=3489265 build=31
+   GpuHashJoin node=26 rows=4838 bytes=78618 build=27
+   GpuProject node=25 rows=4838 bytes=5443
+  scan q92/2 node=17 side=probe rows=28797094 bytes=932305919 to=7 as=build
+   GpuHashJoin node=13 rows=31961 bytes=1034740 build=14
+   GpuProject node=12 rows=31961 bytes=1034740
+   GpuHashJoin node=8 rows=879 bytes=21316 build=9
+  scan q92/4 node=25 side=probe rows=28797094 bytes=932305919 to=20 as=state
+   GpuHashJoin node=21 rows=826948 bytes=20053490 build=22
+  held q94/3 node=23 side=probe rows=28797094 bytes=2098588227 stops=columns kept_rows=28797094 kept_bytes=2098588227
+  held q94/4 node=24 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  held q95/3 node=23 side=probe rows=28797094 bytes=1864611838 stops=columns kept_rows=28797094 kept_bytes=1864611838
+  scan q95/4 node=26 side=build rows=28797094 bytes=467952778 to=25 as=build
+  held q95/5 node=27 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  scan q95/7 node=33 side=build rows=28797094 bytes=467952778 to=32 as=build
+  held q95/8 node=34 side=probe rows=28797094 bytes=467952778 stops=columns kept_rows=28797094 kept_bytes=467952778
+  copy scans=[q10/6,q31/11,q31/14,q31/17,q33/14,q35/6,q45/4,q56/14,q60/14,q69/6,q94/3,q94/4,q95/3,q95/5,q95/8] bytes=3963200065
+  drain q4 node=68 to=67 as=state
+  drain q4 node=80 to=79 as=state
+  drain q5 node=47 to=46 as=state
+  drain q5 node=46 to=6 as=state
+   GpuProject node=45 rows=12 bytes=1022
+   GpuProject node=44 rows=12 bytes=1110
+   GpuUnion node=7 rows=1403 bytes=139197 share=0.0086
+  drain q11 node=38 to=37 as=state
+  drain q11 node=50 to=49 as=state
+  drain q38 node=6 to=5 as=build
+  drain q58 node=49 to=48 as=state
+  drain q62 node=5 to=4 as=state
+  drain q62 node=4 to=1 as=state
+   GpuProject node=3 rows=144 bytes=11604
+   GpuSort node=2 rows=100 bytes=7968
+  drain q62 node=1 to=0 as=answer
+  drain q66 node=11 to=10 as=state
+  drain q66 node=10 to=6 as=state
+   GpuProject node=9 rows=6 bytes=2968
+   GpuUnion node=8 rows=12 bytes=5936 share=0.5000
+   GpuProject node=7 rows=12 bytes=6130 share=0.5000
+  drain q74 node=38 to=37 as=state
+  drain q74 node=50 to=49 as=state
+  replay q75/11 node=56 to=10 as=state
+   GpuHashJoin node=43 rows=561801 bytes=50070522 build=44
+   GpuProject node=42 rows=561801 bytes=36446846
+   GpuUnion node=11 rows=3824338 bytes=248103947 share=0.1469
+  replay q75/23 node=108 to=62 as=state
+   GpuHashJoin node=95 rows=567560 bytes=50583794 build=96
+   GpuProject node=94 rows=567560 bytes=36820462
+   GpuUnion node=63 rows=3863963 bytes=250674611 share=0.1469
+  drain q77 node=72 to=71 as=state
+  drain q77 node=71 to=7 as=state
+   GpuProject node=70 rows=336 bytes=13566
+   GpuHashJoin node=57 rows=336 bytes=27132 build=58
+   GpuProject node=56 rows=336 bytes=27132
+   GpuProject node=55 rows=336 bytes=24070
+   GpuUnion node=8 rows=435 bytes=31459 share=0.7724
+  drain q78 node=13 to=12 as=state
+  drain q78 node=12 to=11 as=build
+   GpuProject node=11 rows=25906928 bytes=1677473588
+  drain q80 node=61 to=60 as=state
+  drain q80 node=60 to=6 as=state
+   GpuProject node=59 rows=12 bytes=828
+   GpuProject node=58 rows=12 bytes=1110
+   GpuUnion node=7 rows=501 bytes=49334 share=0.0240
+  drain q87 node=6 to=5 as=build
+  drain q90 node=7 to=6 as=state
+  drain q90 node=24 to=23 as=state
+  drain q90 node=6 to=5 as=build
+   GpuProject node=5 rows=1 bytes=9
+  drain q90 node=23 to=1 as=state
+   GpuProject node=22 rows=1 bytes=9
+   GpuCrossJoin node=4 rows=1 bytes=18 build=5
+   GpuProject node=3 rows=1 bytes=17
+   GpuSort node=2 rows=1 bytes=17
+  drain q90 node=1 to=0 as=answer
+  drain q92 node=20 to=19 as=state
+  drain q92 node=19 to=5 as=state
+   GpuProject node=18 rows=26001 bytes=630526
+   GpuHashJoin node=6 rows=224 bytes=3612 build=7
+  drain q92 node=5 to=4 as=state
+  drain q92 node=4 to=0 as=answer
+   GpuLimit node=3 rows=1 bytes=17
+   GpuProject node=2 rows=1 bytes=34
+   GpuProject node=1 rows=1 bytes=17
+  peak total=31645890987 stored=15243934923 held=5305015123 chunk=4294656003 outputs=6802284938 query=q4 at=pass
+  keeps stored=14861067721 held=5258220533 queries=[q2:6502794,q3:198812,q4:356319983,q5:813825,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:216601655,q13:57948,q14:3433051931,q15:19352196,q16:1521,q18:16247790,q19:73416,q23:110279742,q24:824282305,q26:2321053,q30:17612,q31:22136,q32:4537,q33:5540370,q34:33793808,q35:19833,q37:6524,q38:88606453,q40:278927805,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:560343589,q52:50280,q54:1659964,q55:48555,q56:7128981,q58:9672014,q59:6368717,q60:7726635,q61:19606042,q64:1672100234,q65:21225,q66:718523,q68:31275706,q69:6588,q71:3249658,q73:33789465,q74:119219925,q75:495221016,q76:9502451,q77:37235,q78:2651622722,q79:26432014,q80:1115281778,q81:47675366,q82:4325,q84:232297,q85:10513,q87:88606453,q88:720856,q91:6984389,q93:558566137,q94:1521,q95:1926886052,q96:61157,q97:17660,q99:10136]
+ pass 21 table=catalog_sales loaded=16299670568 groups=469 chunks=4 feeds=33 holds=11
+  read groups=[0-468] columns=[cs_bill_addr_sk,cs_bill_cdemo_sk,cs_bill_customer_sk,cs_call_center_sk,cs_catalog_page_sk,cs_coupon_amt,cs_ext_discount_amt,cs_ext_list_price,cs_ext_sales_price,cs_ext_ship_cost,cs_ext_wholesale_cost,cs_item_sk,cs_list_price,cs_net_paid_inc_tax,cs_net_profit,cs_order_number,cs_promo_sk,cs_quantity,cs_sales_price,cs_ship_addr_sk,cs_ship_customer_sk,cs_ship_date_sk,cs_ship_mode_sk,cs_sold_date_sk,cs_sold_time_sk,cs_warehouse_sk,cs_wholesale_cost]
+  scan q2/3 node=23 side=probe rows=57596009 bytes=1396703220 to=13 as=state
+   GpuProject node=22 rows=57596009 bytes=1396703220
+   GpuUnion node=19 rows=86393103 bytes=2095032750 share=0.6667
+   GpuMergePartitions node=18 rows=86393103 bytes=2095032750 share=0.6667
+   GpuHashJoin node=15 rows=86097535 bytes=3057975810 build=16 share=0.6667
+   GpuProject node=14 rows=86097535 bytes=3057975810 share=0.6667
+  scan q2/7 node=41 side=probe rows=57596009 bytes=1396703220 to=31 as=state
+   GpuProject node=40 rows=57596009 bytes=1396703220
+   GpuUnion node=37 rows=86393103 bytes=2095032750 share=0.6667
+   GpuMergePartitions node=36 rows=86393103 bytes=2095032750 share=0.6667
+   GpuHashJoin node=33 rows=86097535 bytes=3057975810 build=34 share=0.6667
+   GpuProject node=32 rows=86097535 bytes=3057975810 share=0.6667
+  scan q4/8 node=51 side=probe rows=57596009 bytes=4650877732 to=42 as=state
+   GpuHashJoin node=48 rows=57308555 bytes=9450872888 build=49
+   GpuHashJoin node=44 rows=11365787 bytes=1874276610 build=45
+   GpuProject node=43 rows=11365787 bytes=1874276610
+  scan q4/11 node=63 side=probe rows=57596009 bytes=4650877732 to=54 as=state
+   GpuHashJoin node=60 rows=57308555 bytes=9450872888 build=61
+   GpuHashJoin node=56 rows=11365454 bytes=1874214937 build=57
+   GpuProject node=55 rows=11365454 bytes=1874214937
+  scan q5/6 node=41 side=probe rows=57596009 bytes=2793406440 to=29 as=state
+   GpuProject node=40 rows=57596009 bytes=4650877732
+   GpuUnion node=39 rows=63358892 bytes=5116230538 share=0.9090
+   GpuMergePartitions node=38 rows=63358892 bytes=5116230538 share=0.9090
+   GpuHashJoin node=34 rows=649501 bytes=47170017 build=35 share=0.9090
+   GpuHashJoin node=31 rows=647387 bytes=54785136 build=32 share=0.9090
+   GpuProject node=30 rows=647387 bytes=54785136 share=0.9090
+  held q10/8 node=35 side=probe rows=57596009 bytes=935935148 stops=columns kept_rows=57596009 kept_bytes=935935148
+  scan q14/3 node=29 side=probe rows=57596009 bytes=1864670794 to=16 as=state
+   GpuHashJoin node=25 rows=34259741 bytes=830798720 build=26
+   GpuProject node=24 rows=34259741 bytes=830798720
+   GpuUnion node=17 rows=117545970 bytes=2850489774 share=0.2915
+  scan q14/15 node=76 side=probe rows=57596009 bytes=935935148 to=67 as=build
+   GpuHashJoin node=73 rows=57596009 bytes=1871870296 build=74
+   GpuProject node=72 rows=57596009 bytes=1871870296
+   GpuHashJoin node=68 rows=34259741 bytes=835081188 build=69
+  scan q14/22 node=109 side=probe rows=57596009 bytes=1864670794 to=96 as=state
+   GpuHashJoin node=105 rows=34259741 bytes=830798720 build=106
+   GpuProject node=104 rows=34259741 bytes=830798720
+   GpuUnion node=97 rows=117545970 bytes=2850489774 share=0.2915
+  scan q14/27 node=128 side=probe rows=57596009 bytes=2332638368 to=119 as=build
+   GpuHashJoin node=125 rows=57596009 bytes=3736541090 build=126
+   GpuProject node=124 rows=57596009 bytes=3736541090
+   GpuHashJoin node=120 rows=1855536 bytes=105301668 build=121
+  scan q14/34 node=156 side=probe rows=57596009 bytes=935935148 to=147 as=build
+   GpuHashJoin node=153 rows=57596009 bytes=1871870296 build=154
+   GpuProject node=152 rows=57596009 bytes=1871870296
+   GpuHashJoin node=148 rows=34259741 bytes=835081188 build=149
+  scan q14/41 node=189 side=probe rows=57596009 bytes=1864670794 to=176 as=state
+   GpuHashJoin node=185 rows=34259741 bytes=830798720 build=186
+   GpuProject node=184 rows=34259741 bytes=830798720
+   GpuUnion node=177 rows=117545970 bytes=2850489774 share=0.2915
+  scan q14/53 node=236 side=probe rows=57596009 bytes=935935148 to=227 as=build
+   GpuHashJoin node=233 rows=57596009 bytes=1871870296 build=234
+   GpuProject node=232 rows=57596009 bytes=1871870296
+   GpuHashJoin node=228 rows=34259741 bytes=835081188 build=229
+  held q15/3 node=17 side=probe rows=57596009 bytes=1864670794 stops=columns kept_rows=57596009 kept_bytes=1864670794
+  held q16/3 node=23 side=probe rows=57596009 bytes=4197309162 stops=15 kept_rows=1983497 kept_bytes=128431436
+   GpuHashJoin node=19 rows=1983497 bytes=128431436 build=20
+  held q16/4 node=24 side=probe rows=57596009 bytes=935935148 stops=9 kept_rows=57596009 kept_bytes=935935148
+  held q18/6 node=32 side=probe rows=57596009 bytes=6054780454 stops=columns kept_rows=57596009 kept_bytes=6054780454
+  scan q23/2 node=20 side=probe rows=57596009 bytes=2800605942 to=11 as=build
+   GpuHashJoin node=17 rows=57308555 bytes=3921269503 build=18
+   GpuProject node=16 rows=57308555 bytes=3921269503
+   GpuHashJoin node=12 rows=523522 bytes=31566741 build=13
+  held q26/4 node=22 side=probe rows=57596009 bytes=5126044808 stops=columns kept_rows=57596009 kept_bytes=5126044808
+  scan q32/2 node=16 side=probe rows=57596009 bytes=1864670794 to=6 as=build
+   GpuHashJoin node=12 rows=7524 bytes=243591 build=13
+   GpuProject node=11 rows=7524 bytes=243591
+   GpuHashJoin node=7 rows=198 bytes=4802 build=8
+  scan q32/4 node=24 side=probe rows=57596009 bytes=1864670794 to=19 as=state
+   GpuHashJoin node=20 rows=1647213 bytes=39944916 build=21
+  held q33/9 node=47 side=probe rows=57596009 bytes=2332638368 stops=columns kept_rows=57596009 kept_bytes=2332638368
+  held q35/8 node=35 side=probe rows=57596009 bytes=935935148 stops=columns kept_rows=57596009 kept_bytes=935935148
+  scan q37/3 node=17 side=probe rows=57596009 bytes=467967574 to=4 as=state
+   GpuHashJoin node=5 rows=60398 bytes=13672606 build=6
+  scan q38/5 node=31 side=probe rows=57596009 bytes=935935148 to=21 as=state
+   GpuHashJoin node=27 rows=11466830 bytes=140468668 build=28
+   GpuProject node=26 rows=11466830 bytes=140468668
+   GpuHashJoin node=23 rows=11438090 bytes=273609175 build=24
+   GpuProject node=22 rows=11438090 bytes=273609175
+  scan q40/4 node=24 side=probe rows=57596009 bytes=2800605942 to=5 as=state
+   GpuHashJoin node=21 rows=57596009 bytes=3261374014 build=22
+   GpuProject node=20 rows=57596009 bytes=3261374014
+   GpuHashJoin node=17 rows=57308024 bytes=3130450815 build=18
+   GpuProject node=16 rows=57308024 bytes=3130450815
+   GpuHashJoin node=12 rows=3646151 bytes=242924819 build=13
+   GpuProject node=11 rows=3646151 bytes=242924819
+   GpuHashJoin node=7 rows=71023 bytes=4447824 build=8
+   GpuProject node=6 rows=71023 bytes=4447824
+  scan q54/2 node=34 side=probe rows=57596009 bytes=1403902722 to=22 as=build
+   GpuProject node=33 rows=57596009 bytes=1403902722
+   GpuUnion node=32 rows=86393103 bytes=2105831889 share=0.6667
+   GpuMergePartitions node=31 rows=86393103 bytes=2105831889 share=0.6667
+   GpuHashJoin node=27 rows=2060772 bytes=33487548 build=28 share=0.6667
+   GpuHashJoin node=23 rows=67514 bytes=548552 build=24 share=0.6667
+  held q56/9 node=47 side=probe rows=57596009 bytes=2332638368 stops=columns kept_rows=57596009 kept_bytes=2332638368
+  scan q58/4 node=27 side=probe rows=57596009 bytes=1864670794 to=11 as=state
+   GpuHashJoin node=24 rows=57596009 bytes=2555822906 build=25
+   GpuProject node=23 rows=57596009 bytes=2555822906
+   GpuHashJoin node=20 rows=57307479 bytes=2313789469 build=21
+   GpuProject node=19 rows=57307479 bytes=2313789469
+   GpuHashJoin node=12 rows=305351 bytes=11068978 build=13
+  held q60/9 node=47 side=probe rows=57596009 bytes=2332638368 stops=columns kept_rows=57596009 kept_bytes=2332638368
+  scan q64/1 node=48 side=probe rows=57596009 bytes=1864670794 to=43 as=state
+   GpuHashJoin node=45 rows=5762883 bytes=418529381 build=46
+   GpuProject node=44 rows=5762883 bytes=418529381
+  scan q64/20 node=112 side=probe rows=57596009 bytes=1864670794 to=107 as=state
+   GpuHashJoin node=109 rows=5762883 bytes=418529381 build=110
+   GpuProject node=108 rows=5762883 bytes=418529381
+  scan q66/9 node=52 side=probe rows=57596009 bytes=4197309162 to=33 as=state
+   GpuHashJoin node=49 rows=57308024 bytes=8300119112 build=50
+   GpuProject node=48 rows=57308024 bytes=8300119112
+   GpuHashJoin node=44 rows=11365868 bytes=1738488061 build=45
+   GpuProject node=43 rows=11365868 bytes=1738488061
+   GpuHashJoin node=39 rows=4375783 bytes=633747062 build=40
+   GpuHashJoin node=35 rows=436599 bytes=59680379 build=36
+   GpuProject node=34 rows=436599 bytes=57442812
+  held q69/8 node=34 side=probe rows=57596009 bytes=935935148 stops=columns kept_rows=57596009 kept_bytes=935935148
+  scan q71/5 node=29 side=probe rows=57596009 bytes=2332638368 to=6 as=state
+   GpuHashJoin node=25 rows=1857849 bytes=60147864 build=26
+   GpuProject node=24 rows=1857849 bytes=60147864
+   GpuUnion node=17 rows=6303922 bytes=204089480 share=0.2947
+   GpuMergePartitions node=16 rows=6303922 bytes=204089480 share=0.2947
+   GpuHashJoin node=12 rows=116761 bytes=6159930 build=13 share=0.2947
+   GpuHashJoin node=8 rows=44718 bytes=2722297 build=9 share=0.2947
+   GpuProject node=7 rows=44718 bytes=2722297 share=0.2947
+  scan q75/2 node=25 side=probe rows=57596009 bytes=2800605942 to=14 as=build
+   GpuHashJoin node=21 rows=5739355 bytes=465605180 build=22
+   GpuProject node=20 rows=5739355 bytes=465605180
+   GpuHashJoin node=16 rows=1113408 bytes=90325224 build=17
+   GpuProject node=15 rows=1113408 bytes=90325224
+  scan q75/14 node=77 side=probe rows=57596009 bytes=2800605942 to=66 as=build
+   GpuHashJoin node=73 rows=5739355 bytes=465605180 build=74
+   GpuProject node=72 rows=5739355 bytes=465605180
+   GpuHashJoin node=68 rows=1129004 bytes=91590454 build=69
+   GpuProject node=67 rows=1129004 bytes=91590454
+  scan q76/8 node=41 side=probe rows=57596009 bytes=2332638368 to=7 as=state
+   GpuFilter node=40 rows=57596009 bytes=7199502 mask=yes hides=57309149
+   GpuHashJoin node=37 rows=286860 bytes=9831250 build=38
+   GpuProject node=36 rows=286860 bytes=9831250
+   GpuHashJoin node=33 rows=143195 bytes=8398575 build=34
+   GpuProject node=32 rows=143195 bytes=8398575
+   GpuProject node=31 rows=143195 bytes=10403313
+   GpuUnion node=8 rows=2738254 bytes=183357929 share=0.0523
+  scan q77/9 node=54 side=probe rows=57596009 bytes=2793406440 to=49 as=state
+   GpuHashJoin node=50 rows=1280927 bytes=51717428 build=51
+  scan q78/8 node=50 side=probe rows=57596009 bytes=4197309162 to=40 as=state
+   GpuHashJoin node=47 rows=57596009 bytes=4197309162 build=48
+   GpuProject node=46 rows=57596009 bytes=4197309162
+   GpuFilter node=45 rows=57596009 bytes=7199502 mask=yes hides=5762883
+   GpuHashJoin node=42 rows=51573514 bytes=3339385036 build=43
+   GpuProject node=41 rows=51573514 bytes=3339385036
+  scan q80/11 node=57 side=probe rows=57596009 bytes=4197309162 to=36 as=state
+   GpuHashJoin node=54 rows=57596009 bytes=5586812880 build=55
+   GpuProject node=53 rows=57596009 bytes=5586812880
+   GpuHashJoin node=49 rows=1280927 bytes=113842388 build=50
+   GpuHashJoin node=46 rows=1277770 bytes=128895058 build=47
+   GpuProject node=45 rows=1277770 bytes=128895058
+   GpuHashJoin node=41 rows=71174 bytes=6601394 build=42
+   GpuHashJoin node=37 rows=70057 bytes=5928582 build=38
+  scan q87/5 node=31 side=probe rows=57596009 bytes=935935148 to=21 as=state
+   GpuHashJoin node=27 rows=11466830 bytes=140468668 build=28
+   GpuProject node=26 rows=11466830 bytes=140468668
+   GpuHashJoin node=23 rows=11438090 bytes=273609175 build=24
+   GpuProject node=22 rows=11438090 bytes=273609175
+  scan q97/1 node=14 side=probe rows=57596009 bytes=1403902722 to=9 as=state
+   GpuHashJoin node=10 rows=11466830 bytes=186335988 build=11
+  scan q99/4 node=24 side=probe rows=57596009 bytes=2339837870 to=5 as=state
+   GpuHashJoin node=20 rows=57308024 bytes=2901221584 build=21
+   GpuProject node=19 rows=57308024 bytes=2901221584
+   GpuHashJoin node=16 rows=57164123 bytes=3094011777 build=17
+   GpuProject node=15 rows=57164123 bytes=3094011777
+   GpuHashJoin node=12 rows=57092165 bytes=3546827376 build=13
+   GpuProject node=11 rows=57092165 bytes=3546827376
+   GpuHashJoin node=7 rows=11416617 bytes=709279505 build=8
+   GpuProject node=6 rows=11416617 bytes=616519491
+  copy scans=[q10/8,q15/3,q18/6,q26/4,q33/9,q35/8,q56/9,q60/9,q69/8] bytes=8855386396
+  drain q2 node=13 to=12 as=state
+  drain q2 node=31 to=30 as=state
+  drain q2 node=12 to=5 as=build
+   GpuProject node=11 rows=264 bytes=31944
+   GpuHashJoin node=7 rows=365 bytes=44168 build=8
+   GpuProject node=6 rows=365 bytes=44168
+  drain q2 node=30 to=1 as=state
+   GpuProject node=29 rows=264 bytes=31944
+   GpuHashJoin node=25 rows=365 bytes=44168 build=26
+   GpuProject node=24 rows=365 bytes=47134
+   GpuHashJoin node=4 rows=2513 bytes=587741 build=5
+   GpuProject node=3 rows=2513 bytes=163352
+   GpuSort node=2 rows=2513 bytes=163352
+  drain q2 node=1 to=0 as=answer
+  drain q4 node=42 to=41 as=state
+  drain q4 node=54 to=53 as=state
+  drain q5 node=29 to=28 as=state
+  drain q5 node=28 to=6 as=state
+   GpuProject node=27 rows=1334 bytes=112895
+   GpuProject node=26 rows=1334 bytes=132909
+   GpuUnion node=7 rows=1403 bytes=139197 share=0.9508
+  drain q32 node=19 to=18 as=state
+  drain q32 node=18 to=4 as=state
+   GpuProject node=17 rows=26001 bytes=630526
+   GpuHashJoin node=5 rows=51 bytes=823 build=6
+  drain q32 node=4 to=3 as=state
+  drain q32 node=3 to=0 as=answer
+   GpuLimit node=2 rows=1 bytes=17
+   GpuProject node=1 rows=1 bytes=17
+  drain q37 node=4 to=3 as=state
+  drain q37 node=3 to=1 as=state
+   GpuSort node=2 rows=1 bytes=237
+  drain q37 node=1 to=0 as=answer
+  drain q38 node=21 to=20 as=build
+  drain q40 node=5 to=4 as=state
+  drain q40 node=4 to=1 as=state
+   GpuProject node=3 rows=3366 bytes=196920
+   GpuSort node=2 rows=100 bytes=5860
+  drain q40 node=1 to=0 as=answer
+  replay q54/4 node=37 to=20 as=state
+   GpuHashJoin node=21 rows=67395 bytes=1095170 build=22
+  drain q54 node=20 to=19 as=build
+  drain q58 node=11 to=10 as=state
+  drain q58 node=10 to=9 as=build
+   GpuProject node=9 rows=26001 bytes=942542
+  drain q64 node=43 to=42 as=state
+  drain q64 node=107 to=106 as=state
+  drain q64 node=42 to=41 as=build
+   GpuFilter node=41 rows=52000 bytes=422500
+  drain q64 node=106 to=105 as=build
+   GpuFilter node=105 rows=52000 bytes=422500
+  drain q66 node=33 to=32 as=state
+  drain q66 node=32 to=6 as=state
+   GpuProject node=31 rows=6 bytes=2968
+   GpuUnion node=8 rows=12 bytes=5936 share=0.5000
+   GpuProject node=7 rows=12 bytes=6130 share=0.5000
+  drain q66 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=12 bytes=8264
+  drain q66 node=4 to=1 as=state
+   GpuProject node=3 rows=6 bytes=4132
+   GpuSort node=2 rows=6 bytes=4132
+  drain q66 node=1 to=0 as=answer
+  replay q75/3 node=26 to=10 as=state
+   GpuHashJoin node=13 rows=1113408 bytes=99232497 build=14
+   GpuProject node=12 rows=1113408 bytes=72232351
+   GpuUnion node=11 rows=3824338 bytes=248103947 share=0.2911
+  replay q75/15 node=78 to=62 as=state
+   GpuHashJoin node=65 rows=1129004 bytes=100622486 build=66
+   GpuProject node=64 rows=1129004 bytes=73244138
+   GpuUnion node=63 rows=3863963 bytes=250674611 share=0.2922
+  drain q77 node=49 to=48 as=state
+  drain q77 node=48 to=7 as=state
+   GpuProject node=47 rows=6 bytes=243
+   GpuCrossJoin node=38 rows=42 bytes=3054 build=39
+   GpuProject node=37 rows=42 bytes=3054
+   GpuProject node=36 rows=42 bytes=3184
+   GpuUnion node=8 rows=435 bytes=31459 share=0.0966
+  drain q78 node=40 to=39 as=state
+  drain q80 node=36 to=35 as=state
+  drain q80 node=35 to=6 as=state
+   GpuProject node=34 rows=432 bytes=29596
+   GpuProject node=33 rows=432 bytes=43046
+   GpuUnion node=7 rows=501 bytes=49334 share=0.8623
+  drain q87 node=21 to=20 as=build
+  drain q97 node=9 to=8 as=state
+  drain q97 node=8 to=7 as=build
+   GpuProject node=7 rows=11452785 bytes=186107758
+  drain q99 node=5 to=4 as=state
+  drain q99 node=4 to=1 as=state
+   GpuProject node=3 rows=180 bytes=15586
+   GpuSort node=2 rows=100 bytes=8391
+  drain q99 node=1 to=0 as=answer
+  peak total=51967863529 stored=25585053640 held=15177973513 chunk=4277329926 outputs=6927506450 query=q4 at=pass
+  keeps stored=23670664231 held=14991400174 queries=[q3:198812,q4:339728301,q5:156144,q6:4969912,q7:2321053,q8:6862147,q9:3,q10:8685,q11:216601655,q13:57948,q14:10176062825,q15:19352196,q16:49,q18:16247790,q19:73416,q23:123867363,q24:824282305,q26:2321053,q30:17612,q31:22136,q33:5540370,q34:33793808,q35:19833,q38:156316031,q42:40652,q43:14764,q45:21653200,q46:31281545,q48:11532,q50:560343589,q52:50280,q54:1848654,q55:48555,q56:7128981,q58:6665763,q59:6368717,q60:7726635,q61:19606042,q64:745344344,q65:21225,q68:31275706,q69:6588,q71:3248934,q73:33789465,q74:119219925,q75:494617968,q76:4777827,q77:36261,q78:5799037098,q79:26432014,q80:742973943,q81:47675366,q82:4325,q84:232297,q85:10513,q87:156316031,q88:720856,q91:6984389,q93:558566137,q94:1521,q95:1926886052,q96:61157,q97:380813933]
+ pass 22 table=customer_address loaded=41649711 groups=3 chunks=1 feeds=42 holds=10
+  read groups=[0-2] columns=[ca_address_sk,ca_city,ca_country,ca_county,ca_gmt_offset,ca_location_type,ca_state,ca_street_name,ca_street_number,ca_street_type,ca_suite_number,ca_zip]
+  scan q6/3 node=28 side=build rows=300000 bytes=4256940 to=27 as=build
+  scan q8/0 node=13 side=aggregate rows=300000 bytes=2692039 to=10 as=state
+   GpuFilter node=12 rows=2329 bytes=21257
+   GpuProject node=11 rows=2329 bytes=21257
+  scan q8/2 node=22 side=probe rows=300000 bytes=5129539 to=17 as=state
+   GpuHashJoin node=18 rows=284158 bytes=2549916 build=19
+  scan q10/0 node=18 side=build rows=300000 bytes=7736626 to=16 as=build
+   GpuFilter node=17 rows=2822 bytes=22929
+  scan q13/1 node=11 side=build rows=300000 bytes=9275312 to=9 as=build
+   GpuFilter node=10 rows=68905 bytes=981902
+  scan q15/1 node=12 side=build rows=300000 bytes=6948979 to=11 as=build
+  scan q16/1 node=18 side=build rows=300000 bytes=4256940 to=16 as=build
+   GpuFilter node=17 rows=14567 bytes=118357
+  scan q18/2 node=18 side=build rows=300000 bytes=14574438 to=16 as=build
+   GpuFilter node=17 rows=44213 bytes=2174973
+  held q19/5 node=25 side=probe rows=300000 bytes=5129539 stops=columns kept_rows=300000 kept_bytes=5129539
+  scan q24/0 node=13 side=build rows=300000 bytes=11967351 to=12 as=build
+  scan q24/6 node=38 side=build rows=300000 bytes=11967351 to=37 as=build
+  scan q30/0 node=15 side=build rows=300000 bytes=4256940 to=14 as=build
+  held q30/4 node=23 side=probe rows=300000 bytes=4256940 stops=6 kept_rows=14567 kept_bytes=118357
+   GpuFilter node=22 rows=14567 bytes=118357
+  scan q30/5 node=32 side=build rows=300000 bytes=4256940 to=31 as=build
+  scan q31/0 node=20 side=build rows=300000 bytes=7736626 to=19 as=build
+  scan q31/3 node=33 side=build rows=300000 bytes=7736626 to=32 as=build
+  scan q31/6 node=46 side=build rows=300000 bytes=7736626 to=45 as=build
+  scan q31/9 node=59 side=build rows=300000 bytes=7736626 to=58 as=build
+  scan q31/12 node=72 side=build rows=300000 bytes=7736626 to=71 as=build
+  scan q31/15 node=85 side=build rows=300000 bytes=7736626 to=84 as=build
+  scan q33/2 node=22 side=build rows=300000 bytes=7275000 to=20 as=build
+   GpuFilter node=21 rows=109193 bytes=887194
+  scan q33/7 node=42 side=build rows=300000 bytes=7275000 to=40 as=build
+   GpuFilter node=41 rows=109193 bytes=887194
+  scan q33/12 node=62 side=build rows=300000 bytes=7275000 to=60 as=build
+   GpuFilter node=61 rows=109193 bytes=887194
+  scan q35/0 node=18 side=build rows=300000 bytes=4256940 to=17 as=build
+  scan q45/2 node=19 side=build rows=300000 bytes=8973191 to=18 as=build
+  scan q46/1 node=16 side=build rows=300000 bytes=6281152 to=15 as=build
+  held q46/6 node=30 side=probe rows=300000 bytes=6281152 stops=columns kept_rows=300000 kept_bytes=6281152
+  scan q48/1 node=10 side=build rows=300000 bytes=9275312 to=8 as=build
+   GpuFilter node=9 rows=85395 bytes=1216884
+  held q54/6 node=39 side=probe rows=300000 bytes=9556066 stops=columns kept_rows=300000 kept_bytes=9556066
+  scan q56/2 node=22 side=build rows=300000 bytes=7275000 to=20 as=build
+   GpuFilter node=21 rows=109193 bytes=887194
+  scan q56/7 node=42 side=build rows=300000 bytes=7275000 to=40 as=build
+   GpuFilter node=41 rows=109193 bytes=887194
+  scan q56/12 node=62 side=build rows=300000 bytes=7275000 to=60 as=build
+   GpuFilter node=61 rows=109193 bytes=887194
+  scan q60/2 node=22 side=build rows=300000 bytes=7275000 to=20 as=build
+   GpuFilter node=21 rows=109193 bytes=887194
+  scan q60/7 node=42 side=build rows=300000 bytes=7275000 to=40 as=build
+   GpuFilter node=41 rows=109193 bytes=887194
+  scan q60/12 node=62 side=build rows=300000 bytes=7275000 to=60 as=build
+   GpuFilter node=61 rows=109193 bytes=887194
+  scan q61/1 node=15 side=build rows=300000 bytes=7275000 to=13 as=build
+   GpuFilter node=14 rows=109193 bytes=887194
+  scan q61/8 node=43 side=build rows=300000 bytes=7275000 to=41 as=build
+   GpuFilter node=42 rows=109193 bytes=887194
+  held q64/14 node=64 side=probe rows=300000 bytes=14825939 stops=columns kept_rows=300000 kept_bytes=14825939
+  held q64/15 node=65 side=probe rows=300000 bytes=14825939 stops=columns kept_rows=300000 kept_bytes=14825939
+  held q64/33 node=128 side=probe rows=300000 bytes=14825939 stops=columns kept_rows=300000 kept_bytes=14825939
+  held q64/34 node=129 side=probe rows=300000 bytes=14825939 stops=columns kept_rows=300000 kept_bytes=14825939
+  scan q68/1 node=16 side=build rows=300000 bytes=6281152 to=15 as=build
+  held q68/6 node=30 side=probe rows=300000 bytes=6281152 stops=columns kept_rows=300000 kept_bytes=6281152
+  scan q69/0 node=17 side=build rows=300000 bytes=4256940 to=15 as=build
+   GpuFilter node=16 rows=28485 bytes=231441
+  scan q81/1 node=19 side=build rows=300000 bytes=4256940 to=18 as=build
+  held q81/4 node=26 side=probe rows=300000 bytes=41649711 stops=7 kept_rows=14567 kept_bytes=2033393
+   GpuFilter node=25 rows=14567 bytes=2033393
+  scan q81/5 node=35 side=build rows=300000 bytes=4256940 to=34 as=build
+  scan q84/2 node=20 side=build rows=300000 bytes=6281152 to=18 as=build
+   GpuFilter node=19 rows=2613 bytes=21231
+  scan q85/2 node=18 side=build rows=300000 bytes=9275312 to=16 as=build
+   GpuFilter node=17 rows=57500 bytes=819380
+  scan q91/1 node=16 side=build rows=300000 bytes=7275000 to=14 as=build
+   GpuFilter node=15 rows=32655 bytes=265322
+  scan q94/1 node=18 side=build rows=300000 bytes=4256940 to=16 as=build
+   GpuFilter node=17 rows=9451 bytes=76790
+  scan q95/1 node=18 side=build rows=300000 bytes=4256940 to=16 as=build
+   GpuFilter node=17 rows=9451 bytes=76790
+  copy scans=[q19/5,q46/6,q54/6,q64/14,q64/15,q64/33,q64/34,q68/6] bytes=21944505
+  replay q6/4 node=29 to=25 as=build
+   GpuHashJoin node=26 rows=600000 bytes=8514146 build=27
+  drain q8 node=10 to=9 as=build
+  drain q8 node=17 to=16 as=state
+  drain q8 node=16 to=8 as=finish
+   GpuFilter node=15 rows=2589 bytes=23624
+   GpuProject node=14 rows=2589 bytes=23624
+  finish q8 node=8 rows=14 bytes=132
+  drain q8 node=8 to=6 as=build
+   GpuProject node=7 rows=14 bytes=222
+  replay q10/1 node=19 to=14 as=build
+   GpuHashJoin node=15 rows=5585 bytes=90758 build=16
+  replay q15/3 node=17 to=4 as=state
+   GpuHashJoin node=14 rows=57308555 bytes=1855364470 build=15
+   GpuProject node=13 rows=57308555 bytes=1855364470
+   GpuHashJoin node=10 rows=4571371 bytes=152213833 build=11
+   GpuProject node=9 rows=4571371 bytes=152213833
+   GpuHashJoin node=5 rows=131208 bytes=3303166 build=6
+  drain q15 node=4 to=3 as=state
+  drain q15 node=3 to=1 as=state
+   GpuSort node=2 rows=100 bytes=2525
+  drain q15 node=1 to=0 as=answer
+  replay q16/3 node=23 to=10 as=build
+   GpuHashJoin node=15 rows=96665 bytes=5473660 build=16
+   GpuHashJoin node=11 rows=38673 bytes=1875644 build=12
+  replay q16/4 node=24 to=9 as=finish
+  finish q16 node=9 rows=38639 bytes=1560050
+  drain q16 node=9 to=8 as=build
+  replay q16/5 node=25 to=7 as=finish
+  finish q16 node=7 rows=13475 bytes=544055
+  drain q16 node=7 to=6 as=state
+  drain q16 node=6 to=5 as=state
+  drain q16 node=5 to=4 as=state
+  drain q16 node=4 to=0 as=answer
+   GpuLimit node=3 rows=1 bytes=43
+   GpuProject node=2 rows=1 bytes=52
+   GpuProject node=1 rows=1 bytes=43
+  replay q30/2 node=20 to=11 as=state
+   GpuHashJoin node=16 rows=550578 bytes=17824965 build=17
+   GpuHashJoin node=13 rows=537477 bytes=16292909 build=14
+   GpuProject node=12 rows=537477 bytes=16292909
+  replay q30/7 node=37 to=28 as=state
+   GpuHashJoin node=33 rows=550578 bytes=17824965 build=34
+   GpuHashJoin node=30 rows=537477 bytes=16292909 build=31
+   GpuProject node=29 rows=537477 bytes=16292909
+  drain q30 node=11 to=10 as=state
+  drain q30 node=28 to=27 as=state
+  drain q30 node=10 to=9 as=build
+   GpuProject node=9 rows=522924 bytes=15851784
+  replay q30/3 node=21 to=7 as=build
+   GpuHashJoin node=8 rows=522872 bytes=82806241 build=9
+  replay q30/4 node=23 to=5 as=build
+   GpuHashJoin node=6 rows=25420 bytes=3818873 build=7
+  drain q30 node=27 to=25 as=state
+   GpuProject node=26 rows=522924 bytes=11603026
+  drain q30 node=25 to=1 as=state
+   GpuProject node=24 rows=52 bytes=1160
+   GpuHashJoin node=4 rows=6226 bytes=897960 build=5
+   GpuProject node=3 rows=6226 bytes=897960
+   GpuSort node=2 rows=100 bytes=14366
+  drain q30 node=1 to=0 as=answer
+  replay q31/11 node=65 to=55 as=state
+   GpuHashJoin node=61 rows=878391 bytes=35574836 build=62
+   GpuProject node=60 rows=878391 bytes=35574836
+   GpuHashJoin node=57 rows=878261 bytes=43945500 build=58
+   GpuProject node=56 rows=878261 bytes=43945500
+  replay q31/14 node=78 to=68 as=state
+   GpuHashJoin node=74 rows=829055 bytes=33576728 build=75
+   GpuProject node=73 rows=829055 bytes=33576728
+   GpuHashJoin node=70 rows=828930 bytes=41485140 build=71
+   GpuProject node=69 rows=828930 bytes=41485140
+  replay q31/17 node=91 to=81 as=state
+   GpuHashJoin node=87 rows=1540245 bytes=62379924 build=88
+   GpuProject node=86 rows=1540245 bytes=62379924
+   GpuHashJoin node=83 rows=1540043 bytes=77046396 build=84
+   GpuProject node=82 rows=1540043 bytes=77046396
+  drain q31 node=55 to=54 as=state
+  drain q31 node=68 to=67 as=state
+  drain q31 node=81 to=80 as=state
+  replay q33/9 node=47 to=30 as=state
+   GpuHashJoin node=43 rows=562137 bytes=18199188 build=44
+   GpuHashJoin node=39 rows=202862 bytes=4919404 build=40
+   GpuHashJoin node=36 rows=202862 bytes=4919404 build=37
+   GpuProject node=35 rows=202862 bytes=4919404
+   GpuHashJoin node=31 rows=197634 bytes=4792626 build=32
+  replay q33/14 node=67 to=50 as=state
+   GpuHashJoin node=63 rows=279453 bytes=9047292 build=64
+   GpuHashJoin node=59 rows=102040 bytes=2474470 build=60
+   GpuHashJoin node=56 rows=102040 bytes=2474470 build=57
+   GpuProject node=55 rows=102040 bytes=2474470
+   GpuHashJoin node=51 rows=99400 bytes=2410450 build=52
+  drain q33 node=30 to=29 as=state
+  drain q33 node=50 to=49 as=state
+  drain q33 node=29 to=6 as=state
+   GpuProject node=28 rows=915 bytes=22190
+   GpuUnion node=7 rows=2745 bytes=66570 share=0.3333
+  drain q33 node=49 to=6 as=state
+   GpuProject node=48 rows=915 bytes=22190
+   GpuUnion node=7 rows=2745 bytes=66570 share=0.3333
+  replay q35/1 node=19 to=14 as=build
+   GpuHashJoin node=16 rows=600000 bytes=13389146 build=17
+   GpuProject node=15 rows=600000 bytes=13389146
+  replay q45/4 node=24 to=7 as=build
+   GpuHashJoin node=21 rows=28789989 bytes=1165994556 build=22
+   GpuProject node=20 rows=28789989 bytes=1165994556
+   GpuHashJoin node=17 rows=28789989 bytes=1559074677 build=18
+   GpuProject node=16 rows=28789989 bytes=1559074677
+   GpuHashJoin node=12 rows=832947 bytes=38345956 build=13
+   GpuHashJoin node=9 rows=832947 bytes=48341324 build=10
+   GpuProject node=8 rows=832947 bytes=48341324
+  replay q45/5 node=26 to=6 as=finish
+  finish q45 node=6 rows=832947 bytes=31786499
+  drain q45 node=6 to=4 as=state
+   GpuFilter node=5 rows=337 bytes=12653
+  drain q45 node=4 to=3 as=state
+  drain q45 node=3 to=1 as=state
+   GpuSort node=2 rows=100 bytes=3858
+  drain q45 node=1 to=0 as=answer
+  replay q56/9 node=47 to=30 as=state
+   GpuHashJoin node=43 rows=507056 bytes=16415938 build=44
+   GpuHashJoin node=39 rows=184494 bytes=4473980 build=40
+   GpuHashJoin node=36 rows=184494 bytes=6687912 build=37
+   GpuProject node=35 rows=184494 bytes=6687912
+   GpuHashJoin node=31 rows=9861 bytes=357466 build=32
+  replay q56/14 node=67 to=50 as=state
+   GpuHashJoin node=63 rows=254823 bytes=8249895 build=64
+   GpuHashJoin node=59 rows=93021 bytes=2255760 build=60
+   GpuHashJoin node=56 rows=93021 bytes=3372016 build=57
+   GpuProject node=55 rows=93021 bytes=3372016
+   GpuHashJoin node=51 rows=5039 bytes=182668 build=52
+  drain q56 node=30 to=29 as=state
+  drain q56 node=50 to=49 as=state
+  drain q56 node=29 to=6 as=state
+   GpuProject node=28 rows=1409 bytes=51082
+   GpuUnion node=7 rows=4172 bytes=151252 share=0.3377
+  drain q56 node=49 to=6 as=state
+   GpuProject node=48 rows=1354 bytes=49088
+   GpuUnion node=7 rows=4172 bytes=151252 share=0.3245
+  replay q60/9 node=47 to=30 as=state
+   GpuHashJoin node=43 rows=1238590 bytes=40099352 build=44
+   GpuHashJoin node=39 rows=447424 bytes=10850032 build=40
+   GpuHashJoin node=36 rows=447424 bytes=16219124 build=37
+   GpuProject node=35 rows=447424 bytes=16219124
+   GpuHashJoin node=31 rows=85074 bytes=3083938 build=32
+  replay q60/14 node=67 to=50 as=state
+   GpuHashJoin node=63 rows=622514 bytes=20153893 build=64
+   GpuHashJoin node=59 rows=227331 bytes=5512778 build=60
+   GpuHashJoin node=56 rows=227331 bytes=8240754 build=57
+   GpuProject node=55 rows=227331 bytes=8240754
+   GpuHashJoin node=51 rows=43061 bytes=1560966 build=52
+  drain q60 node=30 to=29 as=state
+  drain q60 node=50 to=49 as=state
+  drain q60 node=29 to=6 as=state
+   GpuProject node=28 rows=4937 bytes=178972
+   GpuUnion node=7 rows=14811 bytes=536916 share=0.3333
+  drain q60 node=49 to=6 as=state
+   GpuProject node=48 rows=4937 bytes=178972
+   GpuUnion node=7 rows=14811 bytes=536916 share=0.3333
+  replay q69/1 node=18 to=13 as=build
+   GpuHashJoin node=14 rows=57165 bytes=928932 build=15
+  replay q81/3 node=24 to=15 as=state
+   GpuHashJoin node=20 rows=1150040 bytes=37232545 build=21
+   GpuHashJoin node=17 rows=1127072 bytes=34167090 build=18
+   GpuProject node=16 rows=1127072 bytes=34167090
+  replay q81/7 node=40 to=31 as=state
+   GpuHashJoin node=36 rows=1150040 bytes=37232545 build=37
+   GpuHashJoin node=33 rows=1127072 bytes=34167090 build=34
+   GpuProject node=32 rows=1127072 bytes=34167090
+  drain q81 node=15 to=14 as=state
+  drain q81 node=31 to=30 as=state
+  drain q81 node=14 to=8 as=build
+   GpuProject node=13 rows=1082010 bytes=32801126
+   GpuHashJoin node=10 rows=1081958 bytes=83844119 build=11
+   GpuProject node=9 rows=1081958 bytes=83844119
+  replay q81/4 node=26 to=5 as=build
+   GpuHashJoin node=7 rows=52469 bytes=10536779 build=8
+   GpuProject node=6 rows=52469 bytes=10536779
+  drain q81 node=30 to=28 as=state
+   GpuProject node=29 rows=1082010 bytes=24009794
+  drain q81 node=28 to=1 as=state
+   GpuProject node=27 rows=52 bytes=1160
+   GpuHashJoin node=4 rows=12782 bytes=2490146 build=5
+   GpuProject node=3 rows=12782 bytes=2490146
+   GpuSort node=2 rows=100 bytes=19531
+  drain q81 node=1 to=0 as=answer
+  replay q84/3 node=21 to=16 as=build
+   GpuHashJoin node=17 rows=5182 bytes=291144 build=18
+  replay q91/5 node=27 to=12 as=build
+   GpuHashJoin node=17 rows=74609 bytes=6899780 build=18
+   GpuHashJoin node=13 rows=8150 bytes=687836 build=14
+  replay q94/3 node=23 to=10 as=build
+   GpuHashJoin node=19 rows=1207425 bytes=78180774 build=20
+   GpuHashJoin node=15 rows=38071 bytes=2155771 build=16
+   GpuHashJoin node=11 rows=3174 bytes=153940 build=12
+  replay q94/4 node=24 to=9 as=finish
+  finish q94 node=9 rows=3174 bytes=128151
+  drain q94 node=9 to=8 as=build
+  replay q94/5 node=25 to=7 as=finish
+  finish q94 node=7 rows=862 bytes=34804
+  drain q94 node=7 to=6 as=state
+  drain q94 node=6 to=5 as=state
+  drain q94 node=5 to=4 as=state
+  drain q94 node=4 to=0 as=answer
+   GpuLimit node=3 rows=1 bytes=43
+   GpuProject node=2 rows=1 bytes=52
+   GpuProject node=1 rows=1 bytes=43
+  replay q95/3 node=23 to=10 as=build
+   GpuHashJoin node=19 rows=1207425 bytes=68370445 build=20
+   GpuHashJoin node=15 rows=38071 bytes=1846444 build=16
+   GpuHashJoin node=11 rows=3174 bytes=128151 build=12
+  replay q95/5 node=27 to=9 as=finish
+   GpuHashJoin node=24 rows=277141558 bytes=2251775159 build=25
+  finish q95 node=9 rows=3174 bytes=128151
+  drain q95 node=9 to=8 as=build
+  replay q95/8 node=34 to=7 as=finish
+   GpuHashJoin node=31 rows=277141558 bytes=2251775159 build=32
+   GpuHashJoin node=28 rows=363281414 bytes=2951661489 build=29
+  finish q95 node=7 rows=2312 bytes=93347
+  drain q95 node=7 to=6 as=state
+  drain q95 node=6 to=5 as=state
+  drain q95 node=5 to=4 as=state
+  drain q95 node=4 to=0 as=answer
+   GpuLimit node=3 rows=1 bytes=43
+   GpuProject node=2 rows=1 bytes=52
+   GpuProject node=1 rows=1 bytes=43
+  peak total=44505716780 stored=23905053281 held=15015496429 chunk=0 outputs=5585167070 query=q45 at=after
+  keeps stored=21788782315 held=8559958060 queries=[q3:198812,q4:339728301,q5:156144,q6:23084058,q7:2321053,q8:7281,q9:3,q10:188803,q11:216601655,q13:2142330,q14:10176062825,q18:19130171,q19:73416,q23:123867363,q24:857817007,q26:2321053,q31:37902070,q33:4547642,q34:33793808,q35:23008979,q38:156316031,q42:40652,q43:14764,q46:42362697,q48:2594736,q50:560343589,q52:50280,q54:1848654,q55:48555,q56:5161861,q58:6665763,q59:6368717,q60:5746743,q61:24874606,q64:745344344,q65:21225,q68:42356858,q69:1850160,q71:3248934,q73:33789465,q74:119219925,q75:494617968,q76:4777827,q77:36261,q78:5799037098,q79:26432014,q80:742973943,q82:4325,q84:606353,q85:1749893,q87:156316031,q88:720856,q91:847186,q93:558566137,q96:61157,q97:380813933]
+ pass 23 table=customer_demographics loaded=137714516 groups=16 chunks=1 feeds=12 holds=5
+  read groups=[0-15] columns=[cd_credit_rating,cd_demo_sk,cd_dep_college_count,cd_dep_count,cd_dep_employed_count,cd_education_status,cd_gender,cd_marital_status,cd_purchase_estimate]
+  scan q7/3 node=21 side=build rows=1920800 bytes=61602812 to=19 as=build
+   GpuFilter node=20 rows=27440 bytes=222950
+  scan q10/2 node=20 side=probe rows=1920800 bytes=137714516 to=12 as=build
+   GpuHashJoin node=13 rows=5400 bytes=386733 build=14
+  scan q13/3 node=20 side=build rows=1920800 bytes=51758708 to=18 as=build
+   GpuFilter node=19 rows=164640 bytes=4671668
+  scan q18/3 node=21 side=build rows=1920800 bytes=15606500 to=20 as=build
+  scan q18/5 node=31 side=build rows=1920800 bytes=67365208 to=29 as=build
+   GpuFilter node=30 rows=137200 bytes=2229500
+  scan q26/3 node=21 side=build rows=1920800 bytes=61602812 to=19 as=build
+   GpuFilter node=20 rows=27440 bytes=222950
+  scan q35/2 node=20 side=probe rows=1920800 bytes=74431008 to=12 as=build
+   GpuHashJoin node=13 rows=579180 bytes=25956118 build=14
+  scan q48/2 node=14 side=build rows=1920800 bytes=51758708 to=12 as=build
+   GpuFilter node=13 rows=164640 bytes=4452148
+  held q64/9 node=59 side=probe rows=1920800 bytes=25450604 stops=columns kept_rows=1920800 kept_bytes=25450604
+  held q64/10 node=60 side=probe rows=1920800 bytes=25450604 stops=columns kept_rows=1920800 kept_bytes=25450604
+  held q64/28 node=123 side=probe rows=1920800 bytes=25450604 stops=columns kept_rows=1920800 kept_bytes=25450604
+  held q64/29 node=124 side=probe rows=1920800 bytes=25450604 stops=columns kept_rows=1920800 kept_bytes=25450604
+  scan q69/2 node=19 side=probe rows=1920800 bytes=98578216 to=11 as=build
+   GpuHashJoin node=12 rows=55167 bytes=2830464 build=13
+  scan q84/4 node=22 side=probe rows=1920800 bytes=15606500 to=6 as=build
+   GpuHashJoin node=15 rows=5028 bytes=283272 build=16
+   GpuHashJoin node=12 rows=4936 bytes=278538 build=13
+   GpuProject node=11 rows=4936 bytes=278538
+   GpuHashJoin node=7 rows=957 bytes=46227 build=8
+  scan q85/3 node=25 side=build rows=1920800 bytes=51758708 to=23 as=build
+   GpuFilter node=24 rows=164640 bytes=4671668
+  held q85/7 node=35 side=probe rows=1920800 bytes=51758708 stops=columns kept_rows=1920800 kept_bytes=51758708
+  scan q91/6 node=29 side=probe rows=1920800 bytes=51758708 to=6 as=state
+   GpuFilter node=28 rows=1920800 bytes=240100 mask=yes hides=1811040
+   GpuHashJoin node=11 rows=453 bytes=43754 build=12
+   GpuHashJoin node=7 rows=62 bytes=5530 build=8
+  copy scans=[q64/9,q64/10,q64/28,q64/29,q85/7] bytes=51758708
+  replay q18/6 node=32 to=5 as=state
+   GpuHashJoin node=28 rows=4092638 bytes=430238572 build=29
+   GpuProject node=27 rows=4092638 bytes=430238572
+   GpuHashJoin node=23 rows=1956271 bytes=237442394 build=24
+   GpuProject node=22 rows=1956271 bytes=237442394
+   GpuHashJoin node=19 rows=1921023 bytes=217555856 build=20
+   GpuHashJoin node=15 rows=283049 bytes=41378684 build=16
+   GpuProject node=14 rows=283049 bytes=41378684
+   GpuHashJoin node=10 rows=56467 bytes=7800053 build=11
+   GpuHashJoin node=7 rows=56467 bytes=8477661 build=8
+   GpuProject node=6 rows=56467 bytes=8477661
+  drain q18 node=5 to=4 as=state
+  drain q18 node=4 to=1 as=state
+   GpuProject node=3 rows=149361 bytes=24318392
+   GpuSort node=2 rows=100 bytes=14543
+  drain q18 node=1 to=0 as=answer
+  replay q26/4 node=22 to=5 as=state
+   GpuHashJoin node=18 rows=816897 bytes=66066551 build=19
+   GpuHashJoin node=14 rows=162887 bytes=11850030 build=15
+   GpuHashJoin node=11 rows=162887 bytes=13804678 build=12
+   GpuProject node=10 rows=162887 bytes=13804678
+   GpuHashJoin node=6 rows=162320 bytes=12437774 build=7
+  drain q26 node=5 to=4 as=state
+  drain q26 node=4 to=1 as=state
+   GpuProject node=3 rows=25953 bytes=1988657
+   GpuSort node=2 rows=100 bytes=7669
+  drain q26 node=1 to=0 as=answer
+  replay q84/5 node=23 to=2 as=state
+   GpuHashJoin node=5 rows=5593 bytes=224544 build=6
+   GpuProject node=4 rows=5593 bytes=325218
+   GpuSort node=3 rows=100 bytes=5817
+  drain q84 node=2 to=0 as=answer
+   GpuProject node=1 rows=100 bytes=3800
+  replay q85/6 node=34 to=20 as=build
+   GpuHashJoin node=22 rows=2892 bytes=309576 build=23
+   GpuProject node=21 rows=2892 bytes=309576
+  replay q85/7 node=35 to=6 as=state
+   GpuHashJoin node=19 rows=2817 bytes=227831 build=20
+   GpuHashJoin node=15 rows=307 bytes=17387 build=16
+   GpuHashJoin node=11 rows=61 bytes=2960 build=12
+   GpuHashJoin node=8 rows=61 bytes=3673 build=9
+   GpuProject node=7 rows=61 bytes=3673
+  drain q85 node=6 to=5 as=state
+  drain q85 node=5 to=2 as=state
+   GpuProject node=4 rows=35 bytes=2894
+   GpuSort node=3 rows=35 bytes=2894
+  drain q85 node=2 to=0 as=answer
+   GpuProject node=1 rows=35 bytes=2044
+  drain q91 node=6 to=5 as=state
+  drain q91 node=5 to=2 as=state
+   GpuProject node=4 rows=10 bytes=858
+   GpuSort node=3 rows=10 bytes=858
+  drain q91 node=2 to=0 as=answer
+   GpuProject node=1 rows=10 bytes=696
+  peak total=31698740495 stored=21909194922 held=8611716768 chunk=0 outputs=1177828805 query=q18 at=after
+  keeps stored=21794218123 held=1957459372 queries=[q3:198812,q4:339728301,q5:156144,q6:23084058,q7:2983043,q8:7281,q9:3,q10:487218,q11:216601655,q13:9448238,q14:10176062825,q19:73416,q23:123867363,q24:857817007,q31:37902070,q33:4547642,q34:33793808,q35:35822011,q38:156316031,q42:40652,q43:14764,q46:42362697,q48:9681124,q50:560343589,q52:50280,q54:1848654,q55:48555,q56:5161861,q58:6665763,q59:6368717,q60:5746743,q61:24874606,q64:745344344,q65:21225,q68:42356858,q69:3774891,q71:3248934,q73:33789465,q74:119219925,q75:494617968,q76:4777827,q77:36261,q78:5799037098,q79:26432014,q80:742973943,q82:4325,q87:156316031,q88:720856,q93:558566137,q96:61157,q97:380813933]
+ pass 24 table=store_sales loaded=30730512296 groups=938 chunks=8 feeds=98 holds=2
+  read groups=[0-937] columns=[ss_addr_sk,ss_cdemo_sk,ss_coupon_amt,ss_customer_sk,ss_ext_discount_amt,ss_ext_list_price,ss_ext_sales_price,ss_ext_tax,ss_ext_wholesale_cost,ss_hdemo_sk,ss_item_sk,ss_list_price,ss_net_paid,ss_net_profit,ss_promo_sk,ss_quantity,ss_sales_price,ss_sold_date_sk,ss_sold_time_sk,ss_store_sk,ss_ticket_number,ss_wholesale_cost]
+  scan q3/2 node=15 side=probe rows=115203420 bytes=3729710724 to=5 as=state
+   GpuHashJoin node=11 rows=17641328 bytes=571137994 build=12
+   GpuHashJoin node=7 rows=36013 bytes=1894883 build=8
+   GpuProject node=6 rows=36013 bytes=1894883
+  scan q4/2 node=25 side=probe rows=115203420 bytes=9302676168 to=16 as=state
+   GpuHashJoin node=22 rows=110021872 bytes=18143903525 build=23
+   GpuHashJoin node=18 rows=21366850 bytes=3523437936 build=19
+   GpuProject node=17 rows=21366850 bytes=3523437936
+  scan q4/5 node=37 side=probe rows=115203420 bytes=9302676168 to=28 as=state
+   GpuHashJoin node=34 rows=110021872 bytes=18143903525 build=35
+   GpuHashJoin node=30 rows=21478532 bytes=3542084615 build=31
+   GpuProject node=29 rows=21478532 bytes=3542084615
+  scan q5/2 node=23 side=probe rows=115203420 bytes=5587365872 to=11 as=state
+   GpuProject node=22 rows=115203420 bytes=9302676168
+   GpuUnion node=21 rows=126720247 bytes=10232659952 share=0.9091
+   GpuMergePartitions node=20 rows=126720247 bytes=10232659952 share=0.9091
+   GpuHashJoin node=16 rows=1249187 bytes=90722209 build=17 share=0.9091
+   GpuHashJoin node=13 rows=1220035 bytes=103245473 build=14 share=0.9091
+   GpuProject node=12 rows=1220035 bytes=103245473 share=0.9091
+  scan q6/5 node=30 side=probe rows=115203420 bytes=2808083364 to=10 as=build
+   GpuHashJoin node=24 rows=110021872 bytes=2455139622 build=25
+   GpuHashJoin node=21 rows=107428094 bytes=2397259744 build=22
+   GpuProject node=20 rows=107428094 bytes=2397259744
+   GpuHashJoin node=17 rows=107428094 bytes=4332519138 build=18
+   GpuProject node=16 rows=107428094 bytes=4332519138
+   GpuHashJoin node=11 rows=1133992 bytes=36524216 build=12
+  scan q7/4 node=22 side=probe rows=115203420 bytes=10253104384 to=5 as=state
+   GpuHashJoin node=18 rows=1572177 bytes=127149821 build=19
+   GpuHashJoin node=14 rows=311356 bytes=22651152 build=15
+   GpuHashJoin node=11 rows=311356 bytes=26387428 build=12
+   GpuProject node=10 rows=311356 bytes=26387428
+   GpuHashJoin node=6 rows=306852 bytes=23512541 build=7
+  scan q8/5 node=31 side=probe rows=115203420 bytes=3729710724 to=4 as=state
+   GpuHashJoin node=27 rows=3170118 bytes=76875362 build=28
+   GpuHashJoin node=24 rows=3094900 bytes=103024092 build=25
+   GpuProject node=23 rows=3094900 bytes=121980359
+   GpuHashJoin node=5 rows=1743723 bytes=42076602 build=6
+  scan q9/1 node=39 side=aggregate rows=115203420 bytes=936027788 to=36 as=state
+   GpuFilter node=38 rows=115203420 bytes=14400428 mask=yes hides=93207390
+   GpuProject node=37 rows=115203420 bytes=129603849
+  scan q9/2 node=43 side=aggregate rows=115203420 bytes=2793682936 to=41 as=state
+   GpuFilter node=42 rows=115203420 bytes=14400428 mask=yes hides=93207390
+  scan q9/3 node=47 side=aggregate rows=115203420 bytes=2793682936 to=45 as=state
+   GpuFilter node=46 rows=115203420 bytes=14400428 mask=yes hides=93207390
+  scan q9/4 node=52 side=aggregate rows=115203420 bytes=936027788 to=49 as=state
+   GpuFilter node=51 rows=115203420 bytes=14400428 mask=yes hides=93203901
+   GpuProject node=50 rows=115203420 bytes=129603848
+  scan q9/5 node=56 side=aggregate rows=115203420 bytes=2793682936 to=54 as=state
+   GpuFilter node=55 rows=115203420 bytes=14400428 mask=yes hides=93203901
+  scan q9/6 node=60 side=aggregate rows=115203420 bytes=2793682936 to=58 as=state
+   GpuFilter node=59 rows=115203420 bytes=14400428 mask=yes hides=93203901
+  scan q9/7 node=65 side=aggregate rows=115203420 bytes=936027788 to=62 as=state
+   GpuFilter node=64 rows=115203420 bytes=14400428 mask=yes hides=93190378
+   GpuProject node=63 rows=115203420 bytes=129603851
+  scan q9/8 node=69 side=aggregate rows=115203420 bytes=2793682936 to=67 as=state
+   GpuFilter node=68 rows=115203420 bytes=14400428 mask=yes hides=93190378
+  scan q9/9 node=73 side=aggregate rows=115203420 bytes=2793682936 to=71 as=state
+   GpuFilter node=72 rows=115203420 bytes=14400428 mask=yes hides=93190378
+  scan q9/10 node=78 side=aggregate rows=115203420 bytes=936027788 to=75 as=state
+   GpuFilter node=77 rows=115203420 bytes=14400428 mask=yes hides=93190853
+   GpuProject node=76 rows=115203420 bytes=129603848
+  scan q9/11 node=82 side=aggregate rows=115203420 bytes=2793682936 to=80 as=state
+   GpuFilter node=81 rows=115203420 bytes=14400428 mask=yes hides=93190853
+  scan q9/12 node=86 side=aggregate rows=115203420 bytes=2793682936 to=84 as=state
+   GpuFilter node=85 rows=115203420 bytes=14400428 mask=yes hides=93190853
+  scan q9/13 node=91 side=aggregate rows=115203420 bytes=936027788 to=88 as=state
+   GpuFilter node=90 rows=115203420 bytes=14400428 mask=yes hides=93203413
+   GpuProject node=89 rows=115203420 bytes=129603848
+  scan q9/14 node=95 side=aggregate rows=115203420 bytes=2793682936 to=93 as=state
+   GpuFilter node=94 rows=115203420 bytes=14400428 mask=yes hides=93203413
+  scan q9/15 node=99 side=aggregate rows=115203420 bytes=2793682936 to=97 as=state
+   GpuFilter node=98 rows=115203420 bytes=14400428 mask=yes hides=93203413
+  scan q10/4 node=25 side=probe rows=115203420 bytes=1872055576 to=11 as=finish
+   GpuHashJoin node=21 rows=4359578 bytes=35421572 build=22
+  scan q11/2 node=21 side=probe rows=115203420 bytes=5587365872 to=12 as=state
+   GpuHashJoin node=18 rows=110021872 bytes=14595698153 build=19
+   GpuHashJoin node=14 rows=21366850 bytes=2834357022 build=15
+   GpuProject node=13 rows=21366850 bytes=2834357022
+  scan q11/5 node=33 side=probe rows=115203420 bytes=5587365872 to=24 as=state
+   GpuHashJoin node=30 rows=110021872 bytes=14595698153 build=31
+   GpuHashJoin node=26 rows=21478532 bytes=2849401957 build=27
+   GpuProject node=25 rows=21478532 bytes=2849401957
+  scan q13/5 node=25 side=probe rows=115203420 bytes=13046787320 to=3 as=state
+   GpuFilter node=24 rows=115203420 bytes=14400428 mask=yes hides=111644636
+   GpuHashJoin node=21 rows=3515964 bytes=369615720 build=22
+   GpuHashJoin node=17 rows=99345 bytes=11392270 build=18
+   GpuProject node=16 rows=99345 bytes=11392270
+   GpuHashJoin node=12 rows=10021 bytes=729030 build=13
+   GpuHashJoin node=8 rows=1647 bytes=79880 build=9
+   GpuHashJoin node=4 rows=327 bytes=13203 build=5
+  scan q14/1 node=23 side=probe rows=115203420 bytes=3729710724 to=16 as=state
+   GpuHashJoin node=19 rows=66006293 bytes=1600652606 build=20
+   GpuProject node=18 rows=66006293 bytes=1600652606
+   GpuUnion node=17 rows=117545970 bytes=2850489774 share=0.5615
+  scan q14/8 node=48 side=probe rows=115203420 bytes=4665738512 to=39 as=build
+   GpuHashJoin node=45 rows=115203420 bytes=7473821876 build=46
+   GpuProject node=44 rows=115203420 bytes=7473821876
+   GpuHashJoin node=40 rows=3511540 bytes=199279898 build=41
+  scan q14/18 node=88 side=probe rows=115203420 bytes=1872055576 to=78 as=state
+   GpuHashJoin node=85 rows=115203420 bytes=3744111152 build=86
+   GpuProject node=84 rows=115203420 bytes=3744111152
+   GpuHashJoin node=80 rows=66006293 bytes=1608903393 build=81
+   GpuProject node=79 rows=66006293 bytes=1608903393
+  scan q14/20 node=103 side=probe rows=115203420 bytes=3729710724 to=96 as=state
+   GpuHashJoin node=99 rows=66006293 bytes=1600652606 build=100
+   GpuProject node=98 rows=66006293 bytes=1600652606
+   GpuUnion node=97 rows=117545970 bytes=2850489774 share=0.5615
+  scan q14/37 node=168 side=probe rows=115203420 bytes=1872055576 to=158 as=state
+   GpuHashJoin node=165 rows=115203420 bytes=3744111152 build=166
+   GpuProject node=164 rows=115203420 bytes=3744111152
+   GpuHashJoin node=160 rows=66006293 bytes=1608903393 build=161
+   GpuProject node=159 rows=66006293 bytes=1608903393
+  scan q14/39 node=183 side=probe rows=115203420 bytes=3729710724 to=176 as=state
+   GpuHashJoin node=179 rows=66006293 bytes=1600652606 build=180
+   GpuProject node=178 rows=66006293 bytes=1600652606
+   GpuUnion node=177 rows=117545970 bytes=2850489774 share=0.5615
+  scan q14/56 node=248 side=probe rows=115203420 bytes=1872055576 to=238 as=state
+   GpuHashJoin node=245 rows=115203420 bytes=3744111152 build=246
+   GpuProject node=244 rows=115203420 bytes=3744111152
+   GpuHashJoin node=240 rows=66006293 bytes=1608903393 build=241
+   GpuProject node=239 rows=66006293 bytes=1608903393
+  scan q19/3 node=23 side=probe rows=115203420 bytes=5601766300 to=13 as=build
+   GpuHashJoin node=19 rows=3528248 bytes=142894044 build=20
+   GpuHashJoin node=15 rows=62377 bytes=5251299 build=16
+   GpuProject node=14 rows=62377 bytes=5251299
+  scan q23/5 node=36 side=probe rows=115203420 bytes=1872055576 to=25 as=state
+   GpuHashJoin node=32 rows=66215426 bytes=811138970 build=33
+   GpuProject node=31 rows=66215426 bytes=811138970
+   GpuHashJoin node=27 rows=66215426 bytes=2922934787 build=28
+   GpuProject node=26 rows=66215426 bytes=2922934787
+  scan q23/8 node=55 side=probe rows=115203420 bytes=4665738512 to=46 as=state
+   GpuHashJoin node=52 rows=110021872 bytes=4455885816 build=53
+   GpuProject node=51 rows=110021872 bytes=4455885816
+   GpuHashJoin node=47 rows=64657424 bytes=2093284102 build=48
+  held q23/10 node=60 side=probe rows=115203420 bytes=3729710724 stops=columns kept_rows=115203420 kept_bytes=3729710724
+  scan q23/16 node=94 side=probe rows=115203420 bytes=1872055576 to=83 as=state
+   GpuHashJoin node=90 rows=66215426 bytes=811138970 build=91
+   GpuProject node=89 rows=66215426 bytes=811138970
+   GpuHashJoin node=85 rows=66215426 bytes=2922934787 build=86
+   GpuProject node=84 rows=66215426 bytes=2922934787
+  scan q23/19 node=113 side=probe rows=115203420 bytes=4665738512 to=104 as=state
+   GpuHashJoin node=110 rows=110021872 bytes=4455885816 build=111
+   GpuProject node=109 rows=110021872 bytes=4455885816
+   GpuHashJoin node=105 rows=64657424 bytes=2093284102 build=106
+  held q23/21 node=118 side=probe rows=115203420 bytes=3729710724 stops=columns kept_rows=115203420 kept_bytes=3729710724
+  scan q24/5 node=30 side=probe rows=115203420 bytes=5601766300 to=9 as=state
+   GpuHashJoin node=27 rows=11516827 bytes=466431496 build=28
+   GpuHashJoin node=23 rows=1157373 bytes=64330807 build=24
+   GpuProject node=22 rows=1157373 bytes=64330807
+   GpuHashJoin node=19 rows=1157373 bytes=113366046 build=20
+   GpuProject node=18 rows=1157373 bytes=113366046
+   GpuHashJoin node=15 rows=1130215 bytes=147238892 build=16
+   GpuProject node=14 rows=1130215 bytes=147238892
+   GpuHashJoin node=11 rows=1160 bytes=123795 build=12
+   GpuProject node=10 rows=1160 bytes=123795
+  scan q24/11 node=56 side=probe rows=115203420 bytes=5601766300 to=34 as=state
+   GpuHashJoin node=53 rows=11516827 bytes=466431496 build=54
+   GpuHashJoin node=49 rows=1157373 bytes=64330807 build=50
+   GpuProject node=48 rows=1157373 bytes=64330807
+   GpuHashJoin node=44 rows=24661 bytes=2407979 build=45
+   GpuProject node=43 rows=24661 bytes=2407979
+   GpuHashJoin node=40 rows=24091 bytes=3130838 build=41
+   GpuProject node=39 rows=24091 bytes=3130838
+   GpuHashJoin node=36 rows=21 bytes=2261 build=37
+   GpuProject node=35 rows=21 bytes=2261
+  scan q28/0 node=10 side=aggregate rows=115203420 bytes=6508993232 to=8 as=state
+   GpuFilter node=9 rows=1210846 bytes=19524892
+  scan q28/1 node=20 side=aggregate rows=115203420 bytes=6508993232 to=18 as=state
+   GpuFilter node=19 rows=1461641 bytes=23568962
+  scan q28/2 node=30 side=aggregate rows=115203420 bytes=6508993232 to=28 as=state
+   GpuFilter node=29 rows=1277283 bytes=20596189
+  scan q28/3 node=40 side=aggregate rows=115203420 bytes=6508993232 to=38 as=state
+   GpuFilter node=39 rows=1131507 bytes=18245551
+  scan q28/4 node=48 side=aggregate rows=115203420 bytes=6508993232 to=46 as=state
+   GpuFilter node=47 rows=1466658 bytes=23649861
+  scan q28/5 node=54 side=aggregate rows=115203420 bytes=6508993232 to=52 as=state
+   GpuFilter node=53 rows=1422905 bytes=22944344
+  scan q31/2 node=26 side=probe rows=115203420 bytes=3729710724 to=16 as=state
+   GpuHashJoin node=22 rows=3359877 bytes=136075020 build=23
+   GpuProject node=21 rows=3359877 bytes=136075020
+   GpuHashJoin node=18 rows=3280862 bytes=164178434 build=19
+   GpuProject node=17 rows=3280862 bytes=164178434
+  scan q31/5 node=39 side=probe rows=115203420 bytes=3729710724 to=29 as=state
+   GpuHashJoin node=35 rows=3154163 bytes=127743604 build=36
+   GpuProject node=34 rows=3154163 bytes=127743604
+   GpuHashJoin node=31 rows=3080212 bytes=154122673 build=32
+   GpuProject node=30 rows=3080212 bytes=154122673
+  scan q31/8 node=52 side=probe rows=115203420 bytes=3729710724 to=42 as=state
+   GpuHashJoin node=48 rows=5861919 bytes=237407720 build=49
+   GpuProject node=47 rows=5861919 bytes=237407720
+   GpuHashJoin node=44 rows=5724136 bytes=286459060 build=45
+   GpuProject node=43 rows=5724136 bytes=286459060
+  scan q33/4 node=27 side=probe rows=115203420 bytes=4665738512 to=10 as=state
+   GpuHashJoin node=23 rows=1084446 bytes=35108940 build=24
+   GpuHashJoin node=19 rows=386077 bytes=9362368 build=20
+   GpuHashJoin node=16 rows=386077 bytes=9362368 build=17
+   GpuProject node=15 rows=386077 bytes=9362368
+   GpuHashJoin node=11 rows=376071 bytes=9119722 build=12
+  scan q34/4 node=23 side=probe rows=115203420 bytes=4680138940 to=10 as=state
+   GpuHashJoin node=19 rows=15155866 bytes=492565648 build=20
+   GpuHashJoin node=15 rows=4941854 bytes=120457692 build=16
+   GpuHashJoin node=11 rows=709957 bytes=11536802 build=12
+  scan q35/4 node=25 side=probe rows=115203420 bytes=1872055576 to=11 as=finish
+   GpuHashJoin node=21 rows=12377119 bytes=100564092 build=22
+  scan q38/8 node=43 side=probe rows=115203420 bytes=1872055576 to=33 as=state
+   GpuHashJoin node=39 rows=22097817 bytes=270698260 build=40
+   GpuProject node=38 rows=22097817 bytes=270698260
+   GpuHashJoin node=35 rows=21577651 bytes=516260129 build=36
+   GpuProject node=34 rows=21577651 bytes=516260129
+  scan q42/2 node=14 side=probe rows=115203420 bytes=3729710724 to=4 as=state
+   GpuHashJoin node=10 rows=3555546 bytes=115110804 build=11
+   GpuHashJoin node=6 rows=64010 bytes=2717471 build=7
+   GpuProject node=5 rows=64010 bytes=2717471
+  scan q43/2 node=15 side=probe rows=115203420 bytes=3729710724 to=5 as=state
+   GpuHashJoin node=11 rows=22097817 bytes=784869813 build=12
+   GpuHashJoin node=7 rows=7588125 bytes=425264616 build=8
+   GpuProject node=6 rows=7588125 bytes=425264616
+  scan q46/5 node=29 side=probe rows=115203420 bytes=9331477024 to=12 as=state
+   GpuHashJoin node=25 rows=19147071 bytes=1395342800 build=26
+   GpuHashJoin node=21 rows=5254877 bytes=340253288 build=22
+   GpuHashJoin node=17 rows=1301974 bytes=73724279 build=18
+   GpuHashJoin node=14 rows=1294115 bytes=89866841 build=15
+   GpuProject node=13 rows=1294115 bytes=89866841
+  scan q48/4 node=19 side=probe rows=115203420 bytes=8395449236 to=2 as=state
+   GpuFilter node=18 rows=115203420 bytes=14400428 mask=yes hides=97929884
+   GpuHashJoin node=15 rows=17065002 bytes=1104958884 build=16
+   GpuHashJoin node=11 rows=483303 bytes=19573772 build=12
+   GpuHashJoin node=7 rows=114470 bytes=1860138 build=8
+   GpuHashJoin node=3 rows=23045 bytes=187241 build=4
+  scan q50/4 node=22 side=probe rows=115203420 bytes=4680138940 to=5 as=state
+   GpuHashJoin node=19 rows=8385612 bytes=204399294 build=20
+   GpuProject node=18 rows=8385612 bytes=204399294
+   GpuHashJoin node=15 rows=8187340 bytes=984824027 build=16
+   GpuProject node=14 rows=8187340 bytes=984824027
+   GpuHashJoin node=11 rows=8088931 bytes=972985420 build=12
+   GpuHashJoin node=7 rows=82967 bytes=9981638 build=8
+   GpuProject node=6 rows=82967 bytes=9307531
+  scan q52/2 node=15 side=probe rows=115203420 bytes=3729710724 to=5 as=state
+   GpuHashJoin node=11 rows=3555546 bytes=115110804 build=12
+   GpuHashJoin node=7 rows=64010 bytes=3377551 build=8
+   GpuProject node=6 rows=64010 bytes=3377551
+  scan q54/5 node=38 side=probe rows=115203420 bytes=3729710724 to=17 as=build
+   GpuHashJoin node=18 rows=10496758 bytes=425118700 build=19
+  scan q55/2 node=16 side=probe rows=115203420 bytes=3729710724 to=6 as=state
+   GpuHashJoin node=12 rows=3521092 bytes=85386482 build=13
+   GpuHashJoin node=8 rows=63010 bytes=2815886 build=9
+   GpuProject node=7 rows=63010 bytes=2815886
+  scan q56/4 node=27 side=probe rows=115203420 bytes=4665738512 to=10 as=state
+   GpuHashJoin node=23 rows=980475 bytes=31742880 build=24
+   GpuHashJoin node=19 rows=349576 bytes=8477218 build=20
+   GpuHashJoin node=16 rows=349576 bytes=12672134 build=17
+   GpuProject node=15 rows=349576 bytes=12672134
+   GpuHashJoin node=11 rows=18866 bytes=683898 build=12
+  scan q58/9 node=46 side=probe rows=115203420 bytes=3729710724 to=30 as=state
+   GpuHashJoin node=43 rows=115203420 bytes=5112151768 build=44
+   GpuProject node=42 rows=115203420 bytes=5112151768
+   GpuHashJoin node=39 rows=110017926 bytes=4441973767 build=40
+   GpuProject node=38 rows=110017926 bytes=4441973767
+   GpuHashJoin node=31 rows=788948 bytes=28599370 build=32
+  scan q59/2 node=20 side=probe rows=115203420 bytes=3729710724 to=15 as=state
+   GpuHashJoin node=17 rows=110017926 bytes=4801837082 build=18
+   GpuProject node=16 rows=110017926 bytes=4801837082
+  scan q59/6 node=37 side=probe rows=115203420 bytes=3729710724 to=32 as=state
+   GpuHashJoin node=34 rows=110017926 bytes=4801837082 build=35
+   GpuProject node=33 rows=110017926 bytes=4801837082
+  scan q60/4 node=27 side=probe rows=115203420 bytes=4665738512 to=10 as=state
+   GpuHashJoin node=23 rows=2372441 bytes=76807780 build=24
+   GpuHashJoin node=19 rows=845678 bytes=20507692 build=20
+   GpuHashJoin node=16 rows=845678 bytes=30655832 build=17
+   GpuProject node=15 rows=845678 bytes=30655832
+   GpuHashJoin node=11 rows=160907 bytes=5832884 build=12
+  scan q61/6 node=32 side=probe rows=115203420 bytes=6537794088 to=7 as=state
+   GpuHashJoin node=28 rows=38613516 bytes=1877582218 build=29
+   GpuHashJoin node=24 rows=19011375 bytes=769960688 build=25
+   GpuHashJoin node=20 rows=599543 bytes=19410205 build=21
+   GpuHashJoin node=17 rows=596003 bytes=19295599 build=18
+   GpuProject node=16 rows=596003 bytes=19295599
+   GpuHashJoin node=12 rows=215703 bytes=5230798 build=13
+   GpuHashJoin node=8 rows=21420 bytes=345398 build=9
+  scan q61/11 node=54 side=probe rows=115203420 bytes=5601766300 to=45 as=build
+   GpuHashJoin node=50 rows=38613516 bytes=1563847400 build=51
+   GpuHashJoin node=46 rows=1205952 bytes=39042696 build=47
+  scan q64/3 node=52 side=probe rows=115203420 bytes=13997215536 to=39 as=build
+   GpuHashJoin node=49 rows=11516827 bytes=1305720268 build=50
+   GpuHashJoin node=40 rows=11516827 bytes=1305720268 build=41
+  scan q64/22 node=116 side=probe rows=115203420 bytes=13997215536 to=103 as=build
+   GpuHashJoin node=113 rows=11516827 bytes=1305720268 build=114
+   GpuHashJoin node=104 rows=11516827 bytes=1305720268 build=105
+  scan q65/2 node=18 side=probe rows=115203420 bytes=4665738512 to=13 as=state
+   GpuHashJoin node=14 rows=21776216 bytes=705004993 build=15
+  scan q65/5 node=29 side=probe rows=115203420 bytes=4665738512 to=24 as=state
+   GpuHashJoin node=25 rows=21776216 bytes=705004993 build=26
+  scan q68/5 node=29 side=probe rows=115203420 bytes=11189132172 to=12 as=state
+   GpuHashJoin node=25 rows=4327333 bytes=385132640 build=26
+   GpuHashJoin node=21 rows=1188839 bytes=96147355 build=22
+   GpuHashJoin node=17 rows=294800 bytes=21446700 build=18
+   GpuHashJoin node=14 rows=292977 bytes=25068582 build=15
+   GpuProject node=13 rows=292977 bytes=25068582
+  scan q69/4 node=24 side=probe rows=115203420 bytes=1872055576 to=10 as=finish
+   GpuHashJoin node=20 rows=3169460 bytes=25751863 build=21
+  scan q71/7 node=35 side=probe rows=115203420 bytes=4665738512 to=6 as=state
+   GpuHashJoin node=31 rows=3521092 bytes=113995355 build=32
+   GpuProject node=30 rows=3521092 bytes=113995355
+   GpuUnion node=17 rows=6303922 bytes=204089480 share=0.5586
+   GpuMergePartitions node=16 rows=6303922 bytes=204089480 share=0.5586
+   GpuHashJoin node=12 rows=116761 bytes=6159930 build=13 share=0.5586
+   GpuHashJoin node=8 rows=44718 bytes=2722297 build=9 share=0.5586
+   GpuProject node=7 rows=44718 bytes=2722297 share=0.5586
+  scan q73/4 node=23 side=probe rows=115203420 bytes=4680138940 to=10 as=state
+   GpuHashJoin node=19 rows=4327333 bytes=140638324 build=20
+   GpuHashJoin node=15 rows=1410847 bytes=34389396 build=16
+   GpuHashJoin node=11 rows=204258 bytes=3319194 build=12
+  scan q74/2 node=21 side=probe rows=115203420 bytes=3729710724 to=12 as=state
+   GpuHashJoin node=18 rows=110021872 bytes=7060630090 build=19
+   GpuHashJoin node=14 rows=21366850 bytes=1371219936 build=15
+   GpuProject node=13 rows=21366850 bytes=1371219936
+  scan q74/5 node=33 side=probe rows=115203420 bytes=3729710724 to=24 as=state
+   GpuHashJoin node=30 rows=110021872 bytes=7060630090 build=31
+   GpuHashJoin node=26 rows=21478532 bytes=1378311750 build=27
+   GpuProject node=25 rows=21478532 bytes=1378311750
+  scan q75/6 node=40 side=probe rows=115203420 bytes=5601766300 to=29 as=build
+   GpuHashJoin node=36 rows=11479044 bytes=931237449 build=37
+   GpuProject node=35 rows=11479044 bytes=931237449
+   GpuHashJoin node=31 rows=2149129 bytes=174348098 build=32
+   GpuProject node=30 rows=2149129 bytes=174348098
+  scan q75/18 node=92 side=probe rows=115203420 bytes=5601766300 to=81 as=build
+   GpuHashJoin node=88 rows=11479044 bytes=931237449 build=89
+   GpuProject node=87 rows=11479044 bytes=931237449
+   GpuHashJoin node=83 rows=2167399 bytes=175830245 build=84
+   GpuProject node=82 rows=2167399 bytes=175830245
+  scan q76/2 node=19 side=probe rows=115203420 bytes=4665738512 to=7 as=state
+   GpuFilter node=18 rows=115203420 bytes=14400428 mask=yes hides=110020186
+   GpuHashJoin node=15 rows=5183234 bytes=177604547 build=16
+   GpuProject node=14 rows=5183234 bytes=177604547
+   GpuHashJoin node=11 rows=2591441 bytes=151960227 build=12
+   GpuProject node=10 rows=2591441 bytes=151960227
+   GpuProject node=9 rows=2591441 bytes=172691763
+   GpuUnion node=8 rows=2738254 bytes=183357929 share=0.9464
+  scan q77/5 node=35 side=probe rows=115203420 bytes=5587365872 to=26 as=state
+   GpuHashJoin node=31 rows=2452998 bytes=99039795 build=32
+   GpuHashJoin node=28 rows=2395204 bytes=96706363 build=29
+   GpuProject node=27 rows=2395204 bytes=96706363
+  scan q78/5 node=37 side=probe rows=115203420 bytes=8395449236 to=26 as=state
+   GpuHashJoin node=34 rows=115203420 bytes=8395449236 build=35
+   GpuProject node=33 rows=115203420 bytes=8395449236
+   GpuFilter node=32 rows=115203420 bytes=14400428 mask=yes hides=11516827
+   GpuHashJoin node=28 rows=19888842 bytes=1287802524 build=29
+   GpuProject node=27 rows=19888842 bytes=1287802524
+  scan q79/4 node=23 side=probe rows=115203420 bytes=9331477024 to=9 as=state
+   GpuHashJoin node=19 rows=9403128 bytes=685252953 build=20
+   GpuHashJoin node=15 rows=8534885 bytes=673512850 build=16
+   GpuProject node=14 rows=8534885 bytes=673512850
+   GpuHashJoin node=10 rows=3373614 bytes=238814835 build=11
+  scan q80/5 node=32 side=probe rows=115203420 bytes=8395449236 to=11 as=state
+   GpuHashJoin node=29 rows=115203420 bytes=11174731744 build=30
+   GpuProject node=28 rows=115203420 bytes=11174731744
+   GpuHashJoin node=24 rows=2452998 bytes=218010199 build=25
+   GpuHashJoin node=21 rows=2395204 bytes=241616211 build=22
+   GpuProject node=20 rows=2395204 bytes=241616211
+   GpuHashJoin node=16 rows=134097 bytes=12437506 build=17
+   GpuHashJoin node=12 rows=130521 bytes=11045348 build=13
+  scan q82/3 node=17 side=probe rows=115203420 bytes=936027788 to=4 as=state
+   GpuHashJoin node=5 rows=119222 bytes=13110351 build=6
+  scan q87/8 node=43 side=probe rows=115203420 bytes=1872055576 to=33 as=state
+   GpuHashJoin node=39 rows=22097817 bytes=270698260 build=40
+   GpuProject node=38 rows=22097817 bytes=270698260
+   GpuHashJoin node=35 rows=21577651 bytes=516260129 build=36
+   GpuProject node=34 rows=21577651 bytes=516260129
+  scan q88/3 node=19 side=probe rows=115203420 bytes=2808083364 to=5 as=state
+   GpuHashJoin node=15 rows=29334824 bytes=476690890 build=16
+   GpuHashJoin node=11 rows=1143605 bytes=9291791 build=12
+   GpuHashJoin node=7 rows=157670 bytes=2562138 build=8
+   GpuProject node=6 rows=157670 bytes=177379
+  scan q88/7 node=38 side=probe rows=115203420 bytes=2808083364 to=24 as=state
+   GpuHashJoin node=34 rows=29334824 bytes=476690890 build=35
+   GpuHashJoin node=30 rows=1005953 bytes=8173369 build=31
+   GpuHashJoin node=26 rows=139724 bytes=2270516 build=27
+   GpuProject node=25 rows=139724 bytes=157190
+  scan q88/11 node=57 side=probe rows=115203420 bytes=2808083364 to=43 as=state
+   GpuHashJoin node=53 rows=29334824 bytes=476690890 build=54
+   GpuHashJoin node=49 rows=998685 bytes=8114316 build=50
+   GpuHashJoin node=45 rows=136844 bytes=2223716 build=46
+   GpuProject node=44 rows=136844 bytes=153950
+  scan q88/15 node=76 side=probe rows=115203420 bytes=2808083364 to=62 as=state
+   GpuHashJoin node=72 rows=29334824 bytes=476690890 build=73
+   GpuHashJoin node=68 rows=1716316 bytes=13945068 build=69
+   GpuHashJoin node=64 rows=239697 bytes=3895078 build=65
+   GpuProject node=63 rows=239697 bytes=269660
+  scan q88/19 node=95 side=probe rows=115203420 bytes=2808083364 to=81 as=state
+   GpuHashJoin node=91 rows=29334824 bytes=476690890 build=92
+   GpuHashJoin node=87 rows=1724470 bytes=14011319 build=88
+   GpuHashJoin node=83 rows=238952 bytes=3882970 build=84
+   GpuProject node=82 rows=238952 bytes=268821
+  scan q88/23 node=114 side=probe rows=115203420 bytes=2808083364 to=100 as=state
+   GpuHashJoin node=110 rows=29334824 bytes=476690890 build=111
+   GpuHashJoin node=106 rows=1145811 bytes=9309715 build=107
+   GpuHashJoin node=102 rows=160422 bytes=2606858 build=103
+   GpuProject node=101 rows=160422 bytes=180475
+  scan q88/27 node=132 side=probe rows=115203420 bytes=2808083364 to=118 as=state
+   GpuHashJoin node=128 rows=29334824 bytes=476690890 build=129
+   GpuHashJoin node=124 rows=576240 bytes=4681950 build=125
+   GpuHashJoin node=120 rows=79574 bytes=1293078 build=121
+   GpuProject node=119 rows=79574 bytes=89521
+  scan q88/31 node=149 side=probe rows=115203420 bytes=2808083364 to=135 as=state
+   GpuHashJoin node=145 rows=29334824 bytes=476690890 build=146
+   GpuHashJoin node=141 rows=1147248 bytes=9321390 build=142
+   GpuHashJoin node=137 rows=157220 bytes=2554826 build=138
+   GpuProject node=136 rows=157220 bytes=176873
+  scan q93/2 node=15 side=probe rows=115203420 bytes=5601766300 to=5 as=state
+   GpuHashJoin node=12 rows=115203420 bytes=5601766300 build=13
+   GpuProject node=11 rows=115203420 bytes=5601766300
+   GpuHashJoin node=7 rows=292500 bytes=11846252 build=8
+   GpuProject node=6 rows=292500 bytes=7093126
+  scan q96/3 node=16 side=probe rows=115203420 bytes=2808083364 to=2 as=state
+   GpuHashJoin node=12 rows=11002392 bytes=178788870 build=13
+   GpuHashJoin node=8 rows=214391 bytes=1741927 build=9
+   GpuHashJoin node=4 rows=30309 bytes=492522 build=5
+   GpuProject node=3 rows=30309 bytes=34098
+  scan q97/3 node=22 side=probe rows=115203420 bytes=2808083364 to=17 as=state
+   GpuHashJoin node=18 rows=22097817 bytes=359089528 build=19
+  copy scans=[q23/10,q23/21] bytes=3729710724
+  drain q3 node=5 to=4 as=state
+  drain q3 node=4 to=1 as=state
+   GpuProject node=3 rows=229 bytes=12057
+   GpuSort node=2 rows=100 bytes=5250
+  drain q3 node=1 to=0 as=answer
+  drain q4 node=16 to=15 as=state
+  drain q4 node=28 to=27 as=state
+  drain q4 node=15 to=12 as=build
+   GpuProject node=14 rows=575114 bytes=20847888
+   GpuFilter node=13 rows=575114 bytes=20847888
+   GpuProject node=12 rows=575114 bytes=20847888
+  drain q4 node=27 to=10 as=build
+   GpuProject node=26 rows=575539 bytes=35188261
+   GpuHashJoin node=11 rows=551669 bytes=53726919 build=12
+  drain q4 node=41 to=8 as=build
+   GpuProject node=40 rows=528135 bytes=19144898
+   GpuFilter node=39 rows=528135 bytes=66017 mask=yes hides=7887
+   GpuProject node=38 rows=528135 bytes=19144898
+   GpuHashJoin node=9 rows=478245 bytes=54287965 build=10
+  drain q4 node=53 to=6 as=build
+   GpuProject node=52 rows=528415 bytes=19155048
+   GpuHashJoin node=7 rows=206656 bytes=20126649 build=8
+  drain q4 node=67 to=4 as=build
+   GpuProject node=66 rows=329293 bytes=11936876
+   GpuFilter node=65 rows=329293 bytes=41162 mask=yes hides=3967
+   GpuProject node=64 rows=329293 bytes=11936876
+   GpuHashJoin node=5 rows=111704 bytes=12679965 build=6
+  drain q4 node=79 to=1 as=state
+   GpuProject node=78 rows=330389 bytes=11976606
+   GpuHashJoin node=3 rows=43124 bytes=1941294 build=4
+   GpuSort node=2 rows=100 bytes=4485
+  drain q4 node=1 to=0 as=answer
+  drain q5 node=11 to=10 as=state
+  drain q5 node=10 to=6 as=state
+   GpuProject node=9 rows=57 bytes=4832
+   GpuProject node=8 rows=57 bytes=5178
+   GpuUnion node=7 rows=1403 bytes=139197 share=0.0406
+  drain q5 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=1409 bytes=141158
+  drain q5 node=4 to=1 as=state
+   GpuProject node=3 rows=1407 bytes=139439
+   GpuSort node=2 rows=100 bytes=9902
+  drain q5 node=1 to=0 as=answer
+  drain q6 node=32 to=7 as=state
+   GpuProject node=31 rows=11 bytes=199
+   GpuHashJoin node=9 rows=1133992 bytes=34375150 build=10
+   GpuFilter node=8 rows=114398 bytes=693714
+  drain q6 node=7 to=6 as=state
+  drain q6 node=6 to=2 as=state
+   GpuFilter node=5 rows=52 bytes=744
+   GpuProject node=4 rows=52 bytes=1065
+   GpuSort node=3 rows=52 bytes=1065
+  drain q6 node=2 to=0 as=answer
+   GpuProject node=1 rows=52 bytes=744
+  drain q7 node=5 to=4 as=state
+  drain q7 node=4 to=1 as=state
+   GpuProject node=3 rows=26001 bytes=1992335
+   GpuSort node=2 rows=100 bytes=7669
+  drain q7 node=1 to=0 as=answer
+  drain q8 node=4 to=3 as=state
+  drain q8 node=3 to=1 as=state
+   GpuSort node=2 rows=9 bytes=224
+  drain q8 node=1 to=0 as=answer
+  drain q9 node=36 to=35 as=state
+  drain q9 node=41 to=40 as=state
+  drain q9 node=45 to=44 as=state
+  drain q9 node=49 to=48 as=state
+  drain q9 node=54 to=53 as=state
+  drain q9 node=58 to=57 as=state
+  drain q9 node=62 to=61 as=state
+  drain q9 node=67 to=66 as=state
+  drain q9 node=71 to=70 as=state
+  drain q9 node=75 to=74 as=state
+  drain q9 node=80 to=79 as=state
+  drain q9 node=84 to=83 as=state
+  drain q9 node=88 to=87 as=state
+  drain q9 node=93 to=92 as=state
+  drain q9 node=97 to=96 as=state
+  drain q9 node=35 to=29 as=build
+   GpuNestedLoopJoin node=30 rows=1 bytes=9 build=31
+  drain q9 node=40 to=27 as=build
+   GpuNestedLoopJoin node=28 rows=1 bytes=26 build=29
+  drain q9 node=44 to=25 as=build
+   GpuNestedLoopJoin node=26 rows=1 bytes=43 build=27
+  drain q9 node=48 to=23 as=build
+   GpuNestedLoopJoin node=24 rows=1 bytes=52 build=25
+  drain q9 node=53 to=21 as=build
+   GpuNestedLoopJoin node=22 rows=1 bytes=69 build=23
+  drain q9 node=57 to=19 as=build
+   GpuNestedLoopJoin node=20 rows=1 bytes=86 build=21
+  drain q9 node=61 to=17 as=build
+   GpuNestedLoopJoin node=18 rows=1 bytes=95 build=19
+  drain q9 node=66 to=15 as=build
+   GpuNestedLoopJoin node=16 rows=1 bytes=112 build=17
+  drain q9 node=70 to=13 as=build
+   GpuNestedLoopJoin node=14 rows=1 bytes=129 build=15
+  drain q9 node=74 to=11 as=build
+   GpuNestedLoopJoin node=12 rows=1 bytes=138 build=13
+  drain q9 node=79 to=9 as=build
+   GpuNestedLoopJoin node=10 rows=1 bytes=155 build=11
+  drain q9 node=83 to=7 as=build
+   GpuNestedLoopJoin node=8 rows=1 bytes=172 build=9
+  drain q9 node=87 to=5 as=build
+   GpuNestedLoopJoin node=6 rows=1 bytes=181 build=7
+  drain q9 node=92 to=3 as=build
+   GpuNestedLoopJoin node=4 rows=1 bytes=198 build=5
+  drain q9 node=96 to=0 as=answer
+   GpuNestedLoopJoin node=2 rows=1 bytes=215 build=3
+   GpuProject node=1 rows=1 bytes=85
+  finish q10 node=11 rows=2594 bytes=185860
+  drain q10 node=11 to=10 as=build
+  replay q10/6 node=30 to=9 as=finish
+   GpuHashJoin node=26 rows=1138900 bytes=18507126 build=27
+  finish q10 node=9 rows=2594 bytes=186510
+  drain q10 node=9 to=8 as=build
+  replay q10/8 node=35 to=7 as=finish
+   GpuHashJoin node=31 rows=2157115 bytes=35053120 build=32
+  finish q10 node=7 rows=2594 bytes=166083
+  drain q10 node=7 to=5 as=state
+   GpuFilter node=6 rows=1120 bytes=71148
+  drain q10 node=5 to=4 as=state
+  drain q10 node=4 to=1 as=state
+   GpuProject node=3 rows=1120 bytes=125748
+   GpuSort node=2 rows=100 bytes=11231
+  drain q10 node=1 to=0 as=answer
+  drain q11 node=12 to=11 as=state
+  drain q11 node=24 to=23 as=state
+  drain q11 node=11 to=8 as=build
+   GpuProject node=10 rows=575114 bytes=20847888
+   GpuFilter node=9 rows=575114 bytes=20847888
+   GpuProject node=8 rows=575114 bytes=20847888
+  drain q11 node=23 to=6 as=build
+   GpuProject node=22 rows=575539 bytes=35188261
+   GpuHashJoin node=7 rows=551669 bytes=53726919 build=8
+  drain q11 node=37 to=4 as=build
+   GpuProject node=36 rows=329293 bytes=11936876
+   GpuFilter node=35 rows=329293 bytes=41162 mask=yes hides=0
+   GpuProject node=34 rows=329293 bytes=11936876
+   GpuHashJoin node=5 rows=302739 bytes=34365868 build=6
+  drain q11 node=49 to=1 as=state
+   GpuProject node=48 rows=330389 bytes=11976606
+   GpuHashJoin node=3 rows=83251 bytes=3748211 build=4
+   GpuSort node=2 rows=100 bytes=4539
+  drain q11 node=1 to=0 as=answer
+  drain q13 node=3 to=2 as=state
+  drain q13 node=2 to=0 as=answer
+   GpuProject node=1 rows=1 bytes=60
+  drain q14 node=16 to=15 as=state
+  drain q14 node=78 to=77 as=state
+  drain q14 node=96 to=95 as=state
+  drain q14 node=158 to=157 as=state
+  drain q14 node=176 to=175 as=state
+  drain q14 node=238 to=237 as=state
+  drain q14 node=15 to=13 as=state
+   GpuMergePartitions node=14 rows=3 bytes=78
+  drain q14 node=77 to=65 as=state
+   GpuHashJoin node=66 rows=7636 bytes=186129 build=67
+  drain q14 node=95 to=93 as=state
+   GpuMergePartitions node=94 rows=3 bytes=78
+  drain q14 node=157 to=145 as=state
+   GpuHashJoin node=146 rows=7636 bytes=186129 build=147
+  drain q14 node=175 to=173 as=state
+   GpuMergePartitions node=174 rows=3 bytes=78
+  drain q14 node=237 to=225 as=state
+   GpuHashJoin node=226 rows=7636 bytes=186129 build=227
+  drain q14 node=13 to=12 as=build
+   GpuProject node=12 rows=1 bytes=17
+  drain q14 node=65 to=64 as=state
+  drain q14 node=93 to=92 as=build
+   GpuProject node=92 rows=1 bytes=17
+  drain q14 node=145 to=144 as=state
+  drain q14 node=173 to=172 as=build
+   GpuProject node=172 rows=1 bytes=17
+  drain q14 node=225 to=224 as=state
+  drain q14 node=64 to=38 as=finish
+   GpuHashJoin node=53 rows=7636 bytes=186129 build=54
+   GpuHashJoin node=50 rows=47216 bytes=383630 build=51
+   GpuProject node=49 rows=47216 bytes=383630
+  finish q14 node=38 rows=3496967 bytes=170040021
+  drain q14 node=144 to=118 as=finish
+   GpuHashJoin node=133 rows=7636 bytes=186129 build=134
+   GpuHashJoin node=130 rows=47216 bytes=383630 build=131
+   GpuProject node=129 rows=47216 bytes=383630
+  finish q14 node=118 rows=1848003 bytes=89859149
+  drain q14 node=224 to=198 as=finish
+   GpuHashJoin node=213 rows=7636 bytes=186129 build=214
+   GpuHashJoin node=210 rows=47216 bytes=383630 build=211
+   GpuProject node=209 rows=47216 bytes=383630
+  finish q14 node=198 rows=915574 bytes=44519787
+  drain q14 node=38 to=37 as=state
+  drain q14 node=118 to=117 as=state
+  drain q14 node=198 to=197 as=state
+  drain q14 node=37 to=36 as=state
+  drain q14 node=117 to=116 as=state
+  drain q14 node=197 to=196 as=state
+  drain q14 node=36 to=7 as=state
+   GpuNestedLoopJoin node=11 rows=7384 bytes=478114 build=12
+   GpuProject node=10 rows=7384 bytes=478114
+   GpuProject node=9 rows=7384 bytes=426430
+   GpuUnion node=8 rows=22152 bytes=1279290 share=0.3333
+  drain q14 node=116 to=7 as=state
+   GpuNestedLoopJoin node=91 rows=7384 bytes=478114 build=92
+   GpuProject node=90 rows=7384 bytes=478114
+   GpuProject node=89 rows=7384 bytes=441198
+   GpuUnion node=8 rows=22152 bytes=1279290 share=0.3333
+  drain q14 node=196 to=7 as=state
+   GpuNestedLoopJoin node=171 rows=7384 bytes=478114 build=172
+   GpuProject node=170 rows=7384 bytes=478114
+   GpuProject node=169 rows=7384 bytes=411662
+   GpuUnion node=8 rows=22152 bytes=1279290 share=0.3333
+  drain q14 node=7 to=6 as=state
+  drain q14 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=38622 bytes=2273883
+  drain q14 node=4 to=1 as=state
+   GpuProject node=3 rows=38620 bytes=2230307
+   GpuSort node=2 rows=100 bytes=5975
+  drain q14 node=1 to=0 as=answer
+  replay q19/4 node=24 to=11 as=build
+   GpuHashJoin node=12 rows=60929 bytes=5129290 build=13
+  replay q19/5 node=25 to=6 as=state
+   GpuHashJoin node=10 rows=60929 bytes=5180953 build=11
+   GpuHashJoin node=7 rows=58304 bytes=3961079 build=8
+  drain q19 node=6 to=5 as=state
+  drain q19 node=5 to=2 as=state
+   GpuProject node=4 rows=457 bytes=44010
+   GpuSort node=3 rows=100 bytes=9683
+  drain q19 node=2 to=0 as=answer
+   GpuProject node=1 rows=100 bytes=6835
+  drain q23 node=25 to=24 as=state
+  drain q23 node=46 to=45 as=state
+  drain q23 node=83 to=82 as=state
+  drain q23 node=104 to=103 as=state
+  drain q23 node=24 to=9 as=build
+   GpuProject node=23 rows=23774471 bytes=386335154
+   GpuFilter node=22 rows=3941849 bytes=32027524
+   GpuProject node=21 rows=3941849 bytes=32027524
+   GpuHashJoin node=10 rows=52781219 bytes=2753764896 build=11
+  drain q23 node=45 to=43 as=state
+   GpuProject node=44 rows=599965 bytes=9674436
+  drain q23 node=82 to=67 as=build
+   GpuProject node=81 rows=23774471 bytes=386335154
+   GpuFilter node=80 rows=3941849 bytes=32027524
+   GpuProject node=79 rows=3941849 bytes=32027524
+   GpuHashJoin node=68 rows=26469623 bytes=1381651678 build=69
+  drain q23 node=103 to=101 as=state
+   GpuProject node=102 rows=599965 bytes=9674436
+  drain q23 node=43 to=42 as=build
+   GpuProject node=42 rows=1 bytes=17
+  replay q23/10 node=60 to=39 as=state
+   GpuHashJoin node=57 rows=110021872 bytes=3561958106 build=58
+   GpuProject node=56 rows=110021872 bytes=3561958106
+   GpuCrossJoin node=41 rows=110021872 bytes=5336060792 build=42
+   GpuProject node=40 rows=110021872 bytes=5336060792
+  drain q23 node=39 to=38 as=state
+  drain q23 node=38 to=7 as=state
+   GpuFilter node=37 rows=600000 bytes=75000 mask=yes hides=246086
+   GpuHashJoin node=8 rows=31176517 bytes=1373131752 build=9
+  drain q23 node=7 to=6 as=state
+  drain q23 node=101 to=100 as=build
+   GpuProject node=100 rows=1 bytes=17
+  replay q23/21 node=118 to=97 as=state
+   GpuHashJoin node=115 rows=110021872 bytes=3561958106 build=116
+   GpuProject node=114 rows=110021872 bytes=3561958106
+   GpuCrossJoin node=99 rows=110021872 bytes=5336060792 build=100
+   GpuProject node=98 rows=110021872 bytes=5336060792
+  drain q23 node=97 to=96 as=state
+  drain q23 node=96 to=65 as=state
+   GpuFilter node=95 rows=600000 bytes=75000 mask=yes hides=246086
+   GpuHashJoin node=66 rows=15679825 bytes=690923379 build=67
+  drain q23 node=65 to=64 as=state
+  drain q23 node=6 to=3 as=state
+   GpuProject node=5 rows=30089 bytes=1088716
+   GpuSort node=4 rows=100 bytes=3040
+  drain q23 node=64 to=61 as=state
+   GpuProject node=63 rows=12074 bytes=436791
+   GpuSort node=62 rows=100 bytes=3029
+  drain q23 node=3 to=1 as=state
+   GpuUnion node=2 rows=200 bytes=6069 share=0.5000
+  drain q23 node=61 to=1 as=state
+   GpuUnion node=2 rows=200 bytes=6069 share=0.5000
+  drain q23 node=1 to=0 as=answer
+  drain q24 node=9 to=8 as=state
+  drain q24 node=34 to=33 as=state
+  drain q24 node=8 to=6 as=state
+   GpuProject node=7 rows=1160 bytes=18705
+  drain q24 node=33 to=31 as=state
+   GpuProject node=32 rows=21 bytes=940
+  drain q24 node=6 to=5 as=build
+   GpuProject node=5 rows=1 bytes=17
+  drain q24 node=31 to=1 as=state
+   GpuNestedLoopJoin node=4 rows=18 bytes=814 build=5
+   GpuProject node=3 rows=18 bytes=814
+   GpuSort node=2 rows=18 bytes=814
+  drain q24 node=1 to=0 as=answer
+  drain q28 node=8 to=7 as=state
+  drain q28 node=18 to=17 as=state
+  drain q28 node=28 to=27 as=state
+  drain q28 node=38 to=37 as=state
+  drain q28 node=46 to=45 as=state
+  drain q28 node=52 to=51 as=state
+  drain q28 node=7 to=6 as=state
+  drain q28 node=17 to=16 as=state
+  drain q28 node=27 to=26 as=state
+  drain q28 node=37 to=36 as=state
+  drain q28 node=45 to=44 as=state
+  drain q28 node=51 to=50 as=state
+  drain q28 node=6 to=4 as=build
+   GpuLimit node=5 rows=1 bytes=35
+   GpuProject node=4 rows=1 bytes=35
+  drain q28 node=16 to=14 as=build
+   GpuLimit node=15 rows=1 bytes=35
+   GpuProject node=14 rows=1 bytes=35
+  drain q28 node=26 to=24 as=build
+   GpuLimit node=25 rows=1 bytes=35
+   GpuProject node=24 rows=1 bytes=35
+  drain q28 node=36 to=34 as=build
+   GpuLimit node=35 rows=1 bytes=35
+   GpuProject node=34 rows=1 bytes=35
+  drain q28 node=44 to=43 as=build
+   GpuProject node=43 rows=1 bytes=35
+  drain q28 node=50 to=0 as=answer
+   GpuProject node=49 rows=1 bytes=35
+   GpuCrossJoin node=42 rows=1 bytes=70 build=43
+   GpuLimit node=41 rows=1 bytes=70
+   GpuCrossJoin node=33 rows=1 bytes=105 build=34
+   GpuLimit node=32 rows=1 bytes=105
+   GpuProject node=31 rows=1 bytes=105
+   GpuCrossJoin node=23 rows=1 bytes=140 build=24
+   GpuLimit node=22 rows=1 bytes=140
+   GpuProject node=21 rows=1 bytes=140
+   GpuCrossJoin node=13 rows=1 bytes=175 build=14
+   GpuLimit node=12 rows=1 bytes=175
+   GpuProject node=11 rows=1 bytes=175
+   GpuCrossJoin node=3 rows=1 bytes=210 build=4
+   GpuLimit node=2 rows=1 bytes=210
+   GpuProject node=1 rows=1 bytes=210
+  drain q31 node=16 to=15 as=state
+  drain q31 node=29 to=28 as=state
+  drain q31 node=42 to=41 as=state
+  drain q31 node=15 to=14 as=build
+   GpuProject node=14 rows=1847 bytes=78701
+  drain q31 node=28 to=12 as=build
+   GpuProject node=27 rows=1847 bytes=63694
+   GpuHashJoin node=13 rows=1846 bytes=142347 build=14
+  drain q31 node=41 to=10 as=build
+   GpuProject node=40 rows=1847 bytes=63694
+   GpuHashJoin node=11 rows=1846 bytes=138207 build=12
+  drain q31 node=54 to=8 as=build
+   GpuProject node=53 rows=1847 bytes=63694
+   GpuHashJoin node=9 rows=1846 bytes=201881 build=10
+  drain q31 node=67 to=6 as=build
+   GpuProject node=66 rows=1847 bytes=63694
+   GpuHashJoin node=7 rows=916 bytes=114906 build=8
+  drain q31 node=80 to=1 as=state
+   GpuProject node=79 rows=1847 bytes=63694
+   GpuHashJoin node=5 rows=286 bytes=35221 build=6
+   GpuProject node=4 rows=286 bytes=30645
+   GpuProject node=3 rows=286 bytes=16845
+   GpuSort node=2 rows=286 bytes=16845
+  drain q31 node=1 to=0 as=answer
+  drain q33 node=10 to=9 as=state
+  drain q33 node=9 to=6 as=state
+   GpuProject node=8 rows=915 bytes=22190
+   GpuUnion node=7 rows=2745 bytes=66570 share=0.3333
+  drain q33 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=2745 bytes=66570
+  drain q33 node=4 to=1 as=state
+   GpuProject node=3 rows=915 bytes=22190
+   GpuSort node=2 rows=100 bytes=2426
+  drain q33 node=1 to=0 as=answer
+  drain q34 node=10 to=9 as=state
+  drain q34 node=9 to=1 as=state
+   GpuFilter node=8 rows=6359 bytes=155001
+   GpuProject node=7 rows=6359 bytes=155001
+   GpuHashJoin node=4 rows=6359 bytes=308105 build=5
+   GpuProject node=3 rows=6359 bytes=308105
+   GpuSort node=2 rows=6359 bytes=308105
+  drain q34 node=1 to=0 as=answer
+  finish q35 node=11 rows=483488 bytes=21667612
+  drain q35 node=11 to=10 as=build
+  replay q35/6 node=30 to=9 as=finish
+   GpuHashJoin node=26 rows=3235183 bytes=52571724 build=27
+  finish q35 node=9 rows=483488 bytes=21788484
+  drain q35 node=9 to=8 as=build
+  replay q35/8 node=35 to=7 as=finish
+   GpuHashJoin node=31 rows=6360013 bytes=103350212 build=32
+  finish q35 node=7 rows=483488 bytes=17981016
+  drain q35 node=7 to=5 as=state
+   GpuFilter node=6 rows=389144 bytes=14277834
+  drain q35 node=5 to=4 as=state
+  drain q35 node=4 to=1 as=state
+   GpuProject node=3 rows=132300 bytes=16696244
+   GpuSort node=2 rows=100 bytes=12446
+  drain q35 node=1 to=0 as=answer
+  drain q38 node=33 to=32 as=state
+  drain q38 node=32 to=18 as=state
+   GpuHashJoin node=19 rows=53832 bytes=1260993 build=20
+  drain q38 node=18 to=17 as=state
+  drain q38 node=17 to=2 as=state
+   GpuHashJoin node=4 rows=4353 bytes=94452 build=5
+   GpuProject node=3 rows=4353 bytes=4898
+  drain q38 node=2 to=1 as=state
+  drain q38 node=1 to=0 as=answer
+  drain q42 node=4 to=3 as=state
+  drain q42 node=3 to=1 as=state
+   GpuSort node=2 rows=10 bytes=431
+  drain q42 node=1 to=0 as=answer
+  drain q43 node=5 to=4 as=state
+  drain q43 node=4 to=1 as=state
+   GpuProject node=3 rows=20 bytes=2843
+   GpuSort node=2 rows=20 bytes=2843
+  drain q43 node=1 to=0 as=answer
+  drain q46 node=12 to=11 as=state
+  drain q46 node=11 to=5 as=build
+   GpuProject node=10 rows=121660 bytes=7459999
+   GpuHashJoin node=7 rows=117754 bytes=9551375 build=8
+   GpuProject node=6 rows=117754 bytes=9551375
+  replay q46/6 node=30 to=1 as=state
+   GpuHashJoin node=4 rows=109938 bytes=9490553 build=5
+   GpuProject node=3 rows=109938 bytes=9490553
+   GpuSort node=2 rows=100 bytes=7312
+  drain q46 node=1 to=0 as=answer
+  drain q48 node=2 to=1 as=state
+  drain q48 node=1 to=0 as=answer
+  drain q50 node=5 to=4 as=state
+  drain q50 node=4 to=1 as=state
+   GpuProject node=3 rows=57 bytes=8295
+   GpuSort node=2 rows=57 bytes=8295
+  drain q50 node=1 to=0 as=answer
+  drain q52 node=5 to=4 as=state
+  drain q52 node=4 to=1 as=state
+   GpuProject node=3 rows=269 bytes=14162
+   GpuSort node=2 rows=100 bytes=5299
+  drain q52 node=1 to=0 as=answer
+  replay q54/6 node=39 to=15 as=build
+   GpuHashJoin node=16 rows=10496758 bytes=588854585 build=17
+  replay q54/7 node=40 to=13 as=build
+   GpuHashJoin node=14 rows=424579 bytes=13745747 build=15
+  replay q54/8 node=41 to=11 as=build
+   GpuHashJoin node=12 rows=414907 bytes=13432616 build=13
+  drain q54 node=42 to=9 as=build
+   GpuNestedLoopJoin node=10 rows=337679 bytes=10932358 build=11
+  drain q54 node=47 to=7 as=state
+   GpuNestedLoopJoin node=8 rows=10979 bytes=266242 build=9
+  drain q54 node=7 to=6 as=state
+  drain q54 node=6 to=4 as=state
+   GpuProject node=5 rows=22 bytes=91
+  drain q54 node=4 to=1 as=state
+   GpuProject node=3 rows=22 bytes=449
+   GpuSort node=2 rows=22 bytes=449
+  drain q54 node=1 to=0 as=answer
+  drain q55 node=6 to=5 as=state
+  drain q55 node=5 to=2 as=state
+   GpuProject node=4 rows=235 bytes=12405
+   GpuSort node=3 rows=100 bytes=5287
+  drain q55 node=2 to=0 as=answer
+   GpuProject node=1 rows=100 bytes=4474
+  drain q56 node=10 to=9 as=state
+  drain q56 node=9 to=6 as=state
+   GpuProject node=8 rows=1409 bytes=51082
+   GpuUnion node=7 rows=4172 bytes=151252 share=0.3377
+  drain q56 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=4172 bytes=151252
+  drain q56 node=4 to=1 as=state
+   GpuProject node=3 rows=1409 bytes=51082
+   GpuSort node=2 rows=100 bytes=3630
+  drain q56 node=1 to=0 as=answer
+  drain q58 node=30 to=29 as=state
+  drain q58 node=29 to=6 as=build
+   GpuProject node=28 rows=26001 bytes=942542
+   GpuHashJoin node=8 rows=1670 bytes=87471 build=9
+   GpuProject node=7 rows=1670 bytes=87471
+  drain q58 node=48 to=1 as=state
+   GpuProject node=47 rows=25997 bytes=942396
+   GpuHashJoin node=5 rows=54 bytes=3704 build=6
+   GpuProject node=4 rows=54 bytes=4575
+   GpuProject node=3 rows=54 bytes=7188
+   GpuSort node=2 rows=54 bytes=7188
+  drain q58 node=1 to=0 as=answer
+  drain q59 node=15 to=14 as=state
+  drain q59 node=32 to=31 as=state
+  drain q59 node=14 to=8 as=build
+   GpuProject node=13 rows=15196 bytes=1962188
+   GpuHashJoin node=10 rows=14934 bytes=2227600 build=11
+   GpuProject node=9 rows=14934 bytes=2227600
+  replay q59/3 node=22 to=5 as=build
+   GpuHashJoin node=7 rows=20805 bytes=3103333 build=8
+   GpuProject node=6 rows=20805 bytes=3103333
+  drain q59 node=31 to=25 as=build
+   GpuProject node=30 rows=15196 bytes=1962188
+   GpuHashJoin node=27 rows=14934 bytes=2107567 build=28
+   GpuProject node=26 rows=14934 bytes=2107567
+  replay q59/7 node=39 to=1 as=state
+   GpuHashJoin node=24 rows=20805 bytes=2936113 build=25
+   GpuProject node=23 rows=20805 bytes=3105154
+   GpuHashJoin node=4 rows=145236 bytes=38057263 build=5
+   GpuProject node=3 rows=145236 bytes=21663746
+   GpuSort node=2 rows=100 bytes=14938
+  drain q59 node=1 to=0 as=answer
+  drain q60 node=10 to=9 as=state
+  drain q60 node=9 to=6 as=state
+   GpuProject node=8 rows=4937 bytes=178972
+   GpuUnion node=7 rows=14811 bytes=536916 share=0.3333
+  drain q60 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=14811 bytes=536916
+  drain q60 node=4 to=1 as=state
+   GpuProject node=3 rows=4937 bytes=178972
+   GpuSort node=2 rows=100 bytes=3630
+  drain q60 node=1 to=0 as=answer
+  replay q61/12 node=55 to=35 as=state
+   GpuHashJoin node=44 rows=1191324 bytes=38569116 build=45
+   GpuHashJoin node=40 rows=430959 bytes=10450756 build=41
+   GpuHashJoin node=36 rows=42695 bytes=688457 build=37
+  drain q61 node=7 to=6 as=state
+  drain q61 node=35 to=34 as=state
+  drain q61 node=6 to=5 as=build
+   GpuProject node=5 rows=1 bytes=17
+  drain q61 node=34 to=1 as=state
+   GpuProject node=33 rows=1 bytes=17
+   GpuCrossJoin node=4 rows=1 bytes=34 build=5
+   GpuProject node=3 rows=1 bytes=51
+   GpuSort node=2 rows=1 bytes=51
+  drain q61 node=1 to=0 as=answer
+  replay q64/4 node=54 to=37 as=build
+   GpuHashJoin node=38 rows=2200063 bytes=249432144 build=39
+  replay q64/5 node=55 to=35 as=build
+   GpuHashJoin node=36 rows=2148110 bytes=262951058 build=37
+  replay q64/6 node=56 to=33 as=build
+   GpuHashJoin node=34 rows=2122387 bytes=328779868 build=35
+  replay q64/7 node=57 to=31 as=build
+   GpuHashJoin node=32 rows=2047921 bytes=317244509 build=33
+  replay q64/8 node=58 to=29 as=build
+   GpuHashJoin node=30 rows=2010867 bytes=311504611 build=31
+  replay q64/9 node=59 to=27 as=build
+   GpuHashJoin node=28 rows=1998494 bytes=303592456 build=29
+  replay q64/10 node=60 to=25 as=build
+   GpuHashJoin node=26 rows=1583940 bytes=219630281 build=27
+  replay q64/11 node=61 to=23 as=build
+   GpuHashJoin node=24 rows=1579041 bytes=206121323 build=25
+  replay q64/12 node=62 to=21 as=build
+   GpuHashJoin node=22 rows=1576638 bytes=205807614 build=23
+  replay q64/13 node=63 to=19 as=build
+   GpuHashJoin node=20 rows=1569113 bytes=204825428 build=21
+  replay q64/14 node=64 to=17 as=build
+   GpuHashJoin node=18 rows=1567889 bytes=256671930 build=19
+  replay q64/15 node=65 to=15 as=build
+   GpuHashJoin node=16 rows=1567889 bytes=308684788 build=17
+  replay q64/16 node=66 to=13 as=build
+   GpuHashJoin node=14 rows=1567889 bytes=295945689 build=15
+  replay q64/17 node=67 to=11 as=build
+   GpuHashJoin node=12 rows=1567889 bytes=283206590 build=13
+  replay q64/18 node=69 to=8 as=state
+   GpuHashJoin node=10 rows=1244 bytes=253704 build=11
+   GpuProject node=9 rows=1244 bytes=253704
+  replay q64/23 node=118 to=101 as=build
+   GpuHashJoin node=102 rows=2208975 bytes=250442542 build=103
+  replay q64/24 node=119 to=99 as=build
+   GpuHashJoin node=100 rows=2156851 bytes=264026091 build=101
+  replay q64/25 node=120 to=97 as=build
+   GpuHashJoin node=98 rows=2130887 bytes=330101547 build=99
+  replay q64/26 node=121 to=95 as=build
+   GpuHashJoin node=96 rows=2055908 bytes=318486677 build=97
+  replay q64/27 node=122 to=93 as=build
+   GpuHashJoin node=94 rows=2018175 bytes=312641195 build=95
+  replay q64/28 node=123 to=91 as=build
+   GpuHashJoin node=92 rows=2005995 bytes=304736409 build=93
+  replay q64/29 node=124 to=89 as=build
+   GpuHashJoin node=90 rows=1591585 bytes=220693623 build=91
+  replay q64/30 node=125 to=87 as=build
+   GpuHashJoin node=88 rows=1586817 bytes=207139673 build=89
+  replay q64/31 node=126 to=85 as=build
+   GpuHashJoin node=86 rows=1584353 bytes=206818026 build=87
+  replay q64/32 node=127 to=83 as=build
+   GpuHashJoin node=84 rows=1576718 bytes=205821316 build=85
+  replay q64/33 node=128 to=81 as=build
+   GpuHashJoin node=82 rows=1575548 bytes=257935285 build=83
+  replay q64/34 node=129 to=79 as=build
+   GpuHashJoin node=80 rows=1575548 bytes=310207739 build=81
+  replay q64/35 node=130 to=77 as=build
+   GpuHashJoin node=78 rows=1575548 bytes=297406411 build=79
+  replay q64/36 node=131 to=75 as=build
+   GpuHashJoin node=76 rows=1575548 bytes=284605083 build=77
+  replay q64/37 node=133 to=72 as=state
+   GpuHashJoin node=74 rows=837 bytes=171340 build=75
+   GpuProject node=73 rows=837 bytes=171340
+  drain q64 node=8 to=7 as=state
+  drain q64 node=72 to=71 as=state
+  drain q64 node=7 to=6 as=build
+   GpuProject node=6 rows=1244 bytes=243596
+  drain q64 node=71 to=2 as=state
+   GpuProject node=70 rows=837 bytes=75264
+   GpuHashJoin node=5 rows=1067 bytes=269526 build=6
+   GpuProject node=4 rows=1067 bytes=303938
+   GpuSort node=3 rows=1067 bytes=303938
+  drain q64 node=2 to=0 as=answer
+   GpuProject node=1 rows=1067 bytes=269526
+  drain q65 node=13 to=12 as=state
+  drain q65 node=24 to=23 as=state
+  drain q65 node=12 to=7 as=build
+   GpuProject node=11 rows=1508058 bytes=48823380
+   GpuHashJoin node=8 rows=1482057 bytes=59893311 build=9
+  replay q65/3 node=19 to=5 as=build
+   GpuHashJoin node=6 rows=1482057 bytes=279597563 build=7
+  drain q65 node=23 to=21 as=state
+   GpuProject node=22 rows=1508058 bytes=36570408
+  drain q65 node=21 to=1 as=state
+   GpuProject node=20 rows=58 bytes=1408
+   GpuHashJoin node=4 rows=389 bytes=68954 build=5
+   GpuProject node=3 rows=389 bytes=68954
+   GpuSort node=2 rows=100 bytes=17637
+  drain q65 node=1 to=0 as=answer
+  drain q68 node=12 to=11 as=state
+  drain q68 node=11 to=5 as=build
+   GpuProject node=10 rows=27508 bytes=2130415
+   GpuHashJoin node=7 rows=26618 bytes=2588687 build=8
+   GpuProject node=6 rows=26618 bytes=2588687
+  replay q68/6 node=30 to=1 as=state
+   GpuHashJoin node=4 rows=24897 bytes=2550591 build=5
+   GpuProject node=3 rows=24897 bytes=2550591
+   GpuSort node=2 rows=100 bytes=9370
+  drain q68 node=1 to=0 as=answer
+  finish q69 node=10 rows=20460 bytes=1049876
+  drain q69 node=10 to=9 as=build
+  replay q69/6 node=29 to=8 as=finish
+   GpuHashJoin node=25 rows=833128 bytes=6769165 build=26
+  finish q69 node=8 rows=18253 bytes=936492
+  drain q69 node=8 to=7 as=build
+  replay q69/8 node=34 to=6 as=finish
+   GpuHashJoin node=30 rows=1651402 bytes=13417642 build=31
+  finish q69 node=6 rows=13356 bytes=577136
+  drain q69 node=6 to=5 as=state
+  drain q69 node=5 to=4 as=state
+  drain q69 node=4 to=1 as=state
+   GpuProject node=3 rows=5088 bytes=343755
+   GpuSort node=2 rows=100 bytes=6927
+  drain q69 node=1 to=0 as=answer
+  drain q71 node=6 to=5 as=state
+  drain q71 node=5 to=2 as=state
+   GpuProject node=4 rows=29605 bytes=2041252
+   GpuSort node=3 rows=29605 bytes=2041252
+  drain q71 node=2 to=0 as=answer
+   GpuProject node=1 rows=29605 bytes=1800711
+  drain q73 node=10 to=9 as=state
+  drain q73 node=9 to=1 as=state
+   GpuFilter node=8 rows=1249 bytes=30447
+   GpuProject node=7 rows=1249 bytes=30447
+   GpuHashJoin node=4 rows=60 bytes=2939 build=5
+   GpuProject node=3 rows=60 bytes=2939
+   GpuSort node=2 rows=60 bytes=2939
+  drain q73 node=1 to=0 as=answer
+  drain q74 node=12 to=11 as=state
+  drain q74 node=24 to=23 as=state
+  drain q74 node=11 to=8 as=build
+   GpuProject node=10 rows=575114 bytes=20847888
+   GpuFilter node=9 rows=575114 bytes=20847888
+   GpuProject node=8 rows=575114 bytes=20847888
+  drain q74 node=23 to=6 as=build
+   GpuProject node=22 rows=575539 bytes=32258628
+   GpuHashJoin node=7 rows=551669 bytes=50918823 build=8
+  drain q74 node=37 to=4 as=build
+   GpuProject node=36 rows=329293 bytes=11936876
+   GpuFilter node=35 rows=329293 bytes=41162 mask=yes hides=0
+   GpuProject node=34 rows=329293 bytes=11936876
+   GpuHashJoin node=5 rows=302739 bytes=32824770 build=6
+  drain q74 node=49 to=1 as=state
+   GpuProject node=48 rows=330389 bytes=11976606
+   GpuHashJoin node=3 rows=83150 bytes=3320093 build=4
+   GpuSort node=2 rows=100 bytes=4010
+  drain q74 node=1 to=0 as=answer
+  replay q75/7 node=41 to=10 as=state
+   GpuHashJoin node=28 rows=2149129 bytes=191541130 build=29
+   GpuProject node=27 rows=2149129 bytes=139424750
+   GpuUnion node=11 rows=3824338 bytes=248103947 share=0.5620
+  replay q75/19 node=93 to=62 as=state
+   GpuHashJoin node=80 rows=2167399 bytes=193169437 build=81
+   GpuProject node=79 rows=2167399 bytes=140610011
+   GpuUnion node=63 rows=3863963 bytes=250674611 share=0.5609
+  drain q75 node=10 to=9 as=state
+  drain q75 node=62 to=61 as=state
+  drain q75 node=9 to=7 as=state
+   GpuMergePartitions node=8 rows=3785499 bytes=245584259
+  drain q75 node=61 to=59 as=state
+   GpuMergePartitions node=60 rows=3824716 bytes=248128461
+  drain q75 node=7 to=6 as=state
+  drain q75 node=59 to=58 as=state
+  drain q75 node=6 to=5 as=build
+   GpuProject node=5 rows=2522 bytes=163620
+  drain q75 node=58 to=1 as=state
+   GpuProject node=57 rows=2556 bytes=165824
+   GpuHashJoin node=4 rows=9 bytes=884 build=5
+   GpuProject node=3 rows=9 bytes=812
+   GpuSort node=2 rows=9 bytes=812
+  drain q75 node=1 to=0 as=answer
+  drain q76 node=7 to=6 as=state
+  drain q76 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=679 bytes=53203
+  drain q76 node=4 to=1 as=state
+   GpuProject node=3 rows=679 bytes=53172
+   GpuSort node=2 rows=100 bytes=8034
+  drain q76 node=1 to=0 as=answer
+  drain q77 node=26 to=25 as=state
+  drain q77 node=25 to=7 as=state
+   GpuProject node=24 rows=57 bytes=2304
+   GpuHashJoin node=11 rows=57 bytes=4608 build=12
+   GpuProject node=10 rows=57 bytes=4608
+   GpuProject node=9 rows=57 bytes=4205
+   GpuUnion node=8 rows=435 bytes=31459 share=0.1310
+  drain q77 node=7 to=6 as=state
+  drain q77 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=405 bytes=29595
+  drain q77 node=4 to=1 as=state
+   GpuProject node=3 rows=403 bytes=29005
+   GpuSort node=2 rows=100 bytes=7302
+  drain q77 node=1 to=0 as=answer
+  drain q78 node=26 to=25 as=state
+  drain q78 node=25 to=8 as=build
+   GpuProject node=24 rows=19438489 bytes=1258642168
+   GpuHashJoin node=10 rows=19438489 bytes=2043471164 build=11
+   GpuProject node=9 rows=19438489 bytes=2043471164
+  drain q78 node=39 to=2 as=state
+   GpuProject node=38 rows=51515416 bytes=3335623186
+   GpuHashJoin node=7 rows=19438489 bytes=2828300160 build=8
+   GpuFilter node=6 rows=19240 bytes=2799432
+   GpuProject node=5 rows=19240 bytes=2643106
+   GpuProject node=4 rows=19240 bytes=2955758
+   GpuSort node=3 rows=200 bytes=30738
+  drain q78 node=2 to=0 as=answer
+   GpuProject node=1 rows=100 bytes=11330
+  drain q79 node=9 to=8 as=state
+  drain q79 node=8 to=1 as=state
+   GpuProject node=7 rows=335669 bytes=21034137
+   GpuHashJoin node=4 rows=315548 bytes=23455782 build=5
+   GpuProject node=3 rows=315548 bytes=23455782
+   GpuSort node=2 rows=100 bytes=6090
+  drain q79 node=1 to=0 as=answer
+  drain q80 node=11 to=10 as=state
+  drain q80 node=10 to=6 as=state
+   GpuProject node=9 rows=57 bytes=3912
+   GpuProject node=8 rows=57 bytes=5178
+   GpuUnion node=7 rows=501 bytes=49334 share=0.1138
+  drain q80 node=6 to=4 as=state
+   GpuMergePartitions node=5 rows=507 bytes=50286
+  drain q80 node=4 to=1 as=state
+   GpuProject node=3 rows=505 bytes=49581
+   GpuSort node=2 rows=100 bytes=9902
+  drain q80 node=1 to=0 as=answer
+  drain q82 node=4 to=3 as=state
+  drain q82 node=3 to=1 as=state
+   GpuSort node=2 rows=2 bytes=216
+  drain q82 node=1 to=0 as=answer
+  drain q87 node=33 to=32 as=state
+  drain q87 node=32 to=18 as=state
+   GpuHashJoin node=19 rows=1791952 bytes=43319648 build=20
+  drain q87 node=18 to=17 as=state
+  drain q87 node=17 to=2 as=state
+   GpuHashJoin node=4 rows=1774317 bytes=42902571 build=5
+   GpuProject node=3 rows=1774317 bytes=1996107
+  drain q87 node=2 to=1 as=state
+  drain q87 node=1 to=0 as=answer
+  drain q88 node=5 to=4 as=state
+  drain q88 node=24 to=23 as=state
+  drain q88 node=43 to=42 as=state
+  drain q88 node=62 to=61 as=state
+  drain q88 node=81 to=80 as=state
+  drain q88 node=100 to=99 as=state
+  drain q88 node=118 to=117 as=state
+  drain q88 node=135 to=134 as=state
+  drain q88 node=4 to=3 as=build
+   GpuProject node=3 rows=1 bytes=9
+  drain q88 node=23 to=22 as=build
+   GpuProject node=22 rows=1 bytes=9
+  drain q88 node=42 to=41 as=build
+   GpuProject node=41 rows=1 bytes=9
+  drain q88 node=61 to=60 as=build
+   GpuProject node=60 rows=1 bytes=9
+  drain q88 node=80 to=79 as=build
+   GpuProject node=79 rows=1 bytes=9
+  drain q88 node=99 to=98 as=build
+   GpuProject node=98 rows=1 bytes=9
+  drain q88 node=117 to=116 as=build
+   GpuProject node=116 rows=1 bytes=9
+  drain q88 node=134 to=0 as=answer
+   GpuProject node=133 rows=1 bytes=9
+   GpuCrossJoin node=115 rows=1 bytes=18 build=116
+   GpuCrossJoin node=97 rows=1 bytes=27 build=98
+   GpuProject node=96 rows=1 bytes=27
+   GpuCrossJoin node=78 rows=1 bytes=36 build=79
+   GpuProject node=77 rows=1 bytes=36
+   GpuCrossJoin node=59 rows=1 bytes=45 build=60
+   GpuProject node=58 rows=1 bytes=45
+   GpuCrossJoin node=40 rows=1 bytes=54 build=41
+   GpuProject node=39 rows=1 bytes=54
+   GpuCrossJoin node=21 rows=1 bytes=63 build=22
+   GpuProject node=20 rows=1 bytes=63
+   GpuCrossJoin node=2 rows=1 bytes=72 build=3
+   GpuProject node=1 rows=1 bytes=72
+  drain q93 node=5 to=4 as=state
+  drain q93 node=4 to=1 as=state
+   GpuProject node=3 rows=221291 bytes=5366308
+   GpuSort node=2 rows=100 bytes=2426
+  drain q93 node=1 to=0 as=answer
+  drain q96 node=2 to=1 as=state
+  drain q96 node=1 to=0 as=answer
+  drain q97 node=17 to=16 as=state
+  drain q97 node=16 to=4 as=state
+   GpuProject node=15 rows=21593308 bytes=350891256
+   GpuHashJoin node=6 rows=33030286 bytes=536742150 build=7
+   GpuProject node=5 rows=33030286 bytes=544999724
+  drain q97 node=4 to=3 as=state
+  drain q97 node=3 to=0 as=answer
+   GpuLimit node=2 rows=1 bytes=27
+   GpuProject node=1 rows=1 bytes=27
+  peak total=48804454049 stored=30877085745 held=5687170096 chunk=4293949442 outputs=7946248766 query=q14 at=pass
+  keeps stored=0 held=0 queries=[]
