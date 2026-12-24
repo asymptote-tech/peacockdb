@@ -186,10 +186,9 @@ the driver for hash, nested-loop and cross joins; not run on a device.
 test-only hook. It holds when a list of queries the spec fixes, at `tp1-single` and `tp4-single`,
 gives the unpruned answer and the recorded loads show only the survivors read. If it does not hold,
 the task stops as `blocked(building)`, and the in-flight design and tasks 4–7 and 16 are redrawn
-before the chain goes on. `key-stats`' first step measures `KeySummary` made by a device call and by
-an export of the build batch to the host (no export selects columns), over the written plan's
-builds; the export is taken unless the call is faster by a share its spec states. That choice
-changes only `key-stats`' scope.
+before the chain goes on. On the device, `key-stats` makes `KeySummary` by one call,
+`peacock_key_summary`, on the build batch where it is resident. The call reads the build key
+column on the device and moves the range, the NULL count and at most 50 values to the host.
 
 - **The build gate.** Today each lane sets its build as soon as its batch arrives. Over a
   `GpuInterleave`, or an empty lane, lane 0's batch is gone before lane 3 finishes, and whole-build
@@ -204,7 +203,9 @@ changes only `key-stats`' scope.
 - **Key summary.** One type, `KeySummary`, and one reducer for every path: exact minimum, maximum,
   NULL presence, and up to 50 distinct values, of integer, date, timestamp and decimal keys (no
   floats, no strings), merged over lanes. It opens one timed region, its device time is reported
-  apart, and it compiles on every cuDF the CI builds.
+  apart, and it compiles on every cuDF the CI builds. The observer's total is no line of a run's
+  output, so the device text and the CPU text stay equal. The benchmark reports it in its trailer
+  (`multi-plan-runs`), and the CLI prints it (`gpu-session`).
 - **The override.** Refused, loudly, on a shared source, a scan outside the join's probe region, a
   join that keeps unmatched probe rows or has NULL-equal keys, or a group outside the planned
   mapping; a scan of the region has never started at that moment, and fused plans take no observer.
@@ -231,6 +232,9 @@ the type and its text; each later task adds the lines it holds against the refer
 while planning there; which of the per-node figures and default marks the log carries is
 `join-order`'s, the first task that estimates while planning, and a build's estimated rows print
 with the order on.
+
+The filters write a `build` line per `BuildDone` with `filters` alone too, as stage F does. Order
+adds `estimated=` to it (`join-order`).
 
 **Determinism.** Every cost and estimate is rounded to whole bytes or rows before anything compares
 it: inside DPhyp's cost callback, in the guard, in rule 3's 0.98 test, in orientation and in the
@@ -413,7 +417,7 @@ look at a decision starts from.
 | **Dark rule** | a dark task runs the CPU corpus with its rule on, in tests only: answers against written, bytes under the bar; nothing from that run is committed | `filters`, `join-order`, `probe-first` |
 | **Answers** | section 1's rule, the CPU corpus and the device cells at all five modes, pbench included; the conflict tests of `test_conflicts` ported (`join-order`); one case per shape of section 8, its cluster and its lift (`clusters`) and its answers under a new order (`join-order`); the end-to-end, join-fixture and whole-plan suites also with every rule on | every task that changes execution |
 | **Device equals CPU** | the rendered run and the decision log, text equal | every task that changes execution |
-| **sf40 orders** | each enabling task commits, per dataset and mode, the written and opt sf40 plans and decision logs of `planner::plan_optimized` and the lost test, made without running from the buckets' data on a host its run picks (`goldens/<ds>.sf40/`), with the digest of the sf1 `.opt.cpu.txt` sections' node lines, run figures stripped, they were made beside; CI is red when that digest differs, on a new refusal, or on a plan the guard did not price; opt over written at sf40 by the estimator, and each order that differs from sf1's, are reported in `llm-wiki/artifacts/<task>/`, not judged | every enabling task |
+| **sf40 orders** | `order-on` and each enabling task after it commit, per dataset and mode, the written and opt sf40 plans and decision logs of `planner::plan_optimized` and the lost test, made without running from the buckets' data on a host its run picks (`goldens/<ds>.sf40/`), with the digest of the sf1 `.opt.cpu.txt` sections' node lines, run figures stripped, they were made beside; CI is red when that digest differs, on a new refusal, or on a plan the guard did not price; opt over written at sf40 by the estimator, and each order that differs from sf1's, are reported in `llm-wiki/artifacts/<task>/`, not judged | `order-on`, each enabling task after it |
 | **Time and peak device memory** | section 5.4 | `time-session` |
 
 **Named differences.** Each stage of the reference has a committed list (query, mode, cause), such
@@ -514,14 +518,14 @@ the list and the hours (more than 4 by the committed figures: one written arm to
 
 Before that session, intermediate evidence is sf1 bytes and sf40 orders (section 5.1) only. The
 risk is named: tpcds dimension tables grow slower than its fact tables, so sf40 can pick orders sf1
-never priced; the sf40 orders check shows where, at each enabling.
+never priced; the sf40 orders check shows where, at each enabling from `order-on` on.
 
 ## 6. Planning time
 
 The trailer gains `plan_us` with the optimizer's share and the pre-runs' time. The optimizer's own
 planning has a budget in counts, not time, so the order never depends on how fast a host is: DPhyp
-pairs (10,000), footer reads and estimator calls, set by `join-order` from its sf1 and sf40 plans.
-Time is reported in `plan_us` and judged in `time-session`.
+pairs (10,000), footer reads and estimator calls, set by `join-order` from its sf1 plans.
+`order-on` holds its sf40 plans to them. Time is reported in `plan_us` and judged in `time-session`.
 
 ## 7. Switches and production
 
@@ -561,9 +565,10 @@ non-refusing sizing pass; the sort barrier.
 
 Chain Q, one task per branch and PR, merged one by one as each is done. A rule is two tasks: the
 rule, merged dark, and its enabling task, which turns it on in the opt cells, regenerates the opt
-goldens, passes the bytes, coverage, parity and sf40 orders checks, and may fix its rule's code. A
-task after an enabling task branches from it once it is done. Figures a task produces for later
-readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
+goldens, passes the bytes, coverage and parity checks (from `order-on` on, the sf40 orders check
+too), and may fix its rule's code. A task after an enabling task branches from it once it is done.
+Figures a task produces for later readers go to `llm-wiki/artifacts/<task>/`; its signoff points
+there.
 
 | # | task | leaves the engine with | needs |
 |---|---|---|---|
@@ -574,7 +579,7 @@ readers go to `llm-wiki/artifacts/<task>/`; its signoff points there.
 | 2c | `prototype-probe` | lost builds first, the bound, q20's condition 2 if chosen; stages OPF and stop | 2b |
 | 3 | `opt-identity` | `OptimizerKnobs`, the empty component, variant identity, the decision log's type, the answer rule, the bytes and coverage checks, the base-SHA gate without `.opt` | 1 |
 | 4 | `build-gate` | first, the swap of an unstarted scan on a device; the build gate, `BuildDone`, the observer, the override, the executed mapping, mock-tested; nothing on | 3 |
-| 5 | `key-stats` | first, the device call against the export; `KeySummary` on both backends | 4 |
+| 5 | `key-stats` | `KeySummary` on both backends, by a device call on the device | 4 |
 | 6 | `filters` | the candidate, lift and NULL rules in flight on the written plan; dark | 2b, 5, 8 |
 | 7 | `filters-on` | `filters` on in the opt cells, held to stage F | 6 |
 | 8 | `table-stats` | `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40, pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3 | 3 |
@@ -623,8 +628,8 @@ results in their artifacts and in section 2: lost builds first, with the pre-run
 the whole corpus at five modes, and the bound of 4.2 set from it; q20's three conditions (4.3), with
 their effect on every other query, q2 and q16 by name, and the one chosen.
 
-The device questions (the swap, the summary) are the first steps of `build-gate` and `key-stats`
-(3.3); the sf40 plans are made in the enabling tasks (5.1).
+The device question (the swap) is the first step of `build-gate` (3.3); the sf40 plans are made in
+`order-on` and each enabling task after it (5.1).
 
 ## 11. What can go silently wrong
 
@@ -641,7 +646,7 @@ The device questions (the swap, the summary) are the first steps of `build-gate`
 | the ordered tree refuses or runs out of memory | section 3.2; peak memory compared; the sf40 refusals listed before and after |
 | a pre-run costs more than it saves | the bound of 4.2; pre-runs paid in the bytes bar |
 | a pre-run's batch read by the main plan | batches dropped before the next `begin_plan`; handles restart per plan |
-| an order picked at sf1 differs at sf40 | the sf40 orders check at each enabling |
+| an order picked at sf1 differs at sf40 | the sf40 orders check at each enabling from `order-on` on |
 | the reference drifts under the chain | written only by `run.py --reference`; a rebase carrying a change re-verifies parity |
 | stale sidecar | an error in the corpus, a fallback in production, both logged |
 | kept handles alias another plan's table (conditional) | ids monotone per executor; a kept batch read after a new plan errors |
@@ -657,6 +662,7 @@ The device questions (the swap, the summary) are the first steps of `build-gate`
 | decision log type and text | `optimizer::log` | 3 | 4–17, `analyze --asked` |
 | `BuildDone`, `RunObserver`, `Decision`, the executed mapping in `RunReport` | `executor` | 4 | 6, 16 |
 | `KeySummary` and its device symbol | `executor`, `cpp/` | 5 | 6, 16 |
+| `InFlight`, `LoaderOrdinals`, the `build`, `scan` and `fired` facts | `optimizer`, `optimizer::log` | 6 | 7, 13, 14, 15, 16 |
 | `StatisticsCatalog`, sidecar format 3, the composite list, the footer range reader and cache | `stats`, `testdata/stats/`, `planner` | 8 | 6, 9–17; `stats.py` |
 | `Estimator` (the estimate, C_out, the per-statistic lookup, the ask recorder), `stats::Samples` and `PlanStatistics`' samples; the conf weight and overlays for measured builds, added by 16 | `optimizer` (types), `optimizer::estimate`, `stats` | 9 | 11–16 |
 | the wiring module, `unwire` | `plan::wiring` | 10, 11 | 11–16 |

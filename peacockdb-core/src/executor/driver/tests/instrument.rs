@@ -33,7 +33,7 @@ fn mock_batch(rows: usize, bytes: usize) -> MockBatch {
 /// Every batch one lane's source produces, as the rows and bytes it reported.
 fn drained(script: &Script, node: &dyn GpuNode, lane: usize) -> Vec<(usize, usize)> {
     let NodeExecutors::Source(mut source) =
-        Mock::executors_for(script, node, 0, lane).expect("a loader builds a source")
+        Mock::executors_for(script, node, 0, lane, &[]).expect("a loader builds a source")
     else {
         panic!("a loader is a source");
     };
@@ -81,7 +81,7 @@ fn an_emitter_fills_the_lane_its_script_names() {
     let plan = unload(merge(emit(source("part", 1), 4)));
     let emitter_node = descend(plan.as_ref(), 2);
     let NodeExecutors::PartitionEmitter(mut emitter) =
-        Mock::executors_for(&script, emitter_node, 0, 0).expect("an emitter builds")
+        Mock::executors_for(&script, emitter_node, 0, 0, &[]).expect("an emitter builds")
     else {
         panic!("a scatter is an emitter");
     };
@@ -135,7 +135,7 @@ fn drive_accumulator(
     arrivals: Vec<MockBatch>,
 ) -> (usize, usize) {
     let NodeExecutors::BatchAccumulator(mut accumulator) =
-        Mock::executors_for(script, node, 0, 0).expect("an accumulator builds")
+        Mock::executors_for(script, node, 0, 0, &[]).expect("an accumulator builds")
     else {
         panic!("a coalesce is a batch accumulator");
     };

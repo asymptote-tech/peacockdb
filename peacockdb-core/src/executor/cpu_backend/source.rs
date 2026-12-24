@@ -1,8 +1,8 @@
-//! `GpuLoadParquet` on the CPU: one call per batch, reading the row groups the mapping
-//! gave this lane. `GpuEmpty` is the same executor with nothing to read.
+//! `GpuLoadParquet` on the CPU: one call per batch, reading the row groups the driver's
+//! mapping gave this lane. `GpuEmpty` is the same executor with nothing to read.
 //!
-//! The partitioner decided at plan time which row groups each of a lane's batches reads,
-//! and this reads exactly those — so a lane's batch count and its rows are the plan's
+//! The driver hands each lane its batches: the plan's mapping, or the executed one after a
+//! prune. This reads exactly those — so a lane's batch count and its rows are the mapping's
 //! rather than a reader's chunking. That is what lets the two backends and the goldens
 //! agree on what a batch is.
 
@@ -25,15 +25,9 @@ use crate::plan::PlanError;
 impl CpuSource {
     pub(crate) fn new(
         node: &GpuLoadParquet,
-        lane: usize,
+        batches: &[Vec<u32>],
         schema: &ArrowSchema,
     ) -> Result<Self, PlanError> {
-        let batches = node.partition_groups.get(lane).ok_or_else(|| {
-            PlanError::Invalid(format!(
-                "lane {lane} of a scan the partitioner mapped into {} lanes",
-                node.partition_groups.len()
-            ))
-        })?;
         // `ProjectionMask::roots` is a SET: the reader emits the columns in file order
         // whatever order they are named in, so a projection that is not ascending would
         // hand this lane its columns permuted against the schema the node declares — and

@@ -27,6 +27,18 @@ pub(crate) fn schema() -> Schema {
     )])))
 }
 
+/// A load's planned mapping of `lane`, as the driver hands it to `executors_for`; empty for
+/// every other node, and for a lane the mapping does not have.
+pub(crate) fn planned_groups(node: &dyn GpuNode, lane: usize) -> &[Vec<u32>] {
+    match crate::plan::as_node_ref(node) {
+        crate::plan::NodeRef::LoadParquet(load) => load
+            .partition_groups
+            .get(lane)
+            .map_or(&[][..], Vec::as_slice),
+        _ => &[],
+    }
+}
+
 /// A loader with `lanes` lanes. The mapping is what the driver reads the lane count off;
 /// how many batches each lane emits is the mock's script.
 pub(crate) fn source(table: &str, lanes: usize) -> Box<dyn GpuNode> {
@@ -50,6 +62,40 @@ pub(crate) fn source(table: &str, lanes: usize) -> Box<dyn GpuNode> {
         partition_groups,
         &scan,
         schema(),
+        crate::plan::Batching::Off,
+    ))
+}
+
+/// A loader reading `mapping`, cut by `batching`: every group it names survives, each of 100
+/// rows and 800 bytes.
+pub(crate) fn mapped(
+    table: &str,
+    mapping: Vec<Vec<Vec<u32>>>,
+    batching: crate::plan::Batching,
+) -> Box<dyn GpuNode> {
+    let groups = mapping
+        .iter()
+        .flatten()
+        .flatten()
+        .map(|index| RowGroupMeta {
+            index: *index,
+            rows: 100,
+            bytes: 800,
+            compressed_bytes: 0,
+        })
+        .collect();
+    let scan = ScanMetadata {
+        file: format!("/{table}.parquet"),
+        groups,
+        can_be_null: vec![false],
+    };
+    Box::new(GpuLoadParquet::new(
+        table.to_string(),
+        vec![0],
+        mapping,
+        &scan,
+        schema(),
+        batching,
     ))
 }
 

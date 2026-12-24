@@ -1,5 +1,6 @@
 //! `GpuLoadParquet` on a device: one `execute_scan_rowgroups` per batch, over the row
-//! groups the mapping gave this lane. `GpuEmpty` is the same executor with nothing to read.
+//! groups the driver's mapping gave this lane. `GpuEmpty` is the same executor with nothing
+//! to read.
 //!
 //! The additive symbol is what makes the node a source at all — the frozen `execute_node`
 //! reads every row group the scan node carries, in one call — so the row groups a batch
@@ -18,7 +19,6 @@ use super::{GpuSource, LaneRead};
 use crate::executor::Batch;
 use crate::executor::GpuBatch;
 use crate::executor::{AbiCall, AbiCalls, AbiTarget, BackendError, CallStats};
-use crate::plan::GpuLoadParquet;
 use crate::plan::PlanError;
 use crate::wire::{AbiSymbol, CallPattern, Input, Recipe};
 
@@ -26,7 +26,7 @@ impl GpuSource {
     pub(crate) fn new(
         site: CallSite,
         recipe: &Recipe,
-        node: &GpuLoadParquet,
+        batches: &[Vec<u32>],
         schema: &ArrowSchema,
     ) -> Result<Self, PlanError> {
         let [call] = recipe.calls.as_slice() else {
@@ -45,13 +45,6 @@ impl GpuSource {
         let (seq, kind) = call
             .target
             .ok_or_else(|| PlanError::Invalid(format!("{call:?} addresses no seq")))?;
-        let lane = site.lane;
-        let batches = node.partition_groups.get(lane).ok_or_else(|| {
-            PlanError::Invalid(format!(
-                "lane {lane} of a scan the partitioner mapped into {} lanes",
-                node.partition_groups.len()
-            ))
-        })?;
         Ok(Self {
             read: Some(LaneRead {
                 site,
@@ -99,15 +92,18 @@ impl GpuSource {
         // A scan takes no batch, so its input is nothing rather than unknown — the same
         // zero the driver models it with.
         let mut calls = AbiCalls::armed(node_timing_on());
-        calls.record(AbiCall {
-            seq: lane.seq,
-            target: AbiTarget::Node(lane.kind),
-            call_index: 0,
-            in_rows: 0,
-            in_bytes: 0,
-            out_rows: stats.rows,
-            out_bytes: batch.byte_size() as u64,
-        });
+        calls.record_scan(
+            AbiCall {
+                seq: lane.seq,
+                target: AbiTarget::Node(lane.kind),
+                call_index: 0,
+                in_rows: 0,
+                in_bytes: 0,
+                out_rows: stats.rows,
+                out_bytes: batch.byte_size() as u64,
+            },
+            &groups,
+        );
         Ok(Some((
             batch,
             CallStats {

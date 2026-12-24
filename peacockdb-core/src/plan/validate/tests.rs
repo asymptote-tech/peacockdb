@@ -714,6 +714,7 @@ fn scan_of_no_column(schema: Schema) -> Box<dyn GpuNode> {
         vec![vec![vec![0]]],
         &scan,
         schema,
+        crate::plan::Batching::Off,
     ))
 }
 

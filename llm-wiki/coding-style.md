@@ -222,7 +222,7 @@ name the harness's types.
   cache are the same case item by item: the CLI calls only `analyze`, and until a planner rule
   reads them their callers are the opt cells and the tests, so each carries
   `cfg_attr(not(test), allow(dead_code))`; `planner::PlanStatistics`, which carries them to the
-  rules, has a plain `allow(dead_code)` with its reason.
+  rules, needs neither, because `order` reads it.
 - **Why the backend types were not hoisted into `executor/mod.rs`.** Task 2 of the layout chain
   could not put them behind a `mod` wall while `test_gpu_executors` was a separate crate, and
   listed three answers to how a separate crate reaches them. Task 4 answered it a fourth way by

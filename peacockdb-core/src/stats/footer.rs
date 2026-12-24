@@ -64,7 +64,8 @@ pub(crate) fn ranges(footer: &Decoded, column: &str) -> Result<Vec<GroupRange>, 
         .enumerate()
         .map(|(at, group)| {
             let statistics = group.column(leaf).statistics();
-            let recorded = bounds(statistics).is_some();
+            let exact = statistics.is_some_and(|s| s.min_is_exact() && s.max_is_exact());
+            let recorded = bounds(statistics).is_some() && exact;
             let (min, max) = match recorded {
                 true => (scalar(&mins, at)?, scalar(&maxes, at)?),
                 false => (None, None),

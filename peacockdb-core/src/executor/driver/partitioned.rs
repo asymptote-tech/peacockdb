@@ -9,6 +9,7 @@
 //! the hold on a satisfied limit — an unload's interval, whose count only the driver can
 //! keep, and a mid-plan `GpuLimit`, judged by the rows it emitted.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
 use std::num::NonZeroUsize;
 
@@ -21,18 +22,23 @@ use super::single_partition::{LaneCall, LaneDriver, LaneOutputs, LaneSite};
 use crate::executor::{
     AbiCalls, Backend, BackendError, Batch, BatchForwarder, CallKind, CpuBatch, EmittedBatch,
     Forwarder, FusedRun, LaneEvent, NodeExecutors, OutputHook, PartitionAccumulatorExecutor,
-    PartitionEmitterExecutor, PlanIndex, ROOT, RowRange, RunError, RunReport, TraceEvent,
+    PartitionEmitterExecutor, PlanIndex, ROOT, RowRange, RunError, RunObserver, RunReport,
+    TraceEvent,
 };
 use crate::plan::ExecutorCategory;
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
+use crate::plan::RowGroupMapping;
 use crate::plan::check_canonical_form_of_roots;
 use crate::plan::validate_dag;
 use crate::wire::Seq;
+use builds::Observing;
 
 mod answers;
+mod builds;
 mod early_exit;
 mod hold_buffer;
+mod mapping;
 mod queues;
 #[cfg(test)]
 mod tests;
@@ -47,18 +53,20 @@ pub(crate) fn run<B: Backend>(
     ctx: &B::Context,
     budget: Option<usize>,
 ) -> Result<RunReport, RunError> {
-    run_with_hook::<B>(root, ctx, budget, None)
+    run_observed::<B>(root, ctx, budget, None, None)
 }
 
-/// [`run`] with an output hook — see [`OutputHook`].
-pub(crate) fn run_with_hook<'a, B: Backend>(
+/// [`run`] with an optional output hook — see [`OutputHook`] — and an optional observer.
+pub(crate) fn run_observed<'a, B: Backend>(
     root: &'a dyn GpuNode,
     ctx: &'a B::Context,
     budget: Option<usize>,
     hook: Option<OutputHook<'a, B>>,
+    observer: Option<&'a mut dyn RunObserver<B>>,
 ) -> Result<RunReport, RunError> {
     let mut driver = Driver::<B>::new(root, ctx, budget)?;
     driver.hook = hook;
+    driver.observing = observer.map(|observer| Observing::new(observer, driver.index.len()));
     driver.run(DEFAULT_MAX_STEPS)
 }
 
@@ -89,6 +97,11 @@ pub(crate) struct Driver<'a, B: Backend> {
     /// and before it is queued. The unload's host batches and a forwarder's moves are not
     /// emissions of a `B::Batch` and never reach it.
     hook: Option<OutputHook<'a, B>>,
+    /// Per node, per lane, the row groups of each batch a load's lane reads, as the backend
+    /// is handed them; empty for every other node.
+    mappings: Vec<Cow<'a, RowGroupMapping>>,
+    /// The run's observer and what it has done; `None` builds no event.
+    observing: Option<Observing<'a, B>>,
     scheduler: Scheduler,
     acct: ResidentAccountant,
     states: Vec<NodeState<B>>,
@@ -211,9 +224,11 @@ impl<'a, B: Backend> Driver<'a, B> {
         let mut driver = Self {
             results: index.shape.roots.iter().map(|_| Vec::new()).collect(),
             root_of,
+            mappings: mapping::planned(&index),
             index,
             ctx,
             hook: None,
+            observing: None,
             scheduler,
             acct,
             states,
@@ -333,9 +348,16 @@ impl<'a, B: Backend> Driver<'a, B> {
         let indexed = &self.index.nodes[node];
         let (category, interval, gpu_node) = (indexed.category, indexed.interval, indexed.node);
         let unloading = category == ExecutorCategory::Unload;
+        // Once, before the loop: a lane that takes its build batch from an executor leaves
+        // that slot neither holding a batch nor done, so a check per lane refuses the rest.
+        let gated = self.is_in_build(node) && !self.build_gate_is_open(node);
+        if !gated && self.has_build_unset(node) {
+            self.deliver_build_done(node)?;
+        }
         for lane in 0..self.index.nodes[node].lanes {
             let avail = self.avail(node, lane);
-            if !self.states[node].lanes[lane].can_step(category, &avail) {
+            let lane_driver = &self.states[node].lanes[lane];
+            if !lane_driver.can_step(category, &avail) || (gated && lane_driver.awaits_build()) {
                 continue;
             }
             // A protocol violation is about one lane of one node, and the lane driver
@@ -405,6 +427,7 @@ impl<'a, B: Backend> Driver<'a, B> {
                 category,
                 post_order: self.index.nodes[node].post_order,
                 lane,
+                groups: mapping::lane_groups(gpu_node, &self.mappings[node], lane)?,
                 slot: self.slot(node, lane),
             };
             let outcome =
@@ -638,7 +661,11 @@ impl<'a, B: Backend> Driver<'a, B> {
         match indexed.category {
             category if category.is_lane_scoped() => {
                 let avail = self.avail(node, lane);
-                self.states[node].lanes[lane].can_step(category, &avail)
+                let lane_driver = &self.states[node].lanes[lane];
+                let gated = category == ExecutorCategory::Join
+                    && lane_driver.awaits_build()
+                    && !self.build_gate_is_open(node);
+                lane_driver.can_step(category, &avail) && !gated
             }
             ExecutorCategory::PartitionEmitter => {
                 let child = indexed.children[0];
@@ -692,7 +719,7 @@ impl<'a, B: Backend> Driver<'a, B> {
                 continue;
             }
             let indexed = &self.index.nodes[node];
-            let executors = B::executors_for(self.ctx, indexed.node, indexed.post_order, 0)
+            let executors = B::executors_for(self.ctx, indexed.node, indexed.post_order, 0, &[])
                 .map_err(RunError::Backend)?;
             let NodeExecutors::BatchForwarder(forwarder) = executors else {
                 return Err(RunError::Backend(PlanError::Invalid(format!(
@@ -760,7 +787,7 @@ impl<'a, B: Backend> Driver<'a, B> {
             return Ok(());
         }
         let indexed = &self.index.nodes[node];
-        let executors = B::executors_for(self.ctx, indexed.node, indexed.post_order, 0)
+        let executors = B::executors_for(self.ctx, indexed.node, indexed.post_order, 0, &[])
             .map_err(RunError::Backend)?;
         if executors.category() != indexed.category {
             return Err(RunError::Backend(PlanError::Invalid(format!(
@@ -811,16 +838,7 @@ impl<'a, B: Backend> Driver<'a, B> {
     /// are the driver's own bookkeeping, which addresses no seq.
     fn record_calls(&mut self, node: usize, lane: usize, calls: Option<AbiCalls>) {
         let Some(mut calls) = calls else { return };
-        // The number C++ counts to, counted here for the same seqs in the same order: the
-        // driver is the one place that sees every call, and an executor sees only its own.
-        // Nothing is touched on an unmeasured run — `recorded_mut` is `None` there.
-        if let Some(made) = calls.recorded_mut() {
-            for call in made {
-                let next = self.calls_made.entry(call.seq).or_insert(0);
-                call.call_index = *next;
-                *next += 1;
-            }
-        }
+        self.number_calls(&mut calls);
         self.abi_calls[node][lane].push(calls);
     }
 

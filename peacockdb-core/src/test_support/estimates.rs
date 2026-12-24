@@ -9,7 +9,8 @@ use crate::plan::{GpuNode, PlanError, node_name};
 use crate::planner::{self, PlanStatistics};
 use crate::stats::{FooterCache, StatisticsCatalog};
 
-use super::corpus::{committed_samples, session_for};
+use super::committed::committed_samples;
+use super::corpus::session_for;
 use super::{Counts, EstimatedPlan, EstimatedTree, mode_named, queries_dir_for, testdata_root};
 
 #[cfg(test)]

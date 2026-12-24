@@ -23,9 +23,10 @@ use datafusion::prelude::ParquetReadOptions;
 use crate::executor::{CpuBackend, run};
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
+use crate::plan_text::render_plan;
 use crate::planner;
 use crate::planner::{BatchSizing, PlanKnobs};
-use crate::test_support::batches_to_sorted_str;
+use crate::test_support::{FILTERS_ALONE, batches_to_sorted_str};
 
 /// Lanes for the co-partitioned cases.
 pub(crate) const LANES: usize = 4;
@@ -115,9 +116,7 @@ impl Fixture {
     /// The planner's refusal for a query, which must be a PlanError rather than a panic.
     pub(crate) async fn refused(&self, sql: &str) -> PlanError {
         let plan = self.plan(sql).await;
-        planner::plan(&plan, knobs(BatchSizing::OneBatchPerRowGroup))
-            .map(|_| ())
-            .expect_err(sql)
+        planned(&plan).map(|_| ()).expect_err(sql)
     }
 
     /// The query planned and run on the cpu at four lanes, its rows checked against
@@ -207,8 +206,24 @@ fn write(dir: &std::path::Path, name: &str, keys: &[Option<i64>], padding: usize
     writer.close().expect("close");
 }
 
+/// The written plan. The plan with `filters` on is the same, or both are refused alike: the
+/// filter in flight acts in the run alone.
 pub(crate) fn planned(plan: &Arc<dyn ExecutionPlan>) -> Result<Box<dyn GpuNode>, PlanError> {
-    planner::plan(plan, knobs(BatchSizing::OneBatchPerRowGroup)).map(|(tree, _)| tree)
+    let knobs = knobs(BatchSizing::OneBatchPerRowGroup);
+    let written = planner::plan(plan, knobs).map(|(tree, _)| tree);
+    let filtered = planner::plan_optimized(plan, knobs, FILTERS_ALONE, None);
+    let text = |tree: &dyn GpuNode| Ok(render_plan(tree));
+    assert_eq!(
+        written.as_deref().map_or_else(|e| Err(e.to_string()), text),
+        filtered
+            .as_ref()
+            .map_or_else(|e| Err(e.to_string()), |(tree, _, _)| text(tree.as_ref())),
+        "the written plan and the plan with filters on"
+    );
+    if let Ok((_, _, log)) = &filtered {
+        assert_eq!(log.text(), "rules=filters\n");
+    }
+    written
 }
 
 /// Every hash join in a plan, in tree order.

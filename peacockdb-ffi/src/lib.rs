@@ -124,6 +124,25 @@ pub mod raw {
     pub const PEACOCK_PREFILL_OFF: i32 = 3;
     pub const PEACOCK_PREFILL_BAD_ARGUMENT: i32 = -1;
 
+    /// What [`peacock_key_summary`] answers about one column. Mirrors `PeacockKeySummary` in
+    /// `cpp/include/peacock_gpu.h`: a value is `value_bytes` wide, low word first, 8 for every
+    /// type but `DECIMAL128`, whose 16 hold its unscaled value.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct PeacockKeySummary {
+        pub rows: u64,
+        pub null_count: u64,
+        /// Distinct values over the non-NULL rows.
+        pub distinct_count: u64,
+        /// 0 when no row is non-NULL.
+        pub has_range: u32,
+        pub value_bytes: u32,
+        pub min: [u64; 2],
+        pub max: [u64; 2],
+        /// `distinct_count` where it is at most the cap, else 0.
+        pub values_written: u64,
+    }
+
     /// The default, and the only mode a shipping query runs in.
     pub const PEACOCK_NODE_TIMING_OFF: i32 = 0;
     /// CUDA events around the device work and the host clock around the whole call, with
@@ -354,6 +373,20 @@ pub mod raw {
             handle: u64,
             out_ipc: *mut *mut u8,
             out_len: *mut u64,
+        ) -> i32;
+
+        /// The range, NULL count and distinct count of column `column` of `handle`, and its
+        /// distinct non-NULL values, in no order, where there are `values_cap` or fewer.
+        /// `out_values` has room for `2 * values_cap` words, the values one after another at
+        /// `value_bytes` each. A refusal or a cuDF failure sets the last error and leaves the
+        /// session standing. It does not release the handle.
+        pub fn peacock_key_summary(
+            executor: *mut PeacockExecutor,
+            handle: u64,
+            column: u64,
+            values_cap: u64,
+            out_values: *mut u64,
+            out: *mut PeacockKeySummary,
         ) -> i32;
 
         pub fn peacock_handle_release(executor: *mut PeacockExecutor, handle: u64);

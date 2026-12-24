@@ -1,0 +1,2095 @@
+case	peak_bytes_without_gate	peak_bytes_with_gate
+pbench/anti-null-preserved-condition at tp1-rowgroup	50036	50036
+pbench/anti-null-preserved-condition at tp1-rowgroup under opt	50036	50036
+pbench/anti-null-preserved-condition at tp1-single	107536	107536
+pbench/anti-null-preserved-condition at tp1-single under opt	107536	107536
+pbench/anti-null-preserved-condition at tp4-rowgroup	59808	59808
+pbench/anti-null-preserved-condition at tp4-rowgroup under opt	59808	59808
+pbench/anti-null-preserved-condition at tp4-single	108516	108516
+pbench/anti-null-preserved-condition at tp4-single under opt	108516	108516
+pbench/anti-null-preserved-condition at tp4-sized	108516	108516
+pbench/anti-null-preserved-condition at tp4-sized under opt	108516	108516
+pbench/bool-key-group at tp1-rowgroup	3488	3488
+pbench/bool-key-group at tp1-rowgroup under opt	3488	3488
+pbench/bool-key-group at tp1-single	5000	5000
+pbench/bool-key-group at tp1-single under opt	5000	5000
+pbench/bool-key-group at tp4-rowgroup	3656	3656
+pbench/bool-key-group at tp4-rowgroup under opt	3656	3656
+pbench/bool-key-group at tp4-single	5000	5000
+pbench/bool-key-group at tp4-single under opt	5000	5000
+pbench/bool-key-group at tp4-sized	5000	5000
+pbench/bool-key-group at tp4-sized under opt	5000	5000
+pbench/cross-empty-build at tp1-rowgroup	33	33
+pbench/cross-empty-build at tp1-rowgroup under opt	33	33
+pbench/cross-empty-build at tp1-single	33	33
+pbench/cross-empty-build at tp1-single under opt	33	33
+pbench/cross-empty-build at tp4-rowgroup	33	33
+pbench/cross-empty-build at tp4-rowgroup under opt	33	33
+pbench/cross-empty-build at tp4-single	33	33
+pbench/cross-empty-build at tp4-single under opt	33	33
+pbench/cross-empty-build at tp4-sized	33	33
+pbench/cross-empty-build at tp4-sized under opt	33	33
+pbench/cross-projection at tp1-rowgroup	133224	133224
+pbench/cross-projection at tp1-rowgroup under opt	133224	133224
+pbench/cross-projection at tp1-single	1300104	1300104
+pbench/cross-projection at tp1-single under opt	1300104	1300104
+pbench/cross-projection at tp4-rowgroup	183144	183144
+pbench/cross-projection at tp4-rowgroup under opt	183144	183144
+pbench/cross-projection at tp4-single	478764	478764
+pbench/cross-projection at tp4-single under opt	478764	478764
+pbench/cross-projection at tp4-sized	478764	478764
+pbench/cross-projection at tp4-sized under opt	478764	478764
+pbench/decimal15-key-group at tp1-rowgroup	122988	122988
+pbench/decimal15-key-group at tp1-rowgroup under opt	122988	122988
+pbench/decimal15-key-group at tp1-single	322500	322500
+pbench/decimal15-key-group at tp1-single under opt	322500	322500
+pbench/decimal15-key-group at tp4-rowgroup	175520	175520
+pbench/decimal15-key-group at tp4-rowgroup under opt	175520	175520
+pbench/decimal15-key-group at tp4-single	322500	322500
+pbench/decimal15-key-group at tp4-single under opt	322500	322500
+pbench/decimal15-key-group at tp4-sized	322500	322500
+pbench/decimal15-key-group at tp4-sized under opt	322500	322500
+pbench/decimal15-key-join at tp1-rowgroup	268706	268706
+pbench/decimal15-key-join at tp1-rowgroup under opt	268706	268706
+pbench/decimal15-key-join at tp1-single	2196702	2196702
+pbench/decimal15-key-join at tp1-single under opt	2196702	2196702
+pbench/decimal15-key-join at tp4-rowgroup	418210	418210
+pbench/decimal15-key-join at tp4-rowgroup under opt	418210	418210
+pbench/decimal15-key-join at tp4-single	944972	944972
+pbench/decimal15-key-join at tp4-single under opt	944972	944972
+pbench/decimal15-key-join at tp4-sized	944972	944972
+pbench/decimal15-key-join at tp4-sized under opt	944972	944972
+pbench/decimal38-key-group at tp1-rowgroup	122988	122988
+pbench/decimal38-key-group at tp1-rowgroup under opt	122988	122988
+pbench/decimal38-key-group at tp1-single	322500	322500
+pbench/decimal38-key-group at tp1-single under opt	322500	322500
+pbench/decimal38-key-group at tp4-rowgroup	175520	175520
+pbench/decimal38-key-group at tp4-rowgroup under opt	175520	175520
+pbench/decimal38-key-group at tp4-single	322500	322500
+pbench/decimal38-key-group at tp4-single under opt	322500	322500
+pbench/decimal38-key-group at tp4-sized	322500	322500
+pbench/decimal38-key-group at tp4-sized under opt	322500	322500
+pbench/empty-all-null-aggregates at tp1-rowgroup	326	326
+pbench/empty-all-null-aggregates at tp1-rowgroup under opt	326	326
+pbench/empty-all-null-aggregates at tp1-single	326	326
+pbench/empty-all-null-aggregates at tp1-single under opt	326	326
+pbench/empty-all-null-aggregates at tp4-rowgroup	1247	1247
+pbench/empty-all-null-aggregates at tp4-rowgroup under opt	1247	1247
+pbench/empty-all-null-aggregates at tp4-single	1247	1247
+pbench/empty-all-null-aggregates at tp4-single under opt	1247	1247
+pbench/empty-all-null-aggregates at tp4-sized	1247	1247
+pbench/empty-all-null-aggregates at tp4-sized under opt	1247	1247
+pbench/empty-count-aggregates at tp1-rowgroup	726	726
+pbench/empty-count-aggregates at tp1-rowgroup under opt	726	726
+pbench/empty-count-aggregates at tp1-single	726	726
+pbench/empty-count-aggregates at tp1-single under opt	726	726
+pbench/empty-count-aggregates at tp4-rowgroup	2805	2805
+pbench/empty-count-aggregates at tp4-rowgroup under opt	2805	2805
+pbench/empty-count-aggregates at tp4-single	2805	2805
+pbench/empty-count-aggregates at tp4-single under opt	2805	2805
+pbench/empty-count-aggregates at tp4-sized	2805	2805
+pbench/empty-count-aggregates at tp4-sized under opt	2805	2805
+pbench/empty-dispersion-aggregates at tp1-rowgroup	978	978
+pbench/empty-dispersion-aggregates at tp1-rowgroup under opt	978	978
+pbench/empty-dispersion-aggregates at tp1-single	978	978
+pbench/empty-dispersion-aggregates at tp1-single under opt	978	978
+pbench/empty-dispersion-aggregates at tp4-rowgroup	3894	3894
+pbench/empty-dispersion-aggregates at tp4-rowgroup under opt	3894	3894
+pbench/empty-dispersion-aggregates at tp4-single	3894	3894
+pbench/empty-dispersion-aggregates at tp4-single under opt	3894	3894
+pbench/empty-dispersion-aggregates at tp4-sized	3894	3894
+pbench/empty-dispersion-aggregates at tp4-sized under opt	3894	3894
+pbench/empty-grouped-count at tp1-rowgroup	99	99
+pbench/empty-grouped-count at tp1-rowgroup under opt	99	99
+pbench/empty-grouped-count at tp1-single	99	99
+pbench/empty-grouped-count at tp1-single under opt	99	99
+pbench/empty-grouped-count at tp4-rowgroup	99	99
+pbench/empty-grouped-count at tp4-rowgroup under opt	99	99
+pbench/empty-grouped-count at tp4-single	99	99
+pbench/empty-grouped-count at tp4-single under opt	99	99
+pbench/empty-grouped-count at tp4-sized	99	99
+pbench/empty-grouped-count at tp4-sized under opt	99	99
+pbench/empty-pruned-count at tp1-rowgroup	275	275
+pbench/empty-pruned-count at tp1-rowgroup under opt	275	275
+pbench/empty-pruned-count at tp1-single	275	275
+pbench/empty-pruned-count at tp1-single under opt	275	275
+pbench/empty-pruned-count at tp4-rowgroup	275	275
+pbench/empty-pruned-count at tp4-rowgroup under opt	275	275
+pbench/empty-pruned-count at tp4-single	275	275
+pbench/empty-pruned-count at tp4-single under opt	275	275
+pbench/empty-pruned-count at tp4-sized	275	275
+pbench/empty-pruned-count at tp4-sized under opt	275	275
+pbench/empty-side-left-join at tp1-rowgroup	98	98
+pbench/empty-side-left-join at tp1-rowgroup under opt	98	98
+pbench/empty-side-left-join at tp1-single	98	98
+pbench/empty-side-left-join at tp1-single under opt	98	98
+pbench/empty-side-left-join at tp4-rowgroup	98	98
+pbench/empty-side-left-join at tp4-rowgroup under opt	98	98
+pbench/empty-side-left-join at tp4-single	98	98
+pbench/empty-side-left-join at tp4-single under opt	98	98
+pbench/empty-side-left-join at tp4-sized	98	98
+pbench/empty-side-left-join at tp4-sized under opt	98	98
+pbench/empty-table-count at tp1-rowgroup	283	283
+pbench/empty-table-count at tp1-rowgroup under opt	283	283
+pbench/empty-table-count at tp1-single	283	283
+pbench/empty-table-count at tp1-single under opt	283	283
+pbench/empty-table-count at tp4-rowgroup	283	283
+pbench/empty-table-count at tp4-rowgroup under opt	283	283
+pbench/empty-table-count at tp4-single	283	283
+pbench/empty-table-count at tp4-single under opt	283	283
+pbench/empty-table-count at tp4-sized	283	283
+pbench/empty-table-count at tp4-sized under opt	283	283
+pbench/exists-null-keys at tp1-rowgroup	48942	48942
+pbench/exists-null-keys at tp1-rowgroup under opt	48942	48942
+pbench/exists-null-keys at tp1-single	106942	106942
+pbench/exists-null-keys at tp1-single under opt	106942	106942
+pbench/exists-null-keys at tp4-rowgroup	57960	57960
+pbench/exists-null-keys at tp4-rowgroup under opt	57960	57960
+pbench/exists-null-keys at tp4-single	106668	106668
+pbench/exists-null-keys at tp4-single under opt	106668	106668
+pbench/exists-null-keys at tp4-sized	106668	106668
+pbench/exists-null-keys at tp4-sized under opt	106668	106668
+pbench/exists-or-mark at tp1-rowgroup	65288	65288
+pbench/exists-or-mark at tp1-rowgroup under opt	65288	65288
+pbench/exists-or-mark at tp1-single	277538	277538
+pbench/exists-or-mark at tp1-single under opt	277538	277538
+pbench/exists-or-mark at tp4-rowgroup	133632	133632
+pbench/exists-or-mark at tp4-rowgroup under opt	133632	133632
+pbench/exists-or-mark at tp4-single	278280	278280
+pbench/exists-or-mark at tp4-single under opt	278280	278280
+pbench/exists-or-mark at tp4-sized	278280	278280
+pbench/exists-or-mark at tp4-sized under opt	278280	278280
+pbench/finish-without-probe at tp1-rowgroup	65288	65288
+pbench/finish-without-probe at tp1-rowgroup under opt	65288	65288
+pbench/finish-without-probe at tp1-single	65288	65288
+pbench/finish-without-probe at tp1-single under opt	65288	65288
+pbench/finish-without-probe at tp4-rowgroup	65288	65288
+pbench/finish-without-probe at tp4-rowgroup under opt	65288	65288
+pbench/finish-without-probe at tp4-single	65288	65288
+pbench/finish-without-probe at tp4-single under opt	65288	65288
+pbench/finish-without-probe at tp4-sized	65288	65288
+pbench/finish-without-probe at tp4-sized under opt	65288	65288
+pbench/full-join-null-keys at tp1-rowgroup	98118	98118
+pbench/full-join-null-keys at tp1-rowgroup under opt	98118	98118
+pbench/full-join-null-keys at tp1-single	739769	739769
+pbench/full-join-null-keys at tp1-single under opt	739769	739769
+pbench/full-join-null-keys at tp4-rowgroup	173556	173556
+pbench/full-join-null-keys at tp4-rowgroup under opt	173556	173556
+pbench/full-join-null-keys at tp4-single	365851	365851
+pbench/full-join-null-keys at tp4-single under opt	365851	365851
+pbench/full-join-null-keys at tp4-sized	365851	365851
+pbench/full-join-null-keys at tp4-sized under opt	365851	365851
+pbench/full-join-residual at tp1-rowgroup	84166	84166
+pbench/full-join-residual at tp1-rowgroup under opt	84166	84166
+pbench/full-join-residual at tp1-single	532698	532698
+pbench/full-join-residual at tp1-single under opt	532698	532698
+pbench/full-join-residual at tp4-rowgroup	185356	185356
+pbench/full-join-residual at tp4-rowgroup under opt	185356	185356
+pbench/full-join-residual at tp4-single	395730	395730
+pbench/full-join-residual at tp4-single under opt	395730	395730
+pbench/full-join-residual at tp4-sized	395730	395730
+pbench/full-join-residual at tp4-sized under opt	395730	395730
+pbench/indf-full-join at tp1-rowgroup	24868	24868
+pbench/indf-full-join at tp1-rowgroup under opt	24868	24868
+pbench/indf-full-join at tp1-single	24868	24868
+pbench/indf-full-join at tp1-single under opt	24868	24868
+pbench/indf-full-join at tp4-rowgroup	24868	24868
+pbench/indf-full-join at tp4-rowgroup under opt	24868	24868
+pbench/indf-full-join at tp4-single	24868	24868
+pbench/indf-full-join at tp4-single under opt	24868	24868
+pbench/indf-full-join at tp4-sized	24868	24868
+pbench/indf-full-join at tp4-sized under opt	24868	24868
+pbench/inner-join-hot-keys at tp1-rowgroup	81416	81416
+pbench/inner-join-hot-keys at tp1-rowgroup under opt	81416	81416
+pbench/inner-join-hot-keys at tp1-single	578080	578080
+pbench/inner-join-hot-keys at tp1-single under opt	578080	578080
+pbench/inner-join-hot-keys at tp4-rowgroup	156050	156050
+pbench/inner-join-hot-keys at tp4-rowgroup under opt	156050	156050
+pbench/inner-join-hot-keys at tp4-single	331948	331948
+pbench/inner-join-hot-keys at tp4-single under opt	331948	331948
+pbench/inner-join-hot-keys at tp4-sized	331948	331948
+pbench/inner-join-hot-keys at tp4-sized under opt	331948	331948
+pbench/int8-key-group at tp1-rowgroup	22330	22330
+pbench/int8-key-group at tp1-rowgroup under opt	22330	22330
+pbench/int8-key-group at tp1-single	22500	22500
+pbench/int8-key-group at tp1-single under opt	22500	22500
+pbench/int8-key-group at tp4-rowgroup	21934	21934
+pbench/int8-key-group at tp4-rowgroup under opt	21934	21934
+pbench/int8-key-group at tp4-single	22500	22500
+pbench/int8-key-group at tp4-single under opt	22500	22500
+pbench/int8-key-group at tp4-sized	22500	22500
+pbench/int8-key-group at tp4-sized under opt	22500	22500
+pbench/interval-days-filter at tp1-rowgroup	11008	11008
+pbench/interval-days-filter at tp1-rowgroup under opt	11008	11008
+pbench/interval-days-filter at tp1-single	82500	82500
+pbench/interval-days-filter at tp1-single under opt	82500	82500
+pbench/interval-days-filter at tp4-rowgroup	35072	35072
+pbench/interval-days-filter at tp4-rowgroup under opt	35072	35072
+pbench/interval-days-filter at tp4-single	82500	82500
+pbench/interval-days-filter at tp4-single under opt	82500	82500
+pbench/interval-days-filter at tp4-sized	82500	82500
+pbench/interval-days-filter at tp4-sized under opt	82500	82500
+pbench/interval-join-keyed at tp1-rowgroup	36994	36994
+pbench/interval-join-keyed at tp1-rowgroup under opt	36994	36994
+pbench/interval-join-keyed at tp1-single	197498	197498
+pbench/interval-join-keyed at tp1-single under opt	197498	197498
+pbench/interval-join-keyed at tp4-rowgroup	89770	89770
+pbench/interval-join-keyed at tp4-rowgroup under opt	89770	89770
+pbench/interval-join-keyed at tp4-single	189146	189146
+pbench/interval-join-keyed at tp4-single under opt	189146	189146
+pbench/interval-join-keyed at tp4-sized	189146	189146
+pbench/interval-join-keyed at tp4-sized under opt	189146	189146
+pbench/interval-join-keyless at tp1-rowgroup	25088	25088
+pbench/interval-join-keyless at tp1-rowgroup under opt	25088	25088
+pbench/interval-join-keyless at tp1-single	25088	25088
+pbench/interval-join-keyless at tp1-single under opt	25088	25088
+pbench/interval-join-keyless at tp4-rowgroup	25088	25088
+pbench/interval-join-keyless at tp4-rowgroup under opt	25088	25088
+pbench/interval-join-keyless at tp4-single	25088	25088
+pbench/interval-join-keyless at tp4-single under opt	25088	25088
+pbench/interval-join-keyless at tp4-sized	25088	25088
+pbench/interval-join-keyless at tp4-sized under opt	25088	25088
+pbench/interval-mixed-units at tp1-rowgroup	75008	75008
+pbench/interval-mixed-units at tp1-rowgroup under opt	75008	75008
+pbench/interval-mixed-units at tp1-single	75008	75008
+pbench/interval-mixed-units at tp1-single under opt	75008	75008
+pbench/interval-mixed-units at tp4-rowgroup	75008	75008
+pbench/interval-mixed-units at tp4-rowgroup under opt	75008	75008
+pbench/interval-mixed-units at tp4-single	75008	75008
+pbench/interval-mixed-units at tp4-single under opt	75008	75008
+pbench/interval-mixed-units at tp4-sized	75008	75008
+pbench/interval-mixed-units at tp4-sized under opt	75008	75008
+pbench/interval-month-clamp at tp1-rowgroup	13312	13312
+pbench/interval-month-clamp at tp1-rowgroup under opt	13312	13312
+pbench/interval-month-clamp at tp1-single	82500	82500
+pbench/interval-month-clamp at tp1-single under opt	82500	82500
+pbench/interval-month-clamp at tp4-rowgroup	36224	36224
+pbench/interval-month-clamp at tp4-rowgroup under opt	36224	36224
+pbench/interval-month-clamp at tp4-single	82500	82500
+pbench/interval-month-clamp at tp4-single under opt	82500	82500
+pbench/interval-month-clamp at tp4-sized	82500	82500
+pbench/interval-month-clamp at tp4-sized under opt	82500	82500
+pbench/interval-where at tp1-rowgroup	9728	9728
+pbench/interval-where at tp1-rowgroup under opt	9728	9728
+pbench/interval-where at tp1-single	82500	82500
+pbench/interval-where at tp1-single under opt	82500	82500
+pbench/interval-where at tp4-rowgroup	34432	34432
+pbench/interval-where at tp4-rowgroup under opt	34432	34432
+pbench/interval-where at tp4-single	82500	82500
+pbench/interval-where at tp4-single under opt	82500	82500
+pbench/interval-where at tp4-sized	82500	82500
+pbench/interval-where at tp4-sized under opt	82500	82500
+pbench/left-join-null-keys at tp1-rowgroup	95879	95879
+pbench/left-join-null-keys at tp1-rowgroup under opt	95879	95879
+pbench/left-join-null-keys at tp1-single	718619	718619
+pbench/left-join-null-keys at tp1-single under opt	718619	718619
+pbench/left-join-null-keys at tp4-rowgroup	171151	171151
+pbench/left-join-null-keys at tp4-rowgroup under opt	171151	171151
+pbench/left-join-null-keys at tp4-single	361350	361350
+pbench/left-join-null-keys at tp4-single under opt	361350	361350
+pbench/left-join-null-keys at tp4-sized	361350	361350
+pbench/left-join-null-keys at tp4-sized under opt	361350	361350
+pbench/left-join-residual at tp1-rowgroup	75926	75926
+pbench/left-join-residual at tp1-rowgroup under opt	75926	75926
+pbench/left-join-residual at tp1-single	447466	447466
+pbench/left-join-residual at tp1-single under opt	447466	447466
+pbench/left-join-residual at tp4-rowgroup	176548	176548
+pbench/left-join-residual at tp4-rowgroup under opt	176548	176548
+pbench/left-join-residual at tp4-single	378080	378080
+pbench/left-join-residual at tp4-single under opt	378080	378080
+pbench/left-join-residual at tp4-sized	378080	378080
+pbench/left-join-residual at tp4-sized under opt	378080	378080
+pbench/like-column-pattern at tp1-rowgroup	45945	45945
+pbench/like-column-pattern at tp1-rowgroup under opt	45945	45945
+pbench/like-column-pattern at tp1-single	45945	45945
+pbench/like-column-pattern at tp1-single under opt	45945	45945
+pbench/like-column-pattern at tp4-rowgroup	45945	45945
+pbench/like-column-pattern at tp4-rowgroup under opt	45945	45945
+pbench/like-column-pattern at tp4-single	45945	45945
+pbench/like-column-pattern at tp4-single under opt	45945	45945
+pbench/like-column-pattern at tp4-sized	45945	45945
+pbench/like-column-pattern at tp4-sized under opt	45945	45945
+pbench/mark-cross-residual at tp1-rowgroup	66074	66074
+pbench/mark-cross-residual at tp1-rowgroup under opt	66074	66074
+pbench/mark-cross-residual at tp1-single	360038	360038
+pbench/mark-cross-residual at tp1-single under opt	360038	360038
+pbench/mark-cross-residual at tp4-rowgroup	167424	167424
+pbench/mark-cross-residual at tp4-rowgroup under opt	167424	167424
+pbench/mark-cross-residual at tp4-single	360780	360780
+pbench/mark-cross-residual at tp4-single under opt	360780	360780
+pbench/mark-cross-residual at tp4-sized	360780	360780
+pbench/mark-cross-residual at tp4-sized under opt	360780	360780
+pbench/nl-full at tp1-rowgroup	78082	78082
+pbench/nl-full at tp1-rowgroup under opt	78082	78082
+pbench/nl-full at tp1-single	759756	759756
+pbench/nl-full at tp1-single under opt	759756	759756
+pbench/nl-full at tp4-rowgroup	153346	153346
+pbench/nl-full at tp4-rowgroup under opt	153346	153346
+pbench/nl-full at tp4-single	353290	353290
+pbench/nl-full at tp4-single under opt	353290	353290
+pbench/nl-full at tp4-sized	353290	353290
+pbench/nl-full at tp4-sized under opt	353290	353290
+pbench/nl-inner at tp1-rowgroup	70572	70572
+pbench/nl-inner at tp1-rowgroup under opt	70572	70572
+pbench/nl-inner at tp1-single	686256	686256
+pbench/nl-inner at tp1-single under opt	686256	686256
+pbench/nl-inner at tp4-rowgroup	145836	145836
+pbench/nl-inner at tp4-rowgroup under opt	145836	145836
+pbench/nl-inner at tp4-single	335710	335710
+pbench/nl-inner at tp4-single under opt	335710	335710
+pbench/nl-inner at tp4-sized	335710	335710
+pbench/nl-inner at tp4-sized under opt	335710	335710
+pbench/nl-left-anti at tp1-rowgroup	8704	8704
+pbench/nl-left-anti at tp1-rowgroup under opt	8704	8704
+pbench/nl-left-anti at tp1-single	82756	82756
+pbench/nl-left-anti at tp1-single under opt	82756	82756
+pbench/nl-left-anti at tp4-rowgroup	34048	34048
+pbench/nl-left-anti at tp4-rowgroup under opt	34048	34048
+pbench/nl-left-anti at tp4-single	82756	82756
+pbench/nl-left-anti at tp4-single under opt	82756	82756
+pbench/nl-left-anti at tp4-sized	82756	82756
+pbench/nl-left-anti at tp4-sized under opt	82756	82756
+pbench/nl-left at tp1-rowgroup	70572	70572
+pbench/nl-left at tp1-rowgroup under opt	70572	70572
+pbench/nl-left at tp1-single	686256	686256
+pbench/nl-left at tp1-single under opt	686256	686256
+pbench/nl-left at tp4-rowgroup	145836	145836
+pbench/nl-left at tp4-rowgroup under opt	145836	145836
+pbench/nl-left at tp4-single	335710	335710
+pbench/nl-left at tp4-single under opt	335710	335710
+pbench/nl-left at tp4-sized	335710	335710
+pbench/nl-left at tp4-sized under opt	335710	335710
+pbench/nl-left-decimal at tp1-rowgroup	70572	70572
+pbench/nl-left-decimal at tp1-rowgroup under opt	70572	70572
+pbench/nl-left-decimal at tp1-single	686256	686256
+pbench/nl-left-decimal at tp1-single under opt	686256	686256
+pbench/nl-left-decimal at tp4-rowgroup	145836	145836
+pbench/nl-left-decimal at tp4-rowgroup under opt	145836	145836
+pbench/nl-left-decimal at tp4-single	335710	335710
+pbench/nl-left-decimal at tp4-single under opt	335710	335710
+pbench/nl-left-decimal at tp4-sized	335710	335710
+pbench/nl-left-decimal at tp4-sized under opt	335710	335710
+pbench/nl-left-semi at tp1-rowgroup	8704	8704
+pbench/nl-left-semi at tp1-rowgroup under opt	8704	8704
+pbench/nl-left-semi at tp1-single	82756	82756
+pbench/nl-left-semi at tp1-single under opt	82756	82756
+pbench/nl-left-semi at tp4-rowgroup	34048	34048
+pbench/nl-left-semi at tp4-rowgroup under opt	34048	34048
+pbench/nl-left-semi at tp4-single	82756	82756
+pbench/nl-left-semi at tp4-single under opt	82756	82756
+pbench/nl-left-semi at tp4-sized	82756	82756
+pbench/nl-left-semi at tp4-sized under opt	82756	82756
+pbench/nl-mark at tp1-rowgroup	25472	25472
+pbench/nl-mark at tp1-rowgroup under opt	25472	25472
+pbench/nl-mark at tp1-single	245384	245384
+pbench/nl-mark at tp1-single under opt	245384	245384
+pbench/nl-mark at tp4-rowgroup	100736	100736
+pbench/nl-mark at tp4-rowgroup under opt	100736	100736
+pbench/nl-mark at tp4-single	245384	245384
+pbench/nl-mark at tp4-single under opt	245384	245384
+pbench/nl-mark at tp4-sized	245384	245384
+pbench/nl-mark at tp4-sized under opt	245384	245384
+pbench/nl-projection at tp1-rowgroup	46766	46766
+pbench/nl-projection at tp1-rowgroup under opt	46766	46766
+pbench/nl-projection at tp1-single	455128	455128
+pbench/nl-projection at tp1-single under opt	455128	455128
+pbench/nl-projection at tp4-rowgroup	122030	122030
+pbench/nl-projection at tp4-rowgroup under opt	122030	122030
+pbench/nl-projection at tp4-single	288227	288227
+pbench/nl-projection at tp4-single under opt	288227	288227
+pbench/nl-projection at tp4-sized	288227	288227
+pbench/nl-projection at tp4-sized under opt	288227	288227
+pbench/nl-right-anti at tp1-rowgroup	25216	25216
+pbench/nl-right-anti at tp1-rowgroup under opt	25216	25216
+pbench/nl-right-anti at tp1-single	245128	245128
+pbench/nl-right-anti at tp1-single under opt	245128	245128
+pbench/nl-right-anti at tp4-rowgroup	100480	100480
+pbench/nl-right-anti at tp4-rowgroup under opt	100480	100480
+pbench/nl-right-anti at tp4-single	245128	245128
+pbench/nl-right-anti at tp4-single under opt	245128	245128
+pbench/nl-right-anti at tp4-sized	245128	245128
+pbench/nl-right-anti at tp4-sized under opt	245128	245128
+pbench/nl-right at tp1-rowgroup	78082	78082
+pbench/nl-right at tp1-rowgroup under opt	78082	78082
+pbench/nl-right at tp1-single	759756	759756
+pbench/nl-right at tp1-single under opt	759756	759756
+pbench/nl-right at tp4-rowgroup	153346	153346
+pbench/nl-right at tp4-rowgroup under opt	153346	153346
+pbench/nl-right at tp4-single	353290	353290
+pbench/nl-right at tp4-single under opt	353290	353290
+pbench/nl-right at tp4-sized	353290	353290
+pbench/nl-right at tp4-sized under opt	353290	353290
+pbench/nl-right-semi at tp1-rowgroup	25216	25216
+pbench/nl-right-semi at tp1-rowgroup under opt	25216	25216
+pbench/nl-right-semi at tp1-single	245128	245128
+pbench/nl-right-semi at tp1-single under opt	245128	245128
+pbench/nl-right-semi at tp4-rowgroup	100480	100480
+pbench/nl-right-semi at tp4-rowgroup under opt	100480	100480
+pbench/nl-right-semi at tp4-single	245128	245128
+pbench/nl-right-semi at tp4-single under opt	245128	245128
+pbench/nl-right-semi at tp4-sized	245128	245128
+pbench/nl-right-semi at tp4-sized under opt	245128	245128
+pbench/not-exists-null-keys at tp1-rowgroup	48942	48942
+pbench/not-exists-null-keys at tp1-rowgroup under opt	48942	48942
+pbench/not-exists-null-keys at tp1-single	106942	106942
+pbench/not-exists-null-keys at tp1-single under opt	106942	106942
+pbench/not-exists-null-keys at tp4-rowgroup	58688	58688
+pbench/not-exists-null-keys at tp4-rowgroup under opt	58688	58688
+pbench/not-exists-null-keys at tp4-single	107396	107396
+pbench/not-exists-null-keys at tp4-single under opt	107396	107396
+pbench/not-exists-null-keys at tp4-sized	107396	107396
+pbench/not-exists-null-keys at tp4-sized under opt	107396	107396
+pbench/not-in-correlated at tp1-rowgroup	37184	37184
+pbench/not-in-correlated at tp1-rowgroup under opt	37184	37184
+pbench/not-in-correlated at tp1-single	331148	331148
+pbench/not-in-correlated at tp1-single under opt	331148	331148
+pbench/not-in-correlated at tp4-rowgroup	137961	137961
+pbench/not-in-correlated at tp4-rowgroup under opt	137961	137961
+pbench/not-in-correlated at tp4-single	331314	331314
+pbench/not-in-correlated at tp4-single under opt	331314	331314
+pbench/not-in-correlated at tp4-sized	331314	331314
+pbench/not-in-correlated at tp4-sized under opt	331314	331314
+pbench/not-in-uncorrelated at tp1-rowgroup	27040	27040
+pbench/not-in-uncorrelated at tp1-rowgroup under opt	27040	27040
+pbench/not-in-uncorrelated at tp1-single	246952	246952
+pbench/not-in-uncorrelated at tp1-single under opt	246952	246952
+pbench/not-in-under-or at tp1-rowgroup	659664	659664
+pbench/not-in-under-or at tp1-rowgroup under opt	659664	659664
+pbench/not-in-under-or at tp1-single	659664	659664
+pbench/not-in-under-or at tp1-single under opt	659664	659664
+pbench/not-in-under-or at tp4-rowgroup	434763	434763
+pbench/not-in-under-or at tp4-rowgroup under opt	434763	434763
+pbench/not-in-under-or at tp4-single	434763	434763
+pbench/not-in-under-or at tp4-single under opt	434763	434763
+pbench/not-in-under-or at tp4-sized	434763	434763
+pbench/not-in-under-or at tp4-sized under opt	434763	434763
+pbench/not-not-in at tp1-rowgroup	26784	26784
+pbench/not-not-in at tp1-rowgroup under opt	26784	26784
+pbench/not-not-in at tp1-single	246696	246696
+pbench/not-not-in at tp1-single under opt	246696	246696
+pbench/not-not-in at tp4-rowgroup	101504	101504
+pbench/not-not-in at tp4-rowgroup under opt	101504	101504
+pbench/not-not-in at tp4-single	246152	246152
+pbench/not-not-in at tp4-single under opt	246152	246152
+pbench/not-not-in at tp4-sized	246152	246152
+pbench/not-not-in at tp4-sized under opt	246152	246152
+pbench/not-or-not-in at tp1-rowgroup	35232	35232
+pbench/not-or-not-in at tp1-rowgroup under opt	35232	35232
+pbench/not-or-not-in at tp1-single	329196	329196
+pbench/not-or-not-in at tp1-single under opt	329196	329196
+pbench/not-or-not-in at tp4-rowgroup	135296	135296
+pbench/not-or-not-in at tp4-rowgroup under opt	135296	135296
+pbench/not-or-not-in at tp4-single	328652	328652
+pbench/not-or-not-in at tp4-single under opt	328652	328652
+pbench/not-or-not-in at tp4-sized	328652	328652
+pbench/not-or-not-in at tp4-sized under opt	328652	328652
+pbench/outer-on-true-empty at tp1-rowgroup	66	66
+pbench/outer-on-true-empty at tp1-rowgroup under opt	66	66
+pbench/outer-on-true-empty at tp1-single	66	66
+pbench/outer-on-true-empty at tp1-single under opt	66	66
+pbench/outer-on-true-empty at tp4-rowgroup	66	66
+pbench/outer-on-true-empty at tp4-rowgroup under opt	66	66
+pbench/outer-on-true-empty at tp4-single	66	66
+pbench/outer-on-true-empty at tp4-single under opt	66	66
+pbench/outer-on-true-empty at tp4-sized	66	66
+pbench/outer-on-true-empty at tp4-sized under opt	66	66
+pbench/probe-exists-residual at tp1-rowgroup	49978	49978
+pbench/probe-exists-residual at tp1-rowgroup under opt	49978	49978
+pbench/probe-exists-residual at tp1-single	343942	343942
+pbench/probe-exists-residual at tp1-single under opt	343942	343942
+pbench/probe-exists-residual at tp4-rowgroup	150512	150512
+pbench/probe-exists-residual at tp4-rowgroup under opt	150512	150512
+pbench/probe-exists-residual at tp4-single	343868	343868
+pbench/probe-exists-residual at tp4-single under opt	343868	343868
+pbench/probe-exists-residual at tp4-sized	343868	343868
+pbench/probe-exists-residual at tp4-sized under opt	343868	343868
+pbench/probe-not-exists-residual at tp1-rowgroup	49978	49978
+pbench/probe-not-exists-residual at tp1-rowgroup under opt	49978	49978
+pbench/probe-not-exists-residual at tp1-single	343942	343942
+pbench/probe-not-exists-residual at tp1-single under opt	343942	343942
+pbench/probe-not-exists-residual at tp4-rowgroup	150518	150518
+pbench/probe-not-exists-residual at tp4-rowgroup under opt	150518	150518
+pbench/probe-not-exists-residual at tp4-single	343874	343874
+pbench/probe-not-exists-residual at tp4-single under opt	343874	343874
+pbench/probe-not-exists-residual at tp4-sized	343874	343874
+pbench/probe-not-exists-residual at tp4-sized under opt	343874	343874
+pbench/right-join-null-keys at tp1-rowgroup	98118	98118
+pbench/right-join-null-keys at tp1-rowgroup under opt	98118	98118
+pbench/right-join-null-keys at tp1-single	739769	739769
+pbench/right-join-null-keys at tp1-single under opt	739769	739769
+pbench/right-join-null-keys at tp4-rowgroup	172828	172828
+pbench/right-join-null-keys at tp4-rowgroup under opt	172828	172828
+pbench/right-join-null-keys at tp4-single	365123	365123
+pbench/right-join-null-keys at tp4-single under opt	365123	365123
+pbench/right-join-null-keys at tp4-sized	365123	365123
+pbench/right-join-null-keys at tp4-sized under opt	365123	365123
+pbench/right-join-residual at tp1-rowgroup	84166	84166
+pbench/right-join-residual at tp1-rowgroup under opt	84166	84166
+pbench/right-join-residual at tp1-single	532698	532698
+pbench/right-join-residual at tp1-single under opt	532698	532698
+pbench/right-join-residual at tp4-rowgroup	184428	184428
+pbench/right-join-residual at tp4-rowgroup under opt	184428	184428
+pbench/right-join-residual at tp4-single	394802	394802
+pbench/right-join-residual at tp4-single under opt	394802	394802
+pbench/right-join-residual at tp4-sized	394802	394802
+pbench/right-join-residual at tp4-sized under opt	394802	394802
+pbench/rollup-small-keys at tp1-rowgroup	67902	67902
+pbench/rollup-small-keys at tp1-rowgroup under opt	67902	67902
+pbench/rollup-small-keys at tp1-single	110000	110000
+pbench/rollup-small-keys at tp1-single under opt	110000	110000
+pbench/rollup-small-keys at tp4-rowgroup	69904	69904
+pbench/rollup-small-keys at tp4-rowgroup under opt	69904	69904
+pbench/rollup-small-keys at tp4-single	110000	110000
+pbench/rollup-small-keys at tp4-single under opt	110000	110000
+pbench/rollup-small-keys at tp4-sized	110000	110000
+pbench/rollup-small-keys at tp4-sized under opt	110000	110000
+pbench/scalar-subquery-cross at tp1-rowgroup	43968	43968
+pbench/scalar-subquery-cross at tp1-rowgroup under opt	43968	43968
+pbench/scalar-subquery-cross at tp1-single	405320	405320
+pbench/scalar-subquery-cross at tp1-single under opt	405320	405320
+pbench/scalar-subquery-cross at tp4-rowgroup	167296	167296
+pbench/scalar-subquery-cross at tp4-rowgroup under opt	167296	167296
+pbench/scalar-subquery-cross at tp4-single	405320	405320
+pbench/scalar-subquery-cross at tp4-single under opt	405320	405320
+pbench/scalar-subquery-cross at tp4-sized	405320	405320
+pbench/scalar-subquery-cross at tp4-sized under opt	405320	405320
+pbench/sort-below-join at tp1-rowgroup	213610	213610
+pbench/sort-below-join at tp1-rowgroup under opt	213610	213610
+pbench/sort-below-join at tp1-single	246188	246188
+pbench/sort-below-join at tp1-single under opt	246188	246188
+pbench/sort-below-join at tp4-rowgroup	217850	217850
+pbench/sort-below-join at tp4-rowgroup under opt	217850	217850
+pbench/sort-below-join at tp4-single	246896	246896
+pbench/sort-below-join at tp4-single under opt	246896	246896
+pbench/sort-below-join at tp4-sized	246896	246896
+pbench/sort-below-join at tp4-sized under opt	246896	246896
+pbench/sort-desc-default at tp1-rowgroup	36976	36976
+pbench/sort-desc-default at tp1-rowgroup under opt	36976	36976
+pbench/sort-desc-default at tp1-single	245000	245000
+pbench/sort-desc-default at tp1-single under opt	245000	245000
+pbench/sort-desc-default at tp4-rowgroup	106320	106320
+pbench/sort-desc-default at tp4-rowgroup under opt	106320	106320
+pbench/sort-desc-default at tp4-single	245000	245000
+pbench/sort-desc-default at tp4-single under opt	245000	245000
+pbench/sort-desc-default at tp4-sized	245000	245000
+pbench/sort-desc-default at tp4-sized under opt	245000	245000
+pbench/sort-desc-limit at tp1-rowgroup	36976	36976
+pbench/sort-desc-limit at tp1-rowgroup under opt	36976	36976
+pbench/sort-desc-limit at tp1-single	245000	245000
+pbench/sort-desc-limit at tp1-single under opt	245000	245000
+pbench/sort-desc-limit at tp4-rowgroup	106320	106320
+pbench/sort-desc-limit at tp4-rowgroup under opt	106320	106320
+pbench/sort-desc-limit at tp4-single	245000	245000
+pbench/sort-desc-limit at tp4-single under opt	245000	245000
+pbench/sort-desc-limit at tp4-sized	245000	245000
+pbench/sort-desc-limit at tp4-sized under opt	245000	245000
+pbench/sort-desc-nulls-first at tp1-rowgroup	36976	36976
+pbench/sort-desc-nulls-first at tp1-rowgroup under opt	36976	36976
+pbench/sort-desc-nulls-first at tp1-single	245000	245000
+pbench/sort-desc-nulls-first at tp1-single under opt	245000	245000
+pbench/sort-desc-nulls-first at tp4-rowgroup	106320	106320
+pbench/sort-desc-nulls-first at tp4-rowgroup under opt	106320	106320
+pbench/sort-desc-nulls-first at tp4-single	245000	245000
+pbench/sort-desc-nulls-first at tp4-single under opt	245000	245000
+pbench/sort-desc-nulls-first at tp4-sized	245000	245000
+pbench/sort-desc-nulls-first at tp4-sized under opt	245000	245000
+pbench/sort-desc-nulls-last at tp1-rowgroup	36976	36976
+pbench/sort-desc-nulls-last at tp1-rowgroup under opt	36976	36976
+pbench/sort-desc-nulls-last at tp1-single	245000	245000
+pbench/sort-desc-nulls-last at tp1-single under opt	245000	245000
+pbench/sort-desc-nulls-last at tp4-rowgroup	106320	106320
+pbench/sort-desc-nulls-last at tp4-rowgroup under opt	106320	106320
+pbench/sort-desc-nulls-last at tp4-single	245000	245000
+pbench/sort-desc-nulls-last at tp4-single under opt	245000	245000
+pbench/sort-desc-nulls-last at tp4-sized	245000	245000
+pbench/sort-desc-nulls-last at tp4-sized under opt	245000	245000
+pbench/sort-desc-string at tp1-rowgroup	47193	47193
+pbench/sort-desc-string at tp1-rowgroup under opt	47193	47193
+pbench/sort-desc-string at tp1-single	299883	299883
+pbench/sort-desc-string at tp1-single under opt	299883	299883
+pbench/sort-desc-string at tp4-rowgroup	131107	131107
+pbench/sort-desc-string at tp4-rowgroup under opt	131107	131107
+pbench/sort-desc-string at tp4-single	299895	299895
+pbench/sort-desc-string at tp4-single under opt	299895	299895
+pbench/sort-desc-string at tp4-sized	299895	299895
+pbench/sort-desc-string at tp4-sized under opt	299895	299895
+pbench/sort-mixed-keys at tp1-rowgroup	39216	39216
+pbench/sort-mixed-keys at tp1-rowgroup under opt	39216	39216
+pbench/sort-mixed-keys at tp1-single	250000	250000
+pbench/sort-mixed-keys at tp1-single under opt	250000	250000
+pbench/sort-mixed-keys at tp4-rowgroup	109232	109232
+pbench/sort-mixed-keys at tp4-rowgroup under opt	109232	109232
+pbench/sort-mixed-keys at tp4-single	250000	250000
+pbench/sort-mixed-keys at tp4-single under opt	250000	250000
+pbench/sort-mixed-keys at tp4-sized	250000	250000
+pbench/sort-mixed-keys at tp4-sized under opt	250000	250000
+pbench/sparse-build-anti at tp1-rowgroup	25216	25216
+pbench/sparse-build-anti at tp1-rowgroup under opt	25216	25216
+pbench/sparse-build-anti at tp1-single	245128	245128
+pbench/sparse-build-anti at tp1-single under opt	245128	245128
+pbench/sparse-build-anti at tp4-rowgroup	100484	100484
+pbench/sparse-build-anti at tp4-rowgroup under opt	100484	100484
+pbench/sparse-build-anti at tp4-single	245132	245132
+pbench/sparse-build-anti at tp4-single under opt	245132	245132
+pbench/sparse-build-anti at tp4-sized	245132	245132
+pbench/sparse-build-anti at tp4-sized under opt	245132	245132
+pbench/sparse-build-full at tp1-rowgroup	51658	51658
+pbench/sparse-build-full at tp1-rowgroup under opt	51658	51658
+pbench/sparse-build-full at tp1-single	493062	493062
+pbench/sparse-build-full at tp1-single under opt	493062	493062
+pbench/sparse-build-full at tp4-rowgroup	126410	126410
+pbench/sparse-build-full at tp4-rowgroup under opt	126410	126410
+pbench/sparse-build-full at tp4-single	295864	295864
+pbench/sparse-build-full at tp4-single under opt	295864	295864
+pbench/sparse-build-full at tp4-sized	295864	295864
+pbench/sparse-build-full at tp4-sized under opt	295864	295864
+pbench/sparse-build-right at tp1-rowgroup	51658	51658
+pbench/sparse-build-right at tp1-rowgroup under opt	51658	51658
+pbench/sparse-build-right at tp1-single	493062	493062
+pbench/sparse-build-right at tp1-single under opt	493062	493062
+pbench/sparse-build-right at tp4-rowgroup	126410	126410
+pbench/sparse-build-right at tp4-rowgroup under opt	126410	126410
+pbench/sparse-build-right at tp4-single	295864	295864
+pbench/sparse-build-right at tp4-single under opt	295864	295864
+pbench/sparse-build-right at tp4-sized	295864	295864
+pbench/sparse-build-right at tp4-sized under opt	295864	295864
+pbench/sparse-probe-left at tp1-rowgroup	24868	24868
+pbench/sparse-probe-left at tp1-rowgroup under opt	24868	24868
+pbench/sparse-probe-left at tp1-single	24868	24868
+pbench/sparse-probe-left at tp1-single under opt	24868	24868
+pbench/sparse-probe-left at tp4-rowgroup	24868	24868
+pbench/sparse-probe-left at tp4-rowgroup under opt	24868	24868
+pbench/sparse-probe-left at tp4-single	24868	24868
+pbench/sparse-probe-left at tp4-single under opt	24868	24868
+pbench/sparse-probe-left at tp4-sized	24868	24868
+pbench/sparse-probe-left at tp4-sized under opt	24868	24868
+pbench/sparse-probe-semi at tp1-rowgroup	24628	24628
+pbench/sparse-probe-semi at tp1-rowgroup under opt	24628	24628
+pbench/sparse-probe-semi at tp1-single	24628	24628
+pbench/sparse-probe-semi at tp1-single under opt	24628	24628
+pbench/sparse-probe-semi at tp4-rowgroup	24628	24628
+pbench/sparse-probe-semi at tp4-rowgroup under opt	24628	24628
+pbench/sparse-probe-semi at tp4-single	24628	24628
+pbench/sparse-probe-semi at tp4-single under opt	24628	24628
+pbench/sparse-probe-semi at tp4-sized	24628	24628
+pbench/sparse-probe-semi at tp4-sized under opt	24628	24628
+pbench/timestamp-ms-key-group at tp1-rowgroup	81380	81380
+pbench/timestamp-ms-key-group at tp1-rowgroup under opt	81380	81380
+pbench/timestamp-ms-key-group at tp1-single	162500	162500
+pbench/timestamp-ms-key-group at tp1-single under opt	162500	162500
+pbench/timestamp-ms-key-group at tp4-rowgroup	96512	96512
+pbench/timestamp-ms-key-group at tp4-rowgroup under opt	96512	96512
+pbench/timestamp-ms-key-group at tp4-single	162500	162500
+pbench/timestamp-ms-key-group at tp4-single under opt	162500	162500
+pbench/timestamp-ms-key-group at tp4-sized	162500	162500
+pbench/timestamp-ms-key-group at tp4-sized under opt	162500	162500
+pbench/timestamp-ns-key-group at tp1-rowgroup	81380	81380
+pbench/timestamp-ns-key-group at tp1-rowgroup under opt	81380	81380
+pbench/timestamp-ns-key-group at tp1-single	162500	162500
+pbench/timestamp-ns-key-group at tp1-single under opt	162500	162500
+pbench/timestamp-ns-key-group at tp4-rowgroup	96512	96512
+pbench/timestamp-ns-key-group at tp4-rowgroup under opt	96512	96512
+pbench/timestamp-ns-key-group at tp4-single	162500	162500
+pbench/timestamp-ns-key-group at tp4-single under opt	162500	162500
+pbench/timestamp-ns-key-group at tp4-sized	162500	162500
+pbench/timestamp-ns-key-group at tp4-sized under opt	162500	162500
+pbench/timestamp-s-key-group at tp1-rowgroup	81380	81380
+pbench/timestamp-s-key-group at tp1-rowgroup under opt	81380	81380
+pbench/timestamp-s-key-group at tp1-single	162500	162500
+pbench/timestamp-s-key-group at tp1-single under opt	162500	162500
+pbench/timestamp-s-key-group at tp4-rowgroup	96512	96512
+pbench/timestamp-s-key-group at tp4-rowgroup under opt	96512	96512
+pbench/timestamp-s-key-group at tp4-single	162500	162500
+pbench/timestamp-s-key-group at tp4-single under opt	162500	162500
+pbench/timestamp-s-key-group at tp4-sized	162500	162500
+pbench/timestamp-s-key-group at tp4-sized under opt	162500	162500
+pbench/timestamp-us-key-group at tp1-rowgroup	81380	81380
+pbench/timestamp-us-key-group at tp1-rowgroup under opt	81380	81380
+pbench/timestamp-us-key-group at tp1-single	162500	162500
+pbench/timestamp-us-key-group at tp1-single under opt	162500	162500
+pbench/timestamp-us-key-group at tp4-rowgroup	96512	96512
+pbench/timestamp-us-key-group at tp4-rowgroup under opt	96512	96512
+pbench/timestamp-us-key-group at tp4-single	162500	162500
+pbench/timestamp-us-key-group at tp4-single under opt	162500	162500
+pbench/timestamp-us-key-group at tp4-sized	162500	162500
+pbench/timestamp-us-key-group at tp4-sized under opt	162500	162500
+pbench/topk-below-anti-join at tp1-rowgroup	83884	83884
+pbench/topk-below-anti-join at tp1-rowgroup under opt	83884	83884
+pbench/topk-below-anti-join at tp1-single	253160	253160
+pbench/topk-below-anti-join at tp1-single under opt	253160	253160
+pbench/topk-below-anti-join at tp4-rowgroup	135392	135392
+pbench/topk-below-anti-join at tp4-rowgroup under opt	135392	135392
+pbench/topk-below-anti-join at tp4-single	252988	252988
+pbench/topk-below-anti-join at tp4-single under opt	252988	252988
+pbench/topk-below-anti-join at tp4-sized	252988	252988
+pbench/topk-below-anti-join at tp4-sized under opt	252988	252988
+pbench/topk-below-join at tp1-rowgroup	126052	126052
+pbench/topk-below-join at tp1-rowgroup under opt	126052	126052
+pbench/topk-below-join at tp1-single	246188	246188
+pbench/topk-below-join at tp1-single under opt	246188	246188
+pbench/topk-below-join at tp4-rowgroup	149896	149896
+pbench/topk-below-join at tp4-rowgroup under opt	149896	149896
+pbench/topk-below-join at tp4-single	246896	246896
+pbench/topk-below-join at tp4-single under opt	246896	246896
+pbench/topk-below-join at tp4-sized	246896	246896
+pbench/topk-below-join at tp4-sized under opt	246896	246896
+pbench/topk-below-nl-join at tp1-rowgroup	104392	104392
+pbench/topk-below-nl-join at tp1-rowgroup under opt	104392	104392
+pbench/topk-below-nl-join at tp1-single	245160	245160
+pbench/topk-below-nl-join at tp1-single under opt	245160	245160
+pbench/topk-below-nl-join at tp4-rowgroup	138304	138304
+pbench/topk-below-nl-join at tp4-rowgroup under opt	138304	138304
+pbench/topk-below-nl-join at tp4-single	245160	245160
+pbench/topk-below-nl-join at tp4-single under opt	245160	245160
+pbench/topk-below-nl-join at tp4-sized	245160	245160
+pbench/topk-below-nl-join at tp4-sized under opt	245160	245160
+pbench/topk-below-semi-join at tp1-rowgroup	64800	64800
+pbench/topk-below-semi-join at tp1-rowgroup under opt	64800	64800
+pbench/topk-below-semi-join at tp1-single	245352	245352
+pbench/topk-below-semi-join at tp1-single under opt	245352	245352
+pbench/topk-below-semi-join at tp4-rowgroup	122704	122704
+pbench/topk-below-semi-join at tp4-rowgroup under opt	122704	122704
+pbench/topk-below-semi-join at tp4-single	245584	245584
+pbench/topk-below-semi-join at tp4-single under opt	245584	245584
+pbench/topk-below-semi-join at tp4-sized	245584	245584
+pbench/topk-below-semi-join at tp4-sized under opt	245584	245584
+pbench/topk-over-joined-union at tp1-rowgroup	73996	73996
+pbench/topk-over-joined-union at tp1-rowgroup under opt	73996	73996
+pbench/topk-over-joined-union at tp1-single	146532	146532
+pbench/topk-over-joined-union at tp1-single under opt	146532	146532
+pbench/topk-over-joined-union at tp4-rowgroup	161272	161272
+pbench/topk-over-joined-union at tp4-rowgroup under opt	161272	161272
+pbench/topk-over-joined-union at tp4-single	203552	203552
+pbench/topk-over-joined-union at tp4-single under opt	203552	203552
+pbench/topk-over-joined-union at tp4-sized	203552	203552
+pbench/topk-over-joined-union at tp4-sized under opt	203552	203552
+pbench/ts-key-join at tp1-rowgroup	199372	199372
+pbench/ts-key-join at tp1-rowgroup under opt	199372	199372
+pbench/ts-key-join at tp1-single	1657192	1657192
+pbench/ts-key-join at tp1-single under opt	1657192	1657192
+pbench/ts-key-join at tp4-rowgroup	299792	299792
+pbench/ts-key-join at tp4-rowgroup under opt	299792	299792
+pbench/ts-key-join at tp4-single	691610	691610
+pbench/ts-key-join at tp4-single under opt	691610	691610
+pbench/ts-key-join at tp4-sized	691610	691610
+pbench/ts-key-join at tp4-sized under opt	691610	691610
+pbench/uint-key-group at tp1-rowgroup	488394	488394
+pbench/uint-key-group at tp1-rowgroup under opt	488394	488394
+pbench/uint-key-group at tp1-single	484019	484019
+pbench/uint-key-group at tp1-single under opt	484019	484019
+pbench/uint-key-group at tp4-rowgroup	543032	543032
+pbench/uint-key-group at tp4-rowgroup under opt	543032	543032
+pbench/uint-key-group at tp4-single	506048	506048
+pbench/uint-key-group at tp4-single under opt	506048	506048
+pbench/uint-key-group at tp4-sized	506048	506048
+pbench/uint-key-group at tp4-sized under opt	506048	506048
+pbench/uint-key-join at tp1-rowgroup	56432	56432
+pbench/uint-key-join at tp1-rowgroup under opt	56432	56432
+pbench/uint-key-join at tp1-single	269192	269192
+pbench/uint-key-join at tp1-single under opt	269192	269192
+pbench/uint-key-join at tp4-rowgroup	132278	132278
+pbench/uint-key-join at tp4-rowgroup under opt	132278	132278
+pbench/uint-key-join at tp4-single	269768	269768
+pbench/uint-key-join at tp4-single under opt	269768	269768
+pbench/uint-key-join at tp4-sized	269768	269768
+pbench/uint-key-join at tp4-sized under opt	269768	269768
+tpcds/q10 at tp1-rowgroup	8904652	8904652
+tpcds/q10 at tp1-rowgroup under opt	8904652	8904652
+tpcds/q10 at tp1-single	137729748	137729748
+tpcds/q10 at tp1-single under opt	137729748	137729748
+tpcds/q10 at tp4-rowgroup	35456122	35456122
+tpcds/q10 at tp4-rowgroup under opt	35456122	35456122
+tpcds/q10 at tp4-single	137729990	137729990
+tpcds/q10 at tp4-single under opt	137729990	137729990
+tpcds/q10 at tp4-sized	137729990	137729990
+tpcds/q10 at tp4-sized under opt	137729990	137729990
+tpcds/q11 at tp1-rowgroup	30699499	30699499
+tpcds/q11 at tp1-rowgroup under opt	30699499	30699499
+tpcds/q11 at tp1-single	376267326	376267326
+tpcds/q11 at tp1-single under opt	376267326	376267326
+tpcds/q11 at tp4-rowgroup	55155320	55155320
+tpcds/q11 at tp4-rowgroup under opt	55155320	55155320
+tpcds/q11 at tp4-single	214501770	214501770
+tpcds/q11 at tp4-single under opt	214501770	214501770
+tpcds/q11 at tp4-sized	214501770	214501770
+tpcds/q11 at tp4-sized under opt	214501770	214501770
+tpcds/q13 at tp1-rowgroup	18727392	18727392
+tpcds/q13 at tp1-rowgroup under opt	18727392	18727392
+tpcds/q13 at tp1-single	331398470	331398470
+tpcds/q13 at tp1-single under opt	331398470	331398470
+tpcds/q13 at tp4-rowgroup	60481072	60481072
+tpcds/q13 at tp4-rowgroup under opt	60481072	60481072
+tpcds/q13 at tp4-single	331018286	331018286
+tpcds/q13 at tp4-single under opt	331018286	331018286
+tpcds/q13 at tp4-sized	331018286	331018286
+tpcds/q13 at tp4-sized under opt	331018286	331018286
+tpcds/q14 at tp1-rowgroup	126082602	126082602
+tpcds/q14 at tp1-rowgroup under opt	126082602	126082602
+tpcds/q14 at tp1-single	199342546	199342546
+tpcds/q14 at tp1-single under opt	199342546	199342546
+tpcds/q14 at tp4-rowgroup	119001734	119001734
+tpcds/q14 at tp4-rowgroup under opt	119001734	119001734
+tpcds/q14 at tp4-single	164507888	164507888
+tpcds/q14 at tp4-single under opt	164507888	164507888
+tpcds/q14 at tp4-sized	164507888	164507888
+tpcds/q14 at tp4-sized under opt	164507888	164507888
+tpcds/q15 at tp1-rowgroup	6744316	6744316
+tpcds/q15 at tp1-rowgroup under opt	6744316	6744316
+tpcds/q15 at tp1-single	49423466	49423466
+tpcds/q15 at tp1-single under opt	49423466	49423466
+tpcds/q15 at tp4-rowgroup	18722584	18722584
+tpcds/q15 at tp4-rowgroup under opt	18722584	18722584
+tpcds/q15 at tp4-single	49479742	49479742
+tpcds/q15 at tp4-single under opt	49479742	49479742
+tpcds/q15 at tp4-sized	49479742	49479742
+tpcds/q15 at tp4-sized under opt	49479742	49479742
+tpcds/q16 at tp1-rowgroup	9092464	9092464
+tpcds/q16 at tp1-rowgroup under opt	9092464	9092464
+tpcds/q16 at tp1-single	105073246	105073246
+tpcds/q16 at tp1-single under opt	105073246	105073246
+tpcds/q16 at tp4-rowgroup	36000184	36000184
+tpcds/q16 at tp4-rowgroup under opt	36000184	36000184
+tpcds/q16 at tp4-single	105073974	105073974
+tpcds/q16 at tp4-single under opt	105073974	105073974
+tpcds/q16 at tp4-sized	105073974	105073974
+tpcds/q16 at tp4-sized under opt	105073974	105073974
+tpcds/q17 at tp1-rowgroup	95749568	95749568
+tpcds/q17 at tp1-rowgroup under opt	95749568	95749568
+tpcds/q17 at tp1-single	201107002	201107002
+tpcds/q17 at tp1-single under opt	201107002	201107002
+tpcds/q17 at tp4-rowgroup	84983034	84983034
+tpcds/q17 at tp4-rowgroup under opt	84983034	84983034
+tpcds/q17 at tp4-single	201441132	201441132
+tpcds/q17 at tp4-single under opt	201441132	201441132
+tpcds/q17 at tp4-sized	132906234	132906234
+tpcds/q17 at tp4-sized under opt	132906234	132906234
+tpcds/q18 at tp1-rowgroup	22003992	22003992
+tpcds/q18 at tp1-rowgroup under opt	22003992	22003992
+tpcds/q18 at tp1-single	155654658	155654658
+tpcds/q18 at tp1-single under opt	155654658	155654658
+tpcds/q18 at tp4-rowgroup	58036496	58036496
+tpcds/q18 at tp4-rowgroup under opt	58036496	58036496
+tpcds/q18 at tp4-single	155712194	155712194
+tpcds/q18 at tp4-single under opt	155712194	155712194
+tpcds/q18 at tp4-sized	155712194	155712194
+tpcds/q18 at tp4-sized under opt	155712194	155712194
+tpcds/q19 at tp1-rowgroup	6170328	6170328
+tpcds/q19 at tp1-rowgroup under opt	6170328	6170328
+tpcds/q19 at tp1-single	140085943	140085943
+tpcds/q19 at tp1-single under opt	140085943	140085943
+tpcds/q19 at tp4-rowgroup	24124853	24124853
+tpcds/q19 at tp4-rowgroup under opt	24124853	24124853
+tpcds/q19 at tp4-single	140086644	140086644
+tpcds/q19 at tp4-single under opt	140086644	140086644
+tpcds/q19 at tp4-sized	140086644	140086644
+tpcds/q19 at tp4-sized under opt	140086644	140086644
+tpcds/q1 at tp1-rowgroup	8216058	8216058
+tpcds/q1 at tp1-rowgroup under opt	8216058	8216058
+tpcds/q1 at tp1-single	13846011	13846011
+tpcds/q1 at tp1-single under opt	13846011	13846011
+tpcds/q1 at tp4-rowgroup	8289188	8289188
+tpcds/q1 at tp4-rowgroup under opt	8289188	8289188
+tpcds/q1 at tp4-single	13846979	13846979
+tpcds/q1 at tp4-single under opt	13846979	13846979
+tpcds/q1 at tp4-sized	13846971	13846971
+tpcds/q1 at tp4-sized under opt	13846971	13846971
+tpcds/q21 at tp1-rowgroup	5644234	5644234
+tpcds/q21 at tp1-rowgroup under opt	5644234	5644234
+tpcds/q21 at tp1-single	454579190	454579190
+tpcds/q21 at tp1-single under opt	454579190	454579190
+tpcds/q21 at tp4-rowgroup	17432060	17432060
+tpcds/q21 at tp4-rowgroup under opt	17432060	17432060
+tpcds/q21 at tp4-single	364863200	364863200
+tpcds/q21 at tp4-single under opt	364863200	364863200
+tpcds/q21 at tp4-sized	364863200	364863200
+tpcds/q21 at tp4-sized under opt	364863200	364863200
+tpcds/q22 at tp1-rowgroup	12241389	12241389
+tpcds/q22 at tp1-rowgroup under opt	12241389	12241389
+tpcds/q22 at tp1-single	240609855	240609855
+tpcds/q22 at tp1-single under opt	240609855	240609855
+tpcds/q22 at tp4-rowgroup	16769259	16769259
+tpcds/q22 at tp4-rowgroup under opt	16769259	16769259
+tpcds/q22 at tp4-single	241193511	241193511
+tpcds/q22 at tp4-single under opt	241193511	241193511
+tpcds/q22 at tp4-sized	241193511	241193511
+tpcds/q22 at tp4-sized under opt	241193511	241193511
+tpcds/q23 at tp1-rowgroup	157625148	157625148
+tpcds/q23 at tp1-rowgroup under opt	157625148	157625148
+tpcds/q23 at tp1-single	157674656	157674656
+tpcds/q23 at tp1-single under opt	157674656	157674656
+tpcds/q23 at tp4-rowgroup	157566477	157566477
+tpcds/q23 at tp4-rowgroup under opt	157566477	157566477
+tpcds/q23 at tp4-single	157566477	157566477
+tpcds/q23 at tp4-single under opt	157566477	157566477
+tpcds/q23 at tp4-sized	157566477	157566477
+tpcds/q23 at tp4-sized under opt	157566477	157566477
+tpcds/q24 at tp1-rowgroup	19467284	19467284
+tpcds/q24 at tp1-rowgroup under opt	19467284	19467284
+tpcds/q24 at tp1-single	152543363	152543363
+tpcds/q24 at tp1-single under opt	152543363	152543363
+tpcds/q24 at tp4-rowgroup	40268122	40268122
+tpcds/q24 at tp4-rowgroup under opt	40268122	40268122
+tpcds/q24 at tp4-single	154279737	154279737
+tpcds/q24 at tp4-single under opt	154279737	154279737
+tpcds/q24 at tp4-sized	154279401	154279401
+tpcds/q24 at tp4-sized under opt	154279401	154279401
+tpcds/q25 at tp1-rowgroup	118633041	118633041
+tpcds/q25 at tp1-rowgroup under opt	118633041	118633041
+tpcds/q25 at tp1-single	237804235	237804235
+tpcds/q25 at tp1-single under opt	237804235	237804235
+tpcds/q25 at tp4-rowgroup	102466578	102466578
+tpcds/q25 at tp4-rowgroup under opt	102466578	102466578
+tpcds/q25 at tp4-single	238001956	238001956
+tpcds/q25 at tp4-single under opt	238001956	238001956
+tpcds/q25 at tp4-sized	238001956	238001956
+tpcds/q25 at tp4-sized under opt	238001956	238001956
+tpcds/q26 at tp1-rowgroup	12080584	12080584
+tpcds/q26 at tp1-rowgroup under opt	12080584	12080584
+tpcds/q26 at tp1-single	129027240	129027240
+tpcds/q26 at tp1-single under opt	129027240	129027240
+tpcds/q26 at tp4-rowgroup	47203880	47203880
+tpcds/q26 at tp4-rowgroup under opt	47203880	47203880
+tpcds/q26 at tp4-single	129265176	129265176
+tpcds/q26 at tp4-single under opt	129265176	129265176
+tpcds/q26 at tp4-sized	129265176	129265176
+tpcds/q26 at tp4-sized under opt	129265176	129265176
+tpcds/q28 at tp1-rowgroup	7989440	7989440
+tpcds/q28 at tp1-rowgroup under opt	7989440	7989440
+tpcds/q28 at tp1-single	162745228	162745228
+tpcds/q28 at tp1-single under opt	162745228	162745228
+tpcds/q28 at tp4-rowgroup	29052480	29052480
+tpcds/q28 at tp4-rowgroup under opt	29052480	29052480
+tpcds/q28 at tp4-single	162745228	162745228
+tpcds/q28 at tp4-single under opt	162745228	162745228
+tpcds/q28 at tp4-sized	162745228	162745228
+tpcds/q28 at tp4-sized under opt	162745228	162745228
+tpcds/q29 at tp1-rowgroup	95754835	95754835
+tpcds/q29 at tp1-rowgroup under opt	95754835	95754835
+tpcds/q29 at tp1-single	201112269	201112269
+tpcds/q29 at tp1-single under opt	201112269	201112269
+tpcds/q29 at tp4-rowgroup	85022666	85022666
+tpcds/q29 at tp4-rowgroup under opt	85022666	85022666
+tpcds/q29 at tp4-single	201446876	201446876
+tpcds/q29 at tp4-single under opt	201446876	201446876
+tpcds/q29 at tp4-sized	201446876	201446876
+tpcds/q29 at tp4-sized under opt	201446876	201446876
+tpcds/q2 at tp1-rowgroup	6485330	6485330
+tpcds/q2 at tp1-rowgroup under opt	6485330	6485330
+tpcds/q2 at tp1-single	53008257	53008257
+tpcds/q2 at tp1-single under opt	53008257	53008257
+tpcds/q2 at tp4-rowgroup	15699077	15699077
+tpcds/q2 at tp4-rowgroup under opt	15699077	15699077
+tpcds/q2 at tp4-single	41417678	41417678
+tpcds/q2 at tp4-single under opt	41417678	41417678
+tpcds/q2 at tp4-sized	41394558	41394558
+tpcds/q2 at tp4-sized under opt	41394558	41394558
+tpcds/q30 at tp1-rowgroup	14833483	14833483
+tpcds/q30 at tp1-rowgroup under opt	14833483	14833483
+tpcds/q30 at tp1-single	14833483	14833483
+tpcds/q30 at tp1-single under opt	14833483	14833483
+tpcds/q30 at tp4-rowgroup	14838840	14838840
+tpcds/q30 at tp4-rowgroup under opt	14838840	14838840
+tpcds/q30 at tp4-single	14838840	14838840
+tpcds/q30 at tp4-single under opt	14838840	14838840
+tpcds/q30 at tp4-sized	14838840	14838840
+tpcds/q30 at tp4-sized under opt	14838840	14838840
+tpcds/q31 at tp1-rowgroup	5987336	5987336
+tpcds/q31 at tp1-rowgroup under opt	5987336	5987336
+tpcds/q31 at tp1-single	94679187	94679187
+tpcds/q31 at tp1-single under opt	94679187	94679187
+tpcds/q31 at tp4-rowgroup	18137979	18137979
+tpcds/q31 at tp4-rowgroup under opt	18137979	18137979
+tpcds/q31 at tp4-single	95029804	95029804
+tpcds/q31 at tp4-single under opt	95029804	95029804
+tpcds/q31 at tp4-sized	95029804	95029804
+tpcds/q31 at tp4-sized under opt	95029804	95029804
+tpcds/q32 at tp1-rowgroup	4477011	4477011
+tpcds/q32 at tp1-rowgroup under opt	4477011	4477011
+tpcds/q32 at tp1-single	46671462	46671462
+tpcds/q32 at tp1-single under opt	46671462	46671462
+tpcds/q32 at tp4-rowgroup	15923651	15923651
+tpcds/q32 at tp4-rowgroup under opt	15923651	15923651
+tpcds/q32 at tp4-single	46671751	46671751
+tpcds/q32 at tp4-single under opt	46671751	46671751
+tpcds/q32 at tp4-sized	46671751	46671751
+tpcds/q32 at tp4-sized under opt	46671751	46671751
+tpcds/q33 at tp1-rowgroup	5788442	5788442
+tpcds/q33 at tp1-rowgroup under opt	5788442	5788442
+tpcds/q33 at tp1-single	117430038	117430038
+tpcds/q33 at tp1-single under opt	117430038	117430038
+tpcds/q33 at tp4-rowgroup	21438472	21438472
+tpcds/q33 at tp4-rowgroup under opt	21438472	21438472
+tpcds/q33 at tp4-single	117431744	117431744
+tpcds/q33 at tp4-single under opt	117431744	117431744
+tpcds/q33 at tp4-sized	117431744	117431744
+tpcds/q33 at tp4-sized under opt	117431744	117431744
+tpcds/q34 at tp1-rowgroup	9183048	9183048
+tpcds/q34 at tp1-rowgroup under opt	9183048	9183048
+tpcds/q34 at tp1-single	121042415	121042415
+tpcds/q34 at tp1-single under opt	121042415	121042415
+tpcds/q34 at tp4-rowgroup	25382277	25382277
+tpcds/q34 at tp4-rowgroup under opt	25382277	25382277
+tpcds/q34 at tp4-single	122233412	122233412
+tpcds/q34 at tp4-single under opt	122233412	122233412
+tpcds/q34 at tp4-sized	122233412	122233412
+tpcds/q34 at tp4-sized under opt	122233412	122233412
+tpcds/q35 at tp1-rowgroup	10919080	10919080
+tpcds/q35 at tp1-rowgroup under opt	10919080	10919080
+tpcds/q35 at tp1-single	76650240	76650240
+tpcds/q35 at tp1-single under opt	76650240	76650240
+tpcds/q35 at tp4-rowgroup	23520580	23520580
+tpcds/q35 at tp4-rowgroup under opt	23520580	23520580
+tpcds/q35 at tp4-single	76563236	76563236
+tpcds/q35 at tp4-single under opt	76563236	76563236
+tpcds/q35 at tp4-sized	76563236	76563236
+tpcds/q35 at tp4-sized under opt	76563236	76563236
+tpcds/q37 at tp1-rowgroup	2828508	2828508
+tpcds/q37 at tp1-rowgroup under opt	2828508	2828508
+tpcds/q37 at tp1-single	239305971	239305971
+tpcds/q37 at tp1-single under opt	239305971	239305971
+tpcds/q37 at tp4-rowgroup	10024232	10024232
+tpcds/q37 at tp4-rowgroup under opt	10024232	10024232
+tpcds/q37 at tp4-single	239306927	239306927
+tpcds/q37 at tp4-single under opt	239306927	239306927
+tpcds/q37 at tp4-sized	239306927	239306927
+tpcds/q37 at tp4-sized under opt	239306927	239306927
+tpcds/q38 at tp1-rowgroup	7494637	7494637
+tpcds/q38 at tp1-rowgroup under opt	7494637	7494637
+tpcds/q38 at tp1-single	50631934	50631934
+tpcds/q38 at tp1-single under opt	50631934	50631934
+tpcds/q38 at tp4-rowgroup	14632682	14632682
+tpcds/q38 at tp4-rowgroup under opt	14632682	14632682
+tpcds/q38 at tp4-single	51910416	51910416
+tpcds/q38 at tp4-single under opt	51910416	51910416
+tpcds/q38 at tp4-sized	51910416	51910416
+tpcds/q38 at tp4-sized under opt	51910416	51910416
+tpcds/q39 at tp1-rowgroup	9734040	9734040
+tpcds/q39 at tp1-rowgroup under opt	9734040	9734040
+tpcds/q39 at tp1-single	550228599	550228599
+tpcds/q39 at tp1-single under opt	550228599	550228599
+tpcds/q39 at tp4-rowgroup	27112825	27112825
+tpcds/q39 at tp4-rowgroup under opt	27112825	27112825
+tpcds/q39 at tp4-single	348586518	348586518
+tpcds/q39 at tp4-single under opt	348586518	348586518
+tpcds/q39 at tp4-sized	348586518	348586518
+tpcds/q39 at tp4-sized under opt	348586518	348586518
+tpcds/q3 at tp1-rowgroup	4169816	4169816
+tpcds/q3 at tp1-rowgroup under opt	4169816	4169816
+tpcds/q3 at tp1-single	93351441	93351441
+tpcds/q3 at tp1-single under opt	93351441	93351441
+tpcds/q3 at tp4-rowgroup	16786339	16786339
+tpcds/q3 at tp4-rowgroup under opt	16786339	16786339
+tpcds/q3 at tp4-single	93352748	93352748
+tpcds/q3 at tp4-single under opt	93352748	93352748
+tpcds/q3 at tp4-sized	93352748	93352748
+tpcds/q3 at tp4-sized under opt	93352748	93352748
+tpcds/q40 at tp1-rowgroup	11708293	11708293
+tpcds/q40 at tp1-rowgroup under opt	11708293	11708293
+tpcds/q40 at tp1-single	86303695	86303695
+tpcds/q40 at tp1-single under opt	86303695	86303695
+tpcds/q40 at tp4-rowgroup	31236422	31236422
+tpcds/q40 at tp4-rowgroup under opt	31236422	31236422
+tpcds/q40 at tp4-single	77723707	77723707
+tpcds/q40 at tp4-single under opt	77723707	77723707
+tpcds/q40 at tp4-sized	77723392	77723392
+tpcds/q40 at tp4-sized under opt	77723392	77723392
+tpcds/q41 at tp1-rowgroup	947924	947924
+tpcds/q41 at tp1-rowgroup under opt	947924	947924
+tpcds/q41 at tp1-single	947924	947924
+tpcds/q41 at tp1-single under opt	947924	947924
+tpcds/q41 at tp4-rowgroup	946708	946708
+tpcds/q41 at tp4-rowgroup under opt	946708	946708
+tpcds/q41 at tp4-single	949028	949028
+tpcds/q41 at tp4-single under opt	949028	949028
+tpcds/q41 at tp4-sized	946708	946708
+tpcds/q41 at tp4-sized under opt	946708	946708
+tpcds/q42 at tp1-rowgroup	4006000	4006000
+tpcds/q42 at tp1-rowgroup under opt	4006000	4006000
+tpcds/q42 at tp1-single	93262681	93262681
+tpcds/q42 at tp1-single under opt	93262681	93262681
+tpcds/q42 at tp4-rowgroup	16069478	16069478
+tpcds/q42 at tp4-rowgroup under opt	16069478	16069478
+tpcds/q42 at tp4-single	93264748	93264748
+tpcds/q42 at tp4-single under opt	93264748	93264748
+tpcds/q42 at tp4-sized	93264748	93264748
+tpcds/q42 at tp4-sized under opt	93264748	93264748
+tpcds/q43 at tp1-rowgroup	6762007	6762007
+tpcds/q43 at tp1-rowgroup under opt	6762007	6762007
+tpcds/q43 at tp1-single	93262680	93262680
+tpcds/q43 at tp1-single under opt	93262680	93262680
+tpcds/q43 at tp4-rowgroup	16784995	16784995
+tpcds/q43 at tp4-rowgroup under opt	16784995	16784995
+tpcds/q43 at tp4-single	93264572	93264572
+tpcds/q43 at tp4-single under opt	93264572	93264572
+tpcds/q43 at tp4-sized	93264572	93264572
+tpcds/q43 at tp4-sized under opt	93264572	93264572
+tpcds/q45 at tp1-rowgroup	11489606	11489606
+tpcds/q45 at tp1-rowgroup under opt	11489606	11489606
+tpcds/q45 at tp1-single	42535976	42535976
+tpcds/q45 at tp1-single under opt	42535976	42535976
+tpcds/q45 at tp4-rowgroup	24279851	24279851
+tpcds/q45 at tp4-rowgroup under opt	24279851	24279851
+tpcds/q45 at tp4-single	33508343	33508343
+tpcds/q45 at tp4-single under opt	33508343	33508343
+tpcds/q45 at tp4-sized	33508343	33508343
+tpcds/q45 at tp4-sized under opt	33508343	33508343
+tpcds/q46 at tp1-rowgroup	15454666	15454666
+tpcds/q46 at tp1-rowgroup under opt	15454666	15454666
+tpcds/q46 at tp1-single	237950450	237950450
+tpcds/q46 at tp1-single under opt	237950450	237950450
+tpcds/q46 at tp4-rowgroup	48730912	48730912
+tpcds/q46 at tp4-rowgroup under opt	48730912	48730912
+tpcds/q46 at tp4-single	238986768	238986768
+tpcds/q46 at tp4-single under opt	238986768	238986768
+tpcds/q46 at tp4-sized	238986768	238986768
+tpcds/q46 at tp4-sized under opt	238986768	238986768
+tpcds/q48 at tp1-rowgroup	13554816	13554816
+tpcds/q48 at tp1-rowgroup under opt	13554816	13554816
+tpcds/q48 at tp1-single	215111373	215111373
+tpcds/q48 at tp1-single under opt	215111373	215111373
+tpcds/q48 at tp4-rowgroup	40448024	40448024
+tpcds/q48 at tp4-rowgroup under opt	40448024	40448024
+tpcds/q48 at tp4-single	214511229	214511229
+tpcds/q48 at tp4-single under opt	214511229	214511229
+tpcds/q48 at tp4-sized	214511229	214511229
+tpcds/q48 at tp4-sized under opt	214511229	214511229
+tpcds/q4 at tp1-rowgroup	34820204	34820204
+tpcds/q4 at tp1-rowgroup under opt	34820204	34820204
+tpcds/q4 at tp1-single	464987464	464987464
+tpcds/q4 at tp1-single under opt	464987464	464987464
+tpcds/q4 at tp4-rowgroup	70911838	70911838
+tpcds/q4 at tp4-rowgroup under opt	70911838	70911838
+tpcds/q4 at tp4-single	306837850	306837850
+tpcds/q4 at tp4-single under opt	306837850	306837850
+tpcds/q4 at tp4-sized	306837850	306837850
+tpcds/q4 at tp4-sized under opt	306837850	306837850
+tpcds/q50 at tp1-rowgroup	19197917	19197917
+tpcds/q50 at tp1-rowgroup under opt	19197917	19197917
+tpcds/q50 at tp1-single	126888604	126888604
+tpcds/q50 at tp1-single under opt	126888604	126888604
+tpcds/q50 at tp4-rowgroup	31616748	31616748
+tpcds/q50 at tp4-rowgroup under opt	31616748	31616748
+tpcds/q50 at tp4-single	126535019	126535019
+tpcds/q50 at tp4-single under opt	126535019	126535019
+tpcds/q50 at tp4-sized	126535019	126535019
+tpcds/q50 at tp4-sized under opt	126535019	126535019
+tpcds/q52 at tp1-rowgroup	4017280	4017280
+tpcds/q52 at tp1-rowgroup under opt	4017280	4017280
+tpcds/q52 at tp1-single	93268313	93268313
+tpcds/q52 at tp1-single under opt	93268313	93268313
+tpcds/q52 at tp4-rowgroup	16087974	16087974
+tpcds/q52 at tp4-rowgroup under opt	16087974	16087974
+tpcds/q52 at tp4-single	93270380	93270380
+tpcds/q52 at tp4-single under opt	93270380	93270380
+tpcds/q52 at tp4-sized	93270380	93270380
+tpcds/q52 at tp4-sized under opt	93270380	93270380
+tpcds/q54 at tp1-rowgroup	5574120	5574120
+tpcds/q54 at tp1-rowgroup under opt	5574120	5574120
+tpcds/q54 at tp1-single	93286041	93286041
+tpcds/q54 at tp1-single under opt	93286041	93286041
+tpcds/q54 at tp4-rowgroup	17176448	17176448
+tpcds/q54 at tp4-rowgroup under opt	17176448	17176448
+tpcds/q54 at tp4-single	93277449	93277449
+tpcds/q54 at tp4-single under opt	93277449	93277449
+tpcds/q54 at tp4-sized	75610928	75610928
+tpcds/q54 at tp4-sized under opt	75610928	75610928
+tpcds/q55 at tp1-rowgroup	4016712	4016712
+tpcds/q55 at tp1-rowgroup under opt	4016712	4016712
+tpcds/q55 at tp1-single	93268289	93268289
+tpcds/q55 at tp1-single under opt	93268289	93268289
+tpcds/q55 at tp4-rowgroup	16192086	16192086
+tpcds/q55 at tp4-rowgroup under opt	16192086	16192086
+tpcds/q55 at tp4-single	93270108	93270108
+tpcds/q55 at tp4-single under opt	93270108	93270108
+tpcds/q55 at tp4-sized	93270108	93270108
+tpcds/q55 at tp4-sized under opt	93270108	93270108
+tpcds/q56 at tp1-rowgroup	5966020	5966020
+tpcds/q56 at tp1-rowgroup under opt	5966020	5966020
+tpcds/q56 at tp1-single	117630184	117630184
+tpcds/q56 at tp1-single under opt	117630184	117630184
+tpcds/q56 at tp4-rowgroup	22909640	22909640
+tpcds/q56 at tp4-rowgroup under opt	22909640	22909640
+tpcds/q56 at tp4-single	117875808	117875808
+tpcds/q56 at tp4-single under opt	117875808	117875808
+tpcds/q56 at tp4-sized	117875808	117875808
+tpcds/q56 at tp4-sized under opt	117875808	117875808
+tpcds/q58 at tp1-rowgroup	7373224	7373224
+tpcds/q58 at tp1-rowgroup under opt	7373224	7373224
+tpcds/q58 at tp1-single	129446713	129446713
+tpcds/q58 at tp1-single under opt	129446713	129446713
+tpcds/q58 at tp4-rowgroup	20064218	20064218
+tpcds/q58 at tp4-rowgroup under opt	20064218	20064218
+tpcds/q58 at tp4-single	103967814	103967814
+tpcds/q58 at tp4-single under opt	103967814	103967814
+tpcds/q58 at tp4-sized	103967814	103967814
+tpcds/q58 at tp4-sized under opt	103967814	103967814
+tpcds/q59 at tp1-rowgroup	7993481	7993481
+tpcds/q59 at tp1-rowgroup under opt	7993481	7993481
+tpcds/q59 at tp1-single	122390071	122390071
+tpcds/q59 at tp1-single under opt	122390071	122390071
+tpcds/q59 at tp4-rowgroup	20477269	20477269
+tpcds/q59 at tp4-rowgroup under opt	20477269	20477269
+tpcds/q59 at tp4-single	104018899	104018899
+tpcds/q59 at tp4-single under opt	104018899	104018899
+tpcds/q59 at tp4-sized	104018899	104018899
+tpcds/q59 at tp4-sized under opt	104018899	104018899
+tpcds/q5 at tp1-rowgroup	10307940	10307940
+tpcds/q5 at tp1-rowgroup under opt	10307940	10307940
+tpcds/q5 at tp1-single	232923490	232923490
+tpcds/q5 at tp1-single under opt	232923490	232923490
+tpcds/q5 at tp4-rowgroup	40149348	40149348
+tpcds/q5 at tp4-rowgroup under opt	40149348	40149348
+tpcds/q5 at tp4-single	233001128	233001128
+tpcds/q5 at tp4-single under opt	233001128	233001128
+tpcds/q5 at tp4-sized	233001128	233001128
+tpcds/q5 at tp4-sized under opt	233001128	233001128
+tpcds/q60 at tp1-rowgroup	6119404	6119404
+tpcds/q60 at tp1-rowgroup under opt	6119404	6119404
+tpcds/q60 at tp1-single	117720232	117720232
+tpcds/q60 at tp1-single under opt	117720232	117720232
+tpcds/q60 at tp4-rowgroup	24129080	24129080
+tpcds/q60 at tp4-rowgroup under opt	24129080	24129080
+tpcds/q60 at tp4-single	117959728	117959728
+tpcds/q60 at tp4-single under opt	117959728	117959728
+tpcds/q60 at tp4-sized	117959728	117959728
+tpcds/q60 at tp4-sized under opt	117959728	117959728
+tpcds/q61 at tp1-rowgroup	8915546	8915546
+tpcds/q61 at tp1-rowgroup under opt	8915546	8915546
+tpcds/q61 at tp1-single	163478898	163478898
+tpcds/q61 at tp1-single under opt	163478898	163478898
+tpcds/q61 at tp4-rowgroup	29411136	29411136
+tpcds/q61 at tp4-rowgroup under opt	29411136	29411136
+tpcds/q61 at tp4-single	163479890	163479890
+tpcds/q61 at tp4-single under opt	163479890	163479890
+tpcds/q61 at tp4-sized	163479890	163479890
+tpcds/q61 at tp4-sized under opt	163479890	163479890
+tpcds/q62 at tp1-rowgroup	7039144	7039144
+tpcds/q62 at tp1-rowgroup under opt	7039144	7039144
+tpcds/q62 at tp1-single	40515667	40515667
+tpcds/q62 at tp1-single under opt	40515667	40515667
+tpcds/q62 at tp4-rowgroup	9614275	9614275
+tpcds/q62 at tp4-rowgroup under opt	9614275	9614275
+tpcds/q62 at tp4-single	30795566	30795566
+tpcds/q62 at tp4-single under opt	30795566	30795566
+tpcds/q62 at tp4-sized	38376199	38376199
+tpcds/q62 at tp4-sized under opt	38376199	38376199
+tpcds/q64 at tp1-rowgroup	63332310	63332310
+tpcds/q64 at tp1-rowgroup under opt	63332310	63332310
+tpcds/q64 at tp1-single	354811188	354811188
+tpcds/q64 at tp1-single under opt	354811188	354811188
+tpcds/q64 at tp4-rowgroup	87441844	87441844
+tpcds/q64 at tp4-rowgroup under opt	87441844	87441844
+tpcds/q64 at tp4-single	354731556	354731556
+tpcds/q64 at tp4-single under opt	354731556	354731556
+tpcds/q64 at tp4-sized	137987944	137987944
+tpcds/q64 at tp4-sized under opt	137987944	137987944
+tpcds/q65 at tp1-rowgroup	20327364	20327364
+tpcds/q65 at tp1-rowgroup under opt	20327364	20327364
+tpcds/q65 at tp1-single	126816842	126816842
+tpcds/q65 at tp1-single under opt	126816842	126816842
+tpcds/q65 at tp4-rowgroup	37937491	37937491
+tpcds/q65 at tp4-rowgroup under opt	37937491	37937491
+tpcds/q65 at tp4-single	126817985	126817985
+tpcds/q65 at tp4-single under opt	126817985	126817985
+tpcds/q65 at tp4-sized	126817985	126817985
+tpcds/q65 at tp4-sized under opt	126817985	126817985
+tpcds/q66 at tp1-rowgroup	19493889	19493889
+tpcds/q66 at tp1-rowgroup under opt	19493889	19493889
+tpcds/q66 at tp1-single	212171533	212171533
+tpcds/q66 at tp1-single under opt	212171533	212171533
+tpcds/q66 at tp4-rowgroup	46857237	46857237
+tpcds/q66 at tp4-rowgroup under opt	46857237	46857237
+tpcds/q66 at tp4-single	132971072	132971072
+tpcds/q66 at tp4-single under opt	132971072	132971072
+tpcds/q66 at tp4-sized	132971072	132971072
+tpcds/q66 at tp4-sized under opt	132971072	132971072
+tpcds/q68 at tp1-rowgroup	16908714	16908714
+tpcds/q68 at tp1-rowgroup under opt	16908714	16908714
+tpcds/q68 at tp1-single	284394981	284394981
+tpcds/q68 at tp1-single under opt	284394981	284394981
+tpcds/q68 at tp4-rowgroup	56320713	56320713
+tpcds/q68 at tp4-rowgroup under opt	56320713	56320713
+tpcds/q68 at tp4-single	285431348	285431348
+tpcds/q68 at tp4-single under opt	285431348	285431348
+tpcds/q68 at tp4-sized	148888745	148888745
+tpcds/q68 at tp4-sized under opt	148888745	148888745
+tpcds/q69 at tp1-rowgroup	6992362	6992362
+tpcds/q69 at tp1-rowgroup under opt	6992362	6992362
+tpcds/q69 at tp1-single	98736562	98736562
+tpcds/q69 at tp1-single under opt	98736562	98736562
+tpcds/q69 at tp4-rowgroup	25771580	25771580
+tpcds/q69 at tp4-rowgroup under opt	25771580	25771580
+tpcds/q69 at tp4-single	98730644	98730644
+tpcds/q69 at tp4-single under opt	98730644	98730644
+tpcds/q69 at tp4-sized	98730644	98730644
+tpcds/q69 at tp4-sized under opt	98730644	98730644
+tpcds/q6 at tp1-rowgroup	8972395	8972395
+tpcds/q6 at tp1-rowgroup under opt	8972395	8972395
+tpcds/q6 at tp1-single	111485206	111485206
+tpcds/q6 at tp1-single under opt	111485206	111485206
+tpcds/q6 at tp4-rowgroup	16419861	16419861
+tpcds/q6 at tp4-rowgroup under opt	16419861	16419861
+tpcds/q6 at tp4-single	73528638	73528638
+tpcds/q6 at tp4-single under opt	73528638	73528638
+tpcds/q6 at tp4-sized	73528638	73528638
+tpcds/q6 at tp4-sized under opt	73528638	73528638
+tpcds/q71 at tp1-rowgroup	5183592	5183592
+tpcds/q71 at tp1-rowgroup under opt	5183592	5183592
+tpcds/q71 at tp1-single	116742108	116742108
+tpcds/q71 at tp1-single under opt	116742108	116742108
+tpcds/q71 at tp4-rowgroup	20244712	20244712
+tpcds/q71 at tp4-rowgroup under opt	20244712	20244712
+tpcds/q71 at tp4-single	116805200	116805200
+tpcds/q71 at tp4-single under opt	116805200	116805200
+tpcds/q71 at tp4-sized	116805200	116805200
+tpcds/q71 at tp4-sized under opt	116805200	116805200
+tpcds/q73 at tp1-rowgroup	9065856	9065856
+tpcds/q73 at tp1-rowgroup under opt	9065856	9065856
+tpcds/q73 at tp1-single	121040943	121040943
+tpcds/q73 at tp1-single under opt	121040943	121040943
+tpcds/q73 at tp4-rowgroup	25278485	25278485
+tpcds/q73 at tp4-rowgroup under opt	25278485	25278485
+tpcds/q73 at tp4-single	122231972	122231972
+tpcds/q73 at tp4-single under opt	122231972	122231972
+tpcds/q73 at tp4-sized	122231972	122231972
+tpcds/q73 at tp4-sized under opt	122231972	122231972
+tpcds/q74 at tp1-rowgroup	15821217	15821217
+tpcds/q74 at tp1-rowgroup under opt	15821217	15821217
+tpcds/q74 at tp1-single	182662847	182662847
+tpcds/q74 at tp1-single under opt	182662847	182662847
+tpcds/q74 at tp4-rowgroup	31378978	31378978
+tpcds/q74 at tp4-rowgroup under opt	31378978	31378978
+tpcds/q74 at tp4-single	123617852	123617852
+tpcds/q74 at tp4-single under opt	123617852	123617852
+tpcds/q74 at tp4-sized	123617852	123617852
+tpcds/q74 at tp4-sized under opt	123617852	123617852
+tpcds/q75 at tp1-rowgroup	12498672	12498672
+tpcds/q75 at tp1-rowgroup under opt	12498672	12498672
+tpcds/q75 at tp1-single	142019667	142019667
+tpcds/q75 at tp1-single under opt	142019667	142019667
+tpcds/q75 at tp4-rowgroup	30140701	30140701
+tpcds/q75 at tp4-rowgroup under opt	30140701	30140701
+tpcds/q75 at tp4-single	142325036	142325036
+tpcds/q75 at tp4-single under opt	142325036	142325036
+tpcds/q75 at tp4-sized	142325036	142325036
+tpcds/q75 at tp4-sized under opt	142325036	142325036
+tpcds/q76 at tp1-rowgroup	11149874	11149874
+tpcds/q76 at tp1-rowgroup under opt	11149874	11149874
+tpcds/q76 at tp1-single	122241646	122241646
+tpcds/q76 at tp1-single under opt	122241646	122241646
+tpcds/q76 at tp4-rowgroup	29616688	29616688
+tpcds/q76 at tp4-rowgroup under opt	29616688	29616688
+tpcds/q76 at tp4-single	122269716	122269716
+tpcds/q76 at tp4-single under opt	122269716	122269716
+tpcds/q76 at tp4-sized	122970452	122970452
+tpcds/q76 at tp4-sized under opt	122970452	122970452
+tpcds/q77 at tp1-rowgroup	5984832	5984832
+tpcds/q77 at tp1-rowgroup under opt	5984832	5984832
+tpcds/q77 at tp1-single	139712012	139712012
+tpcds/q77 at tp1-single under opt	139712012	139712012
+tpcds/q77 at tp4-rowgroup	23907728	23907728
+tpcds/q77 at tp4-rowgroup under opt	23907728	23907728
+tpcds/q77 at tp4-single	139706184	139706184
+tpcds/q77 at tp4-single under opt	139706184	139706184
+tpcds/q77 at tp4-sized	71522748	71522748
+tpcds/q77 at tp4-sized under opt	71522748	71522748
+tpcds/q78 at tp1-rowgroup	218610595	218610595
+tpcds/q78 at tp1-rowgroup under opt	218610595	218610595
+tpcds/q78 at tp1-single	256288833	256288833
+tpcds/q78 at tp1-single under opt	256288833	256288833
+tpcds/q78 at tp4-rowgroup	218627819	218627819
+tpcds/q78 at tp4-rowgroup under opt	218627819	218627819
+tpcds/q78 at tp4-single	256292339	256292339
+tpcds/q78 at tp4-single under opt	256292339	256292339
+tpcds/q78 at tp4-sized	256292003	256292003
+tpcds/q78 at tp4-sized under opt	256292003	256292003
+tpcds/q79 at tp1-rowgroup	13492572	13492572
+tpcds/q79 at tp1-rowgroup under opt	13492572	13492572
+tpcds/q79 at tp1-single	236117860	236117860
+tpcds/q79 at tp1-single under opt	236117860	236117860
+tpcds/q79 at tp4-rowgroup	45895072	45895072
+tpcds/q79 at tp4-rowgroup under opt	45895072	45895072
+tpcds/q79 at tp4-single	237062760	237062760
+tpcds/q79 at tp4-single under opt	237062760	237062760
+tpcds/q79 at tp4-sized	237062760	237062760
+tpcds/q79 at tp4-sized under opt	237062760	237062760
+tpcds/q7 at tp1-rowgroup	12502352	12502352
+tpcds/q7 at tp1-rowgroup under opt	12502352	12502352
+tpcds/q7 at tp1-single	257085424	257085424
+tpcds/q7 at tp1-single under opt	257085424	257085424
+tpcds/q7 at tp4-rowgroup	47875632	47875632
+tpcds/q7 at tp4-rowgroup under opt	47875632	47875632
+tpcds/q7 at tp4-single	257323360	257323360
+tpcds/q7 at tp4-single under opt	257323360	257323360
+tpcds/q7 at tp4-sized	257323360	257323360
+tpcds/q7 at tp4-sized under opt	257323360	257323360
+tpcds/q80 at tp1-rowgroup	28216672	28216672
+tpcds/q80 at tp1-rowgroup under opt	28216672	28216672
+tpcds/q80 at tp1-single	293653544	293653544
+tpcds/q80 at tp1-single under opt	293653544	293653544
+tpcds/q80 at tp4-rowgroup	52852058	52852058
+tpcds/q80 at tp4-rowgroup under opt	52852058	52852058
+tpcds/q80 at tp4-single	242031399	242031399
+tpcds/q80 at tp4-single under opt	242031399	242031399
+tpcds/q80 at tp4-sized	52852058	52852058
+tpcds/q80 at tp4-sized under opt	52852058	52852058
+tpcds/q81 at tp1-rowgroup	9088022	9088022
+tpcds/q81 at tp1-rowgroup under opt	9088022	9088022
+tpcds/q81 at tp1-single	9088022	9088022
+tpcds/q81 at tp1-single under opt	9088022	9088022
+tpcds/q81 at tp4-rowgroup	9091619	9091619
+tpcds/q81 at tp4-rowgroup under opt	9091619	9091619
+tpcds/q81 at tp4-single	9091619	9091619
+tpcds/q81 at tp4-single under opt	9091619	9091619
+tpcds/q81 at tp4-sized	9091619	9091619
+tpcds/q81 at tp4-sized under opt	9091619	9091619
+tpcds/q82 at tp1-rowgroup	2828508	2828508
+tpcds/q82 at tp1-rowgroup under opt	2828508	2828508
+tpcds/q82 at tp1-single	239305927	239305927
+tpcds/q82 at tp1-single under opt	239305927	239305927
+tpcds/q82 at tp4-rowgroup	10022488	10022488
+tpcds/q82 at tp4-rowgroup under opt	10022488	10022488
+tpcds/q82 at tp4-single	239307535	239307535
+tpcds/q82 at tp4-single under opt	239307535	239307535
+tpcds/q82 at tp4-sized	239307535	239307535
+tpcds/q82 at tp4-sized under opt	239307535	239307535
+tpcds/q83 at tp1-rowgroup	5927848	5927848
+tpcds/q83 at tp1-rowgroup under opt	5927848	5927848
+tpcds/q83 at tp1-single	11903532	11903532
+tpcds/q83 at tp1-single under opt	11903532	11903532
+tpcds/q83 at tp4-rowgroup	6319324	6319324
+tpcds/q83 at tp4-rowgroup under opt	6319324	6319324
+tpcds/q83 at tp4-single	10162385	10162385
+tpcds/q83 at tp4-single under opt	10162385	10162385
+tpcds/q83 at tp4-sized	12142211	12142211
+tpcds/q83 at tp4-sized under opt	12142211	12142211
+tpcds/q84 at tp1-rowgroup	6548989	6548989
+tpcds/q84 at tp1-rowgroup under opt	6548989	6548989
+tpcds/q84 at tp1-single	15782556	15782556
+tpcds/q84 at tp1-single under opt	15782556	15782556
+tpcds/q84 at tp4-rowgroup	6550061	6550061
+tpcds/q84 at tp4-rowgroup under opt	6550061	6550061
+tpcds/q84 at tp4-single	15777183	15777183
+tpcds/q84 at tp4-single under opt	15777183	15777183
+tpcds/q84 at tp4-sized	15777183	15777183
+tpcds/q84 at tp4-sized under opt	15777183	15777183
+tpcds/q85 at tp1-rowgroup	15090216	15090216
+tpcds/q85 at tp1-rowgroup under opt	15090216	15090216
+tpcds/q85 at tp1-single	58364669	58364669
+tpcds/q85 at tp1-single under opt	58364669	58364669
+tpcds/q85 at tp4-rowgroup	41764200	41764200
+tpcds/q85 at tp4-rowgroup under opt	41764200	41764200
+tpcds/q85 at tp4-single	58369789	58369789
+tpcds/q85 at tp4-single under opt	58369789	58369789
+tpcds/q85 at tp4-sized	58369789	58369789
+tpcds/q85 at tp4-sized under opt	58369789	58369789
+tpcds/q87 at tp1-rowgroup	7494637	7494637
+tpcds/q87 at tp1-rowgroup under opt	7494637	7494637
+tpcds/q87 at tp1-single	50631934	50631934
+tpcds/q87 at tp1-single under opt	50631934	50631934
+tpcds/q87 at tp4-rowgroup	14632682	14632682
+tpcds/q87 at tp4-rowgroup under opt	14632682	14632682
+tpcds/q87 at tp4-single	51910416	51910416
+tpcds/q87 at tp4-single under opt	51910416	51910416
+tpcds/q87 at tp4-sized	51910416	51910416
+tpcds/q87 at tp4-sized under opt	51910416	51910416
+tpcds/q88 at tp1-rowgroup	3029952	3029952
+tpcds/q88 at tp1-rowgroup under opt	3029952	3029952
+tpcds/q88 at tp1-single	70241081	70241081
+tpcds/q88 at tp1-single under opt	70241081	70241081
+tpcds/q88 at tp4-rowgroup	12048072	12048072
+tpcds/q88 at tp4-rowgroup under opt	12048072	12048072
+tpcds/q88 at tp4-single	70241601	70241601
+tpcds/q88 at tp4-single under opt	70241601	70241601
+tpcds/q88 at tp4-sized	70241601	70241601
+tpcds/q88 at tp4-sized under opt	70241601	70241601
+tpcds/q8 at tp1-rowgroup	4002407	4002407
+tpcds/q8 at tp1-rowgroup under opt	4002407	4002407
+tpcds/q8 at tp1-single	93260208	93260208
+tpcds/q8 at tp1-single under opt	93260208	93260208
+tpcds/q8 at tp4-rowgroup	16121646	16121646
+tpcds/q8 at tp4-rowgroup under opt	16121646	16121646
+tpcds/q8 at tp4-single	93258052	93258052
+tpcds/q8 at tp4-single under opt	93258052	93258052
+tpcds/q8 at tp4-sized	93258052	93258052
+tpcds/q8 at tp4-sized under opt	93258052	93258052
+tpcds/q90 at tp1-rowgroup	3059712	3059712
+tpcds/q90 at tp1-rowgroup under opt	3059712	3059712
+tpcds/q90 at tp1-single	17598857	17598857
+tpcds/q90 at tp1-single under opt	17598857	17598857
+tpcds/q90 at tp4-rowgroup	3069032	3069032
+tpcds/q90 at tp4-rowgroup under opt	3069032	3069032
+tpcds/q90 at tp4-single	17599377	17599377
+tpcds/q90 at tp4-single under opt	17599377	17599377
+tpcds/q90 at tp4-sized	17599377	17599377
+tpcds/q90 at tp4-sized under opt	17599377	17599377
+tpcds/q91 at tp1-rowgroup	10135357	10135357
+tpcds/q91 at tp1-rowgroup under opt	10135357	10135357
+tpcds/q91 at tp1-single	51791196	51791196
+tpcds/q91 at tp1-single under opt	51791196	51791196
+tpcds/q91 at tp4-rowgroup	13276017	13276017
+tpcds/q91 at tp4-rowgroup under opt	13276017	13276017
+tpcds/q91 at tp4-single	51789957	51789957
+tpcds/q91 at tp4-single under opt	51789957	51789957
+tpcds/q91 at tp4-sized	51789957	51789957
+tpcds/q91 at tp4-sized under opt	51789957	51789957
+tpcds/q92 at tp1-rowgroup	4243424	4243424
+tpcds/q92 at tp1-rowgroup under opt	4243424	4243424
+tpcds/q92 at tp1-single	23291809	23291809
+tpcds/q92 at tp1-single under opt	23291809	23291809
+tpcds/q92 at tp4-rowgroup	4528326	4528326
+tpcds/q92 at tp4-rowgroup under opt	4528326	4528326
+tpcds/q92 at tp4-single	23292836	23292836
+tpcds/q92 at tp4-single under opt	23292836	23292836
+tpcds/q92 at tp4-sized	23292833	23292833
+tpcds/q92 at tp4-sized under opt	23292833	23292833
+tpcds/q93 at tp1-rowgroup	18640864	18640864
+tpcds/q93 at tp1-rowgroup under opt	18640864	18640864
+tpcds/q93 at tp1-single	149344063	149344063
+tpcds/q93 at tp1-single under opt	149344063	149344063
+tpcds/q93 at tp4-rowgroup	33356303	33356303
+tpcds/q93 at tp4-rowgroup under opt	33356303	33356303
+tpcds/q93 at tp4-single	149345427	149345427
+tpcds/q93 at tp4-single under opt	149345427	149345427
+tpcds/q93 at tp4-sized	149345361	149345361
+tpcds/q93 at tp4-sized under opt	149345361	149345361
+tpcds/q94 at tp1-rowgroup	8976560	8976560
+tpcds/q94 at tp1-rowgroup under opt	8976560	8976560
+tpcds/q94 at tp1-single	52438773	52438773
+tpcds/q94 at tp1-single under opt	52438773	52438773
+tpcds/q94 at tp4-rowgroup	35833768	35833768
+tpcds/q94 at tp4-rowgroup under opt	35833768	35833768
+tpcds/q94 at tp4-single	52439357	52439357
+tpcds/q94 at tp4-single under opt	52439357	52439357
+tpcds/q94 at tp4-sized	52439357	52439357
+tpcds/q94 at tp4-sized under opt	52439357	52439357
+tpcds/q95 at tp1-rowgroup	24413120	24413120
+tpcds/q95 at tp1-rowgroup under opt	24413120	24413120
+tpcds/q95 at tp1-single	82876233	82876233
+tpcds/q95 at tp1-single under opt	82876233	82876233
+tpcds/q95 at tp4-rowgroup	31840168	31840168
+tpcds/q95 at tp4-rowgroup under opt	31840168	31840168
+tpcds/q95 at tp4-single	46594362	46594362
+tpcds/q95 at tp4-single under opt	46594362	46594362
+tpcds/q95 at tp4-sized	82878071	82878071
+tpcds/q95 at tp4-sized under opt	82878071	82878071
+tpcds/q96 at tp1-rowgroup	3019232	3019232
+tpcds/q96 at tp1-rowgroup under opt	3019232	3019232
+tpcds/q96 at tp1-single	70230361	70230361
+tpcds/q96 at tp1-single under opt	70230361	70230361
+tpcds/q96 at tp4-rowgroup	12010312	12010312
+tpcds/q96 at tp4-rowgroup under opt	12010312	12010312
+tpcds/q96 at tp4-single	70230881	70230881
+tpcds/q96 at tp4-single under opt	70230881	70230881
+tpcds/q96 at tp4-sized	70230881	70230881
+tpcds/q96 at tp4-sized under opt	70230881	70230881
+tpcds/q97 at tp1-rowgroup	22411103	22411103
+tpcds/q97 at tp1-rowgroup under opt	22411103	22411103
+tpcds/q97 at tp1-single	74849083	74849083
+tpcds/q97 at tp1-single under opt	74849083	74849083
+tpcds/q97 at tp4-rowgroup	22503908	22503908
+tpcds/q97 at tp4-rowgroup under opt	22503908	22503908
+tpcds/q97 at tp4-single	74850192	74850192
+tpcds/q97 at tp4-single under opt	74850192	74850192
+tpcds/q97 at tp4-sized	74850192	74850192
+tpcds/q97 at tp4-sized under opt	74850192	74850192
+tpcds/q99 at tp1-rowgroup	7639007	7639007
+tpcds/q99 at tp1-rowgroup under opt	7639007	7639007
+tpcds/q99 at tp1-single	87643997	87643997
+tpcds/q99 at tp1-single under opt	87643997	87643997
+tpcds/q99 at tp4-rowgroup	10171157	10171157
+tpcds/q99 at tp4-rowgroup under opt	10171157	10171157
+tpcds/q99 at tp4-single	63580798	63580798
+tpcds/q99 at tp4-single under opt	63580798	63580798
+tpcds/q99 at tp4-sized	77894807	77894807
+tpcds/q99 at tp4-sized under opt	77894807	77894807
+tpcds/q9 at tp1-rowgroup	2988064	2988064
+tpcds/q9 at tp1-rowgroup under opt	2988064	2988064
+tpcds/q9 at tp1-single	69852038	69852038
+tpcds/q9 at tp1-single under opt	69852038	69852038
+tpcds/q9 at tp4-rowgroup	11925952	11925952
+tpcds/q9 at tp4-rowgroup under opt	11925952	11925952
+tpcds/q9 at tp4-single	69852038	69852038
+tpcds/q9 at tp4-single under opt	69852038	69852038
+tpcds/q9 at tp4-sized	69852038	69852038
+tpcds/q9 at tp4-sized under opt	69852038	69852038
+tpch/aggregate-groupby at tp1-rowgroup	3010140	3010140
+tpch/aggregate-groupby at tp1-rowgroup under opt	3010140	3010140
+tpch/aggregate-groupby at tp1-single	127525823	127525823
+tpch/aggregate-groupby at tp1-single under opt	127525823	127525823
+tpch/aggregate-groupby at tp4-rowgroup	10818288	10818288
+tpch/aggregate-groupby at tp4-rowgroup under opt	10818288	10818288
+tpch/aggregate-groupby at tp4-single	127525835	127525835
+tpch/aggregate-groupby at tp4-single under opt	127525835	127525835
+tpch/aggregate-groupby at tp4-sized	127525835	127525835
+tpch/aggregate-groupby at tp4-sized under opt	127525835	127525835
+tpch/anti-join at tp1-rowgroup	16231080	16231080
+tpch/anti-join at tp1-rowgroup under opt	16231080	16231080
+tpch/anti-join at tp1-single	195299401	195299401
+tpch/anti-join at tp1-single under opt	195299401	195299401
+tpch/anti-join at tp4-rowgroup	64159974	64159974
+tpch/anti-join at tp4-rowgroup under opt	64159974	64159974
+tpch/anti-join at tp4-single	195299931	195299931
+tpch/anti-join at tp4-single under opt	195299931	195299931
+tpch/anti-join at tp4-sized	195299787	195299787
+tpch/anti-join at tp4-sized under opt	195299787	195299787
+tpch/anti-join-reorder at tp1-rowgroup	10257198	10257198
+tpch/anti-join-reorder at tp1-rowgroup under opt	10257198	10257198
+tpch/anti-join-reorder at tp1-single	17288068	17288068
+tpch/anti-join-reorder at tp1-single under opt	17288068	17288068
+tpch/anti-join-reorder at tp4-rowgroup	9095366	9095366
+tpch/anti-join-reorder at tp4-rowgroup under opt	9095366	9095366
+tpch/anti-join-reorder at tp4-single	17289266	17289266
+tpch/anti-join-reorder at tp4-single under opt	17289266	17289266
+tpch/anti-join-reorder at tp4-sized	18783346	18783346
+tpch/anti-join-reorder at tp4-sized under opt	18783346	18783346
+tpch/cross-join at tp1-rowgroup	23722	23722
+tpch/cross-join at tp1-rowgroup under opt	23722	23722
+tpch/cross-join at tp1-single	23722	23722
+tpch/cross-join at tp1-single under opt	23722	23722
+tpch/cross-join at tp4-rowgroup	23722	23722
+tpch/cross-join at tp4-rowgroup under opt	23722	23722
+tpch/cross-join at tp4-single	23722	23722
+tpch/cross-join at tp4-single under opt	23722	23722
+tpch/cross-join at tp4-sized	23722	23722
+tpch/cross-join at tp4-sized under opt	23722	23722
+tpch/distinct-functions at tp1-rowgroup	5217036	5217036
+tpch/distinct-functions at tp1-rowgroup under opt	5217036	5217036
+tpch/distinct-functions at tp1-single	224295415	224295415
+tpch/distinct-functions at tp1-single under opt	224295415	224295415
+tpch/distinct-functions at tp4-rowgroup	18950320	18950320
+tpch/distinct-functions at tp4-rowgroup under opt	18950320	18950320
+tpch/distinct-functions at tp4-single	224295427	224295427
+tpch/distinct-functions at tp4-single under opt	224295427	224295427
+tpch/distinct-functions at tp4-sized	224295427	224295427
+tpch/distinct-functions at tp4-sized under opt	224295427	224295427
+tpch/filter-project at tp1-rowgroup	2979840	2979840
+tpch/filter-project at tp1-rowgroup under opt	2979840	2979840
+tpch/filter-project at tp1-single	145529464	145529464
+tpch/filter-project at tp1-single under opt	145529464	145529464
+tpch/filter-project at tp4-rowgroup	11919360	11919360
+tpch/filter-project at tp4-rowgroup under opt	11919360	11919360
+tpch/filter-project at tp4-single	145529464	145529464
+tpch/filter-project at tp4-single under opt	145529464	145529464
+tpch/filter-project at tp4-sized	145529464	145529464
+tpch/filter-project at tp4-sized under opt	145529464	145529464
+tpch/global-stddev at tp1-rowgroup	2026560	2026560
+tpch/global-stddev at tp1-rowgroup under opt	2026560	2026560
+tpch/global-stddev at tp1-single	96769592	96769592
+tpch/global-stddev at tp1-single under opt	96769592	96769592
+tpch/global-stddev at tp4-rowgroup	2026560	2026560
+tpch/global-stddev at tp4-rowgroup under opt	2026560	2026560
+tpch/global-stddev at tp4-single	96769592	96769592
+tpch/global-stddev at tp4-single under opt	96769592	96769592
+tpch/global-stddev at tp4-sized	96769592	96769592
+tpch/global-stddev at tp4-sized under opt	96769592	96769592
+tpch/hash-join at tp1-rowgroup	72377496	72377496
+tpch/hash-join at tp1-rowgroup under opt	72377496	72377496
+tpch/hash-join at tp1-single	229539376	229539376
+tpch/hash-join at tp1-single under opt	229539376	229539376
+tpch/hash-join at tp4-rowgroup	48971012	48971012
+tpch/hash-join at tp4-rowgroup under opt	48971012	48971012
+tpch/hash-join at tp4-single	193326972	193326972
+tpch/hash-join at tp4-single under opt	193326972	193326972
+tpch/hash-join at tp4-sized	193326972	193326972
+tpch/hash-join at tp4-sized under opt	193326972	193326972
+tpch/join-int at tp1-rowgroup	3637884	3637884
+tpch/join-int at tp1-rowgroup under opt	3637884	3637884
+tpch/join-int at tp1-single	13987692	13987692
+tpch/join-int at tp1-single under opt	13987692	13987692
+tpch/join-int at tp4-rowgroup	5823425	5823425
+tpch/join-int at tp4-rowgroup under opt	5823425	5823425
+tpch/join-int at tp4-single	13988398	13988398
+tpch/join-int at tp4-single under opt	13988398	13988398
+tpch/join-int at tp4-sized	13988270	13988270
+tpch/join-int at tp4-sized under opt	13988270	13988270
+tpch/left-join at tp1-rowgroup	72377496	72377496
+tpch/left-join at tp1-rowgroup under opt	72377496	72377496
+tpch/left-join at tp1-single	229539376	229539376
+tpch/left-join at tp1-single under opt	229539376	229539376
+tpch/left-join at tp4-rowgroup	48971012	48971012
+tpch/left-join at tp4-rowgroup under opt	48971012	48971012
+tpch/left-join at tp4-single	193326972	193326972
+tpch/left-join at tp4-single under opt	193326972	193326972
+tpch/left-join at tp4-sized	193326972	193326972
+tpch/left-join at tp4-sized under opt	193326972	193326972
+tpch/left-join-fixed at tp1-rowgroup	9078736	9078736
+tpch/left-join-fixed at tp1-rowgroup under opt	9078736	9078736
+tpch/left-join-fixed at tp1-single	49915956	49915956
+tpch/left-join-fixed at tp1-single under opt	49915956	49915956
+tpch/left-join-fixed at tp4-rowgroup	14249986	14249986
+tpch/left-join-fixed at tp4-rowgroup under opt	14249986	14249986
+tpch/left-join-fixed at tp4-single	34078426	34078426
+tpch/left-join-fixed at tp4-single under opt	34078426	34078426
+tpch/left-join-fixed at tp4-sized	35572570	35572570
+tpch/left-join-fixed at tp4-sized under opt	35572570	35572570
+tpch/left-join-reorder at tp1-rowgroup	10257198	10257198
+tpch/left-join-reorder at tp1-rowgroup under opt	10257198	10257198
+tpch/left-join-reorder at tp1-single	56663072	56663072
+tpch/left-join-reorder at tp1-single under opt	56663072	56663072
+tpch/left-join-reorder at tp4-rowgroup	15316204	15316204
+tpch/left-join-reorder at tp4-rowgroup under opt	15316204	15316204
+tpch/left-join-reorder at tp4-single	36158401	36158401
+tpch/left-join-reorder at tp4-single under opt	36158401	36158401
+tpch/left-join-reorder at tp4-sized	37652481	37652481
+tpch/left-join-reorder at tp4-sized under opt	37652481	37652481
+tpch/mixed-join at tp1-rowgroup	84566244	84566244
+tpch/mixed-join at tp1-rowgroup under opt	84566244	84566244
+tpch/mixed-join at tp1-single	212284764	212284764
+tpch/mixed-join at tp1-single under opt	212284764	212284764
+tpch/mixed-join at tp4-rowgroup	56302254	56302254
+tpch/mixed-join at tp4-rowgroup under opt	56302254	56302254
+tpch/mixed-join at tp4-single	212286018	212286018
+tpch/mixed-join at tp4-single under opt	212286018	212286018
+tpch/mixed-join at tp4-sized	212286018	212286018
+tpch/mixed-join at tp4-sized under opt	212286018	212286018
+tpch/nested-limits at tp1-rowgroup	998501	998501
+tpch/nested-limits at tp1-rowgroup under opt	998501	998501
+tpch/nested-limits at tp1-single	998501	998501
+tpch/nested-limits at tp1-single under opt	998501	998501
+tpch/nested-limits at tp4-rowgroup	998501	998501
+tpch/nested-limits at tp4-rowgroup under opt	998501	998501
+tpch/nested-limits at tp4-single	998501	998501
+tpch/nested-limits at tp4-single under opt	998501	998501
+tpch/nested-limits at tp4-sized	998501	998501
+tpch/nested-limits at tp4-sized under opt	998501	998501
+tpch/nested-loop-join at tp1-rowgroup	9865	9865
+tpch/nested-loop-join at tp1-rowgroup under opt	9865	9865
+tpch/nested-loop-join at tp1-single	9865	9865
+tpch/nested-loop-join at tp1-single under opt	9865	9865
+tpch/nested-loop-join at tp4-rowgroup	9865	9865
+tpch/nested-loop-join at tp4-rowgroup under opt	9865	9865
+tpch/nested-loop-join at tp4-single	9865	9865
+tpch/nested-loop-join at tp4-single under opt	9865	9865
+tpch/nested-loop-join at tp4-sized	9865	9865
+tpch/nested-loop-join at tp4-sized under opt	9865	9865
+tpch/nested-loop-left-join at tp1-rowgroup	10129	10129
+tpch/nested-loop-left-join at tp1-rowgroup under opt	10129	10129
+tpch/nested-loop-left-join at tp1-single	10129	10129
+tpch/nested-loop-left-join at tp1-single under opt	10129	10129
+tpch/nested-loop-left-join at tp4-rowgroup	10129	10129
+tpch/nested-loop-left-join at tp4-rowgroup under opt	10129	10129
+tpch/nested-loop-left-join at tp4-single	10129	10129
+tpch/nested-loop-left-join at tp4-single under opt	10129	10129
+tpch/nested-loop-left-join at tp4-sized	10129	10129
+tpch/nested-loop-left-join at tp4-sized under opt	10129	10129
+tpch/q10 at tp1-rowgroup	52502550	52502550
+tpch/q10 at tp1-rowgroup under opt	52502550	52502550
+tpch/q10 at tp1-single	150189469	150189469
+tpch/q10 at tp1-single under opt	150189469	150189469
+tpch/q10 at tp4-rowgroup	44912388	44912388
+tpch/q10 at tp4-rowgroup under opt	44912388	44912388
+tpch/q10 at tp4-single	150194260	150194260
+tpch/q10 at tp4-single under opt	150194260	150194260
+tpch/q10 at tp4-sized	150194260	150194260
+tpch/q10 at tp4-sized under opt	150194260	150194260
+tpch/q11 at tp1-rowgroup	5792528	5792528
+tpch/q11 at tp1-rowgroup under opt	5792528	5792528
+tpch/q11 at tp1-single	32520512	32520512
+tpch/q11 at tp1-single under opt	32520512	32520512
+tpch/q11 at tp4-rowgroup	20027596	20027596
+tpch/q11 at tp4-rowgroup under opt	20027596	20027596
+tpch/q11 at tp4-single	32521032	32521032
+tpch/q11 at tp4-single under opt	32521032	32521032
+tpch/q11 at tp4-sized	32521032	32521032
+tpch/q11 at tp4-sized under opt	32521032	32521032
+tpch/q12 at tp1-rowgroup	4097331	4097331
+tpch/q12 at tp1-rowgroup under opt	4097331	4097331
+tpch/q12 at tp1-single	31973409	31973409
+tpch/q12 at tp1-single under opt	31973409	31973409
+tpch/q12 at tp4-rowgroup	14446721	14446721
+tpch/q12 at tp4-rowgroup under opt	14446721	14446721
+tpch/q12 at tp4-single	31973421	31973421
+tpch/q12 at tp4-single under opt	31973421	31973421
+tpch/q12 at tp4-sized	31973421	31973421
+tpch/q12 at tp4-sized under opt	31973421	31973421
+tpch/q13 at tp1-rowgroup	12358117	12358117
+tpch/q13 at tp1-rowgroup under opt	12358117	12358117
+tpch/q13 at tp1-single	104533408	104533408
+tpch/q13 at tp1-single under opt	104533408	104533408
+tpch/q13 at tp4-rowgroup	37752992	37752992
+tpch/q13 at tp4-rowgroup under opt	37752992	37752992
+tpch/q13 at tp4-single	104533772	104533772
+tpch/q13 at tp4-single under opt	104533772	104533772
+tpch/q13 at tp4-sized	104533708	104533708
+tpch/q13 at tp4-sized under opt	104533708	104533708
+tpch/q14 at tp1-rowgroup	13090510	13090510
+tpch/q14 at tp1-rowgroup under opt	13090510	13090510
+tpch/q14 at tp1-single	17456600	17456600
+tpch/q14 at tp1-single under opt	17456600	17456600
+tpch/q14 at tp4-rowgroup	11990240	11990240
+tpch/q14 at tp4-rowgroup under opt	11990240	11990240
+tpch/q14 at tp4-single	17457504	17457504
+tpch/q14 at tp4-single under opt	17457504	17457504
+tpch/q14 at tp4-sized	17531552	17531552
+tpch/q14 at tp4-sized under opt	17531552	17531552
+tpch/q15 at tp1-rowgroup	6889064	6889064
+tpch/q15 at tp1-rowgroup under opt	6889064	6889064
+tpch/q15 at tp1-single	17345064	17345064
+tpch/q15 at tp1-single under opt	17345064	17345064
+tpch/q15 at tp4-rowgroup	7097504	7097504
+tpch/q15 at tp4-rowgroup under opt	7097504	7097504
+tpch/q15 at tp4-single	17393312	17393312
+tpch/q15 at tp4-single under opt	17393312	17393312
+tpch/q15 at tp4-sized	17553504	17553504
+tpch/q15 at tp4-sized under opt	17553504	17553504
+tpch/q16 at tp1-rowgroup	11627048	11627048
+tpch/q16 at tp1-rowgroup under opt	11627048	11627048
+tpch/q16 at tp1-single	15066816	15066816
+tpch/q16 at tp1-single under opt	15066816	15066816
+tpch/q16 at tp4-rowgroup	11552296	11552296
+tpch/q16 at tp4-rowgroup under opt	11552296	11552296
+tpch/q16 at tp4-single	14440290	14440290
+tpch/q16 at tp4-single under opt	14440290	14440290
+tpch/q16 at tp4-sized	14904702	14904702
+tpch/q16 at tp4-sized under opt	14904702	14904702
+tpch/q17 at tp1-rowgroup	15508032	15508032
+tpch/q17 at tp1-rowgroup under opt	15508032	15508032
+tpch/q17 at tp1-single	242300816	242300816
+tpch/q17 at tp1-single under opt	242300816	242300816
+tpch/q17 at tp4-rowgroup	55311680	55311680
+tpch/q17 at tp4-rowgroup under opt	55311680	55311680
+tpch/q17 at tp4-single	242301177	242301177
+tpch/q17 at tp4-single under opt	242301177	242301177
+tpch/q17 at tp4-sized	242301081	242301081
+tpch/q17 at tp4-sized under opt	242301081	242301081
+tpch/q18 at tp1-rowgroup	174945496	174945496
+tpch/q18 at tp1-rowgroup under opt	174945496	174945496
+tpch/q18 at tp1-single	535592002	535592002
+tpch/q18 at tp1-single under opt	535592002	535592002
+tpch/q18 at tp4-rowgroup	132913403	132913403
+tpch/q18 at tp4-rowgroup under opt	132913403	132913403
+tpch/q18 at tp4-single	306998580	306998580
+tpch/q18 at tp4-single under opt	306998580	306998580
+tpch/q18 at tp4-sized	306998580	306998580
+tpch/q18 at tp4-sized under opt	306998580	306998580
+tpch/q19 at tp1-rowgroup	9981736	9981736
+tpch/q19 at tp1-rowgroup under opt	9981736	9981736
+tpch/q19 at tp1-single	486320523	486320523
+tpch/q19 at tp1-single under opt	486320523	486320523
+tpch/q19 at tp4-rowgroup	39860876	39860876
+tpch/q19 at tp4-rowgroup under opt	39860876	39860876
+tpch/q19 at tp4-single	486321347	486321347
+tpch/q19 at tp4-single under opt	486321347	486321347
+tpch/q19 at tp4-sized	486323007	486323007
+tpch/q19 at tp4-sized under opt	486323007	486323007
+tpch/q1 at tp1-rowgroup	12026296	12026296
+tpch/q1 at tp1-rowgroup under opt	12026296	12026296
+tpch/q1 at tp1-single	537670216	537670216
+tpch/q1 at tp1-single under opt	537670216	537670216
+tpch/q1 at tp4-rowgroup	45471616	45471616
+tpch/q1 at tp4-rowgroup under opt	45471616	45471616
+tpch/q1 at tp4-single	537670240	537670240
+tpch/q1 at tp4-single under opt	537670240	537670240
+tpch/q1 at tp4-sized	537670240	537670240
+tpch/q1 at tp4-sized under opt	537670240	537670240
+tpch/q20 at tp1-rowgroup	37396298	37396298
+tpch/q20 at tp1-rowgroup under opt	37396298	37396298
+tpch/q20 at tp1-single	36117072	36117072
+tpch/q20 at tp1-single under opt	36117072	36117072
+tpch/q20 at tp4-rowgroup	51098665	51098665
+tpch/q20 at tp4-rowgroup under opt	51098665	51098665
+tpch/q20 at tp4-single	51098665	51098665
+tpch/q20 at tp4-single under opt	51098665	51098665
+tpch/q20 at tp4-sized	51098665	51098665
+tpch/q20 at tp4-sized under opt	51098665	51098665
+tpch/q21 at tp1-rowgroup	13279482	13279482
+tpch/q21 at tp1-rowgroup under opt	13279482	13279482
+tpch/q21 at tp1-single	167391076	167391076
+tpch/q21 at tp1-single under opt	167391076	167391076
+tpch/q21 at tp4-rowgroup	21483028	21483028
+tpch/q21 at tp4-rowgroup under opt	21483028	21483028
+tpch/q21 at tp4-single	153289292	153289292
+tpch/q21 at tp4-single under opt	153289292	153289292
+tpch/q21 at tp4-sized	153289292	153289292
+tpch/q21 at tp4-sized under opt	153289292	153289292
+tpch/q22 at tp1-rowgroup	5330084	5330084
+tpch/q22 at tp1-rowgroup under opt	5330084	5330084
+tpch/q22 at tp1-single	14347460	14347460
+tpch/q22 at tp1-single under opt	14347460	14347460
+tpch/q22 at tp4-rowgroup	6506418	6506418
+tpch/q22 at tp4-rowgroup under opt	6506418	6506418
+tpch/q22 at tp4-single	14038382	14038382
+tpch/q22 at tp4-single under opt	14038382	14038382
+tpch/q22 at tp4-sized	14038382	14038382
+tpch/q22 at tp4-sized under opt	14038382	14038382
+tpch/q2 at tp1-rowgroup	8417762	8417762
+tpch/q2 at tp1-rowgroup under opt	8417762	8417762
+tpch/q2 at tp1-single	27571205	27571205
+tpch/q2 at tp1-single under opt	27571205	27571205
+tpch/q2 at tp4-rowgroup	18149039	18149039
+tpch/q2 at tp4-rowgroup under opt	18149039	18149039
+tpch/q2 at tp4-single	28136079	28136079
+tpch/q2 at tp4-single under opt	28136079	28136079
+tpch/q2 at tp4-sized	28141735	28141735
+tpch/q2 at tp4-sized under opt	28141735	28141735
+tpch/q3 at tp1-rowgroup	8448128	8448128
+tpch/q3 at tp1-rowgroup under opt	8448128	8448128
+tpch/q3 at tp1-single	149108948	149108948
+tpch/q3 at tp1-single under opt	149108948	149108948
+tpch/q3 at tp4-rowgroup	24922848	24922848
+tpch/q3 at tp4-rowgroup under opt	24922848	24922848
+tpch/q3 at tp4-single	149110196	149110196
+tpch/q3 at tp4-single under opt	149110196	149110196
+tpch/q3 at tp4-sized	149110196	149110196
+tpch/q3 at tp4-sized under opt	149110196	149110196
+tpch/q4 at tp1-rowgroup	3657759	3657759
+tpch/q4 at tp1-rowgroup under opt	3657759	3657759
+tpch/q4 at tp1-single	99481068	99481068
+tpch/q4 at tp1-single under opt	99481068	99481068
+tpch/q4 at tp4-rowgroup	9274912	9274912
+tpch/q4 at tp4-rowgroup under opt	9274912	9274912
+tpch/q4 at tp4-single	99496168	99496168
+tpch/q4 at tp4-single under opt	99496168	99496168
+tpch/q4 at tp4-sized	99481784	99481784
+tpch/q4 at tp4-sized under opt	99481784	99481784
+tpch/q5 at tp1-rowgroup	8906037	8906037
+tpch/q5 at tp1-rowgroup under opt	8906037	8906037
+tpch/q5 at tp1-single	293911565	293911565
+tpch/q5 at tp1-single under opt	293911565	293911565
+tpch/q5 at tp4-rowgroup	27729320	27729320
+tpch/q5 at tp4-rowgroup under opt	27729320	27729320
+tpch/q5 at tp4-single	293913988	293913988
+tpch/q5 at tp4-single under opt	293913988	293913988
+tpch/q5 at tp4-sized	293913988	293913988
+tpch/q5 at tp4-sized under opt	293913988	293913988
+tpch/q6 at tp1-rowgroup	6451984	6451984
+tpch/q6 at tp1-rowgroup under opt	6451984	6451984
+tpch/q6 at tp1-single	51609600	51609600
+tpch/q6 at tp1-single under opt	51609600	51609600
+tpch/q6 at tp4-rowgroup	25805248	25805248
+tpch/q6 at tp4-rowgroup under opt	25805248	25805248
+tpch/q6 at tp4-single	51609600	51609600
+tpch/q6 at tp4-single under opt	51609600	51609600
+tpch/q6 at tp4-sized	51609600	51609600
+tpch/q6 at tp4-sized under opt	51609600	51609600
+tpch/q7 at tp1-rowgroup	178482697	178482697
+tpch/q7 at tp1-rowgroup under opt	178482697	178482697
+tpch/q7 at tp1-single	178475497	178475497
+tpch/q7 at tp1-single under opt	178475497	178475497
+tpch/q7 at tp4-rowgroup	116665645	116665645
+tpch/q7 at tp4-rowgroup under opt	116665645	116665645
+tpch/q7 at tp4-single	165782061	165782061
+tpch/q7 at tp4-single under opt	165782061	165782061
+tpch/q7 at tp4-sized	165781933	165781933
+tpch/q7 at tp4-sized under opt	165781933	165781933
+tpch/q8 at tp1-rowgroup	20265087	20265087
+tpch/q8 at tp1-rowgroup under opt	20265087	20265087
+tpch/q8 at tp1-single	350897745	350897745
+tpch/q8 at tp1-single under opt	350897745	350897745
+tpch/q8 at tp4-rowgroup	39885338	39885338
+tpch/q8 at tp4-rowgroup under opt	39885338	39885338
+tpch/q8 at tp4-single	350902063	350902063
+tpch/q8 at tp4-single under opt	350902063	350902063
+tpch/q8 at tp4-sized	289406157	289406157
+tpch/q8 at tp4-sized under opt	289406157	289406157
+tpch/q9 at tp1-rowgroup	69502905	69502905
+tpch/q9 at tp1-rowgroup under opt	69502905	69502905
+tpch/q9 at tp1-single	480395169	480395169
+tpch/q9 at tp1-single under opt	480395169	480395169
+tpch/q9 at tp4-rowgroup	83221224	83221224
+tpch/q9 at tp4-rowgroup under opt	83221224	83221224
+tpch/q9 at tp4-single	480399038	480399038
+tpch/q9 at tp4-single under opt	480399038	480399038
+tpch/q9 at tp4-sized	365633360	365633360
+tpch/q9 at tp4-sized under opt	365633360	365633360
+tpch/rollup-distinct at tp1-rowgroup	11297152	11297152
+tpch/rollup-distinct at tp1-rowgroup under opt	11297152	11297152
+tpch/rollup-distinct at tp1-single	207041926	207041926
+tpch/rollup-distinct at tp1-single under opt	207041926	207041926
+tpch/rollup-distinct at tp4-rowgroup	35078766	35078766
+tpch/rollup-distinct at tp4-rowgroup under opt	35078766	35078766
+tpch/rollup-distinct at tp4-single	207041950	207041950
+tpch/rollup-distinct at tp4-single under opt	207041950	207041950
+tpch/rollup-distinct at tp4-sized	207041950	207041950
+tpch/rollup-distinct at tp4-sized under opt	207041950	207041950
+tpch/rollup-grouping at tp1-rowgroup	1591	1591
+tpch/rollup-grouping at tp1-rowgroup under opt	1591	1591
+tpch/rollup-grouping at tp1-single	1591	1591
+tpch/rollup-grouping at tp1-single under opt	1591	1591
+tpch/rollup-grouping at tp4-rowgroup	1591	1591
+tpch/rollup-grouping at tp4-rowgroup under opt	1591	1591
+tpch/rollup-grouping at tp4-single	2327	2327
+tpch/rollup-grouping at tp4-single under opt	2327	2327
+tpch/rollup-grouping at tp4-sized	1591	1591
+tpch/rollup-grouping at tp4-sized under opt	1591	1591
+tpch/rollup-over-join at tp1-rowgroup	2119714	2119714
+tpch/rollup-over-join at tp1-rowgroup under opt	2119714	2119714
+tpch/rollup-over-join at tp1-single	2587310	2587310
+tpch/rollup-over-join at tp1-single under opt	2587310	2587310
+tpch/rollup-over-join at tp4-rowgroup	2120020	2120020
+tpch/rollup-over-join at tp4-rowgroup under opt	2120020	2120020
+tpch/rollup-over-join at tp4-single	2587620	2587620
+tpch/rollup-over-join at tp4-single under opt	2587620	2587620
+tpch/rollup-over-join at tp4-sized	2587614	2587614
+tpch/rollup-over-join at tp4-sized under opt	2587614	2587614
+tpch/rollup-stddev at tp1-rowgroup	4077872	4077872
+tpch/rollup-stddev at tp1-rowgroup under opt	4077872	4077872
+tpch/rollup-stddev at tp1-single	158282054	158282054
+tpch/rollup-stddev at tp1-single under opt	158282054	158282054
+tpch/rollup-stddev at tp4-rowgroup	13747296	13747296
+tpch/rollup-stddev at tp4-rowgroup under opt	13747296	13747296
+tpch/rollup-stddev at tp4-single	158282078	158282078
+tpch/rollup-stddev at tp4-single under opt	158282078	158282078
+tpch/rollup-stddev at tp4-sized	158282078	158282078
+tpch/rollup-stddev at tp4-sized under opt	158282078	158282078
+tpch/scan-limit at tp1-rowgroup	21474484	21474484
+tpch/scan-limit at tp1-rowgroup under opt	21474484	21474484
+tpch/scan-limit at tp1-single	21474484	21474484
+tpch/scan-limit at tp1-single under opt	21474484	21474484
+tpch/scan-limit at tp4-rowgroup	21474484	21474484
+tpch/scan-limit at tp4-rowgroup under opt	21474484	21474484
+tpch/scan-limit at tp4-single	21474484	21474484
+tpch/scan-limit at tp4-single under opt	21474484	21474484
+tpch/scan-limit at tp4-sized	21474484	21474484
+tpch/scan-limit at tp4-sized under opt	21474484	21474484
+tpch/semi-join at tp1-rowgroup	16231080	16231080
+tpch/semi-join at tp1-rowgroup under opt	16231080	16231080
+tpch/semi-join at tp1-single	195299401	195299401
+tpch/semi-join at tp1-single under opt	195299401	195299401
+tpch/semi-join at tp4-rowgroup	64159974	64159974
+tpch/semi-join at tp4-rowgroup under opt	64159974	64159974
+tpch/semi-join at tp4-single	195299931	195299931
+tpch/semi-join at tp4-single under opt	195299931	195299931
+tpch/semi-join at tp4-sized	195299787	195299787
+tpch/semi-join at tp4-sized under opt	195299787	195299787
+tpch/semi-join-reorder at tp1-rowgroup	10257198	10257198
+tpch/semi-join-reorder at tp1-rowgroup under opt	10257198	10257198
+tpch/semi-join-reorder at tp1-single	17288068	17288068
+tpch/semi-join-reorder at tp1-single under opt	17288068	17288068
+tpch/semi-join-reorder at tp4-rowgroup	9095366	9095366
+tpch/semi-join-reorder at tp4-rowgroup under opt	9095366	9095366
+tpch/semi-join-reorder at tp4-single	17289266	17289266
+tpch/semi-join-reorder at tp4-single under opt	17289266	17289266
+tpch/semi-join-reorder at tp4-sized	18783346	18783346
+tpch/semi-join-reorder at tp4-sized under opt	18783346	18783346
+tpch/shuffle-additive at tp1-rowgroup	6026328	6026328
+tpch/shuffle-additive at tp1-rowgroup under opt	6026328	6026328
+tpch/shuffle-additive at tp1-single	255051646	255051646
+tpch/shuffle-additive at tp1-single under opt	255051646	255051646
+tpch/shuffle-additive at tp4-rowgroup	21642240	21642240
+tpch/shuffle-additive at tp4-rowgroup under opt	21642240	21642240
+tpch/shuffle-additive at tp4-single	255051670	255051670
+tpch/shuffle-additive at tp4-single under opt	255051670	255051670
+tpch/shuffle-additive at tp4-sized	255051670	255051670
+tpch/shuffle-additive at tp4-sized under opt	255051670	255051670
+tpch/shuffle-additive-avg at tp1-rowgroup	4050904	4050904
+tpch/shuffle-additive-avg at tp1-rowgroup under opt	4050904	4050904
+tpch/shuffle-additive-avg at tp1-single	158282054	158282054
+tpch/shuffle-additive-avg at tp1-single under opt	158282054	158282054
+tpch/shuffle-additive-avg at tp4-rowgroup	13722112	13722112
+tpch/shuffle-additive-avg at tp4-rowgroup under opt	13722112	13722112
+tpch/shuffle-additive-avg at tp4-single	158282078	158282078
+tpch/shuffle-additive-avg at tp4-single under opt	158282078	158282078
+tpch/shuffle-additive-avg at tp4-sized	158282078	158282078
+tpch/shuffle-additive-avg at tp4-sized under opt	158282078	158282078
+tpch/shuffle-stddev at tp1-rowgroup	4102040	4102040
+tpch/shuffle-stddev at tp1-rowgroup under opt	4102040	4102040
+tpch/shuffle-stddev at tp1-single	158282054	158282054
+tpch/shuffle-stddev at tp1-single under opt	158282054	158282054
+tpch/shuffle-stddev at tp4-rowgroup	13769984	13769984
+tpch/shuffle-stddev at tp4-rowgroup under opt	13769984	13769984
+tpch/shuffle-stddev at tp4-single	158282078	158282078
+tpch/shuffle-stddev at tp4-single under opt	158282078	158282078
+tpch/shuffle-stddev at tp4-sized	158282078	158282078
+tpch/shuffle-stddev at tp4-sized under opt	158282078	158282078

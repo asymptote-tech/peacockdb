@@ -150,8 +150,8 @@ struct RegionSink {
 /// Stopwatch over one output partition's work. When timing is off it touches neither
 /// the clock nor the driver, so the disabled path is one relaxed load.
 ///
-/// Nothing inside the region drains the stream, so a node's reported time is the time it
-/// would have taken unobserved — which is the property every benchmark record rests on.
+/// Nothing inside a region of a node's own call drains the stream, so a node's reported time is
+/// the time it would have taken unobserved — which is the property every benchmark record rests on.
 /// A CUDA failure here throws rather than degrading to host-only: a region reported with
 /// a device time it never measured is indistinguishable from a fast node.
 class ScopedNodeTimer {
@@ -861,16 +861,38 @@ uint64_t NodeSession::adopt(TableResult result) {
   return impl_->register_handle(std::move(result), impl_->measuring(), RegionSink::kAdopted);
 }
 
-void NodeSession::time_export(uint64_t handle, const std::function<void()>& body) {
-  RegionSink* sink = impl_->measuring();
-  const uint64_t seq = sink ? sink->producer_of(handle, "result_from_handle") : 0;
-  const uint64_t call_index = sink ? sink->take_call_index(seq, impl_->post_order.size()) : 0;
-  OptionalRange node_range([&] {
-    return std::to_string(seq) + "." + std::to_string(call_index) + " result_from_handle";
-  });
+namespace {
+/// `body` inside a region of the node that produced `handle`, named for `symbol`: the calls
+/// handed a handle and no seq, which C++ charges to the handle's producer.
+void time_on_producer(RegionSink* sink, size_t node_count, uint64_t handle, const char* symbol,
+                      const std::function<void()>& body) {
+  const uint64_t seq = sink ? sink->producer_of(handle, symbol) : 0;
+  const uint64_t call_index = sink ? sink->take_call_index(seq, node_count) : 0;
+  OptionalRange node_range(
+      [&] { return std::to_string(seq) + "." + std::to_string(call_index) + " " + symbol; });
   ScopedNodeTimer timer(sink, seq, 0, call_index);
   body();
   timer.stop();
+}
+}  // namespace
+
+void NodeSession::time_export(uint64_t handle, const std::function<void()>& body) {
+  time_on_producer(impl_->measuring(), impl_->post_order.size(), handle, "result_from_handle",
+                   body);
+}
+
+KeySummary NodeSession::key_summary(uint64_t handle, uint64_t column, uint64_t cap,
+                                    uint64_t* out_values) {
+  auto table = table_for(handle).view();
+  if (column >= static_cast<uint64_t>(table.num_columns()))
+    throw std::runtime_error("key_summary: column " + std::to_string(column) + " of a table of " +
+                             std::to_string(table.num_columns()) + " columns");
+  refuse_unread_key(table.column(static_cast<cudf::size_type>(column)));
+  KeySummary out;
+  time_on_producer(impl_->measuring(), impl_->post_order.size(), handle, "key_summary", [&] {
+    out = summarize_key(table.column(static_cast<cudf::size_type>(column)), cap, out_values);
+  });
+  return out;
 }
 
 std::vector<NodeRegion> NodeSession::collect_node_regions() {

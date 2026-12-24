@@ -1,162 +1,376 @@
 == anti-null-preserved-condition
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == bool-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == cross-empty-build
-rules=none
+rules=filters
+build loaders=0 keys=- rows=0 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == cross-projection
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == decimal15-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == decimal15-key-join
-rules=none
+rules=filters
+build loaders=0 keys=d_kdec15 rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == decimal38-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-all-null-aggregates
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-count-aggregates
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-dispersion-aggregates
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-grouped-count
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-pruned-count
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == empty-side-left-join
-rules=none
+rules=filters
+build loaders=- keys=d_k rows=0 outside_started=no
+fired filters=0 pruned=0
+scan scan=0 build=- started=no reached=no
 == empty-table-count
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == exists-null-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == exists-or-mark
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == finish-without-probe
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == full-join-null-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == full-join-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == in-is-null
 skipped: not enabled at this mode
 == indf-full-join
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == inner-join-hot-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == int8-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == interval-days-filter
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == interval-join-keyed
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == interval-join-keyless
-rules=none
+rules=filters
+build loaders=0 keys=- rows=50 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == interval-mixed-units
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == interval-month-clamp
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == interval-where
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == left-join-null-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == left-join-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == like-column-pattern
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == mark-cross-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-full
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-inner
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-left
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-left-anti
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-left-decimal
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-left-semi
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-mark
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-projection
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-right
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-right-anti
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == nl-right-semi
-rules=none
+rules=filters
+build loaders=0 keys=- rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == not-exists-null-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == not-in-correlated
-rules=none
+rules=filters
+build loaders=0 keys=s_z rows=200 outside_started=no
+build loaders=1 keys=s_z rows=8 outside_started=no
+build loaders=2 keys=s_z,s_y rows=200 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == not-in-uncorrelated
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+build loaders=1 keys=- rows=0 outside_started=no
+build loaders=2 keys=s_y rows=200 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == not-in-under-or
-rules=none
+rules=filters
+build loaders=0 keys=f_qty,f_k rows=20000 outside_started=no
+build loaders=0,1 keys=f_qty rows=19901 outside_started=no
+build loaders=0,1,2 keys=f_qty rows=18706 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
 == not-not-in
-rules=none
+rules=filters
+build loaders=0 keys=s_y rows=200 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == not-or-not-in
-rules=none
+rules=filters
+build loaders=0 keys=s_y rows=200 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == outer-on-true-empty
-rules=none
+rules=filters
+build loaders=0 keys=- rows=0 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == probe-exists-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == probe-not-exists-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == right-join-null-keys
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == right-join-residual
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == rollup-small-keys
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == scalar-subquery-cross
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+build loaders=0,1 keys=- rows=1 outside_started=no
+build loaders=0,1,2 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3 keys=- rows=1 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
 == sort-below-join
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=50 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == sort-desc-default
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sort-desc-limit
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sort-desc-nulls-first
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sort-desc-nulls-last
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sort-desc-string
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sort-mixed-keys
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == sparse-build-anti
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == sparse-build-full
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == sparse-build-right
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == sparse-probe-left
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == sparse-probe-semi
-rules=none
+rules=filters
+build loaders=0 keys=t_k rows=8 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == timestamp-ms-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == timestamp-ns-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == timestamp-s-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == timestamp-us-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == topk-below-anti-join
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=1950 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == topk-below-join
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=50 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == topk-below-nl-join
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == topk-below-semi-join
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=50 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == topk-over-joined-union
-rules=none
+rules=filters
+build loaders=0 keys=d_k rows=50 outside_started=no
+build loaders=2 keys=d_k rows=50 outside_started=yes
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == ts-key-join
-rules=none
+rules=filters
+build loaders=0 keys=d_ts_us rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == uint-key-group
-rules=none
+rules=filters
+fired filters=0 pruned=0
 == uint-key-join
-rules=none
+rules=filters
+build loaders=0 keys=d_ku32 rows=2000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no

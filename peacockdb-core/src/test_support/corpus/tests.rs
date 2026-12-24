@@ -6,13 +6,15 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{
-    CpuOracle, bytes_within, cpu_oracle_mode, dark_switches, line_row_order, physical_plan,
-    result_matches, result_section_body, rules_name_the_switches, run_logged, run_planned,
-    session_for, variant_answer_matches,
+    CpuOracle, answers_meet, cpu_oracle_mode, line_row_order, observed_nothing, physical_plan,
+    result_matches, result_section_body, run_cpu, run_logged, run_planned, session_for,
+    variant_answer_matches,
 };
+use crate::executor::ObserverCounts;
 use crate::optimizer::{DecisionLog, Fact};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs};
+use crate::test_support::dark::{bytes_within, dark_switches, rules_name_the_switches};
 use crate::test_support::device_answer::{GpuResultMode, gpu_result_mode};
 use crate::test_support::{
     AnswerOrder, CostModel, MODES, Regeneration, RowOrder, corpus_golden, fingerprint, mode_named,
@@ -377,5 +379,75 @@ async fn a_run_time_fact_lands_in_the_log_at_its_place() {
     assert_eq!(
         log.text(),
         "rules=none\nemitted node=1 rows=1\norder scan=2\n"
+    );
+}
+
+/// A corpus run asserts its report observed nothing. The same run's report with one count set
+/// by hand is refused, naming the count.
+#[tokio::test]
+async fn a_report_that_observed_a_build_is_refused() {
+    let mut run = run_cpu("tpch", "1", "q6", mode_named("tp1_single")).await;
+    assert_eq!(observed_nothing(&run.report), Ok(()));
+    for counts in [
+        ObserverCounts {
+            build_dones: 1,
+            ..ObserverCounts::default()
+        },
+        ObserverCounts {
+            prunes: 1,
+            ..ObserverCounts::default()
+        },
+        ObserverCounts {
+            row_groups_dropped: 2,
+            ..ObserverCounts::default()
+        },
+    ] {
+        run.report.observed = counts;
+        let said = observed_nothing(&run.report).expect_err("a count is not zero");
+        assert!(said.contains("observed its builds"), "{said}");
+        assert!(said.contains(&format!("{counts:?}")), "{said}");
+    }
+}
+
+/// `batches` with the first `Float64` cell of the first batch moved by `by`.
+fn nudged(batches: &[RecordBatch], by: fn(f64) -> f64) -> Vec<RecordBatch> {
+    let mut out = batches.to_vec();
+    let first = &out[0];
+    let at = first
+        .schema()
+        .fields()
+        .iter()
+        .position(|field| field.data_type() == &DataType::Float64)
+        .expect("a Float64 column");
+    let column = first
+        .column(at)
+        .as_any()
+        .downcast_ref::<Float64Array>()
+        .expect("a Float64 array");
+    let mut values: Vec<Option<f64>> = column.iter().collect();
+    values[0] = values[0].map(by);
+    let mut columns = first.columns().to_vec();
+    columns[at] = Arc::new(Float64Array::from(values));
+    out[0] = RecordBatch::try_new(first.schema(), columns).expect("the nudged batch");
+    out
+}
+
+/// q39's line declares `golden(no_sort, approx_std)`: an answer one place apart in the last
+/// digit meets the written one, and one a millionth apart does not.
+#[tokio::test]
+async fn an_answer_is_held_by_the_class_its_line_declares() {
+    let written = run_cpu("tpcds", "1", "q39", mode_named("tp1_single"))
+        .await
+        .batches;
+    let last_place = nudged(&written, |x| f64::from_bits(x.to_bits() + 1));
+    assert_eq!(
+        answers_meet("tpcds", "1", "q39", &written, &last_place).await,
+        Ok(())
+    );
+    let far = nudged(&written, |x| x + 1e-6);
+    assert!(
+        answers_meet("tpcds", "1", "q39", &written, &far)
+            .await
+            .is_err()
     );
 }

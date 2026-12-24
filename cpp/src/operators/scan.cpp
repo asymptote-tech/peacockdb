@@ -89,10 +89,8 @@ TableResult execute_scan(const fb::CudfScan* scan,
     paths.push_back(std::move(s));
   }
 
-  // Row-group pruning: decode ONLY the groups the serializer computed (the same
-  // DataFusion PruningPredicate the CPU path prunes with) unless this call overrides
-  // them — with the RG→partition map, or one batch of the loader.
-  // An empty override defers to the node's list, and an empty list reads all (#16).
+  // Decode only the row groups this call names: a lane of the RG→partition map, or one batch
+  // of the loader. An empty override defers to the node's list, and an empty list reads all.
   std::vector<cudf::size_type> rgs;
   if (!row_groups_override.empty()) {
     rgs.reserve(row_groups_override.size());

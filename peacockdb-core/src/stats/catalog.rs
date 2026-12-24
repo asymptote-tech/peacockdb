@@ -5,6 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+use datafusion::arrow::datatypes::DataType;
+
 use super::convert::scalar_as_i128;
 use super::encode::{Units, units};
 use super::footer::{self, Decoded, chunk_distinct, flat_leaf};
@@ -120,13 +122,18 @@ fn contradiction(footer: &Decoded, column: &str, ndv: u64) -> Option<String> {
     if units(data_type) == Units::None {
         return None;
     }
+    // A dictionary hint's bounds are of its value type.
+    let declared = match data_type {
+        DataType::Dictionary(_, values) => values.as_ref(),
+        plain => plain,
+    };
     let mut extent: Option<(i128, i128)> = None;
     for group in groups
         .iter()
         .filter(|g| g.nulls != Some(g.rows) && g.rows > 0)
     {
-        let least = scalar_as_i128(group.min.as_ref()?)?;
-        let greatest = scalar_as_i128(group.max.as_ref()?)?;
+        let least = scalar_as_i128(group.min.as_ref()?, declared)?;
+        let greatest = scalar_as_i128(group.max.as_ref()?, declared)?;
         extent = Some(extent.map_or((least, greatest), |(l, g)| (l.min(least), g.max(greatest))));
     }
     let (least, greatest) = extent?;

@@ -60,6 +60,21 @@ pub(crate) fn join_regions(report: &RunReport, regions: &[Region]) -> Result<Mea
         }
         per_entry.push(by_lane);
     }
+    // An observer's calls are on its batches' producers, numbered with theirs: claimed here
+    // into a total of their own, so no node is charged for them.
+    let mut observer: Option<Measured> = None;
+    for made in report.observer_calls.iter().flat_map(|calls| &calls.lanes) {
+        for call in made.recorded().unwrap_or_default() {
+            let found = per_region
+                .remove(&(call.seq, call.call_index))
+                .ok_or_else(|| unanswered(call.seq, call.call_index))?;
+            *observer.get_or_insert_with(Measured::default) += Measured {
+                out_rows: call.out_rows,
+                out_bytes: call.out_bytes,
+                ..found
+            };
+        }
+    }
     // What is left is what nothing claimed. Taken out above rather than counted, so a
     // second call on one key would be caught as an unanswered call rather than double-billed.
     if let Some((seq, call_index)) = per_region.keys().min().copied() {
@@ -72,6 +87,7 @@ pub(crate) fn join_regions(report: &RunReport, regions: &[Region]) -> Result<Mea
     Ok(Measurements {
         per_entry,
         per_call,
+        observer,
     })
 }
 

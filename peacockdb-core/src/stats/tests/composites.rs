@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use datafusion::arrow::array::Int64Array;
 
-use super::{scratch, write_table};
 use crate::stats::Method;
 use crate::stats::analyze::{analyze, count_dataset};
 use crate::stats::composites::CompositeList;
+use crate::tests::parquet::{scratch, write_table};
 
 const LIST: &str = "lineitem(l_partkey, l_suppkey)\nsupplier(s_suppkey, s_nationkey)\n";
 

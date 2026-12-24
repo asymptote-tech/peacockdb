@@ -12,9 +12,9 @@ mod cpu_batch;
 mod driver;
 mod errors;
 mod forwarder;
-mod key_values;
 #[cfg(not(feature = "rust-only"))]
 mod instrument;
+mod key_summary;
 mod pinned_cache;
 mod row_range;
 
@@ -40,11 +40,12 @@ use std::collections::{BTreeSet, HashMap};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
-use datafusion::arrow::array::RecordBatch;
+use datafusion::arrow::array::{Array, RecordBatch};
+use datafusion::arrow::datatypes::DataType;
 
 use crate::plan::ExecutorCategory;
 use crate::plan::PlanError;
-use crate::plan::{GpuNode, Reader, RowInterval};
+use crate::plan::{GpuLoadParquet, GpuNode, Reader, RowGroupMapping, RowInterval};
 use crate::wire::{AbiSymbol, FbKind, Seq};
 
 #[cfg(not(feature = "rust-only"))]
@@ -232,7 +233,15 @@ pub(crate) struct AbiCall {
 /// carries one null pointer rather than a vector's three words, which is the shape the C++
 /// side uses for the same reason.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct AbiCalls(Option<Box<Vec<AbiCall>>>);
+pub(crate) struct AbiCalls(Option<Box<Journal>>);
+
+/// The calls, and beside each the row groups it read: a scan's, `None` for every other
+/// symbol. Beside rather than inside, so an [`AbiCall`] stays `Copy`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Journal {
+    calls: Vec<AbiCall>,
+    row_groups: Vec<Option<Vec<u32>>>,
+}
 
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
 impl AbiCalls {
@@ -242,20 +251,40 @@ impl AbiCalls {
     }
 
     pub(crate) fn record(&mut self, call: AbiCall) {
-        if let Some(calls) = &mut self.0 {
-            calls.push(call);
+        if let Some(journal) = &mut self.0 {
+            journal.calls.push(call);
+            journal.row_groups.push(None);
+        }
+    }
+
+    /// [`record`](Self::record) for a scan, with the row groups it was handed.
+    pub(crate) fn record_scan(&mut self, call: AbiCall, groups: &[u32]) {
+        if let Some(journal) = &mut self.0 {
+            journal.calls.push(call);
+            journal.row_groups.push(Some(groups.to_vec()));
         }
     }
 
     /// `None` where the run was not measured, which is what keeps an unmeasured node from
     /// rendering as one that made no calls.
     pub(crate) fn recorded(&self) -> Option<&[AbiCall]> {
-        self.0.as_deref().map(Vec::as_slice)
+        self.0.as_deref().map(|journal| journal.calls.as_slice())
+    }
+
+    /// Per call [`recorded`](Self::recorded) holds, the row groups it read. Its reader is
+    /// `tests::gpu_tests::prune_cases`, so every other build sees it as dead.
+    #[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+    pub(crate) fn row_groups(&self) -> Option<&[Option<Vec<u32>>]> {
+        self.0
+            .as_deref()
+            .map(|journal| journal.row_groups.as_slice())
     }
 
     /// For the driver alone, to stamp `call_index` — see the field.
     pub(crate) fn recorded_mut(&mut self) -> Option<&mut [AbiCall]> {
-        self.0.as_deref_mut().map(Vec::as_mut_slice)
+        self.0
+            .as_deref_mut()
+            .map(|journal| journal.calls.as_mut_slice())
     }
 }
 
@@ -412,22 +441,114 @@ pub trait Backend: Sized {
     type Join: JoinExecutor<Self>;
     type Unload: UnloadExecutor<Self>;
 
-    /// A fresh instance set per call, so the driver instantiates per lane; `lane` is
-    /// needed because a loader's lane picks its own row groups out of the partitioner's
-    /// mapping. Construction lives here rather than on the node so that a node describes
-    /// what it computes and stops knowing that backends exist.
+    /// A fresh instance set per call, so the driver instantiates per lane. Construction lives
+    /// here rather than on the node, so a node describes what it computes, not the backends.
     ///
-    /// `post_order` is the node's position in a children-first walk, which is the address
-    /// `RecipePlan` indexes by. It rides in from `PlanIndex`, which computes it in the
-    /// walk it already makes: the schedule needs pre-order and the recipes are addressed
-    /// post-order, and a backend deriving the second from the first would be a third walk
-    /// that agrees with the other two by coincidence.
+    /// `post_order`, the node's position in a children-first walk, is the address `RecipePlan`
+    /// indexes by. `PlanIndex` computes it in the walk it already makes; a backend deriving it
+    /// from pre-order would be a third walk agreeing with the other two by coincidence.
+    ///
+    /// `groups` is a load's lane mapping, the lane's batches each a list of row groups, and
+    /// empty for every other node. The driver hands it in, not `partition_groups`, because it
+    /// may replace a mapping before the load's first run.
     fn executors_for(
         ctx: &Self::Context,
         node: &dyn GpuNode,
         post_order: usize,
         lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError>;
+}
+
+// What a join's build key holds, read for a filter that prunes the probe side in the same run
+// (`optimizer-port-design.md`, section 3.3). Only tests call these, so `dead_code` is checked
+// in a test build alone.
+
+/// The most distinct values a [`KeySummary`] lists. One more and the summary keeps the range
+/// alone, as the prototype's `IN_LIMIT` does.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) const KEY_VALUES_LIMIT: usize = 50;
+
+/// What one key column of a join's build holds. Each value is an `i128`: a signed integer as
+/// itself, an unsigned one by its declared type, a date as its days or milliseconds, a
+/// timestamp as its count in its unit, a decimal as its unscaled value.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct KeySummary {
+    /// The key's type as the plan schema declares it.
+    pub(crate) data_type: DataType,
+    pub(crate) min: Option<i128>,
+    pub(crate) max: Option<i128>,
+    /// The distinct non-NULL values, ascending; `None` above [`KEY_VALUES_LIMIT`], where a
+    /// scan is pruned by the range alone. `Some` of an empty list where no row has a non-NULL
+    /// key, which prunes every row group.
+    pub(crate) values: Option<Vec<i128>>,
+    /// Whether a NULL was seen.
+    pub(crate) null: bool,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl KeySummary {
+    /// The summary of no rows: what a build of no batch on any lane holds.
+    pub(crate) fn empty(data_type: DataType) -> Self {
+        Self {
+            data_type,
+            min: None,
+            max: None,
+            values: Some(Vec::new()),
+            null: false,
+        }
+    }
+}
+
+/// Whether a key of `data_type` has a [`KeySummary`]: the integers, the dates, the timestamps
+/// and `Decimal128`. A float, a string, a boolean or any other key has none, and its filter is
+/// not made.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn key_type_has_summary(data_type: &DataType) -> bool {
+    key_summary::has_summary(data_type)
+}
+
+/// The value at `row` of `array` read as `declared`, `None` for a NULL. An `Err` where the
+/// array does not hold `declared`'s values, or `declared` has no summary.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn key_value(
+    array: &dyn Array,
+    row: usize,
+    declared: &DataType,
+) -> Result<Option<i128>, String> {
+    key_summary::value(array, row, declared)
+}
+
+/// The summary of one array read as `declared`, or `None` where `declared` has no summary. An
+/// `Err` where the array does not hold `declared`'s values.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn reduce_key(
+    array: &dyn Array,
+    declared: &DataType,
+) -> Result<Option<KeySummary>, String> {
+    key_summary::reduce(array, declared)
+}
+
+/// The summaries of a key's lanes as one: the reduction of the lanes' rows together. A lane
+/// with no batch has no part, and no part at all is [`KeySummary::empty`].
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn merge_key_summaries(declared: &DataType, parts: &[KeySummary]) -> KeySummary {
+    key_summary::merge(declared, parts)
+}
+
+/// A backend that reads what a join's build key holds, from the batch a lane's build slot lends
+/// at its `BuildDone`. The CPU and GPU backends implement it; a test backend does not.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) trait KeyReader: Backend {
+    /// The summary of `column` of `batch` read as `declared`, the plan schema's type, or
+    /// `None` where that type has none; and the ABI calls the reading made. An `Err` leaves
+    /// the batch as it was.
+    fn read_key(
+        batch: &Self::Batch,
+        column: usize,
+        declared: &DataType,
+    ) -> Result<(Option<KeySummary>, AbiCalls), String>;
 }
 
 /// The CPU backend: every call relays to a DataFusion operator.
@@ -532,16 +653,6 @@ pub(crate) fn has_finish_pass(
     ctx: std::sync::Arc<datafusion::execution::TaskContext>,
 ) -> Result<bool, PlanError> {
     cpu_backend::has_finish_pass(node, build, probe, ctx)
-}
-
-/// Row `row` of `array` as `i128`, the units a key's range is compared in: a signed integer as
-/// itself, an unsigned one by its declared type, a date or a timestamp of any unit and zone as its
-/// count, a `Decimal128` as its unscaled value. NULL, and any other type, is none.
-pub(crate) fn value_as_i128(
-    array: &dyn datafusion::arrow::array::Array,
-    row: usize,
-) -> Option<i128> {
-    key_values::as_i128(array, row)
 }
 
 /// The routing a node declares, which is a property of the node rather than of a backend —
@@ -709,6 +820,13 @@ pub struct RunReport {
     /// marker names, and the reason a lane can be short of what its plan called for: not a
     /// bool, because a reader of a smaller number needs to know which limit produced it.
     pub(crate) satisfied: Vec<usize>,
+    /// Per node, the mapping a load read where it differs from its planned
+    /// `partition_groups`: an [`ObserverDecision::Prune`] replaced it. `None` everywhere else.
+    pub(crate) executed_groups: Vec<Option<RowGroupMapping>>,
+    /// Per [`BuildDone`] delivered, in order, the ABI calls its observer made: apart from the
+    /// plan's nodes, so the device time an observer spends is reported apart.
+    pub(crate) observer_calls: Vec<ObserverCalls>,
+    pub(crate) observed: ObserverCounts,
 }
 
 /// One measured region, as C++ reports it: which call it belonged to and what that call
@@ -788,6 +906,11 @@ pub(crate) struct Measurements {
     /// reads as absent rather than as free.
     per_entry: Vec<Vec<Vec<Option<Measured>>>>,
     per_call: HashMap<(Seq, u64), Measured>,
+    /// The calls observers made, summed: apart from every node's, since a region carries no
+    /// symbol and an observer's call is on its batch's producer. `None` where no observer
+    /// made a call.
+    #[cfg_attr(not(test), allow(dead_code))]
+    observer: Option<Measured>,
 }
 
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
@@ -805,6 +928,12 @@ impl Measurements {
     /// What one cuDF call cost, as the device reported it — the unit a record row is in.
     pub(crate) fn call(&self, seq: Seq, call_index: u64) -> Option<Measured> {
         self.per_call.get(&(seq, call_index)).copied()
+    }
+
+    /// What the run's observers' calls cost, summed; `None` where no observer made a call.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn observer(&self) -> Option<Measured> {
+        self.observer
     }
 }
 
@@ -1222,6 +1351,89 @@ pub fn run<B: Backend>(
 pub(crate) type OutputHook<'a, B> =
     Box<dyn FnMut(usize, usize, &<B as Backend>::Batch) -> Result<(), String> + 'a>;
 
+/// One lane of a join's build at its [`BuildDone`]: the batch in its build slot, or none where
+/// the build side ended without one, and that batch's rows.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct BuildLane<'r, B: Backend> {
+    pub(crate) batch: Option<&'r B::Batch>,
+    pub(crate) rows: u64,
+}
+
+/// What a run has started at a [`BuildDone`], read off the driver's record of calls. A run may
+/// stop there and hand `builds` to a new plan only where `elsewhere` is false, else the new
+/// plan runs a started node again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StopPoint {
+    /// The joins whose `BuildDone` has fired and that have called nothing but `SetBuild`, this
+    /// join among them, ascending.
+    pub(crate) builds: Vec<usize>,
+    /// Those joins and the subtrees under their build edges, ascending.
+    pub(crate) covered: Vec<usize>,
+    /// Whether a node outside `covered` has made a call.
+    pub(crate) elsewhere: bool,
+}
+
+/// A join's whole build, at the step its gate opens and before any lane's `SetBuild`. Nodes are
+/// the driver's pre-order indices, as [`RunReport`] names them. No load of the probe region
+/// has started.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct BuildDone<'r, B: Backend> {
+    pub(crate) join: usize,
+    /// One per lane, borrowed from the build slots.
+    pub(crate) lanes: Vec<BuildLane<'r, B>>,
+    /// Every load of the join's probe region, ascending.
+    pub(crate) loads: Vec<(usize, &'r GpuLoadParquet)>,
+    pub(crate) stop_point: StopPoint,
+}
+
+/// What a [`RunObserver`] asks of the driver at a [`BuildDone`]. An enum, so a later decision
+/// can stop the run.
+// The one observer, the filter in flight, runs in tests and in the corpus alone.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ObserverDecision {
+    /// `load` reads only `row_groups` of its planned mapping, cut into batches by
+    /// `plan::batch_shape`. Refused where a pruned load could change the answer.
+    Prune { load: usize, row_groups: Vec<u32> },
+}
+
+/// A [`RunObserver`]'s answer: its decisions, and the ABI calls it made reading the batches.
+/// The driver numbers those calls with every other call and reports them apart from the plan's
+/// nodes, in [`RunReport::observer_calls`].
+#[derive(Debug, Default)]
+pub(crate) struct ObserverAnswer {
+    pub(crate) decisions: Vec<ObserverDecision>,
+    /// One entry per lane, as [`BuildDone::lanes`], or none where the observer made no call.
+    pub(crate) calls: Vec<AbiCalls>,
+}
+
+/// The ABI calls an observer made at one [`BuildDone`]: the event's join, and per lane of it
+/// the calls made on that lane's batch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ObserverCalls {
+    pub(crate) join: usize,
+    pub(crate) lanes: Vec<AbiCalls>,
+}
+
+/// Sees each join's [`BuildDone`] in the run it watches, with the run's context. An `Err`
+/// fails the run and names the join.
+pub(crate) trait RunObserver<B: Backend> {
+    fn build_done(
+        &mut self,
+        event: &BuildDone<'_, B>,
+        ctx: &B::Context,
+    ) -> Result<ObserverAnswer, String>;
+}
+
+/// What the observers of a run did. All zero in a run with no observer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ObserverCounts {
+    pub(crate) build_dones: usize,
+    pub(crate) prunes: usize,
+    /// Over every load: the planned mapping's row groups less the executed mapping's.
+    pub(crate) row_groups_dropped: usize,
+}
+
 /// What a run over several roots answers.
 // Its producer is `run_roots`, whose callers are tests until the fuser runs a fused plan.
 #[cfg_attr(not(test), allow(dead_code))]
@@ -1272,5 +1484,19 @@ pub(crate) fn run_with_hook<B: Backend>(
     budget: Option<usize>,
     hook: Option<OutputHook<'_, B>>,
 ) -> Result<RunReport, RunError> {
-    driver::run_with_hook::<B>(root, ctx, budget, hook)
+    run_observed::<B>(root, ctx, budget, hook, None)
+}
+
+/// [`run`] with an optional [`OutputHook`] and an optional [`RunObserver`]. With no observer,
+/// no [`BuildDone`] is built. Production passes none. A corpus cell passes the filter in flight
+/// only when its knobs turn `filters` on.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn run_observed<'a, B: Backend>(
+    root: &'a dyn GpuNode,
+    ctx: &'a B::Context,
+    budget: Option<usize>,
+    hook: Option<OutputHook<'a, B>>,
+    observer: Option<&'a mut dyn RunObserver<B>>,
+) -> Result<RunReport, RunError> {
+    driver::run_observed::<B>(root, ctx, budget, hook, observer)
 }

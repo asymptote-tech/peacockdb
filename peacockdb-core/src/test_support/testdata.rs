@@ -24,6 +24,15 @@ pub(crate) fn rewrite_source_file(rel: &str, text: &str) {
     rewrite(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel), text)
 }
 
+/// Replaces `rel` under `llm-wiki/artifacts/` in the checkout the binary was built from with
+/// `text`. Only for `UPDATE_CANONICAL`, which a staged host never sets. Kept for
+/// `test_support/mod.rs`, whose facade is the one caller.
+#[cfg(test)]
+pub(crate) fn rewrite_artifact(rel: &str, text: &str) {
+    let artifacts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../llm-wiki/artifacts");
+    rewrite(&artifacts.join(rel), text)
+}
+
 /// `text` staged as `<path>.new` and renamed over `path`, so a reader sees the old file or the
 /// new one, never a part.
 pub(crate) fn rewrite(path: &Path, text: &str) {

@@ -60,6 +60,7 @@ fn load(table: &str, columns: &[&str], lanes: u32, nullable: bool) -> Box<dyn Gp
         (0..lanes).map(|lane| vec![vec![lane]]).collect(),
         &scan,
         int64(columns),
+        crate::plan::Batching::Off,
     ))
 }
 
@@ -573,6 +574,7 @@ impl Relations {
             vec![vec![vec![0]]],
             &scan,
             int64(names),
+            crate::plan::Batching::Off,
         );
         shuffled(Box::new(load), vec![0], 2)
     }

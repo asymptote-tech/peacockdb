@@ -21,10 +21,23 @@ with `order` alone held to stage O. It closes #20.
   `estimator` (9) lists each node whose figures differ between the exact and the HyperLogLog
   sidecars in `llm-wiki/artifacts/estimator/`; the mark-count parity of stages O and OF holds by
   the same naming of columns.
-- The sf40 orders check made again with the order on; ratios and orders that differ from sf1's
-  reported in `llm-wiki/artifacts/order-on/` (5.1). From `estimator` (9): the sf40 samples,
-  `testdata/stats/<bench>.sf40.samples`, written by `peacockdb analyze` beside the sf40 sidecars
-  and committed with the first sf40 plans the order is on for.
+- Parity in the opt cells, pointed at stage OF, with "At the most" and the floor. Parity, pbench's
+  rule included, runs only with exactly `filters` on. Once `order` is on, it stops, and no test goes
+  red for it. `test_support/stage_f.rs` compiles in stage F alone.
+- The whole sf40 orders check (5.1):
+  - the generator of the sf40 plans and decision logs, and their file format under
+    `testdata/goldens/<ds>.sf40/`;
+  - the digest of the sf1 node lines they are made beside, and its CI test;
+  - the sf40 data on a local disk for the generator.
+
+  Ratios and orders that differ from sf1's are reported in `llm-wiki/artifacts/order-on/`. From
+  `estimator` (9): the sf40 samples, `testdata/stats/<bench>.sf40.samples`, written by
+  `peacockdb analyze` beside the sf40 sidecars and committed with the first sf40 plans the order is
+  on for.
+- The planning budget checked on sf40: each count of the sf40 plans against the limit that
+  `join-order` set from sf1 (section 6). A count over its limit changes the limit here.
+- A replacement for `filters-on`'s node-line check, which holds only while no rule moves a plan.
+  The digest calls that check's function, `test_support::planned_node_lines`.
 - q20's condition (1 or 3) on with the order, held within the bar (4.3).
 - From `clusters` (11):
   - the statistics in the device opt cells, and the HyperLogLog pass in CI;
@@ -54,8 +67,8 @@ with `order` alone held to stage O. It closes #20.
 ## Scope, roughly
 
 The variants' knobs and the `order`-alone cell in the registry; regenerated opt goldens; the
-checks and their red tests; the HyperLogLog pass in `pipeline.yml`; `testdata/goldens/<ds>.sf40/`;
-the pages' sentences on what is on.
+checks and their red tests; the HyperLogLog pass in `pipeline.yml`; the sf40 generator, its digest
+test and `testdata/goldens/<ds>.sf40/`; the pages' sentences on what is on.
 
 ## Verification bar, roughly
 

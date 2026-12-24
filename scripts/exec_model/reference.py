@@ -3,9 +3,20 @@
 --reference`). Per mode, `<mode>.cpu.txt` (stage `written`) or what the stage decided
 (`optimizer/stages.py`), and `<mode>.costs.txt`: the goldens' five lines, a stage's own `fired`
 line, and `pandas`. `inputs.txt` holds per section the digests of its inputs and of the code beside
-them; a section whose inputs stand is kept. `differences.txt`, kept by hand, lists what a stage does
-apart from the engine: `<query> <mode|*> <Kind@post-order|scan|cluster|answer> <cause>`. A stage in
-`READS` reuses that stage's run of a query it adds nothing to.
+them; a section whose inputs stand is kept. A stage in `READS` reuses that stage's run of a query
+it adds nothing to.
+
+`differences.txt`, kept by hand, lists what a stage does apart from the engine. A blank line, or
+one that starts with `#`, is skipped. Each other line is `<query> <mode|*> <node> <cause>`: `*` is
+each of the five modes, and `<cause>` is the rest of the line. `<node>` is one of these:
+- `Kind@post-order`: a node of the run, named as `node_runs` names it;
+- `scan` or `cluster`: a scan or cluster that a stage over `written` decides apart from the engine;
+- `answer`: the stage's answer is not DuckDB's;
+- `cost`: the engine's opt cost is not the stage's `optimized` cost;
+- `fact:<kind>.<field>`: a field of a fact in the engine's decision log differs. The kind is the
+  fact line's first word, for example `fact:build.outside_started`.
+Stage F's list takes `cost` and `fact:` alone, because the engine's tests read it
+(`peacockdb-core/src/test_support/stage_f/differences.rs`).
 """
 
 from __future__ import annotations
@@ -208,7 +219,7 @@ class Difference:
     query: str
     #: a mode, or `*` for every one
     mode: str
-    #: `Kind@post-order`, `scan` or `cluster` (the stages over `written`), or `answer`
+    #: what differs, one of the `<node>` values of the module docstring
     node: str
     cause: str
 

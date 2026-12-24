@@ -73,7 +73,8 @@ pub(crate) struct OptimizerKnobs {
 
 /// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
 /// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
-/// is a default. `order` reads them through `optimizer::Estimator`.
+/// is a default. `order` reads them through `optimizer::Estimator`. The filter in flight reads
+/// the cache itself when it is made.
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {
     pub(crate) catalog: &'a StatisticsCatalog,

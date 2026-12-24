@@ -50,6 +50,11 @@ impl<T: Batch> OutQueue<T> {
         self.position(reader).is_some()
     }
 
+    /// The reader's next batch, left in place.
+    pub(crate) fn peek(&self, reader: usize) -> Option<&T> {
+        self.position(reader).map(|at| &self.entries[at].batch)
+    }
+
     pub(crate) fn front_rows(&self, reader: usize) -> Option<u64> {
         self.position(reader).map(|at| self.entries[at].rows())
     }

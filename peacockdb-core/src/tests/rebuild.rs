@@ -11,6 +11,7 @@ use std::sync::Arc;
 use datafusion::arrow::datatypes::{DataType, Field, Schema as ArrowSchema};
 use datafusion::common::{JoinType, ScalarValue};
 
+use crate::plan::Batching;
 use crate::plan::ColumnOrder;
 use crate::plan::GpuNode;
 use crate::plan::RowGroupMeta;
@@ -288,12 +289,15 @@ fn source_named(table: &str) -> Box<dyn GpuNode> {
         vec![vec![vec![0], vec![1]], vec![vec![2]]],
         &scan,
         columns(),
+        Batching::Sized {
+            target_batch_bytes: 900,
+        },
     ))
 }
 
 /// The second table, differing from the first in every field a loader carries: the file,
-/// the projection, the mapping's shape, the survivors, which column can be NULL, and the
-/// schema above it.
+/// the projection, the mapping's shape, the survivors, which column can be NULL, the schema
+/// above it, and the batching.
 fn other_source() -> Box<dyn GpuNode> {
     let scan = ScanMetadata {
         file: "/region.parquet".to_string(),
@@ -311,6 +315,7 @@ fn other_source() -> Box<dyn GpuNode> {
         vec![vec![vec![4]]],
         &scan,
         other_columns(),
+        crate::plan::Batching::Off,
     ))
 }
 

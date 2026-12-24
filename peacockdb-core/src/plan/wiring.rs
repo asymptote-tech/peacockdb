@@ -634,6 +634,7 @@ fn remapped(
         mapping,
         &scan_of(load),
         schema,
+        batching,
     )))
 }
 

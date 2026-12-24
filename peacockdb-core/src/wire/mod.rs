@@ -50,6 +50,7 @@ pub(crate) type Seq = u32;
 /// The entry points. Two of them take runtime bounds instead of a seq, which is the reason
 /// they exist: a frozen node cannot carry a number that is known only once the rows have
 /// been counted. The three join symbols address one `CudfJoin` seq for the life of a session.
+/// `KeySummary` reads a build batch for an observer and is in no recipe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AbiSymbol {
     ExecuteNode,
@@ -59,6 +60,9 @@ pub(crate) enum AbiSymbol {
     JoinBuild,
     JoinProbe,
     JoinFinish,
+    // Made by the device's key reading alone, which a rust-only build has none of.
+    #[cfg_attr(feature = "rust-only", allow(dead_code))]
+    KeySummary,
 }
 
 impl AbiSymbol {
@@ -71,6 +75,7 @@ impl AbiSymbol {
             Self::JoinBuild => "join_build",
             Self::JoinProbe => "join_probe",
             Self::JoinFinish => "join_finish",
+            Self::KeySummary => "key_summary",
         }
     }
 }

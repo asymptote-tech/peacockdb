@@ -13,7 +13,7 @@
 use std::fmt::Write as _;
 
 use super::dag_walk;
-use super::node_text::{join_parts, lanes_of, node_line_parts, numbers};
+use super::node_text::{join_parts, lanes_of, nested, node_line_parts, numbers};
 use crate::executor::RunReport;
 use crate::plan::{GpuNode, PlanDag};
 
@@ -93,6 +93,10 @@ fn render_node(
     }
     if report.rows_skipped[node] > 0 {
         let _ = write!(text, " rows_skipped={}", report.rows_skipped[node]);
+    }
+    // Only where a load read other than its planned mapping, which its node line keeps.
+    if let Some(executed) = &report.executed_groups[node] {
+        let _ = write!(text, " executed_groups={}", nested(executed));
     }
     text.push('\n');
 }

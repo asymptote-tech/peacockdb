@@ -20,6 +20,7 @@ mod benchmark_tree;
 // does not compile; its test runs in every shape.
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
 mod benchmark_trailer;
+mod committed;
 mod corpus;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_benchmark;
@@ -27,6 +28,7 @@ mod corpus_golden;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_gpu;
 mod cost_model;
+mod dark;
 // The device corpus tier is its only caller outside its own tests, and a rust-only build
 // does not compile that tier — the comparison lives here precisely so the rung that cannot
 // run a device can still show it failing.
@@ -53,6 +55,7 @@ mod registry;
 mod result_text;
 mod schema_validation;
 mod sirius_results;
+mod stage_f;
 mod testdata;
 #[cfg(test)]
 mod tests;
@@ -62,13 +65,11 @@ use std::path::{Path, PathBuf};
 
 use datafusion::arrow::array::RecordBatch;
 use datafusion::arrow::datatypes::{DataType, Schema as ArrowSchema};
-#[cfg(not(feature = "rust-only"))]
 use datafusion::execution::context::SessionContext;
 
 use crate::executor::{CpuBackend, OutputHook, PlanIndex};
 #[cfg(not(feature = "rust-only"))]
-use crate::executor::{GpuBackend, GpuBatch};
-#[cfg(not(feature = "rust-only"))]
+use crate::executor::{GpuBackend, GpuBatch, RunObserver, RunReport};
 use crate::plan::GpuNode;
 use crate::planner::{BatchSizing, OptimizerKnobs, PlanKnobs, SMALL_TABLE_BYTES};
 
@@ -88,6 +89,14 @@ pub fn testdata_root() -> PathBuf {
 /// rewrite of a compiled-in list. Write-only: no path into the checkout is handed out.
 pub fn rewrite_source_file(rel: &str, text: &str) {
     testdata::rewrite_source_file(rel, text)
+}
+
+/// Replaces an artifact under `llm-wiki/artifacts/` with `text`, for an `UPDATE_CANONICAL`
+/// rewrite of a compiled-in artifact. Write-only, as [`rewrite_source_file`]. Kept for
+/// `tests/key_stats.rs`, which writes `key-stats/builds.tsv`.
+#[cfg(test)]
+pub(crate) fn rewrite_artifact(rel: &str, text: &str) {
+    testdata::rewrite_artifact(rel, text)
 }
 
 pub fn data_dir_for(dataset: &str, sf: &str) -> PathBuf {
@@ -236,6 +245,12 @@ const OFF: OptimizerKnobs = OptimizerKnobs {
     replan: false,
 };
 
+/// The switches stage F ran: filters in flight and no other rule.
+pub(crate) const FILTERS_ALONE: OptimizerKnobs = OptimizerKnobs {
+    filters: true,
+    ..OFF
+};
+
 /// The written plan's name, which no case name or file name spells.
 pub const WRITTEN: &str = "written";
 
@@ -248,7 +263,10 @@ pub const VARIANTS: [Variant; 2] = [
     },
     Variant {
         name: "opt",
-        knobs: OFF,
+        knobs: OptimizerKnobs {
+            filters: true,
+            ..OFF
+        },
     },
 ];
 
@@ -261,12 +279,6 @@ pub fn variant_named(name: &str) -> &'static Variant {
             let known: Vec<&str> = VARIANTS.iter().map(|variant| variant.name).collect();
             panic!("unknown variant '{name}' (expected one of {known:?})")
         })
-}
-
-/// Whether `variant` runs with every optimizer switch off, so its answers and goldens are the
-/// written plan's.
-pub fn knobs_are_off(variant: &str) -> bool {
-    variant_named(variant).knobs == OFF
 }
 
 /// The datasets the corpus covers, each at the one scale factor its goldens are written for.
@@ -377,6 +389,8 @@ pub struct RunNode<'a> {
     pub batch_bytes: Vec<Vec<u64>>,
     pub abandoned: Vec<u64>,
     pub rows_skipped: u64,
+    /// A load's mapping as it ran, where it differs from the `partition_groups` its line keeps.
+    pub executed_groups: Option<Vec<Vec<Vec<u32>>>>,
     /// Indices into the same vector. Depth is the tree, so the parent of a node is the
     /// nearest one above it at one less.
     pub children: Vec<usize>,
@@ -392,6 +406,12 @@ pub fn ordered_sections(text: &str) -> Vec<(String, String)> {
     golden_text::ordered_sections(text)
 }
 
+/// The node lines of a `.cpu.txt` section without `output_rows` and `output_bytes`. The plan
+/// fixes the rest of a node line, so two runs of one plan have these lines equal.
+pub fn planned_node_lines(section: &str) -> Vec<String> {
+    golden_text::planned_node_lines(section)
+}
+
 /// Every section where the two texts disagree, one line per section.
 pub fn section_differences(canonical: &str, actual: &str) -> Vec<String> {
     golden_text::section_differences(canonical, actual)
@@ -400,6 +420,12 @@ pub fn section_differences(canonical: &str, actual: &str) -> Vec<String> {
 /// The first line two texts differ on, with a window around the differing column.
 pub fn line_difference(expected: &str, actual: &str) -> String {
     golden_text::line_difference(expected, actual)
+}
+
+/// `[[[0,1],[2]],[]]`, a mapping as the run and benchmark texts print one: lanes, then
+/// batches, then row groups.
+pub fn nested_groups(text: &str) -> Vec<Vec<Vec<u32>>> {
+    golden_text::nested_groups(text)
 }
 
 /// One `.cpu.txt` section: the early-exit marker and every node under it, in file order.
@@ -417,6 +443,8 @@ pub struct BenchNode<'a> {
     pub total_us: u64,
     pub batch_rows: Option<Vec<Vec<u64>>>,
     pub batch_bytes: Option<Vec<Vec<u64>>>,
+    /// As `RunNode`'s.
+    pub executed_groups: Option<Vec<Vec<Vec<u32>>>>,
     /// Indices into the same vector, as `RunNode`'s.
     pub children: Vec<usize>,
 }
@@ -500,7 +528,8 @@ inventory::collect!(RegistryEntry);
 /// submitted by the `none` arm too, so a declaration with no cases is still readable.
 ///
 /// What reads it is the pairing between the oracles, which is a property of the line
-/// rather than of a run, and the DuckDB comparison the line's first oracle names.
+/// rather than of a run, and the DuckDB comparison the line's first oracle names. In the
+/// crate's test binary, `device_answer::declared_class` reads the device's class off it.
 #[derive(Debug)]
 pub struct CorpusDeclaration {
     pub dataset: &'static str,
@@ -1260,6 +1289,32 @@ pub(crate) fn answer_on_the_device(
     gpu_session::answer_alone(tree, join_scratch, what)
 }
 
+/// `tree` run on the device, watched by `observer` where one is given, through a session over
+/// it: its report and the regions the device recorded. Node timing is the caller's to turn on.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+pub(crate) fn measured_on_the_device(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: Option<&mut dyn RunObserver<GpuBackend>>,
+    what: &str,
+) -> (RunReport, Vec<crate::executor::Region>) {
+    gpu_session::measured_alone(tree, join_scratch, observer, what)
+}
+
+/// `tree` run on the device watched by `observer`, through a session over it: its report, which
+/// a measured run fills with each scan call's row groups.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))]
+pub(crate) fn observed_on_the_device(
+    tree: &dyn GpuNode,
+    join_scratch: u64,
+    observer: &mut dyn RunObserver<GpuBackend>,
+    what: &str,
+) -> RunReport {
+    gpu_session::observed_alone(tree, join_scratch, observer, what)
+}
+
 /// Each root's answer on the device, in root order, the roots run as one plan through one
 /// session over all of them.
 #[cfg(not(feature = "rust-only"))]
@@ -1371,6 +1426,81 @@ pub async fn gpu_case(
     .await
 }
 
+/// A query planned with some knobs and run on one backend, the filter in flight watching where
+/// the knobs turn `filters` on. The device's opt entry and its CPU counterpart give one.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // readers: the device tests
+pub(crate) struct SwitchedRun {
+    pub(crate) tree: Box<dyn GpuNode>,
+    pub(crate) report: crate::executor::RunReport,
+    pub(crate) batches: Vec<RecordBatch>,
+    /// The decision log, the observer's facts in it.
+    pub(crate) log: crate::optimizer::DecisionLog,
+    pub(crate) observer: Option<crate::optimizer::InFlight>,
+}
+
+/// `query` planned at `mode` with `switches` and run on the CPU, over a `FooterCache` of its
+/// own.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_cpu(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    corpus::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+}
+
+/// `query` planned at `mode` with `switches` and run on the device by the device's opt entry,
+/// which the device opt cell also calls. Where `switches` turn `filters` on, the filter in flight
+/// runs over a `FooterCache` of its own.
+#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) async fn switched_on_the_device(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    mode: &Mode,
+    switches: OptimizerKnobs,
+) -> SwitchedRun {
+    let what = format!("{dataset}/{query} at {} on a device", mode.name);
+    corpus_gpu::run_on_the_device(dataset, sf, query, mode, switches, false, &what).await
+}
+
+/// Stage F's committed texts of one dataset at one mode: the prototype's written plan run with
+/// filters in flight and no other rule (`scripts/exec_model/testdata/reference/<dataset>/F/`).
+#[derive(Clone, Copy)]
+pub struct StageF<'a> {
+    /// `<mode>.survivors.txt`.
+    pub survivors: &'a str,
+    /// `<mode>.costs.txt`.
+    pub costs: &'a str,
+    /// `differences.txt`, one for the five modes.
+    pub differences: &'a str,
+}
+
+/// Stage F at `mode`, or `None` for pbench, which it did not run.
+pub fn stage_f(dataset: &str, mode: &str) -> Option<StageF<'static>> {
+    stage_f::reference(dataset, mode)
+}
+
+/// What an `.opt.cost.txt` text has apart from stage F at `mode`, one line each. `written` is the
+/// `.cost.txt` text beside it, whose costs stage F planned at.
+pub fn costs_off_stage_f(
+    mode: &str,
+    opt: &str,
+    written: &str,
+    stage_f: &StageF<'_>,
+) -> Vec<String> {
+    stage_f::costs_off_stage_f(mode, opt, written, stage_f)
+}
+
+/// `Err` where the filters that fired, or the prunes, sum over an `.opt.decisions.txt` text to
+/// less than over stage F's `costs` text.
+pub fn fired_below_stage_f(decisions: &str, costs: &str) -> Result<(), String> {
+    stage_f::fired_below_stage_f(decisions, costs)
+}
+
 /// Which mode authors `.result.txt`: the last mode the query declares, in the fixed
 /// sequence of five.
 pub fn authoritative_mode(dataset: &str, sf: &str, query: &str) -> Option<&'static Mode> {
@@ -1395,6 +1525,21 @@ pub(crate) fn result_matches(
     batches: &[RecordBatch],
 ) -> Result<(), String> {
     corpus::result_matches(section, mode, order, batches)
+}
+
+/// Two answers of `query` held to each other by the answer rule (`optimizer-port-design.md`,
+/// section 1), each cell by the class its line declares for the device. Its callers are
+/// `tests::end_to_end::prune`, `tests::gpu_tests::prune_cases` and
+/// `tests::gpu_tests::filters_cases`, so a `test-support` build without `test` sees it as dead.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) async fn answers_meet(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+    want: &[RecordBatch],
+    got: &[RecordBatch],
+) -> Result<(), String> {
+    corpus::answers_meet(dataset, sf, query, want, got).await
 }
 
 /// `max(0, min(n, |unlimited| - m))` for `LIMIT n OFFSET m`.
@@ -1462,6 +1607,18 @@ pub fn declared_for(dataset: &str, sf: &str, mode: &str) -> Vec<(String, Option<
 #[cfg(not(feature = "rust-only"))]
 pub fn results_file(device: &str, dataset: &str, sf: &str, mode: &str, variant: &str) -> PathBuf {
     corpus_benchmark::results_file(device, dataset, sf, mode, variant)
+}
+
+/// What the tree's loads read, compressed, and emitted in one run, the benchmark's `[load-bytes]`
+/// line. It names engine types, so it stays `pub(crate)`; a rust-only build calls it from tests
+/// alone.
+#[cfg_attr(all(feature = "rust-only", not(test)), allow(dead_code))]
+pub(crate) fn load_bytes(
+    tree: &dyn crate::plan::GpuNode,
+    report: &crate::executor::RunReport,
+    what: &str,
+) -> (u64, u64) {
+    benchmark_trailer::load_bytes(tree, report, what)
 }
 
 // --- the per-device case lists -------------------------------------------------
@@ -1864,7 +2021,7 @@ pub(crate) fn assert_fit_to_measure(what: &str) {
 }
 
 /// `query` planned at `mode` over `dataset` at `sf`: the session and the tree.
-#[cfg(not(feature = "rust-only"))]
+#[cfg_attr(feature = "rust-only", allow(dead_code))]
 pub(crate) async fn plan_at(
     dataset: &str,
     sf: &str,

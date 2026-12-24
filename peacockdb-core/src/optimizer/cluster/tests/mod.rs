@@ -65,6 +65,7 @@ pub(crate) fn scan_on(
         (0..lanes).map(|lane| vec![vec![lane]]).collect(),
         &scan,
         int64(columns),
+        crate::plan::Batching::Off,
     ))
 }
 

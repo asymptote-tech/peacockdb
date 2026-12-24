@@ -24,7 +24,7 @@ use datafusion::parquet::file::reader::{FileReader, SerializedFileReader};
 
 use crate::plan::{AggCall, PlanAgg};
 
-use crate::executor::{AbiCall, CallStats, NodeTiming, set_node_timing};
+use crate::executor::{AbiCall, CallStats};
 use crate::executor::{Region, RowRange, collect_regions};
 
 use crate::plan::{BinaryOp, Expr, NamedExpr};
@@ -61,6 +61,7 @@ use crate::test_support::GPU_BUDGET;
 // The device writes them into three row groups, which is how a lane comes to have three
 // batches.
 use crate::tests::executor_cases::INPUT;
+use crate::tests::gpu_tests::measuring::Measuring;
 
 fn keys() -> Vec<&'static str> {
     INPUT.iter().map(|(k, _)| *k).collect()
@@ -146,6 +147,7 @@ fn mapped(partition_groups: Vec<Vec<Vec<u32>>>) -> Box<dyn GpuNode> {
         partition_groups,
         &scan,
         Schema::new(Arc::new(columns())),
+        crate::plan::Batching::Off,
     ))
 }
 
@@ -360,24 +362,6 @@ fn summing(output: &str) -> AggregateBody {
             outputs: vec![Field::new(output, DataType::Int64, true)],
         }],
         finalize: None,
-    }
-}
-
-/// Timing on for the body of one case, and off again however it ends. The switch is
-/// process-global and every case in this binary shares the process, so a case that panics
-/// with it on would measure every case after it.
-struct Measuring;
-
-impl Measuring {
-    fn on() -> Self {
-        set_node_timing(NodeTiming::Events);
-        Self
-    }
-}
-
-impl Drop for Measuring {
-    fn drop(&mut self) {
-        set_node_timing(NodeTiming::Off);
     }
 }
 

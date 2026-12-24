@@ -149,6 +149,7 @@ add_library(peacock_gpu SHARED
   src/gpu_executor.cpp
   src/expr.cpp
   src/interval.cpp
+  src/key_summary.cpp
   src/column_refs.cpp
   src/node_session.cpp
   src/table_result.cpp
@@ -218,7 +219,8 @@ set_tests_properties(peacock_gpu_tests PROPERTIES LABELS "gpu")
 add_executable(peacock_plan_tests tests/gpu/test_plan_executor.cpp tests/gpu/test_grouping_id.cpp
   tests/gpu/test_aggregate_no_input.cpp tests/gpu/test_column_refs.cpp
   tests/gpu/test_aggregate_builder.cpp tests/gpu/test_interval_arithmetic.cpp
-  tests/gpu/test_pinned_scan.cpp tests/gpu/test_scan_reader.cpp tests/gpu/test_handle_duplicate.cpp)
+  tests/gpu/test_pinned_scan.cpp tests/gpu/test_scan_reader.cpp tests/gpu/test_handle_duplicate.cpp
+  tests/gpu/test_key_summary.cpp)
 target_include_directories(peacock_plan_tests PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
   ${CMAKE_CURRENT_SOURCE_DIR}/src

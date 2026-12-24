@@ -379,7 +379,8 @@ pub(crate) fn name_at(schema: Option<&Schema>, index: u32) -> String {
         .unwrap_or_else(|| "?".to_string())
 }
 
-fn nested(groups: &[Vec<Vec<u32>>]) -> String {
+/// `[[[0,1],[2]],[[3]]]`: lanes, then batches, then row groups, as a load's mapping renders.
+pub(crate) fn nested(groups: &[Vec<Vec<u32>>]) -> String {
     let partitions: Vec<String> = groups
         .iter()
         .map(|batches| {

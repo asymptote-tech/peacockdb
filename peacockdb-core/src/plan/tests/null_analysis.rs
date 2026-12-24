@@ -49,6 +49,7 @@ fn source(nullable: &[bool]) -> Box<dyn GpuNode> {
         vec![vec![vec![0]]],
         &scan,
         schema,
+        crate::plan::Batching::Off,
     ))
 }
 
@@ -242,6 +243,7 @@ fn rowmarker_source() -> Box<dyn GpuNode> {
         vec![vec![vec![0]]],
         &scan,
         Schema::rowmarker(),
+        crate::plan::Batching::Off,
     ))
 }
 

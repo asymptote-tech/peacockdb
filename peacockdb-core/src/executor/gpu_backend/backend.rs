@@ -49,6 +49,7 @@ impl Backend for GpuBackend {
         node: &dyn GpuNode,
         post_order: usize,
         lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError> {
         // Routing and a hold buffer's store are the driver's, and an empty relation reads
         // nothing, so none has a recipe to look for: its absence is what they mean rather
@@ -81,8 +82,8 @@ impl Backend for GpuBackend {
         };
         let input = |ordinal: usize| out(node.children()[ordinal]);
         Ok(match as_node_ref(node) {
-            NodeRef::LoadParquet(load) => {
-                NodeExecutors::Source(GpuSource::new(site, recipe, load, &out(node))?)
+            NodeRef::LoadParquet(_) => {
+                NodeExecutors::Source(GpuSource::new(site, recipe, groups, &out(node))?)
             }
             NodeRef::Filter(_) | NodeRef::Project(_) | NodeRef::Sort(_) => {
                 NodeExecutors::Exec(GpuExec::new(site, recipe, None, &out(node))?)

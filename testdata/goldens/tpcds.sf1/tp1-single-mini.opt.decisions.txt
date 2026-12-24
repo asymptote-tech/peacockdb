@@ -1,164 +1,2448 @@
 == q1
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=0,1,2 keys=ctr_customer_sk rows=49499 outside_started=no
+build loaders=0,1,2,3 keys=ctr_store_sk rows=49493 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+build loaders=4 keys=d_date_sk rows=366 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=0,1
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=0,1
 == q2
-rules=none
+rules=filters
+build loaders=0 keys=d_week_seq rows=365 outside_started=no
+build loaders=0,1,2,3 keys=d_week_seq1 rows=365 outside_started=no
+build loaders=1 keys=d_date_sk rows=73049 outside_started=no
+build loaders=4 keys=d_week_seq rows=365 outside_started=no
+build loaders=5 keys=d_date_sk rows=73049 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3 started=no reached=no
+scan scan=7 build=4 started=no reached=no
+scan scan=7 build=5 started=no reached=no
 == q3
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=39 outside_started=no
+build loaders=1 keys=d_date_sk rows=6000 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
 == q4
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1,2 keys=customer_id rows=37923 outside_started=no
+build loaders=0,1,2,3,4,5 keys=customer_id rows=14467 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=customer_id rows=3793 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11 keys=customer_id rows=502 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=customer_id rows=67 outside_started=no
+build loaders=1 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=10 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=12 keys=d_date_sk rows=365 outside_started=no
+build loaders=13 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=15 keys=d_date_sk rows=365 outside_started=no
+build loaders=16 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=3 keys=d_date_sk rows=365 outside_started=no
+build loaders=4 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=6 keys=d_date_sk rows=365 outside_started=no
+build loaders=7 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=9 keys=d_date_sk rows=365 outside_started=no
+fired filters=6 pruned=6
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=13,14,15,16,17,23
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=yes survivors=17,18,19,20,21,22,23
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=yes survivors=6,7,8,9
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=9 started=no reached=yes survivors=9,10,11
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=14 build=12 started=no reached=yes survivors=3,4
+scan scan=14 build=13 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=16 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=16 build=15 started=no reached=no
+scan scan=17 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=17 build=15 started=no reached=yes survivors=4,5
+scan scan=17 build=16 started=no reached=no
 == q5
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=1 keys=d_date_sk rows=15 outside_started=no
+build loaders=11 keys=wr_item_sk,wr_order_number rows=71654 outside_started=yes
+build loaders=4 keys=cp_catalog_page_sk rows=11718 outside_started=no
+build loaders=5 keys=d_date_sk rows=15 outside_started=no
+build loaders=8 keys=web_site_sk rows=30 outside_started=no
+build loaders=9 keys=d_date_sk rows=15 outside_started=no
+fired filters=5 pruned=5
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=10,11,23
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=yes survivors=1
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=5
+scan scan=7 build=4 started=no reached=no
+scan scan=7 build=5 started=no reached=yes survivors=0
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=8 started=no reached=no
+scan scan=10 build=9 started=no reached=yes survivors=2
+scan scan=11 build=8 started=no reached=no
+scan scan=11 build=9 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=12 build=8 started=no reached=no
+scan scan=12 build=9 started=no reached=no
 == q6
-rules=none
+rules=filters
+build loaders=0 keys=d_month_seq rows=1 outside_started=no
+build loaders=0,1,2,3,4,5 keys=i_category rows=29014 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=2 keys=d_date_sk rows=73049 outside_started=no
+build loaders=3 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=3,4 keys=c_customer_sk rows=100000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
 == q7
-rules=none
+rules=filters
+build loaders=0 keys=p_promo_sk rows=299 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=2 keys=d_date_sk rows=366 outside_started=no
+build loaders=3 keys=cd_demo_sk rows=27440 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=yes survivors=8,9,10,11,12,13,23
+scan scan=4 build=3 started=no reached=no
 == q8
-rules=none
+rules=filters
+build loaders=0 keys=ca_zip rows=21 outside_started=no
+build loaders=0,1,2 keys=substr(v1.ca_zip,Int64(1),Int64(2)) rows=7 outside_started=no
+build loaders=1 keys=c_current_addr_sk rows=47377 outside_started=no
+build loaders=3 keys=s_store_sk rows=12 outside_started=no
+build loaders=4 keys=d_date_sk rows=91 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=0,1,23
 == q9
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+build loaders=0,1 keys=- rows=1 outside_started=no
+build loaders=0,1,2 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13 keys=- rows=1 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=- rows=1 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6,7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8,9,10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9,10,11,12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
 == q10
-rules=none
+rules=filters
+build loaders=0 keys=ca_address_sk rows=459 outside_started=no
+build loaders=0,1 keys=c_current_cdemo_sk rows=932 outside_started=no
+build loaders=0,1,2 keys=c_customer_sk rows=897 outside_started=no
+build loaders=0,1,2,3,4 keys=c_customer_sk rows=92 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=c_customer_sk rows=92 outside_started=no
+build loaders=3 keys=d_date_sk rows=120 outside_started=no
+build loaders=5 keys=d_date_sk rows=120 outside_started=no
+build loaders=7 keys=d_date_sk rows=120 outside_started=no
+fired filters=4 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=17,18,23
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=4
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=9
 == q11
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1,2 keys=customer_id rows=37923 outside_started=no
+build loaders=0,1,2,3,4,5 keys=customer_id rows=14467 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=customer_id rows=1659 outside_started=no
+build loaders=1 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=10 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=3 keys=d_date_sk rows=365 outside_started=no
+build loaders=4 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=6 keys=d_date_sk rows=365 outside_started=no
+build loaders=7 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=9 keys=d_date_sk rows=365 outside_started=no
+fired filters=4 pruned=4
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=13,14,15,16,17,23
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=yes survivors=17,18,19,20,21,22,23
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=yes survivors=3,4
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=9 started=no reached=yes survivors=4,5
 == q13
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=1 keys=ca_address_sk rows=11613 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=1440 outside_started=no
+build loaders=3 keys=cd_demo_sk rows=164640 outside_started=no
+build loaders=4 keys=s_store_sk rows=12 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=yes survivors=13,14,15,16,17,23
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
 == q14
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=1096 outside_started=no
+build loaders=0,1,2,3,4,5 keys=- rows=1 outside_started=no
+build loaders=10 keys=d_date_sk rows=1096 outside_started=no
+build loaders=10,11,12 keys=i_brand_id,i_class_id,i_category_id rows=432058 outside_started=no
+build loaders=11 keys=i_item_sk rows=18000 outside_started=no
+build loaders=13 keys=d_date_sk rows=1096 outside_started=no
+build loaders=13,14,15 keys=i_brand_id,i_class_id,i_category_id rows=859879 outside_started=no
+build loaders=14 keys=i_item_sk rows=18000 outside_started=no
+build loaders=16 keys=d_date_sk rows=1096 outside_started=no
+build loaders=17 keys=i_item_sk rows=18000 outside_started=no
+build loaders=19 keys=d_date_sk rows=1096 outside_started=no
+build loaders=19,20,21,22,23,24 keys=- rows=1 outside_started=no
+build loaders=2 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=21 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=23 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=25 keys=d_date_sk rows=30 outside_started=no
+build loaders=25,26,27 keys=cs_item_sk rows=46689 outside_started=no
+build loaders=26 keys=i_item_sk rows=18000 outside_started=no
+build loaders=28 keys=i_brand_id,i_class_id,i_category_id rows=18000 outside_started=no
+build loaders=29 keys=d_date_sk rows=1096 outside_started=no
+build loaders=29,30,31 keys=i_brand_id,i_class_id,i_category_id rows=432058 outside_started=no
+build loaders=30 keys=i_item_sk rows=18000 outside_started=no
+build loaders=32 keys=d_date_sk rows=1096 outside_started=no
+build loaders=32,33,34 keys=i_brand_id,i_class_id,i_category_id rows=859879 outside_started=no
+build loaders=33 keys=i_item_sk rows=18000 outside_started=no
+build loaders=35 keys=d_date_sk rows=1096 outside_started=no
+build loaders=36 keys=i_item_sk rows=18000 outside_started=yes
+build loaders=38 keys=d_date_sk rows=1096 outside_started=no
+build loaders=38,39,40,41,42,43 keys=- rows=1 outside_started=no
+build loaders=4 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=40 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=42 keys=d_date_sk rows=1096 outside_started=yes
+build loaders=44 keys=d_date_sk rows=30 outside_started=no
+build loaders=44,45,46 keys=ws_item_sk rows=23524 outside_started=no
+build loaders=45 keys=i_item_sk rows=18000 outside_started=no
+build loaders=47 keys=i_brand_id,i_class_id,i_category_id rows=18000 outside_started=no
+build loaders=48 keys=d_date_sk rows=1096 outside_started=no
+build loaders=48,49,50 keys=i_brand_id,i_class_id,i_category_id rows=432058 outside_started=no
+build loaders=49 keys=i_item_sk rows=18000 outside_started=no
+build loaders=51 keys=d_date_sk rows=1096 outside_started=no
+build loaders=51,52,53 keys=i_brand_id,i_class_id,i_category_id rows=859879 outside_started=no
+build loaders=52 keys=i_item_sk rows=18000 outside_started=no
+build loaders=54 keys=d_date_sk rows=1096 outside_started=no
+build loaders=55 keys=i_item_sk rows=18000 outside_started=yes
+build loaders=6 keys=d_date_sk rows=30 outside_started=no
+build loaders=6,7,8 keys=ss_item_sk rows=86880 outside_started=no
+build loaders=7 keys=i_item_sk rows=18000 outside_started=no
+build loaders=9 keys=i_brand_id,i_class_id,i_category_id rows=18000 outside_started=no
+fired filters=21 pruned=21
+scan scan=1 build=0 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=3 build=2 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=5 build=4 started=no reached=yes survivors=1,2,3,4
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=yes survivors=16,17,23
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5 started=no reached=no
+scan scan=9 build=6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5 started=no reached=no
+scan scan=10 build=6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=6,7,8 started=no reached=no
+scan scan=11 build=9 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5 started=no reached=no
+scan scan=12 build=10 started=no reached=yes survivors=1,2,3,4
+scan scan=12 build=11 started=no reached=no
+scan scan=12 build=6,7,8 started=no reached=no
+scan scan=12 build=9 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5 started=no reached=no
+scan scan=13 build=10,11,12 started=no reached=no
+scan scan=13 build=6,7,8 started=no reached=no
+scan scan=13 build=9 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5 started=no reached=no
+scan scan=14 build=10,11,12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
+scan scan=14 build=6,7,8 started=no reached=no
+scan scan=14 build=9 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5 started=no reached=no
+scan scan=15 build=10,11,12 started=no reached=no
+scan scan=15 build=13 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=15 build=14 started=no reached=no
+scan scan=15 build=6,7,8 started=no reached=no
+scan scan=15 build=9 started=no reached=no
+scan scan=16 build=0,1,2,3,4,5 started=no reached=no
+scan scan=16 build=10,11,12 started=no reached=no
+scan scan=16 build=13,14,15 started=no reached=no
+scan scan=16 build=6,7,8 started=no reached=no
+scan scan=16 build=9 started=no reached=no
+scan scan=17 build=0,1,2,3,4,5 started=no reached=no
+scan scan=17 build=10,11,12 started=no reached=no
+scan scan=17 build=13,14,15 started=no reached=no
+scan scan=17 build=16 started=no reached=no
+scan scan=17 build=6,7,8 started=no reached=no
+scan scan=17 build=9 started=no reached=no
+scan scan=18 build=0,1,2,3,4,5 started=no reached=no
+scan scan=18 build=10,11,12 started=no reached=no
+scan scan=18 build=13,14,15 started=no reached=no
+scan scan=18 build=16 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=18 build=17 started=no reached=no
+scan scan=18 build=6,7,8 started=no reached=no
+scan scan=18 build=9 started=no reached=no
+scan scan=20 build=19 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=22 build=21 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=24 build=23 started=no reached=yes survivors=1,2,3,4
+scan scan=25 build=19,20,21,22,23,24 started=no reached=no
+scan scan=26 build=19,20,21,22,23,24 started=no reached=no
+scan scan=26 build=25 started=no reached=no
+scan scan=27 build=19,20,21,22,23,24 started=no reached=no
+scan scan=27 build=25 started=no reached=yes survivors=8
+scan scan=27 build=26 started=no reached=no
+scan scan=28 build=19,20,21,22,23,24 started=no reached=no
+scan scan=28 build=25,26,27 started=no reached=no
+scan scan=29 build=19,20,21,22,23,24 started=no reached=no
+scan scan=29 build=25,26,27 started=no reached=no
+scan scan=29 build=28 started=no reached=no
+scan scan=30 build=19,20,21,22,23,24 started=no reached=no
+scan scan=30 build=25,26,27 started=no reached=no
+scan scan=30 build=28 started=no reached=no
+scan scan=30 build=29 started=no reached=no
+scan scan=31 build=19,20,21,22,23,24 started=no reached=no
+scan scan=31 build=25,26,27 started=no reached=no
+scan scan=31 build=28 started=no reached=no
+scan scan=31 build=29 started=no reached=yes survivors=1,2,3,4
+scan scan=31 build=30 started=no reached=no
+scan scan=32 build=19,20,21,22,23,24 started=no reached=no
+scan scan=32 build=25,26,27 started=no reached=no
+scan scan=32 build=28 started=no reached=no
+scan scan=32 build=29,30,31 started=no reached=no
+scan scan=33 build=19,20,21,22,23,24 started=no reached=no
+scan scan=33 build=25,26,27 started=no reached=no
+scan scan=33 build=28 started=no reached=no
+scan scan=33 build=29,30,31 started=no reached=no
+scan scan=33 build=32 started=no reached=no
+scan scan=34 build=19,20,21,22,23,24 started=no reached=no
+scan scan=34 build=25,26,27 started=no reached=no
+scan scan=34 build=28 started=no reached=no
+scan scan=34 build=29,30,31 started=no reached=no
+scan scan=34 build=32 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=34 build=33 started=no reached=no
+scan scan=35 build=19,20,21,22,23,24 started=no reached=no
+scan scan=35 build=25,26,27 started=no reached=no
+scan scan=35 build=28 started=no reached=no
+scan scan=35 build=29,30,31 started=no reached=no
+scan scan=35 build=32,33,34 started=no reached=no
+scan scan=36 build=19,20,21,22,23,24 started=no reached=no
+scan scan=36 build=25,26,27 started=no reached=no
+scan scan=36 build=28 started=no reached=no
+scan scan=36 build=29,30,31 started=no reached=no
+scan scan=36 build=32,33,34 started=no reached=no
+scan scan=36 build=35 started=no reached=no
+scan scan=37 build=19,20,21,22,23,24 started=no reached=no
+scan scan=37 build=25,26,27 started=no reached=no
+scan scan=37 build=28 started=no reached=no
+scan scan=37 build=29,30,31 started=no reached=no
+scan scan=37 build=32,33,34 started=no reached=no
+scan scan=37 build=35 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=37 build=36 started=no reached=no
+scan scan=39 build=38 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=41 build=40 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=43 build=42 started=no reached=yes survivors=1,2,3,4
+scan scan=44 build=38,39,40,41,42,43 started=no reached=no
+scan scan=45 build=38,39,40,41,42,43 started=no reached=no
+scan scan=45 build=44 started=no reached=no
+scan scan=46 build=38,39,40,41,42,43 started=no reached=no
+scan scan=46 build=44 started=no reached=yes survivors=4
+scan scan=46 build=45 started=no reached=no
+scan scan=47 build=38,39,40,41,42,43 started=no reached=no
+scan scan=47 build=44,45,46 started=no reached=no
+scan scan=48 build=38,39,40,41,42,43 started=no reached=no
+scan scan=48 build=44,45,46 started=no reached=no
+scan scan=48 build=47 started=no reached=no
+scan scan=49 build=38,39,40,41,42,43 started=no reached=no
+scan scan=49 build=44,45,46 started=no reached=no
+scan scan=49 build=47 started=no reached=no
+scan scan=49 build=48 started=no reached=no
+scan scan=50 build=38,39,40,41,42,43 started=no reached=no
+scan scan=50 build=44,45,46 started=no reached=no
+scan scan=50 build=47 started=no reached=no
+scan scan=50 build=48 started=no reached=yes survivors=1,2,3,4
+scan scan=50 build=49 started=no reached=no
+scan scan=51 build=38,39,40,41,42,43 started=no reached=no
+scan scan=51 build=44,45,46 started=no reached=no
+scan scan=51 build=47 started=no reached=no
+scan scan=51 build=48,49,50 started=no reached=no
+scan scan=52 build=38,39,40,41,42,43 started=no reached=no
+scan scan=52 build=44,45,46 started=no reached=no
+scan scan=52 build=47 started=no reached=no
+scan scan=52 build=48,49,50 started=no reached=no
+scan scan=52 build=51 started=no reached=no
+scan scan=53 build=38,39,40,41,42,43 started=no reached=no
+scan scan=53 build=44,45,46 started=no reached=no
+scan scan=53 build=47 started=no reached=no
+scan scan=53 build=48,49,50 started=no reached=no
+scan scan=53 build=51 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=53 build=52 started=no reached=no
+scan scan=54 build=38,39,40,41,42,43 started=no reached=no
+scan scan=54 build=44,45,46 started=no reached=no
+scan scan=54 build=47 started=no reached=no
+scan scan=54 build=48,49,50 started=no reached=no
+scan scan=54 build=51,52,53 started=no reached=no
+scan scan=55 build=38,39,40,41,42,43 started=no reached=no
+scan scan=55 build=44,45,46 started=no reached=no
+scan scan=55 build=47 started=no reached=no
+scan scan=55 build=48,49,50 started=no reached=no
+scan scan=55 build=51,52,53 started=no reached=no
+scan scan=55 build=54 started=no reached=no
+scan scan=56 build=38,39,40,41,42,43 started=no reached=no
+scan scan=56 build=44,45,46 started=no reached=no
+scan scan=56 build=47 started=no reached=no
+scan scan=56 build=48,49,50 started=no reached=no
+scan scan=56 build=51,52,53 started=no reached=no
+scan scan=56 build=54 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=56 build=55 started=no reached=no
 == q15
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=91 outside_started=no
+build loaders=1 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=2 keys=c_customer_sk rows=100000 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=yes survivors=7
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == q16
-rules=none
+rules=filters
+build loaders=0 keys=cc_call_center_sk rows=6 outside_started=no
+build loaders=0,1,2,3 keys=cs_order_number rows=2358 outside_started=no
+build loaders=0,1,2,3,4 keys=cs_order_number rows=2358 outside_started=no
+build loaders=1 keys=ca_address_sk rows=2446 outside_started=no
+build loaders=2 keys=d_date_sk rows=61 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=yes survivors=0,1
 == q17
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=18000 outside_started=no
+build loaders=1 keys=s_store_sk rows=12 outside_started=no
+build loaders=2 keys=d_date_sk rows=274 outside_started=no
+build loaders=3 keys=d_date_sk rows=274 outside_started=no
+build loaders=4 keys=d_date_sk rows=91 outside_started=no
+build loaders=5 keys=cs_bill_customer_sk,cs_item_sk rows=368640 outside_started=no
+build loaders=6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number rows=122880 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=yes survivors=6,7,8
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1 started=no reached=no
+scan scan=6 build=2 started=no reached=no
+scan scan=6 build=3 started=no reached=yes survivors=1
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0 started=no reached=no
+scan scan=7 build=1 started=no reached=no
+scan scan=7 build=2 started=no reached=no
+scan scan=7 build=3 started=no reached=no
+scan scan=7 build=4 started=no reached=yes survivors=13,14,23
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q18
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1,2,3,4,5 keys=cs_item_sk rows=1314 outside_started=no
+build loaders=1 keys=ca_address_sk rows=7317 outside_started=no
+build loaders=2 keys=c_customer_sk rows=47714 outside_started=no
+build loaders=2,3,4 keys=c_current_cdemo_sk rows=12292 outside_started=no
+build loaders=3 keys=cd_demo_sk rows=137200 outside_started=no
+fired filters=2 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=yes survivors=0,1,2
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2,3,4 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
 == q19
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=1 keys=i_item_sk rows=321 outside_started=no
+build loaders=1,2,3 keys=ss_customer_sk rows=1542 outside_started=no
+build loaders=1,2,3,4 keys=c_current_addr_sk rows=1502 outside_started=no
+build loaders=2 keys=d_date_sk rows=30 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=yes survivors=2,3,23
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1,2,3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1,2,3,4 started=no reached=no
 == q21
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=61 outside_started=no
+build loaders=1 keys=i_item_sk rows=1104 outside_started=no
+build loaders=2 keys=w_warehouse_sk rows=5 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=yes survivors=40,41,42,43
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == q22
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=18000 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57
 == q23
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=29 outside_started=no
+build loaders=0,1,2 keys=cs_item_sk rows=13261 outside_started=no
+build loaders=0,1,2,3,4,5 keys=cs_bill_customer_sk rows=50 outside_started=no
+build loaders=1 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=11 keys=d_date_sk rows=29 outside_started=no
+build loaders=11,12,13 keys=ws_item_sk rows=6724 outside_started=no
+build loaders=11,12,13,14,15,16 keys=ws_bill_customer_sk rows=27 outside_started=no
+build loaders=12 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=14 keys=i_item_sk rows=18000 outside_started=no
+build loaders=15 keys=d_date_sk rows=1461 outside_started=no
+build loaders=17 keys=d_date_sk rows=1461 outside_started=no
+build loaders=17,18,19 keys=- rows=1 outside_started=yes
+build loaders=18 keys=c_customer_sk rows=100000 outside_started=yes
+build loaders=20 keys=c_customer_sk rows=100000 outside_started=yes
+build loaders=3 keys=i_item_sk rows=18000 outside_started=no
+build loaders=4 keys=d_date_sk rows=1461 outside_started=no
+build loaders=6 keys=d_date_sk rows=1461 outside_started=no
+build loaders=6,7,8 keys=- rows=1 outside_started=no
+build loaders=7 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=9 keys=c_customer_sk rows=100000 outside_started=no
+fired filters=6 pruned=6
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=4
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=yes survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5 started=no reached=no
+scan scan=9 build=6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5 started=no reached=no
+scan scan=10 build=6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=13 build=11 started=no reached=yes survivors=2
+scan scan=13 build=12 started=no reached=no
+scan scan=14 build=11,12,13 started=no reached=no
+scan scan=15 build=11,12,13 started=no reached=no
+scan scan=15 build=14 started=no reached=no
+scan scan=16 build=11,12,13 started=no reached=no
+scan scan=16 build=14 started=no reached=no
+scan scan=16 build=15 started=no reached=yes survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+scan scan=17 build=11,12,13,14,15,16 started=no reached=no
+scan scan=18 build=11,12,13,14,15,16 started=no reached=no
+scan scan=18 build=17 started=no reached=no
+scan scan=19 build=11,12,13,14,15,16 started=no reached=no
+scan scan=19 build=17 started=no reached=yes survivors=8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+scan scan=19 build=18 started=no reached=no
+scan scan=20 build=11,12,13,14,15,16 started=no reached=no
+scan scan=20 build=17,18,19 started=no reached=no
+scan scan=21 build=11,12,13,14,15,16 started=no reached=no
+scan scan=21 build=17,18,19 started=no reached=no
+scan scan=21 build=20 started=no reached=no
 == q24
-rules=none
+rules=filters
+build loaders=0 keys=ca_address_sk,ca_zip rows=50000 outside_started=no
+build loaders=0,1,2,3,4,5 keys=- rows=1 outside_started=no
+build loaders=1 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=10 keys=sr_ticket_number,sr_item_sk rows=287867 outside_started=no
+build loaders=2 keys=i_item_sk rows=18000 outside_started=no
+build loaders=3 keys=s_store_sk rows=3 outside_started=no
+build loaders=4 keys=sr_ticket_number,sr_item_sk rows=287867 outside_started=no
+build loaders=6 keys=ca_address_sk,ca_zip rows=50000 outside_started=no
+build loaders=7 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=8 keys=i_item_sk rows=409 outside_started=no
+build loaders=9 keys=s_store_sk rows=3 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5 started=no reached=no
+scan scan=9 build=6 started=no reached=no
+scan scan=9 build=7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5 started=no reached=no
+scan scan=10 build=6 started=no reached=no
+scan scan=10 build=7 started=no reached=no
+scan scan=10 build=8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=6 started=no reached=no
+scan scan=11 build=7 started=no reached=no
+scan scan=11 build=8 started=no reached=no
+scan scan=11 build=9 started=no reached=no
 == q25
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=18000 outside_started=no
+build loaders=1 keys=s_store_sk rows=12 outside_started=no
+build loaders=2 keys=d_date_sk rows=214 outside_started=no
+build loaders=3 keys=d_date_sk rows=214 outside_started=no
+build loaders=4 keys=d_date_sk rows=30 outside_started=no
+build loaders=5 keys=cs_bill_customer_sk,cs_item_sk rows=245760 outside_started=no
+build loaders=6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number rows=122880 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=yes survivors=7,8
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1 started=no reached=no
+scan scan=6 build=2 started=no reached=no
+scan scan=6 build=3 started=no reached=yes survivors=1
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0 started=no reached=no
+scan scan=7 build=1 started=no reached=no
+scan scan=7 build=2 started=no reached=no
+scan scan=7 build=3 started=no reached=no
+scan scan=7 build=4 started=no reached=yes survivors=14,23
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q26
-rules=none
+rules=filters
+build loaders=0 keys=p_promo_sk rows=299 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=2 keys=d_date_sk rows=366 outside_started=no
+build loaders=3 keys=cd_demo_sk rows=27440 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=yes survivors=4,5,6
+scan scan=4 build=3 started=no reached=no
 == q28
-rules=none
+rules=filters
+build loaders=0 keys=- rows=1 outside_started=no
+build loaders=1 keys=- rows=1 outside_started=no
+build loaders=2 keys=- rows=1 outside_started=no
+build loaders=3 keys=- rows=1 outside_started=no
+build loaders=4 keys=- rows=1 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
 == q29
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=18000 outside_started=no
+build loaders=1 keys=s_store_sk rows=12 outside_started=no
+build loaders=2 keys=d_date_sk rows=1096 outside_started=no
+build loaders=3 keys=d_date_sk rows=122 outside_started=no
+build loaders=4 keys=d_date_sk rows=30 outside_started=no
+build loaders=5 keys=cs_bill_customer_sk,cs_item_sk rows=983040 outside_started=no
+build loaders=6 keys=sr_customer_sk,sr_item_sk,sr_ticket_number rows=122880 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=yes survivors=2,3,4,5,6,7,8,9
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1 started=no reached=no
+scan scan=6 build=2 started=no reached=no
+scan scan=6 build=3 started=no reached=yes survivors=0
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0 started=no reached=no
+scan scan=7 build=1 started=no reached=no
+scan scan=7 build=2 started=no reached=no
+scan scan=7 build=3 started=no reached=no
+scan scan=7 build=4 started=no reached=yes survivors=6,23
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q30
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1 keys=wr_returning_addr_sk rows=13833 outside_started=no
+build loaders=0,1,2 keys=ctr_customer_sk rows=13336 outside_started=no
+build loaders=0,1,2,3 keys=c_current_addr_sk rows=13292 outside_started=no
+build loaders=0,1,2,3,4 keys=ctr_state rows=666 outside_started=no
+build loaders=5 keys=d_date_sk rows=365 outside_started=no
+build loaders=5,6 keys=wr_returning_addr_sk rows=13833 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3,4 started=no reached=no
+scan scan=7 build=5,6 started=no reached=no
 == q31
-rules=none
+rules=filters
+build loaders=0 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=0,1,2 keys=ca_county rows=1686 outside_started=no
+build loaders=0,1,2,3,4,5 keys=ca_county rows=1525 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=ca_county rows=1503 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11 keys=ca_county rows=793 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=ca_county rows=243 outside_started=no
+build loaders=1 keys=d_date_sk rows=91 outside_started=no
+build loaders=12 keys=d_date_sk rows=91 outside_started=no
+build loaders=12,13 keys=ws_bill_addr_sk rows=20827 outside_started=no
+build loaders=15 keys=d_date_sk rows=92 outside_started=no
+build loaders=15,16 keys=ws_bill_addr_sk rows=37605 outside_started=no
+build loaders=3 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=4 keys=d_date_sk rows=91 outside_started=no
+build loaders=6 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=7 keys=d_date_sk rows=92 outside_started=no
+build loaders=9 keys=d_date_sk rows=91 outside_started=no
+build loaders=9,10 keys=ws_bill_addr_sk rows=21651 outside_started=no
+fired filters=6 pruned=6
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=8,9,23
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=9,10,23
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=10,11,23
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=yes survivors=2
+scan scan=11 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=11 build=9,10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=12 started=no reached=yes survivors=2
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=14 build=12,13 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=16 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=16 build=15 started=no reached=yes survivors=2
+scan scan=17 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=17 build=15,16 started=no reached=no
 == q32
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=4 outside_started=no
+build loaders=0,1 keys=cs_sold_date_sk rows=395 outside_started=no
+build loaders=0,1,2 keys=i_item_sk rows=12 outside_started=no
+build loaders=3 keys=d_date_sk rows=91 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=4,5
 == q33
-rules=none
+rules=filters
+build loaders=0 keys=i_manufact_id rows=1812 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=10 keys=i_manufact_id rows=1812 outside_started=no
+build loaders=11 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=11,12,13 keys=ws_item_sk rows=2761 outside_started=yes
+build loaders=12 keys=d_date_sk rows=31 outside_started=yes
+build loaders=2 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=3 keys=d_date_sk rows=31 outside_started=no
+build loaders=5 keys=i_manufact_id rows=1812 outside_started=no
+build loaders=6 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=6,7,8 keys=cs_item_sk rows=5028 outside_started=yes
+build loaders=7 keys=d_date_sk rows=31 outside_started=yes
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=0,1,23
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=0
+scan scan=9 build=5 started=no reached=no
+scan scan=9 build=6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=10 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=13 build=10 started=no reached=no
+scan scan=13 build=11 started=no reached=no
+scan scan=13 build=12 started=no reached=yes survivors=0
+scan scan=14 build=10 started=no reached=no
+scan scan=14 build=11,12,13 started=no reached=no
 == q34
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=1 keys=hd_demo_sk rows=1040 outside_started=no
+build loaders=2 keys=s_store_sk rows=12 outside_started=no
+build loaders=3 keys=d_date_sk rows=252 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
 == q35
-rules=none
+rules=filters
+build loaders=0 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=0,1 keys=c_current_cdemo_sk rows=100000 outside_started=no
+build loaders=0,1,2 keys=c_customer_sk rows=96562 outside_started=no
+build loaders=0,1,2,3,4 keys=c_customer_sk rows=22704 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=c_customer_sk rows=22704 outside_started=no
+build loaders=3 keys=d_date_sk rows=274 outside_started=no
+build loaders=5 keys=d_date_sk rows=274 outside_started=no
+build loaders=7 keys=d_date_sk rows=274 outside_started=no
+fired filters=4 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=17,18,19,20,23
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=4,5
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=9,10
 == q37
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=61 outside_started=no
+build loaders=0,1,2 keys=i_item_sk rows=14 outside_started=no
+build loaders=1 keys=i_item_sk rows=2 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=39,40,41,42,43
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
 == q38
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=0,1,2 keys=c_last_name,c_first_name,d_date rows=11788 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+build loaders=3 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=3,4,5 keys=c_last_name,c_first_name,d_date rows=31723 outside_started=no
+build loaders=4 keys=d_date_sk rows=366 outside_started=no
+build loaders=6 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=7 keys=d_date_sk rows=366 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=2,3
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=4,5,6
+scan scan=6 build=0,1,2 started=no reached=no
+scan scan=6 build=3,4,5 started=no reached=no
+scan scan=7 build=0,1,2 started=no reached=no
+scan scan=7 build=3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2 started=no reached=no
+scan scan=8 build=3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=8,9,10,11,12,13,23
 == q39
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=31 outside_started=no
+build loaders=0,1,2,3 keys=i_item_sk,w_warehouse_sk rows=3080 outside_started=no
+build loaders=1 keys=w_warehouse_sk rows=5 outside_started=no
+build loaders=2 keys=i_item_sk rows=18000 outside_started=no
+build loaders=4 keys=d_date_sk rows=28 outside_started=no
+build loaders=5 keys=w_warehouse_sk rows=5 outside_started=no
+build loaders=6 keys=i_item_sk rows=18000 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=yes survivors=57,58
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3 started=no reached=no
+scan scan=7 build=4 started=no reached=yes survivors=58,59,60
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q40
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=61 outside_started=no
+build loaders=1 keys=i_item_sk rows=1104 outside_started=no
+build loaders=2 keys=w_warehouse_sk rows=5 outside_started=no
+build loaders=3 keys=cr_order_number,cr_item_sk rows=144067 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=yes survivors=4,5
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
 == q41
-rules=none
+rules=filters
+build loaders=0 keys=i_manufact rows=239 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
 == q42
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=321 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=11,12,23
 == q43
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=8,9,10,11,12,13,23
 == q45
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=18000 outside_started=no
+build loaders=0,1,2,3,4 keys=i_item_id rows=21369 outside_started=no
+build loaders=1 keys=d_date_sk rows=91 outside_started=no
+build loaders=2 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=3 keys=c_customer_sk rows=100000 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=yes survivors=3
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
 == q46
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=0,1,2,3,4,5 keys=c_current_addr_sk rows=10384 outside_started=no
+build loaders=1 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=1800 outside_started=no
+build loaders=3 keys=s_store_sk rows=12 outside_started=no
+build loaders=4 keys=d_date_sk rows=314 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
 == q48
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=366 outside_started=no
+build loaders=1 keys=ca_address_sk rows=14317 outside_started=no
+build loaders=2 keys=cd_demo_sk rows=164640 outside_started=no
+build loaders=3 keys=s_store_sk rows=12 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=yes survivors=8,9,10,11,12,13,23
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
 == q50
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=31 outside_started=no
+build loaders=1 keys=d_date_sk rows=73049 outside_started=no
+build loaders=2 keys=s_store_sk rows=12 outside_started=no
+build loaders=3 keys=sr_ticket_number,sr_item_sk,sr_customer_sk rows=122880 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=yes survivors=1
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
 == q52
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=321 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=11,12,23
 == q54
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=31 outside_started=no
+build loaders=0,1,2,3 keys=customer_sk rows=1637 outside_started=no
+build loaders=0,1,2,3,4 keys=c_customer_sk rows=1475 outside_started=no
+build loaders=0,1,2,3,4,5 keys=c_current_addr_sk rows=40339 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=ca_county,ca_state rows=40339 outside_started=no
+build loaders=0,1,2,3,4,5,6,7 keys=ss_sold_date_sk rows=516 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=- rows=516 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9 keys=- rows=516 outside_started=no
+build loaders=1 keys=i_item_sk rows=417 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=1,2
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=yes survivors=0,1
+scan scan=3 build=1 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6,7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
 == q55
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=339 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=7,8,23
 == q56
-rules=none
+rules=filters
+build loaders=0 keys=i_item_id rows=500 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=10 keys=i_item_id rows=500 outside_started=no
+build loaders=11 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=11,12,13 keys=ws_item_sk rows=2349 outside_started=yes
+build loaders=12 keys=d_date_sk rows=28 outside_started=yes
+build loaders=2 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=3 keys=d_date_sk rows=28 outside_started=no
+build loaders=5 keys=i_item_id rows=500 outside_started=no
+build loaders=6 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=6,7,8 keys=cs_item_sk rows=4750 outside_started=yes
+build loaders=7 keys=d_date_sk rows=28 outside_started=yes
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=13,23
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=7
+scan scan=9 build=5 started=no reached=no
+scan scan=9 build=6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=10 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=13 build=10 started=no reached=no
+scan scan=13 build=11 started=no reached=no
+scan scan=13 build=12 started=no reached=yes survivors=3
+scan scan=14 build=10 started=no reached=no
+scan scan=14 build=11,12,13 started=no reached=no
 == q58
-rules=none
+rules=filters
+build loaders=0 keys=d_week_seq rows=1 outside_started=no
+build loaders=0,1 keys=d_date rows=7 outside_started=no
+build loaders=0,1,2,3,4 keys=item_id rows=5172 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9 keys=item_id rows=174 outside_started=no
+build loaders=10 keys=d_week_seq rows=1 outside_started=no
+build loaders=10,11 keys=d_date rows=7 outside_started=no
+build loaders=12 keys=d_date_sk rows=73049 outside_started=no
+build loaders=13 keys=i_item_sk rows=18000 outside_started=no
+build loaders=2 keys=d_date_sk rows=73049 outside_started=no
+build loaders=3 keys=i_item_sk rows=18000 outside_started=no
+build loaders=5 keys=d_week_seq rows=1 outside_started=no
+build loaders=5,6 keys=d_date rows=7 outside_started=no
+build loaders=7 keys=d_date_sk rows=73049 outside_started=no
+build loaders=8 keys=i_item_sk rows=18000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3,4 started=no reached=no
+scan scan=7 build=5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4 started=no reached=no
+scan scan=8 build=5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4 started=no reached=no
+scan scan=9 build=5,6 started=no reached=no
+scan scan=9 build=7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=12 build=10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=13 build=10,11 started=no reached=no
+scan scan=13 build=12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=14 build=10,11 started=no reached=no
+scan scan=14 build=12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
 == q59
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=0,1,2 keys=d_week_seq rows=1572 outside_started=no
+build loaders=0,1,2,3 keys=s_store_id1,d_week_seq1 rows=2190 outside_started=no
+build loaders=1 keys=d_date_sk rows=73049 outside_started=no
+build loaders=4 keys=s_store_sk rows=12 outside_started=no
+build loaders=4,5,6 keys=d_week_seq rows=1572 outside_started=no
+build loaders=5 keys=d_date_sk rows=73049 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3 started=no reached=no
+scan scan=7 build=4,5,6 started=no reached=no
 == q60
-rules=none
+rules=filters
+build loaders=0 keys=i_item_id rows=1860 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=10 keys=i_item_id rows=1860 outside_started=no
+build loaders=11 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=11,12,13 keys=ws_item_sk rows=5932 outside_started=yes
+build loaders=12 keys=d_date_sk rows=30 outside_started=yes
+build loaders=2 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=3 keys=d_date_sk rows=30 outside_started=no
+build loaders=5 keys=i_item_id rows=1860 outside_started=no
+build loaders=6 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=6,7,8 keys=cs_item_sk rows=11552 outside_started=yes
+build loaders=7 keys=d_date_sk rows=30 outside_started=yes
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=1,2,23
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=1
+scan scan=9 build=5 started=no reached=no
+scan scan=9 build=6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=10 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=13 build=10 started=no reached=no
+scan scan=13 build=11 started=no reached=no
+scan scan=13 build=12 started=no reached=yes survivors=0
+scan scan=14 build=10 started=no reached=no
+scan scan=14 build=11,12,13 started=no reached=no
 == q61
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=1740 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=- rows=1 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+build loaders=1,2,3,4 keys=ss_customer_sk rows=44901 outside_started=no
+build loaders=1,2,3,4,5 keys=c_current_addr_sk rows=44598 outside_started=no
+build loaders=10 keys=s_store_sk rows=12 outside_started=no
+build loaders=2 keys=p_promo_sk rows=158 outside_started=no
+build loaders=3 keys=s_store_sk rows=12 outside_started=no
+build loaders=7 keys=i_item_sk rows=1740 outside_started=no
+build loaders=8 keys=ca_address_sk rows=18246 outside_started=no
+build loaders=9 keys=d_date_sk rows=30 outside_started=no
+build loaders=9,10,11 keys=ss_customer_sk rows=85991 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=yes survivors=2,3,23
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1,2,3,4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=9 build=7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=10 build=7 started=no reached=no
+scan scan=10 build=8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=7 started=no reached=no
+scan scan=11 build=8 started=no reached=no
+scan scan=11 build=9 started=no reached=yes survivors=2,3,23
+scan scan=12 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=12 build=7 started=no reached=no
+scan scan=12 build=8 started=no reached=no
+scan scan=12 build=9,10,11 started=no reached=no
 == q62
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=366 outside_started=no
+build loaders=1 keys=web_site_sk rows=30 outside_started=no
+build loaders=2 keys=sm_ship_mode_sk rows=20 outside_started=no
+build loaders=3 keys=w_warehouse_sk rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
 == q64
-rules=none
+rules=filters
+build loaders=0 keys=cr_item_sk,cr_order_number rows=144067 outside_started=no
+build loaders=0,1 keys=cs_item_sk rows=17157 outside_started=no
+build loaders=0,1,2,3 keys=ss_sold_date_sk rows=279021 outside_started=no
+build loaders=0,1,2,3,4 keys=ss_store_sk rows=53265 outside_started=no
+build loaders=0,1,2,3,4,5 keys=ss_customer_sk rows=52034 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=c_first_sales_date_sk rows=51344 outside_started=no
+build loaders=0,1,2,3,4,5,6,7 keys=c_first_shipto_date_sk rows=49525 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=ss_cdemo_sk rows=48625 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9 keys=c_current_cdemo_sk rows=48301 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10 keys=ss_promo_sk rows=38203 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11 keys=ss_hdemo_sk rows=38096 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12 keys=c_current_hdemo_sk rows=38029 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13 keys=ss_addr_sk rows=37872 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 keys=c_current_addr_sk rows=37840 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 keys=hd_income_band_sk rows=37840 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 keys=hd_income_band_sk rows=37840 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 keys=ss_item_sk rows=37840 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 keys=item_sk,store_name,store_zip rows=37 outside_started=no
+build loaders=19 keys=cr_item_sk,cr_order_number rows=144067 outside_started=no
+build loaders=19,20 keys=cs_item_sk rows=17157 outside_started=no
+build loaders=19,20,21,22 keys=ss_sold_date_sk rows=279021 outside_started=no
+build loaders=19,20,21,22,23 keys=ss_store_sk rows=53989 outside_started=no
+build loaders=19,20,21,22,23,24 keys=ss_customer_sk rows=52717 outside_started=no
+build loaders=19,20,21,22,23,24,25 keys=c_first_sales_date_sk rows=52086 outside_started=no
+build loaders=19,20,21,22,23,24,25,26 keys=c_first_shipto_date_sk rows=50397 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27 keys=ss_cdemo_sk rows=49549 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28 keys=c_current_cdemo_sk rows=49247 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29 keys=ss_promo_sk rows=39218 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30 keys=ss_hdemo_sk rows=39105 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31 keys=c_current_hdemo_sk rows=39038 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31,32 keys=ss_addr_sk rows=38851 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33 keys=c_current_addr_sk rows=38820 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34 keys=hd_income_band_sk rows=38820 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35 keys=hd_income_band_sk rows=38820 outside_started=no
+build loaders=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36 keys=ss_item_sk rows=38820 outside_started=no
+build loaders=2 keys=sr_item_sk,sr_ticket_number rows=287867 outside_started=no
+build loaders=21 keys=sr_item_sk,sr_ticket_number rows=287867 outside_started=no
+fired filters=4 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6,7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=10 build=0,1,2,3,4,5,6,7,8,9 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=11 build=0,1,2,3,4,5,6,7,8,9,10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9,10,11,12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14 started=no reached=no
+scan scan=16 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 started=no reached=no
+scan scan=17 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 started=no reached=no
+scan scan=18 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 started=no reached=no
+scan scan=19 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=20 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=20 build=19 started=no reached=no
+scan scan=21 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=21 build=19,20 started=no reached=no
+scan scan=22 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=22 build=19,20 started=no reached=no
+scan scan=22 build=21 started=no reached=no
+scan scan=23 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=23 build=19,20,21,22 started=no reached=no
+scan scan=24 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=24 build=19,20,21,22,23 started=no reached=no
+scan scan=25 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=25 build=19,20,21,22,23,24 started=no reached=no
+scan scan=26 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=26 build=19,20,21,22,23,24,25 started=no reached=no
+scan scan=27 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=27 build=19,20,21,22,23,24,25,26 started=no reached=no
+scan scan=28 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=28 build=19,20,21,22,23,24,25,26,27 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=29 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=29 build=19,20,21,22,23,24,25,26,27,28 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=30 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=30 build=19,20,21,22,23,24,25,26,27,28,29 started=no reached=no
+scan scan=31 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=31 build=19,20,21,22,23,24,25,26,27,28,29,30 started=no reached=no
+scan scan=32 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=32 build=19,20,21,22,23,24,25,26,27,28,29,30,31 started=no reached=no
+scan scan=33 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=33 build=19,20,21,22,23,24,25,26,27,28,29,30,31,32 started=no reached=no
+scan scan=34 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=34 build=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33 started=no reached=no
+scan scan=35 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=35 build=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34 started=no reached=no
+scan scan=36 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=36 build=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35 started=no reached=no
+scan scan=37 build=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 started=no reached=no
+scan scan=37 build=19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36 started=no reached=no
 == q65
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=0,1,2 keys=ss_item_sk rows=53997 outside_started=no
+build loaders=0,1,2,3 keys=ss_store_sk rows=53997 outside_started=no
+build loaders=1 keys=d_date_sk rows=365 outside_started=no
+build loaders=4 keys=d_date_sk rows=365 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=0,1,2,3,4,23
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=0,1,2,3,4,23
 == q66
-rules=none
+rules=filters
+build loaders=0 keys=sm_ship_mode_sk rows=2 outside_started=no
+build loaders=1 keys=t_time_sk rows=28801 outside_started=no
+build loaders=2 keys=d_date_sk rows=365 outside_started=no
+build loaders=3 keys=w_warehouse_sk rows=5 outside_started=no
+build loaders=5 keys=sm_ship_mode_sk rows=2 outside_started=no
+build loaders=6 keys=t_time_sk rows=28801 outside_started=no
+build loaders=7 keys=d_date_sk rows=365 outside_started=no
+build loaders=8 keys=w_warehouse_sk rows=5 outside_started=yes
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=yes survivors=3,4
+scan scan=4 build=3 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=5 started=no reached=no
+scan scan=9 build=6 started=no reached=no
+scan scan=9 build=7 started=no reached=yes survivors=6,7,8,9
+scan scan=9 build=8 started=no reached=no
 == q68
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=0,1,2,3,4,5 keys=c_current_addr_sk rows=2286 outside_started=no
+build loaders=1 keys=ca_address_sk rows=50000 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=1800 outside_started=no
+build loaders=3 keys=s_store_sk rows=12 outside_started=no
+build loaders=4 keys=d_date_sk rows=72 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
 == q69
-rules=none
+rules=filters
+build loaders=0 keys=ca_address_sk rows=4891 outside_started=no
+build loaders=0,1 keys=c_current_cdemo_sk rows=9807 outside_started=no
+build loaders=0,1,2 keys=c_customer_sk rows=9460 outside_started=no
+build loaders=0,1,2,3,4 keys=c_customer_sk rows=625 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=c_customer_sk rows=611 outside_started=no
+build loaders=3 keys=d_date_sk rows=91 outside_started=no
+build loaders=5 keys=d_date_sk rows=91 outside_started=no
+build loaders=7 keys=d_date_sk rows=91 outside_started=no
+fired filters=4 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=14,23
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=3
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=7
 == q71
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=321 outside_started=no
+build loaders=0,1,2,3,4,5,6 keys=time_sk rows=2746 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+build loaders=3 keys=d_date_sk rows=30 outside_started=yes
+build loaders=5 keys=d_date_sk rows=30 outside_started=yes
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=1,2
+scan scan=3 build=0 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=3,4
+scan scan=5 build=0 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=7,8,23
+scan scan=7 build=0,1,2,3,4,5,6 started=no reached=no
 == q73
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=1 keys=hd_demo_sk rows=1040 outside_started=no
+build loaders=2 keys=s_store_sk rows=12 outside_started=no
+build loaders=3 keys=d_date_sk rows=72 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
 == q74
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1,2 keys=customer_id rows=37923 outside_started=no
+build loaders=0,1,2,3,4,5 keys=customer_id rows=14467 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8 keys=customer_id rows=1659 outside_started=no
+build loaders=1 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=10 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=3 keys=d_date_sk rows=365 outside_started=no
+build loaders=4 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=6 keys=d_date_sk rows=365 outside_started=no
+build loaders=7 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=9 keys=d_date_sk rows=365 outside_started=no
+fired filters=4 pruned=4
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=13,14,15,16,17,23
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=yes survivors=17,18,19,20,21,22,23
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=yes survivors=3,4
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=9 started=no reached=yes survivors=4,5
 == q75
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=365 outside_started=no
+build loaders=0,1,2 keys=cs_order_number,cs_item_sk rows=27388 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9,10,11 keys=i_brand_id,i_class_id,i_category_id,i_manufact_id rows=858 outside_started=no
+build loaders=1 keys=i_item_sk rows=1733 outside_started=no
+build loaders=12 keys=d_date_sk rows=365 outside_started=no
+build loaders=12,13,14 keys=cs_order_number,cs_item_sk rows=28074 outside_started=no
+build loaders=13 keys=i_item_sk rows=1733 outside_started=no
+build loaders=16 keys=d_date_sk rows=365 outside_started=no
+build loaders=16,17,18 keys=ss_ticket_number,ss_item_sk rows=53812 outside_started=yes
+build loaders=17 keys=i_item_sk rows=1733 outside_started=yes
+build loaders=20 keys=d_date_sk rows=365 outside_started=no
+build loaders=20,21,22 keys=ws_order_number,ws_item_sk rows=14416 outside_started=yes
+build loaders=21 keys=i_item_sk rows=1733 outside_started=yes
+build loaders=4 keys=d_date_sk rows=365 outside_started=no
+build loaders=4,5,6 keys=ss_ticket_number,ss_item_sk rows=52823 outside_started=yes
+build loaders=5 keys=i_item_sk rows=1733 outside_started=yes
+build loaders=8 keys=d_date_sk rows=365 outside_started=no
+build loaders=8,9,10 keys=ws_order_number,ws_item_sk rows=13736 outside_started=yes
+build loaders=9 keys=i_item_sk rows=1733 outside_started=yes
+fired filters=8 pruned=7
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=9,10,11
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=yes survivors=0,1
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=4 started=no reached=yes survivors=17,18,19,20,21,22,23
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=4,5,6 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=8 started=no reached=yes survivors=4,5
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=8,9,10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=13 build=12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=14 build=12 started=no reached=yes survivors=6,7,8,9
+scan scan=14 build=13 started=no reached=no
+scan scan=15 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=15 build=12,13,14 started=no reached=yes survivors=0
+scan scan=16 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=17 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=17 build=16 started=no reached=no
+scan scan=18 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=18 build=16 started=no reached=yes survivors=13,14,15,16,17,23
+scan scan=18 build=17 started=no reached=no
+scan scan=19 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=19 build=16,17,18 started=no reached=no
+scan scan=20 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=21 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=21 build=20 started=no reached=no
+scan scan=22 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=22 build=20 started=no reached=yes survivors=3,4
+scan scan=22 build=21 started=no reached=no
+scan scan=23 build=0,1,2,3,4,5,6,7,8,9,10,11 started=no reached=no
+scan scan=23 build=20,21,22 started=no reached=no
 == q76
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=73049 outside_started=no
+build loaders=1 keys=i_item_sk rows=18000 outside_started=no
+build loaders=3 keys=d_date_sk rows=73049 outside_started=no
+build loaders=4 keys=i_item_sk rows=18000 outside_started=yes
+build loaders=6 keys=d_date_sk rows=73049 outside_started=no
+build loaders=7 keys=i_item_sk rows=18000 outside_started=yes
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
 == q77
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=12 outside_started=no
+build loaders=0,1,2 keys=s_store_sk rows=6 outside_started=yes
+build loaders=1 keys=d_date_sk rows=31 outside_started=yes
+build loaders=10 keys=wp_web_page_sk rows=60 outside_started=yes
+build loaders=10,11,12 keys=wp_web_page_sk rows=40 outside_started=yes
+build loaders=11 keys=d_date_sk rows=31 outside_started=yes
+build loaders=13 keys=wp_web_page_sk rows=60 outside_started=yes
+build loaders=14 keys=d_date_sk rows=31 outside_started=yes
+build loaders=3 keys=s_store_sk rows=12 outside_started=yes
+build loaders=4 keys=d_date_sk rows=31 outside_started=yes
+build loaders=6 keys=d_date_sk rows=31 outside_started=no
+build loaders=6,7 keys=- rows=5 outside_started=no
+build loaders=8 keys=d_date_sk rows=31 outside_started=no
+fired filters=5 pruned=5
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=1
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=10,11,23
+scan scan=7 build=6 started=no reached=yes survivors=0
+scan scan=8 build=6,7 started=no reached=no
+scan scan=9 build=6,7 started=no reached=no
+scan scan=9 build=8 started=no reached=yes survivors=5
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=10 started=no reached=no
+scan scan=12 build=11 started=no reached=no
+scan scan=13 build=10,11,12 started=no reached=no
+scan scan=14 build=10,11,12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
+scan scan=15 build=10,11,12 started=no reached=no
+scan scan=15 build=13 started=no reached=no
+scan scan=15 build=14 started=no reached=yes survivors=2
 == q78
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=73049 outside_started=no
+build loaders=0,1,2 keys=ws_sold_year,ws_item_sk,ws_customer_sk rows=647541 outside_started=no
+build loaders=0,1,2,3,4,5 keys=ss_sold_year,ss_item_sk,ss_customer_sk rows=493526 outside_started=no
+build loaders=1 keys=wr_order_number,wr_item_sk rows=71654 outside_started=no
+build loaders=3 keys=d_date_sk rows=366 outside_started=no
+build loaders=4 keys=sr_ticket_number,sr_item_sk rows=287867 outside_started=no
+build loaders=6 keys=d_date_sk rows=73049 outside_started=no
+build loaders=7 keys=cr_order_number,cr_item_sk rows=144067 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=yes survivors=8,9,10,11,12,13,23
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
 == q79
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=1 keys=hd_demo_sk rows=2880 outside_started=no
+build loaders=2 keys=s_store_sk rows=11 outside_started=no
+build loaders=3 keys=d_date_sk rows=157 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=4,5,6,7,8,9,10,11,12,13,14,15,16,17,23
 == q80
-rules=none
+rules=filters
+build loaders=0 keys=p_promo_sk rows=294 outside_started=no
+build loaders=1 keys=i_item_sk rows=1055 outside_started=no
+build loaders=10 keys=cr_item_sk,cr_order_number rows=144067 outside_started=yes
+build loaders=12 keys=p_promo_sk rows=294 outside_started=no
+build loaders=13 keys=i_item_sk rows=1055 outside_started=no
+build loaders=14 keys=web_site_sk rows=30 outside_started=no
+build loaders=15 keys=d_date_sk rows=31 outside_started=no
+build loaders=16 keys=wr_item_sk,wr_order_number rows=71654 outside_started=yes
+build loaders=2 keys=s_store_sk rows=12 outside_started=no
+build loaders=3 keys=d_date_sk rows=31 outside_started=no
+build loaders=4 keys=sr_item_sk,sr_ticket_number rows=287867 outside_started=no
+build loaders=6 keys=p_promo_sk rows=294 outside_started=no
+build loaders=7 keys=i_item_sk rows=1055 outside_started=no
+build loaders=8 keys=cp_catalog_page_sk rows=11718 outside_started=no
+build loaders=9 keys=d_date_sk rows=31 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=no
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=yes survivors=10,11,23
+scan scan=5 build=4 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=6 started=no reached=no
+scan scan=9 build=7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=6 started=no reached=no
+scan scan=10 build=7 started=no reached=no
+scan scan=10 build=8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=6 started=no reached=no
+scan scan=11 build=7 started=no reached=no
+scan scan=11 build=8 started=no reached=no
+scan scan=11 build=9 started=no reached=yes survivors=5
+scan scan=13 build=12 started=no reached=no
+scan scan=14 build=12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
+scan scan=15 build=12 started=no reached=no
+scan scan=15 build=13 started=no reached=no
+scan scan=15 build=14 started=no reached=no
+scan scan=16 build=12 started=no reached=no
+scan scan=16 build=13 started=no reached=no
+scan scan=16 build=14 started=no reached=no
+scan scan=16 build=15 started=no reached=no
+scan scan=17 build=12 started=no reached=no
+scan scan=17 build=13 started=no reached=no
+scan scan=17 build=14 started=no reached=no
+scan scan=17 build=15 started=no reached=yes survivors=2
+scan scan=17 build=16 started=no reached=no
 == q81
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=366 outside_started=no
+build loaders=0,1 keys=cr_returning_addr_sk rows=28792 outside_started=no
+build loaders=0,1,2 keys=ctr_customer_sk rows=27820 outside_started=no
+build loaders=0,1,2,3 keys=c_current_addr_sk rows=27772 outside_started=no
+build loaders=0,1,2,3,4 keys=ctr_state rows=1405 outside_started=no
+build loaders=5 keys=d_date_sk rows=366 outside_started=no
+build loaders=5,6 keys=cr_returning_addr_sk rows=28792 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=yes survivors=0
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=yes survivors=0
+scan scan=7 build=0,1,2,3,4 started=no reached=no
+scan scan=7 build=5,6 started=no reached=no
 == q82
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=61 outside_started=no
+build loaders=0,1,2 keys=i_item_sk rows=34 outside_started=no
+build loaders=1 keys=i_item_sk rows=4 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=yes survivors=45,46,47,48,49
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
 == q83
-rules=none
+rules=filters
+build loaders=0 keys=d_week_seq rows=3 outside_started=no
+build loaders=0,1 keys=d_date rows=21 outside_started=no
+build loaders=0,1,2,3,4 keys=item_id rows=1209 outside_started=no
+build loaders=0,1,2,3,4,5,6,7,8,9 keys=item_id rows=311 outside_started=no
+build loaders=10 keys=i_item_sk rows=18000 outside_started=no
+build loaders=10,11 keys=wr_returned_date_sk rows=71654 outside_started=no
+build loaders=10,11,12 keys=d_date rows=68461 outside_started=no
+build loaders=13 keys=d_week_seq rows=3 outside_started=no
+build loaders=2 keys=d_date_sk rows=73049 outside_started=no
+build loaders=3 keys=i_item_sk rows=18000 outside_started=no
+build loaders=5 keys=d_week_seq rows=3 outside_started=no
+build loaders=5,6 keys=d_date rows=21 outside_started=no
+build loaders=7 keys=d_date_sk rows=73049 outside_started=no
+build loaders=8 keys=i_item_sk rows=18000 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=0,1,2,3,4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3,4 started=no reached=no
+scan scan=7 build=5,6 started=no reached=no
+scan scan=8 build=0,1,2,3,4 started=no reached=no
+scan scan=8 build=5,6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
+scan scan=9 build=0,1,2,3,4 started=no reached=no
+scan scan=9 build=5,6 started=no reached=no
+scan scan=9 build=7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=11 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=12 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=12 build=10,11 started=no reached=no
+scan scan=13 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=13 build=10,11,12 started=no reached=no
+scan scan=14 build=0,1,2,3,4,5,6,7,8,9 started=no reached=no
+scan scan=14 build=10,11,12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
 == q84
-rules=none
+rules=filters
+build loaders=0 keys=ib_income_band_sk rows=4 outside_started=no
+build loaders=0,1,2,3,4 keys=cd_demo_sk rows=204 outside_started=no
+build loaders=1 keys=hd_demo_sk rows=7200 outside_started=no
+build loaders=2 keys=ca_address_sk rows=464 outside_started=no
+build loaders=2,3 keys=c_current_cdemo_sk rows=947 outside_started=no
+fired filters=1 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2,3 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=5 build=0,1,2,3,4 started=no reached=no
 == q85
-rules=none
+rules=filters
+build loaders=0 keys=r_reason_sk rows=35 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+build loaders=2 keys=ca_address_sk rows=9548 outside_started=no
+build loaders=3 keys=wp_web_page_sk rows=60 outside_started=no
+build loaders=3,4,5 keys=wr_refunded_cdemo_sk rows=835 outside_started=no
+build loaders=3,4,5,6 keys=wr_returning_cdemo_sk,cd_marital_status,cd_education_status rows=22 outside_started=no
+build loaders=4 keys=wr_item_sk,wr_order_number rows=71654 outside_started=no
+fired filters=3 pruned=2
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1 started=no reached=yes survivors=2,3
+scan scan=5 build=2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1 started=no reached=no
+scan scan=6 build=2 started=no reached=no
+scan scan=6 build=3,4,5 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+scan scan=7 build=0 started=no reached=no
+scan scan=7 build=1 started=no reached=no
+scan scan=7 build=2 started=no reached=no
+scan scan=7 build=3,4,5,6 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,11,12,14
 == q87
-rules=none
+rules=filters
+build loaders=0 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=0,1,2 keys=c_last_name,c_first_name,d_date rows=11788 outside_started=no
+build loaders=1 keys=d_date_sk rows=366 outside_started=no
+build loaders=3 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=3,4,5 keys=c_last_name,c_first_name,d_date rows=31723 outside_started=no
+build loaders=4 keys=d_date_sk rows=366 outside_started=no
+build loaders=6 keys=c_customer_sk rows=100000 outside_started=no
+build loaders=7 keys=d_date_sk rows=366 outside_started=no
+fired filters=3 pruned=3
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=yes survivors=2,3
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=no
+scan scan=5 build=0,1,2 started=no reached=no
+scan scan=5 build=3 started=no reached=no
+scan scan=5 build=4 started=no reached=yes survivors=4,5,6
+scan scan=6 build=0,1,2 started=no reached=no
+scan scan=6 build=3,4,5 started=no reached=no
+scan scan=7 build=0,1,2 started=no reached=no
+scan scan=7 build=3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2 started=no reached=no
+scan scan=8 build=3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=yes survivors=8,9,10,11,12,13,23
 == q88
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=1 outside_started=no
+build loaders=0,1,2,3 keys=- rows=1 outside_started=no
+build loaders=1 keys=t_time_sk rows=1800 outside_started=no
+build loaders=10 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=12 keys=s_store_sk rows=1 outside_started=no
+build loaders=12,13,14,15 keys=- rows=1 outside_started=no
+build loaders=13 keys=t_time_sk rows=1800 outside_started=no
+build loaders=14 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=16 keys=s_store_sk rows=1 outside_started=no
+build loaders=16,17,18,19 keys=- rows=1 outside_started=no
+build loaders=17 keys=t_time_sk rows=1800 outside_started=no
+build loaders=18 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=20 keys=s_store_sk rows=1 outside_started=no
+build loaders=20,21,22,23 keys=- rows=1 outside_started=no
+build loaders=21 keys=t_time_sk rows=1800 outside_started=no
+build loaders=22 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=24 keys=s_store_sk rows=1 outside_started=no
+build loaders=24,25,26,27 keys=- rows=1 outside_started=no
+build loaders=25 keys=t_time_sk rows=1800 outside_started=no
+build loaders=26 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=28 keys=s_store_sk rows=1 outside_started=no
+build loaders=29 keys=t_time_sk rows=1800 outside_started=no
+build loaders=30 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=4 keys=s_store_sk rows=1 outside_started=no
+build loaders=4,5,6,7 keys=- rows=1 outside_started=no
+build loaders=5 keys=t_time_sk rows=1800 outside_started=no
+build loaders=6 keys=hd_demo_sk rows=1920 outside_started=no
+build loaders=8 keys=s_store_sk rows=1 outside_started=no
+build loaders=8,9,10,11 keys=- rows=1 outside_started=no
+build loaders=9 keys=t_time_sk rows=1800 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3 started=no reached=no
+scan scan=7 build=4 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3 started=no reached=no
+scan scan=8 build=4,5,6,7 started=no reached=no
+scan scan=9 build=0,1,2,3 started=no reached=no
+scan scan=9 build=4,5,6,7 started=no reached=no
+scan scan=9 build=8 started=no reached=no
+scan scan=10 build=0,1,2,3 started=no reached=no
+scan scan=10 build=4,5,6,7 started=no reached=no
+scan scan=10 build=8 started=no reached=no
+scan scan=10 build=9 started=no reached=no
+scan scan=11 build=0,1,2,3 started=no reached=no
+scan scan=11 build=10 started=no reached=no
+scan scan=11 build=4,5,6,7 started=no reached=no
+scan scan=11 build=8 started=no reached=no
+scan scan=11 build=9 started=no reached=no
+scan scan=12 build=0,1,2,3 started=no reached=no
+scan scan=12 build=4,5,6,7 started=no reached=no
+scan scan=12 build=8,9,10,11 started=no reached=no
+scan scan=13 build=0,1,2,3 started=no reached=no
+scan scan=13 build=12 started=no reached=no
+scan scan=13 build=4,5,6,7 started=no reached=no
+scan scan=13 build=8,9,10,11 started=no reached=no
+scan scan=14 build=0,1,2,3 started=no reached=no
+scan scan=14 build=12 started=no reached=no
+scan scan=14 build=13 started=no reached=no
+scan scan=14 build=4,5,6,7 started=no reached=no
+scan scan=14 build=8,9,10,11 started=no reached=no
+scan scan=15 build=0,1,2,3 started=no reached=no
+scan scan=15 build=12 started=no reached=no
+scan scan=15 build=13 started=no reached=no
+scan scan=15 build=14 started=no reached=no
+scan scan=15 build=4,5,6,7 started=no reached=no
+scan scan=15 build=8,9,10,11 started=no reached=no
+scan scan=16 build=0,1,2,3 started=no reached=no
+scan scan=16 build=12,13,14,15 started=no reached=no
+scan scan=16 build=4,5,6,7 started=no reached=no
+scan scan=16 build=8,9,10,11 started=no reached=no
+scan scan=17 build=0,1,2,3 started=no reached=no
+scan scan=17 build=12,13,14,15 started=no reached=no
+scan scan=17 build=16 started=no reached=no
+scan scan=17 build=4,5,6,7 started=no reached=no
+scan scan=17 build=8,9,10,11 started=no reached=no
+scan scan=18 build=0,1,2,3 started=no reached=no
+scan scan=18 build=12,13,14,15 started=no reached=no
+scan scan=18 build=16 started=no reached=no
+scan scan=18 build=17 started=no reached=no
+scan scan=18 build=4,5,6,7 started=no reached=no
+scan scan=18 build=8,9,10,11 started=no reached=no
+scan scan=19 build=0,1,2,3 started=no reached=no
+scan scan=19 build=12,13,14,15 started=no reached=no
+scan scan=19 build=16 started=no reached=no
+scan scan=19 build=17 started=no reached=no
+scan scan=19 build=18 started=no reached=no
+scan scan=19 build=4,5,6,7 started=no reached=no
+scan scan=19 build=8,9,10,11 started=no reached=no
+scan scan=20 build=0,1,2,3 started=no reached=no
+scan scan=20 build=12,13,14,15 started=no reached=no
+scan scan=20 build=16,17,18,19 started=no reached=no
+scan scan=20 build=4,5,6,7 started=no reached=no
+scan scan=20 build=8,9,10,11 started=no reached=no
+scan scan=21 build=0,1,2,3 started=no reached=no
+scan scan=21 build=12,13,14,15 started=no reached=no
+scan scan=21 build=16,17,18,19 started=no reached=no
+scan scan=21 build=20 started=no reached=no
+scan scan=21 build=4,5,6,7 started=no reached=no
+scan scan=21 build=8,9,10,11 started=no reached=no
+scan scan=22 build=0,1,2,3 started=no reached=no
+scan scan=22 build=12,13,14,15 started=no reached=no
+scan scan=22 build=16,17,18,19 started=no reached=no
+scan scan=22 build=20 started=no reached=no
+scan scan=22 build=21 started=no reached=no
+scan scan=22 build=4,5,6,7 started=no reached=no
+scan scan=22 build=8,9,10,11 started=no reached=no
+scan scan=23 build=0,1,2,3 started=no reached=no
+scan scan=23 build=12,13,14,15 started=no reached=no
+scan scan=23 build=16,17,18,19 started=no reached=no
+scan scan=23 build=20 started=no reached=no
+scan scan=23 build=21 started=no reached=no
+scan scan=23 build=22 started=no reached=no
+scan scan=23 build=4,5,6,7 started=no reached=no
+scan scan=23 build=8,9,10,11 started=no reached=no
+scan scan=24 build=0,1,2,3 started=no reached=no
+scan scan=24 build=12,13,14,15 started=no reached=no
+scan scan=24 build=16,17,18,19 started=no reached=no
+scan scan=24 build=20,21,22,23 started=no reached=no
+scan scan=24 build=4,5,6,7 started=no reached=no
+scan scan=24 build=8,9,10,11 started=no reached=no
+scan scan=25 build=0,1,2,3 started=no reached=no
+scan scan=25 build=12,13,14,15 started=no reached=no
+scan scan=25 build=16,17,18,19 started=no reached=no
+scan scan=25 build=20,21,22,23 started=no reached=no
+scan scan=25 build=24 started=no reached=no
+scan scan=25 build=4,5,6,7 started=no reached=no
+scan scan=25 build=8,9,10,11 started=no reached=no
+scan scan=26 build=0,1,2,3 started=no reached=no
+scan scan=26 build=12,13,14,15 started=no reached=no
+scan scan=26 build=16,17,18,19 started=no reached=no
+scan scan=26 build=20,21,22,23 started=no reached=no
+scan scan=26 build=24 started=no reached=no
+scan scan=26 build=25 started=no reached=no
+scan scan=26 build=4,5,6,7 started=no reached=no
+scan scan=26 build=8,9,10,11 started=no reached=no
+scan scan=27 build=0,1,2,3 started=no reached=no
+scan scan=27 build=12,13,14,15 started=no reached=no
+scan scan=27 build=16,17,18,19 started=no reached=no
+scan scan=27 build=20,21,22,23 started=no reached=no
+scan scan=27 build=24 started=no reached=no
+scan scan=27 build=25 started=no reached=no
+scan scan=27 build=26 started=no reached=no
+scan scan=27 build=4,5,6,7 started=no reached=no
+scan scan=27 build=8,9,10,11 started=no reached=no
+scan scan=28 build=0,1,2,3 started=no reached=no
+scan scan=28 build=12,13,14,15 started=no reached=no
+scan scan=28 build=16,17,18,19 started=no reached=no
+scan scan=28 build=20,21,22,23 started=no reached=no
+scan scan=28 build=24,25,26,27 started=no reached=no
+scan scan=28 build=4,5,6,7 started=no reached=no
+scan scan=28 build=8,9,10,11 started=no reached=no
+scan scan=29 build=0,1,2,3 started=no reached=no
+scan scan=29 build=12,13,14,15 started=no reached=no
+scan scan=29 build=16,17,18,19 started=no reached=no
+scan scan=29 build=20,21,22,23 started=no reached=no
+scan scan=29 build=24,25,26,27 started=no reached=no
+scan scan=29 build=28 started=no reached=no
+scan scan=29 build=4,5,6,7 started=no reached=no
+scan scan=29 build=8,9,10,11 started=no reached=no
+scan scan=30 build=0,1,2,3 started=no reached=no
+scan scan=30 build=12,13,14,15 started=no reached=no
+scan scan=30 build=16,17,18,19 started=no reached=no
+scan scan=30 build=20,21,22,23 started=no reached=no
+scan scan=30 build=24,25,26,27 started=no reached=no
+scan scan=30 build=28 started=no reached=no
+scan scan=30 build=29 started=no reached=no
+scan scan=30 build=4,5,6,7 started=no reached=no
+scan scan=30 build=8,9,10,11 started=no reached=no
+scan scan=31 build=0,1,2,3 started=no reached=no
+scan scan=31 build=12,13,14,15 started=no reached=no
+scan scan=31 build=16,17,18,19 started=no reached=no
+scan scan=31 build=20,21,22,23 started=no reached=no
+scan scan=31 build=24,25,26,27 started=no reached=no
+scan scan=31 build=28 started=no reached=no
+scan scan=31 build=29 started=no reached=no
+scan scan=31 build=30 started=no reached=no
+scan scan=31 build=4,5,6,7 started=no reached=no
+scan scan=31 build=8,9,10,11 started=no reached=no
 == q90
-rules=none
+rules=filters
+build loaders=0 keys=wp_web_page_sk rows=1 outside_started=no
+build loaders=0,1,2,3 keys=- rows=1 outside_started=no
+build loaders=1 keys=t_time_sk rows=7200 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=720 outside_started=no
+build loaders=4 keys=wp_web_page_sk rows=1 outside_started=no
+build loaders=5 keys=t_time_sk rows=7200 outside_started=no
+build loaders=6 keys=hd_demo_sk rows=720 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3 started=no reached=no
+scan scan=6 build=4 started=no reached=no
+scan scan=6 build=5 started=no reached=no
+scan scan=7 build=0,1,2,3 started=no reached=no
+scan scan=7 build=4 started=no reached=no
+scan scan=7 build=5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
 == q91
-rules=none
+rules=filters
+build loaders=0 keys=hd_demo_sk rows=1200 outside_started=no
+build loaders=1 keys=d_date_sk rows=30 outside_started=no
+build loaders=1,2,3 keys=cr_returning_customer_sk rows=1863 outside_started=no
+build loaders=1,2,3,4 keys=c_current_addr_sk rows=1837 outside_started=no
+build loaders=1,2,3,4,5 keys=c_current_cdemo_sk rows=218 outside_started=no
+build loaders=2 keys=cc_call_center_sk rows=6 outside_started=no
+fired filters=2 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=yes survivors=0
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1,2,3 started=no reached=no
+scan scan=5 build=0 started=no reached=no
+scan scan=5 build=1,2,3,4 started=no reached=no
+scan scan=6 build=0 started=no reached=no
+scan scan=6 build=1,2,3,4,5 started=no reached=yes survivors=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 == q92
-rules=none
+rules=filters
+build loaders=0 keys=i_item_sk rows=25 outside_started=no
+build loaders=0,1 keys=ws_sold_date_sk rows=876 outside_started=no
+build loaders=0,1,2 keys=i_item_sk rows=29 outside_started=no
+build loaders=3 keys=d_date_sk rows=91 outside_started=no
+fired filters=1 pruned=1
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1,2 started=no reached=no
+scan scan=4 build=0,1,2 started=no reached=no
+scan scan=4 build=3 started=no reached=yes survivors=2
 == q93
-rules=none
+rules=filters
+build loaders=0 keys=r_reason_sk rows=1 outside_started=no
+build loaders=1 keys=sr_item_sk,sr_ticket_number rows=287867 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
 == q94
-rules=none
+rules=filters
+build loaders=0 keys=web_site_sk rows=4 outside_started=no
+build loaders=0,1,2,3 keys=ws_order_number rows=135 outside_started=no
+build loaders=0,1,2,3,4 keys=ws_order_number rows=135 outside_started=no
+build loaders=1 keys=ca_address_sk rows=1596 outside_started=no
+build loaders=2 keys=d_date_sk rows=61 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3,4 started=no reached=no
 == q95
-rules=none
+rules=filters
+build loaders=0 keys=web_site_sk rows=4 outside_started=no
+build loaders=0,1,2,3 keys=ws_order_number rows=135 outside_started=no
+build loaders=0,1,2,3,4,5 keys=ws_order_number rows=135 outside_started=no
+build loaders=1 keys=ca_address_sk rows=1596 outside_started=no
+build loaders=2 keys=d_date_sk rows=61 outside_started=no
+build loaders=4 keys=ws_order_number rows=719384 outside_started=no
+build loaders=6 keys=wr_order_number rows=71654 outside_started=no
+build loaders=7 keys=ws_order_number rows=719384 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0,1,2,3 started=no reached=no
+scan scan=5 build=0,1,2,3 started=no reached=no
+scan scan=5 build=4 started=no reached=no
+scan scan=6 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=0,1,2,3,4,5 started=no reached=no
+scan scan=7 build=6 started=no reached=no
+scan scan=8 build=0,1,2,3,4,5 started=no reached=no
+scan scan=8 build=6 started=no reached=no
+scan scan=8 build=7 started=no reached=no
 == q96
-rules=none
+rules=filters
+build loaders=0 keys=s_store_sk rows=1 outside_started=no
+build loaders=1 keys=t_time_sk rows=1800 outside_started=no
+build loaders=2 keys=hd_demo_sk rows=720 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
 == q97
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=366 outside_started=no
+build loaders=0,1 keys=customer_sk,item_sk rows=287503 outside_started=no
+build loaders=2 keys=d_date_sk rows=366 outside_started=no
+fired filters=2 pruned=2
+scan scan=1 build=0 started=no reached=yes survivors=4,5,6
+scan scan=2 build=0,1 started=no reached=no
+scan scan=3 build=0,1 started=no reached=no
+scan scan=3 build=2 started=no reached=yes survivors=8,9,10,11,12,13,23
 == q99
-rules=none
+rules=filters
+build loaders=0 keys=d_date_sk rows=366 outside_started=no
+build loaders=1 keys=cc_call_center_sk rows=6 outside_started=no
+build loaders=2 keys=sm_ship_mode_sk rows=20 outside_started=no
+build loaders=3 keys=w_warehouse_sk rows=5 outside_started=no
+fired filters=0 pruned=0
+scan scan=1 build=0 started=no reached=no
+scan scan=2 build=0 started=no reached=no
+scan scan=2 build=1 started=no reached=no
+scan scan=3 build=0 started=no reached=no
+scan scan=3 build=1 started=no reached=no
+scan scan=3 build=2 started=no reached=no
+scan scan=4 build=0 started=no reached=no
+scan scan=4 build=1 started=no reached=no
+scan scan=4 build=2 started=no reached=no
+scan scan=4 build=3 started=no reached=no

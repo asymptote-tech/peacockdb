@@ -1,5 +1,6 @@
 //! Driving the C ABI from Rust on a live GPU: a scan read one row-group subset at a
-//! time, a row range on the export, slicing a resident handle, and duplicating one.
+//! time, a row range on the export, slicing a resident handle, duplicating one, and the
+//! summary of a key column.
 //!
 //! The C++ suite proves the same kernels against cuDF tables; what only this side can
 //! prove is the boundary the driver will actually cross — the exported IPC decoded back
@@ -8,15 +9,16 @@
 use datafusion::arrow::array::{Array, Int64Array, RecordBatch};
 use datafusion::arrow::ipc::reader::StreamReader;
 
-use crate::executor::{Batch, GpuBatch};
+use crate::executor::{Batch, GpuBatch, KEY_VALUES_LIMIT};
 use crate::planner;
 use crate::planner::{BatchSizing, PlanKnobs, SMALL_TABLE_BYTES};
 use crate::wire::{AbiSymbol, Seq, attach_recipes, join_scratch_bytes};
 use crate::{build_session_state, register_tables_for};
 use peacockdb_ffi::raw::{
-    PeacockExecutor, PeacockNodeStats, peacock_executor_begin_plan, peacock_executor_create,
-    peacock_executor_destroy, peacock_executor_end_plan, peacock_executor_execute_scan_rowgroups,
-    peacock_executor_slice_handle, peacock_result_free, peacock_result_from_handle,
+    PeacockExecutor, PeacockKeySummary, PeacockNodeStats, peacock_executor_begin_plan,
+    peacock_executor_create, peacock_executor_destroy, peacock_executor_end_plan,
+    peacock_executor_execute_scan_rowgroups, peacock_executor_slice_handle, peacock_key_summary,
+    peacock_result_free, peacock_result_from_handle,
 };
 
 use crate::test_support::{GPU_BUDGET, testdata_minimal_dir};
@@ -279,4 +281,74 @@ async fn a_duplicate_reads_the_same_rows_after_the_original_is_released() {
         "dropping the original left its handle resident"
     );
     assert_eq!(plan.keys(share.handle(), 0, u64::MAX), whole);
+}
+
+/// What `peacock_key_summary` answers for column `column` of `handle`, and the values it
+/// wrote, read as `Int64`s in the order written.
+fn key_summary(
+    plan: &LoadedPlan,
+    handle: u64,
+    column: u64,
+) -> Result<(PeacockKeySummary, Vec<i64>), i32> {
+    let mut answer = PeacockKeySummary::default();
+    let mut words = vec![0u64; 2 * KEY_VALUES_LIMIT];
+    let rc = unsafe {
+        peacock_key_summary(
+            plan.executor,
+            handle,
+            column,
+            KEY_VALUES_LIMIT as u64,
+            words.as_mut_ptr(),
+            &mut answer,
+        )
+    };
+    if rc != 0 {
+        return Err(rc);
+    }
+    let values = words[..answer.values_written as usize]
+        .iter()
+        .map(|word| *word as i64)
+        .collect();
+    Ok((answer, values))
+}
+
+#[tokio::test]
+async fn a_key_summary_reads_the_range_or_the_values_and_leaves_the_handle_resident() {
+    let plan = LoadedPlan::new().await;
+    let (handle, stats) = plan.scan(&[1]);
+    let whole = plan.keys(handle, 0, u64::MAX);
+
+    let (answer, values) = key_summary(&plan, handle, 0).expect("c_custkey is an Int64");
+    assert_eq!(answer.rows, stats.rows);
+    assert_eq!(answer.null_count, 0);
+    assert_eq!(answer.distinct_count, stats.rows, "c_custkey is unique");
+    assert_eq!((answer.has_range, answer.value_bytes), (1, 8));
+    let (least, greatest) = (whole.iter().min(), whole.iter().max());
+    assert_eq!(Some(&(answer.min[0] as i64)), least);
+    assert_eq!(Some(&(answer.max[0] as i64)), greatest);
+    assert!(values.is_empty(), "past the cap the range alone");
+    assert_eq!(
+        plan.keys(handle, 0, u64::MAX),
+        whole,
+        "the call keeps the handle"
+    );
+
+    let head = plan.slice(handle, 0, 10);
+    let (answer, mut values) = key_summary(&plan, head, 0).expect("a slice reads");
+    values.sort_unstable();
+    let mut expected = whole[..10].to_vec();
+    expected.sort_unstable();
+    assert_eq!(answer.values_written, 10);
+    assert_eq!(values, expected);
+    assert_eq!(answer.min[0] as i64, expected[0]);
+    assert_eq!(answer.max[0] as i64, expected[9]);
+
+    assert!(
+        key_summary(&plan, head, 1).is_err(),
+        "the plan projects one column"
+    );
+    assert!(
+        key_summary(&plan, head, 0).is_ok(),
+        "a refused call leaves the session standing"
+    );
 }

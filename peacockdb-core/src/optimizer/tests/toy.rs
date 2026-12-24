@@ -184,6 +184,7 @@ impl Toy {
             vec![vec![groups.unwrap_or(every)]],
             &scan,
             schema,
+            crate::plan::Batching::Off,
         ))
     }
 }

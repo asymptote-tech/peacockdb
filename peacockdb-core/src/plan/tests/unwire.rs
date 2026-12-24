@@ -40,6 +40,7 @@ fn load(table: &str, columns: &[&str], lanes: u32, nullable: bool) -> Box<dyn Gp
         mapping,
         &scan,
         int64(columns),
+        crate::plan::Batching::Off,
     ))
 }
 

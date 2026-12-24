@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use datafusion::arrow::array::RecordBatch;
-use datafusion::arrow::datatypes::Schema as ArrowSchema;
+use datafusion::arrow::datatypes::{DataType, Schema as ArrowSchema};
 use datafusion::execution::TaskContext;
 
 use super::accumulate::State;
@@ -18,6 +18,7 @@ use super::{CpuJoin, CpuProbingJoin, CpuSource};
 use crate::executor::CpuBackend;
 use crate::executor::CpuBatch;
 use crate::executor::forwarder_for;
+use crate::executor::{AbiCalls, KeyReader, KeySummary, reduce_key};
 use crate::executor::{Backend, NodeExecutors};
 use crate::executor::{
     BackendError, BatchAccumulatorExecutor, CallResult, ExecExecutor, Executor, JoinExecutor,
@@ -47,7 +48,8 @@ impl Backend for CpuBackend {
         ctx: &Arc<TaskContext>,
         node: &dyn GpuNode,
         _post_order: usize,
-        lane: usize,
+        _lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError> {
         // No recipe is read here: this backend asks DataFusion for the operator a node
         // describes, and the recipe is what the other one needs to address a seq.
@@ -65,7 +67,7 @@ impl Backend for CpuBackend {
         Ok(match as_node_ref(node) {
             NodeRef::LoadParquet(load) => NodeExecutors::Source(CpuSource::new(
                 load,
-                lane,
+                groups,
                 &node.kind().schema().expect("a source is not a sink").fields,
             )?),
             NodeRef::Empty(_) => NodeExecutors::Source(CpuSource::empty()),
@@ -310,5 +312,23 @@ impl HeldBytes for CpuAccumulator {
 impl HeldBytes for CpuPartitionAccumulator {
     fn held_bytes(&self) -> usize {
         self.per_lane().map(bytes_of).sum()
+    }
+}
+
+/// The reduction over the batch's own column: no ABI call, so nothing is recorded.
+impl KeyReader for CpuBackend {
+    fn read_key(
+        batch: &CpuBatch,
+        column: usize,
+        declared: &DataType,
+    ) -> Result<(Option<KeySummary>, AbiCalls), String> {
+        let batch = batch.record_batch();
+        let array = batch.columns().get(column).ok_or_else(|| {
+            format!(
+                "column {column} of a batch of {} columns",
+                batch.num_columns()
+            )
+        })?;
+        Ok((reduce_key(array.as_ref(), declared)?, AbiCalls::default()))
     }
 }

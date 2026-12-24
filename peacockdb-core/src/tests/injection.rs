@@ -146,9 +146,10 @@ impl Backend for Injected {
         node: &dyn GpuNode,
         post_order: usize,
         lane: usize,
+        groups: &[Vec<u32>],
     ) -> Result<NodeExecutors<Self>, PlanError> {
         Ok(
-            match CpuBackend::executors_for(&ctx.task, node, post_order, lane)? {
+            match CpuBackend::executors_for(&ctx.task, node, post_order, lane, groups)? {
                 NodeExecutors::Source(inner) => NodeExecutors::Source(InjectedSource {
                     inner,
                     schema: node
@@ -585,6 +586,7 @@ fn drained(load: &GpuLoadParquet, schema: Schema) -> Box<dyn GpuNode> {
         groups,
         &scan_of(load),
         schema,
+        crate::plan::Batching::Off,
     ))
 }
 
@@ -805,7 +807,7 @@ pub(crate) fn emitter_over_four_lanes(keys: &[i64], hash: Hash) -> Vec<CpuBatch>
         0,
     );
     let NodeExecutors::PartitionEmitter(mut emitter) =
-        Injected::executors_for(&ctx, &node, 0, 0).expect("a scatter has an executor")
+        Injected::executors_for(&ctx, &node, 0, 0, &[]).expect("a scatter has an executor")
     else {
         panic!("a scatter is a partition emitter");
     };

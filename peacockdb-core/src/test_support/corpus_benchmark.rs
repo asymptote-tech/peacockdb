@@ -14,12 +14,11 @@ use datafusion::arrow::array::RecordBatch;
 use futures::FutureExt;
 
 use crate::executor::{
-    GpuBackend, Measurements, NodeTiming, PlanIndex, PrefillError, PrefillStats, Region, RmmPool,
-    RunReport, apply_pinned_host_cache, install_rmm_pool, join_regions, node_measured,
-    nodes_as_recorded, nvtx_range, pinned_host_cache, plan_files, run, set_node_timing,
-    set_nvtx_ranges,
+    GpuBackend, Measurements, NodeTiming, PrefillError, PrefillStats, Region, RmmPool, RunReport,
+    apply_pinned_host_cache, install_rmm_pool, join_regions, node_measured, nodes_as_recorded,
+    nvtx_range, pinned_host_cache, plan_files, run, set_node_timing, set_nvtx_ranges,
 };
-use crate::plan::{GpuLoadParquet, GpuNode};
+use crate::plan::GpuNode;
 use crate::plan_text::{render_timings, timed_device_us, timed_load_us};
 use crate::wire::{attach_recipes, join_scratch_bytes};
 
@@ -343,7 +342,7 @@ async fn measure(
 
     let chosen = second_smallest(runs);
     let costed = measured_of(&chosen, what);
-    let (compressed, decoded) = load_bytes(tree.as_ref(), &chosen.report, what);
+    let (compressed, decoded) = super::load_bytes(tree.as_ref(), &chosen.report, what);
     eprintln!("[load-bytes] {what}: compressed={compressed} decoded={decoded}");
     let totals = RunTotals {
         run_us: chosen.total_us,
@@ -447,24 +446,6 @@ pub(crate) async fn process_prefill() -> &'static Result<ProcessPrefill, Prefill
         Err(error) => eprintln!("[pinned-cache] prefill refused: {error}"),
     }
     PREFILL.get_or_init(|| prefilled.map(|stats| ProcessPrefill { stats, files }))
-}
-
-/// What the tree's loads read and produced in one run: the compressed parquet bytes of their row
-/// groups over the projected columns, and the bytes of the batches they emitted.
-fn load_bytes(tree: &dyn GpuNode, report: &RunReport, what: &str) -> (u64, u64) {
-    let index = PlanIndex::build(tree).unwrap_or_else(|e| panic!("{what}: {e}"));
-    let loads = index.nodes.iter().enumerate().filter_map(|(at, indexed)| {
-        let load = indexed.node.as_any().downcast_ref::<GpuLoadParquet>()?;
-        let emitted: usize = report.emitted[at]
-            .iter()
-            .flatten()
-            .map(|batch| batch.bytes)
-            .sum();
-        Some((load.compressed_bytes(), emitted as u64))
-    });
-    loads.fold((0, 0), |(compressed, decoded), (read, out)| {
-        (compressed + read, decoded + out)
-    })
 }
 
 /// One run's calls costed.

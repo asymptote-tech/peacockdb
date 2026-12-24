@@ -5,9 +5,8 @@
 //! The second half reads the committed goldens back against their own redundancy: a file that
 //! contradicts itself is one the renderer got wrong, and there is no other oracle.
 //!
-//! The benchmark tree read back is `benchmark`, one section's checks `benchmark_checks`, each
-//! device tree against its case list `benchmark_lists`, the calibration record's format
-//! `benchmark_record`, and what a run writes when a case fails or runs again `benchmark_run`.
+//! `opt_goldens` holds the `opt` goldens to the written plan and to stage F. The other children
+//! read the benchmark tree, its case lists, its calibration record and what a run writes to it.
 
 // A test target's child modules resolve against tests/ itself, and a file there would be
 // another target. The path keeps it under a directory named for this one.
@@ -21,14 +20,15 @@ mod benchmark_lists;
 mod benchmark_record;
 #[path = "test_corpus_goldens/benchmark_run.rs"]
 mod benchmark_run;
+#[path = "test_corpus_goldens/opt_goldens.rs"]
+mod opt_goldens;
 
 use std::path::{Path, PathBuf};
 
 use peacockdb_core::test_support::{
-    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, VARIANTS, WRITTEN, assert_section, cost_golden,
-    cpu_golden, fingerprint_of, knobs_are_off, load_csv, merge_section, merged_text, mode_named,
-    ordered_sections, parse_node_line, parse_run_section, result_golden, section_holds_rows, stem,
-    variant_golden,
+    CORPUS_DATASETS, MODES, Regeneration, SKIPPED, VARIANTS, WRITTEN, assert_section,
+    fingerprint_of, load_csv, merge_section, merged_text, mode_named, ordered_sections,
+    parse_node_line, parse_run_section, result_golden, section_holds_rows, stem, variant_golden,
 };
 
 // --- the write path ------------------------------------------------------------
@@ -330,34 +330,67 @@ fn every_row_a_node_emitted_was_consumed_or_abandoned() {
 fn a_loaders_batches_line_up_with_the_row_groups_that_made_them() {
     for (_, _, mode, path) in corpus_files() {
         for (query, body) in sections_with_content(&path) {
-            let (marker, nodes) = parse_run_section(&body);
-            for node in &nodes {
-                let Some(groups) = node.line.field("partition_groups") else {
-                    continue;
-                };
-                let planned = lane_batch_counts(groups);
-                let at = format!("{mode} {query} {}", node.line.name);
-                assert_eq!(
-                    node.batch_rows.len(),
-                    planned.len(),
-                    "{at}: the mapping and the batches span different lanes"
-                );
-                for (lane, count) in planned.iter().enumerate() {
-                    let emitted = node.batch_rows[lane].len();
-                    match marker == "none" {
-                        true => assert_eq!(
-                            emitted, *count,
-                            "{at} lane {lane}: {emitted} batches against {count} in the mapping"
-                        ),
-                        false => assert!(
-                            emitted <= *count,
-                            "{at} lane {lane}: {emitted} batches, more than the {count} planned"
-                        ),
-                    }
-                }
+            loaders_line_up(&format!("{mode} {query}"), &body);
+        }
+    }
+}
+
+/// One section's loaders against the mapping each read: the executed one where the figure
+/// line prints it, else the planned `partition_groups` of the node line.
+fn loaders_line_up(at: &str, body: &str) {
+    let (marker, nodes) = parse_run_section(body);
+    for node in &nodes {
+        let Some(groups) = node.line.field("partition_groups") else {
+            continue;
+        };
+        let planned: Vec<usize> = match &node.executed_groups {
+            Some(executed) => executed.iter().map(Vec::len).collect(),
+            None => lane_batch_counts(groups),
+        };
+        let at = format!("{at} {}", node.line.name);
+        assert_eq!(
+            node.batch_rows.len(),
+            planned.len(),
+            "{at}: the mapping and the batches span different lanes"
+        );
+        for (lane, count) in planned.iter().enumerate() {
+            let emitted = node.batch_rows[lane].len();
+            match marker == "none" {
+                true => assert_eq!(
+                    emitted, *count,
+                    "{at} lane {lane}: {emitted} batches against {count} in the mapping"
+                ),
+                false => assert!(
+                    emitted <= *count,
+                    "{at} lane {lane}: {emitted} batches, more than the {count} planned"
+                ),
             }
         }
     }
+}
+
+/// A pruned load read two batches where its node line plans three.
+const PRUNED_SECTION: &str = "\
+early_exit=none
+GpuUnload: output_rows=6, output_bytes=48
+  in_rows=[[6]] batch_rows=[[3,3]] batch_bytes=[[24,24]]
+  GpuLoadParquet: table=a, projections=[a@0], partition_groups=[[[0],[1]],[[2]]], lanes=2, \
+batches=multiple, output_rows=6, output_bytes=48
+    in_rows=[] batch_rows=[[3,3],[]] batch_bytes=[[24,24],[]] executed_groups=[[[0],[1]],[]]
+";
+
+#[test]
+fn a_pruned_loader_lines_up_with_its_executed_mapping() {
+    loaders_line_up("made-up", PRUNED_SECTION);
+}
+
+#[test]
+#[should_panic(expected = "lane 1: 0 batches against 1")]
+fn a_pruned_loader_read_against_its_planned_mapping_does_not_line_up() {
+    loaders_line_up(
+        "made-up",
+        &PRUNED_SECTION.replace(" executed_groups=[[[0],[1]],[]]", ""),
+    );
 }
 
 /// How many batches each lane of `partition_groups=[[[0,1],[2]],[[3]]]` plans: the count of
@@ -470,49 +503,6 @@ fn the_cost_golden_holds_the_same_queries_as_its_cpu_golden() {
                     "{dataset} {}: the two goldens disagree about which queries ran",
                     at_variant(mode.name, variant.name)
                 );
-            }
-        }
-    }
-}
-
-/// While every `opt` knob is off an opt cell plans the written tree, so each of its files is the
-/// written one section for section, the decision log aside since the written cell keeps none. The
-/// first task that turns a knob on ends this, and the bytes rule holds the files from then on.
-#[test]
-fn every_opt_file_is_its_written_one_while_the_opt_knobs_are_off() {
-    if !knobs_are_off("opt") {
-        return;
-    }
-    let read = |path: &Path| {
-        let text =
-            std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        ordered_sections(&text)
-    };
-    for &(dataset, sf) in CORPUS_DATASETS {
-        for mode in &MODES {
-            for (kind, written) in [
-                ("cpu", cpu_golden(dataset, sf, mode.name)),
-                ("cost", cost_golden(dataset, sf, mode.name)),
-            ] {
-                let opt = variant_golden(dataset, sf, mode.name, "opt", kind);
-                let (written, opt) = (read(&written), read(&opt));
-                let names = |sections: &[(String, String)]| -> Vec<String> {
-                    sections.iter().map(|(name, _)| name.clone()).collect()
-                };
-                assert_eq!(
-                    names(&opt),
-                    names(&written),
-                    "{dataset} {} {kind}: the opt file holds other sections than the written one",
-                    mode.name
-                );
-                for ((query, opt), (_, written)) in opt.iter().zip(&written) {
-                    assert_eq!(
-                        opt, written,
-                        "{dataset} {} {kind} {query}: the opt section differs from the written \
-                         one with every opt knob off",
-                        mode.name
-                    );
-                }
             }
         }
     }

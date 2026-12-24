@@ -11,6 +11,7 @@ use crate::executor::{SourceExecutor, SourceStep};
 use crate::plan::GpuLoadParquet;
 use crate::plan::RowGroupMeta;
 use crate::plan::ScanMetadata;
+use crate::tests::plans::planned_groups;
 use datafusion::parquet::arrow::ArrowWriter;
 use datafusion::parquet::file::properties::WriterProperties;
 use std::path::PathBuf;
@@ -74,6 +75,7 @@ fn loader(projection: Vec<u32>, partition_groups: Vec<Vec<Vec<u32>>>) -> GpuLoad
         partition_groups,
         &scan,
         columns(&fields),
+        crate::plan::Batching::Off,
     )
 }
 
@@ -81,7 +83,8 @@ fn loader(projection: Vec<u32>, partition_groups: Vec<Vec<Vec<u32>>>) -> GpuLoad
 /// mapping named.
 fn lane(node: &GpuLoadParquet, lane: usize) -> Vec<Vec<i64>> {
     let NodeExecutors::Source(mut source) =
-        CpuBackend::executors_for(&ctx(), node, 0, lane).expect("a loader builds a source")
+        CpuBackend::executors_for(&ctx(), node, 0, lane, planned_groups(node, lane))
+            .expect("a loader builds a source")
     else {
         panic!("a loader is a source");
     };
@@ -136,7 +139,8 @@ fn a_lane_emits_one_batch_per_entry_of_its_mapping() {
 fn a_lane_reads_the_columns_its_projection_names_and_no_others() {
     let node = loader(vec![1], vec![vec![vec![0], vec![1]]]);
     let NodeExecutors::Source(source) =
-        CpuBackend::executors_for(&ctx(), &node, 0, 0).expect("a loader builds a source")
+        CpuBackend::executors_for(&ctx(), &node, 0, 0, planned_groups(&node, 0))
+            .expect("a loader builds a source")
     else {
         panic!("a loader is a source");
     };
@@ -166,24 +170,14 @@ fn a_lane_with_no_entries_is_exhausted_at_once() {
 #[test]
 fn a_projection_that_does_not_ascend_is_refused() {
     let node = loader(vec![1, 0], vec![vec![vec![0]]]);
-    let Err(refused) = CpuBackend::executors_for(&ctx(), &node, 0, 0) else {
+    let Err(refused) = CpuBackend::executors_for(&ctx(), &node, 0, 0, planned_groups(&node, 0))
+    else {
         panic!("a projection out of order built a source");
     };
     assert!(
         format!("{refused:?}").contains("must ascend"),
         "{refused:?}"
     );
-}
-
-/// A lane the mapping does not have is a plan the partitioner did not produce, and the
-/// message says which lane against how many.
-#[test]
-fn a_lane_past_the_mapping_is_refused_by_number() {
-    let node = loader(vec![0, 1], vec![vec![vec![0]]]);
-    let Err(refused) = CpuBackend::executors_for(&ctx(), &node, 0, 3) else {
-        panic!("a lane past the mapping built a source");
-    };
-    assert!(format!("{refused:?}").contains("lane 3"), "{refused:?}");
 }
 
 /// The reader answers in the file's types and the node relabels, never casts: a column the
@@ -210,9 +204,11 @@ fn a_column_the_file_holds_in_another_type_is_refused_rather_than_cast() {
         vec![vec![vec![0]]],
         &scan,
         columns(&[("k", DataType::Utf8), ("v", DataType::Int32)]),
+        crate::plan::Batching::Off,
     );
     let NodeExecutors::Source(source) =
-        CpuBackend::executors_for(&ctx(), &node, 0, 0).expect("a loader builds a source")
+        CpuBackend::executors_for(&ctx(), &node, 0, 0, planned_groups(&node, 0))
+            .expect("a loader builds a source")
     else {
         panic!("a loader is a source");
     };
@@ -251,9 +247,11 @@ fn a_scan_of_no_column_answers_the_rowmarker_per_row() {
         vec![vec![vec![0], vec![1, 2]]],
         &scan,
         Schema::rowmarker(),
+        crate::plan::Batching::Off,
     );
     let NodeExecutors::Source(mut source) =
-        CpuBackend::executors_for(&ctx(), &node, 0, 0).expect("a loader builds a source")
+        CpuBackend::executors_for(&ctx(), &node, 0, 0, planned_groups(&node, 0))
+            .expect("a loader builds a source")
     else {
         panic!("a loader is a source");
     };

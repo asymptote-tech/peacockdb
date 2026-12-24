@@ -8,7 +8,7 @@
 #[cfg(test)]
 mod tests;
 
-use super::golden_text::{nested_numbers, parse_node_line};
+use super::golden_text::{nested_groups, nested_numbers, parse_node_line};
 use super::{BenchNode, BenchSection, FAILED, SKIPPED};
 
 /// The line that ends the tree and opens the trailer.
@@ -42,6 +42,7 @@ pub(crate) fn parse_benchmark_section(body: &str) -> Option<BenchSection<'_>> {
                 total_us: 0,
                 batch_rows: None,
                 batch_bytes: None,
+                executed_groups: None,
                 children: Vec::new(),
             });
             timed.push(false);
@@ -72,7 +73,8 @@ pub(crate) fn parse_benchmark_section(body: &str) -> Option<BenchSection<'_>> {
     Some(BenchSection { nodes, trailer })
 }
 
-/// `time_us=… total_us=… [batch_rows=… batch_bytes=…]`, each token `key=value`.
+/// `time_us=… total_us=… [batch_rows=… batch_bytes=… [executed_groups=…]]`, each token
+/// `key=value`.
 fn read_time_line(node: &mut BenchNode<'_>, line: &str) {
     let (mut times, mut total) = (None, None);
     for token in line.split_whitespace() {
@@ -84,6 +86,7 @@ fn read_time_line(node: &mut BenchNode<'_>, line: &str) {
             "total_us" => total = Some(value.parse().expect("total_us is a number")),
             "batch_rows" => node.batch_rows = Some(nested_numbers(value)),
             "batch_bytes" => node.batch_bytes = Some(nested_numbers(value)),
+            "executed_groups" => node.executed_groups = Some(nested_groups(value)),
             other => panic!("unknown key `{other}` beneath a node, in: {line}"),
         }
     }

@@ -131,6 +131,7 @@ macro_rules! stub_backend {
                 node: &dyn GpuNode,
                 _post_order: usize,
                 _lane: usize,
+                _groups: &[Vec<u32>],
             ) -> Result<NodeExecutors<Self>, PlanError> {
                 match node.kind() {
                     NodeKind::Source { .. } => Ok(NodeExecutors::Source($ops)),

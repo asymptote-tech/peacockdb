@@ -9,10 +9,10 @@ use datafusion::parquet::data_type::{ByteArray, ByteArrayType};
 use datafusion::parquet::file::writer::SerializedFileWriter;
 use datafusion::parquet::schema::parser::parse_message_type;
 
-use super::{scratch, write_table};
 use crate::stats::samples::sampled_text;
 use crate::stats::{Method, Samples};
 use crate::test_support::{data_dir_for, testdata_root};
+use crate::tests::parquet::{scratch, write_table};
 
 fn strings(values: Vec<Option<&str>>) -> ArrayRef {
     Arc::new(StringArray::from(values)) as ArrayRef

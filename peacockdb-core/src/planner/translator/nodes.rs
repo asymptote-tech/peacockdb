@@ -519,6 +519,7 @@ fn loader(t: &Translator, parquet: &ParquetExec) -> Result<Box<dyn GpuNode>, Pla
         partition_groups,
         &scan,
         schema,
+        batching,
     )))
 }
 

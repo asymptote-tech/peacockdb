@@ -183,3 +183,19 @@ stage F, and a summary that differs shows there.
 - If the call is taken: it compiles on both cuDF legs CI builds (`pipeline.yml:89-98`) with the CPU
   C++ tests green on both (`:151`), and the GPU C++ tests green in `gpu-tests` (25.02).
 - Every golden unchanged; the pipeline green on the final commit, `gpu-tests` by a dispatch.
+
+Solved under its constraints. No golden moved. The device tests ran green on the L40S:
+`key_stats_cases` 16, the per-call ABI case 6 and `KeySummary.*` 7. The cuDF 25.10 leg and the
+pipeline on the final commit, with `gpu-tests` by a dispatch, are open. Departures, none of them a
+shortcut or bandaid:
+- The call is taken with no measurement. It reads one column on the device and moves the summary
+  alone. The export moves every row of the build batch and reduces it on the CPU. Their waits are
+  of the same order (`key-stats-detail.md`, "A departure from the spec").
+- `builds.tsv` holds counts only: no times and no sf40.
+- "One sync" does not hold. `cudf::distinct_count` and `cudf::distinct` wait inside cuDF.
+- The call runs `cudf::distinct_count` first, and `cudf::minmax` only above the cap. At the cap or
+  fewer, `cudf::distinct` keeps the NULLs as one row, and the null mask skips that row. The spec
+  orders `minmax`, then `distinct_count`, then `distinct` over the non-NULL rows.
+- The device tests upload a `Date64` column as `Timestamp(Millisecond)`, because cuDF's Arrow
+  import has no `DATE64`.
+- A CPU batch whose type is not the declared type is refused (`check_type`), not relabelled.

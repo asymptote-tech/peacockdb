@@ -116,3 +116,15 @@
   9, `test_engine_expr` 7, `test_engine_ir` 21, `test_engine_corpus` 1, `test_disassembly_corpus`
   2, `test_cardinality_modes` 2). No golden moved with `NullCountParquet` in `read_table`: the
   goldens' diff is still the six lines' pbench sections, 18 files, additions only.
+
+## Final device run
+
+- 2026-12-07 19:44Z, `pipeline.yml` run 47902700625 on `0c43b5b1`: every job green but `GPU Tests
+  (nebius-gpu)`, which never ran a test: the VM reached RUNNING and gave no ssh in 900 s, and was
+  stopped (exit 1).
+- 2026-12-07 21:08Z, run 47919458675, same commit: the same, ssh absent from 21:20 to 21:36Z.
+- The PR's own CI is green. The task stays `completeness approved` until the host answers.
+- The cause was `nebius.sh`'s, not the VM's: the runner's newer `ssh-keyscan` prints the server's
+  banner as a `# <ip>:22 SSH-2.0-…` line on stdout ahead of the key, and `trust_current_key` stored
+  that line as the host key, so every ssh after it failed host-key verification until the 900 s
+  ran out. It skips `#` lines now; `test_a_keyscan_banner_ahead_of_the_key_is_not_stored_as_the_key`.

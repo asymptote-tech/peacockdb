@@ -117,25 +117,25 @@ condition 1 or 3; stages F, O and OF.
 Lost builds run first in the prototype, with the bound and q20's condition 2 if chosen; stages OPF
 and stop.
 
-### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../archive/archived-tickets.md#t306) — state: completeness approved
+### 3. [`opt-identity.md`](opt-identity.md) — closes [#306](../archive/archived-tickets.md#t306) — state: done
 
 `OptimizerKnobs`, the empty optimizer component, variant identity, the decision log's type, the
 answer rule, the bytes and coverage checks, the base-SHA gate without `.opt`.
 
-### 4. [`build-gate.md`](build-gate.md) — closes no ticket — state: blocked(new)
+### 4. [`build-gate.md`](build-gate.md) — closes no ticket — state: done
 
 First the swap of an unstarted scan on a device; then the build gate, `BuildDone`, the observer,
 the override and the executed mapping, mock-tested. Nothing is turned on.
 
-### 5. [`key-stats.md`](key-stats.md) — closes no ticket — state: blocked(new)
+### 5. [`key-stats.md`](key-stats.md) — closes no ticket — state: completeness approved
 
-First the device call measured against the export; then `KeySummary` on both backends.
+`KeySummary` on both backends; on the device by `peacock_key_summary`.
 
-### 6. [`filters.md`](filters.md) — outline — closes no ticket — state: blocked(new)
+### 6. [`filters.md`](filters.md) — closes no ticket — state: done
 
-The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2b, 5 and 8.
+The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2c, 5 and 8.
 
-### 7. [`filters-on.md`](filters-on.md) — outline — closes [#16](../tickets/optimizer.md#t16) — state: blocked(new)
+### 7. [`filters-on.md`](filters-on.md) — closes [#16](../archive/archived-tickets.md#t16) — state: done
 
 `filters` on in the opt cells, held to stage F.
 

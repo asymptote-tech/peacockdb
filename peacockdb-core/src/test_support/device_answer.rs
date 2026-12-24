@@ -12,7 +12,7 @@ use datafusion::arrow::array::RecordBatch;
 
 use super::answer_rule::{self, CellClass};
 use super::result_text::batches_to_str;
-use super::{AnswerOrder, GpuRecording, RowOrder, result_text, tight};
+use super::{AnswerOrder, CorpusDeclaration, GpuRecording, RowOrder, result_text, stem, tight};
 
 #[cfg(test)]
 mod tests;
@@ -145,6 +145,21 @@ impl GpuResultMode {
             } => "golden(no_sort, approx_std)",
             Self::LiveCpu => "live_cpu",
         }
+    }
+}
+
+/// The class the query's line declares for the device's cells: within the tolerance under
+/// `approx_std`, else exact. The line is read off the binary's [`CorpusDeclaration`]s, and
+/// `query` is the hyphenated spelling. Two lines of one query cannot both build: the cpu corpus
+/// would declare its `duckdb_<dataset>_<query>` case twice.
+pub(crate) fn declared_class(dataset: &str, sf: &str, query: &str) -> Result<CellClass, String> {
+    let line = inventory::iter::<CorpusDeclaration>
+        .into_iter()
+        .find(|line| line.dataset == dataset && line.sf == sf && stem(line.query) == query)
+        .ok_or_else(|| format!("{dataset}/{query}: no corpus_query! line at sf{sf}"))?;
+    match gpu_result_mode(line.gpu_oracle) {
+        GpuResultMode::Golden { approx_std, .. } => Ok(class(approx_std)),
+        GpuResultMode::LiveCpu => Ok(class(false)),
     }
 }
 
