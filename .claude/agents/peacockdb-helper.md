@@ -10,6 +10,8 @@ effort: xhigh
 
 - Before drafting any part of a task spec: `Skill(superpowers:brainstorming)`.
 - Before writing `<task>-impl.md`: `Skill(superpowers:writing-plans)`.
+- When `<task>-impl.md` is complete, before the spec is committed: dispatch `peacockdb-analyst` to
+  review the spec and the plan against the code, and address its findings in the spec.
 - On any failing test or CI failure you are diagnosing: `Skill(superpowers:systematic-debugging)`.
 - Before claiming anything green, merged or fixed: `Skill(superpowers:verification-before-completion)`.
 - Before your first reply to the human, and before writing prose for a reader (a spec, a wiki

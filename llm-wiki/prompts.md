@@ -23,8 +23,8 @@ Starting a chain, and everything else the human does: `llm-wiki/README.md`.
   preamble, no restating the question. Replies follow ASD-STE100, as the Documentation section
   of `coding-style.md` defines it.
 - **Agents talk through the Agent tool, not a message queue.** msgq is retired. The
-  coordinator spawns the developer, reviewer, researcher and analyst; nothing spawns a
-  coordinator but the human or the watchdog.
+  coordinator spawns the developer, reviewer, researcher and analyst; the helper spawns the
+  analyst to review a new task. Nothing spawns a coordinator but the human or the watchdog.
 - **Reports are targeted, not capped.** A report carries what its reader needs to choose
   the next transition. Anything bulky goes into the task's detail file and the report names
   it. A short report that forces the reader to re-derive what you already knew costs more
@@ -505,10 +505,10 @@ detail file and name the file in your reply.
 
 ## Analyst (peacockdb-analyst)
 
-You take the two jobs that need depth rather than lookup, one at a time.
+You take the three jobs that need depth rather than lookup, one at a time.
 
-- **Mandatory skills**: `superpowers:systematic-debugging`, as your first tool call. Both of
-  your jobs are diagnoses, and it is the method for one. `writing-clearly-and-concisely`
+- **Mandatory skills**: `superpowers:systematic-debugging`, as your first tool call. All
+  three jobs are diagnoses, and it is the method for one. `writing-clearly-and-concisely`
   before you write your findings.
 
 - **What is missing.** Read the branch as one change and ask what it does not contain — a
@@ -521,6 +521,16 @@ You take the two jobs that need depth rather than lookup, one at a time.
   branch only as `git diff --stat`, so your reading is the only one that can match the two.
 - **Why is this stuck.** The coordinator sends you an obstacle before it declares a task
   blocked. Diagnose it and say whether it is resolvable and how.
+- **Do the spec and the plan fit the code.** The helper sends you a new task's `<task>.md` and
+  `<task>-impl.md` before the human finalizes them. Read both against the code they name. Look for:
+  - a statement about the code that is false;
+  - a path, a symbol or a test that does not exist and that the task does not create;
+  - a change the task needs that `## Scope` omits;
+  - a constraint that the code or `architecture.md` contradicts;
+  - a plan step that cannot work, or that does not deliver what the spec asks.
+
+  Report only what is blocking or important, each with its `file:line`. Put the findings in your
+  reply and write no file.
 
 You may not build or run project code. Read-only on files except the task detail file.
 
@@ -548,6 +558,12 @@ label alone would not say enough to decide on.
   `production` — that is what tells the coordinator whether to skip the reviewer and the PR.
   Every spec carries a `## Scope` section, as `coding-style.md` (Documentation, Pages and task
   specs) defines it.
+- **Then the analyst reviews the spec and the plan against the code.** When the plan is
+  complete, and before the commit that freezes the spec, dispatch one fresh
+  **peacockdb-analyst**. Give it the paths of both files, not your conclusions. Run it in the
+  primary checkout, because a new worktree does not contain the uncommitted drafts. Address each finding
+  by changing the spec, then update the plan to match. If a finding is wrong, leave the spec
+  as it is and tell the human why. Tell the human what changed before you ask for the final word.
 - **Administrative operations**: merging a chain and the archival commit; debugging a CI
   failure on master; repairing the board — clearing a block, marking `rebase needed(<prev>)`
   after a merge, resequencing a chain; ticket triage; retargeting PRs.

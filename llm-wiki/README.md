@@ -1,7 +1,9 @@
 # Running the ensemble
 
 - **Define a task**: run `claude` here on master and ask the `peacockdb-helper` agent for it.
-  It brainstorms with you, writes `tasks/<task>.md` and a board entry at `new`, and commits.
+  It brainstorms with you and writes the spec, `tasks/<task>.md`, and the plan. An analyst reviews
+  both against the code, and the helper corrects the spec. On your word it commits them with a
+  board entry at `new`.
   Move the entry to `approved to build` when you are happy with the spec.
 - **Run a chain**: chains are lettered `A`, `B`, `C`, …; each runs in a workspace — a linked
   worktree named `alpha`, `beta`, `gamma`, … — and workspaces are reused from chain to chain.
