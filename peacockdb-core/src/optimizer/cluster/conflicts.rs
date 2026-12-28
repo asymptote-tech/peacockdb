@@ -103,7 +103,6 @@ fn r_asscom(a: &Operator, b: &Operator) -> bool {
 
 /// The edges a join of the sets `left` and `right` applies, those with one side within each, or
 /// `None` where there is none.
-#[allow(dead_code)] // caller: join-order, which joins two sets of relations by their edges
 pub(crate) fn joining(edges: &[Edge], left: u64, right: u64) -> Option<Vec<&Edge>> {
     let within = |mask: u64, set: u64| mask & !set == 0;
     let applied: Vec<&Edge> = (edges.iter())

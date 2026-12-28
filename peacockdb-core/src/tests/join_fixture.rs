@@ -215,12 +215,13 @@ pub(crate) fn planned(plan: &Arc<dyn ExecutionPlan>) -> Result<Box<dyn GpuNode>,
     let text = |tree: &dyn GpuNode| Ok(render_plan(tree));
     assert_eq!(
         written.as_deref().map_or_else(|e| Err(e.to_string()), text),
-        filtered
-            .as_ref()
-            .map_or_else(|e| Err(e.to_string()), |(tree, _, _)| text(tree.as_ref())),
+        filtered.as_ref().map_or_else(
+            |e| Err(e.to_string()),
+            |(tree, _, _, _)| text(tree.as_ref())
+        ),
         "the written plan and the plan with filters on"
     );
-    if let Ok((_, _, log)) = &filtered {
+    if let Ok((_, _, log, _)) = &filtered {
         assert_eq!(log.text(), "rules=filters\n");
     }
     written

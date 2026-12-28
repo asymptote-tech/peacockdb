@@ -250,3 +250,18 @@ fn an_anti_join_keeps_the_unmatched_share_where_the_domain_is_wider_than_both_ke
 fn a_right_anti_join_keeps_the_probe_s_unmatched_share_where_the_domain_is_wider() {
     assert_near(wide_domain_join(JoinType::RightAnti).0, 86.0, 2.0);
 }
+
+/// A join on no key pair, as a set the order joins by a one-row edge alone: no table's set and
+/// no table's key, so its rows are the product of the sides' and nothing is asked.
+#[test]
+fn a_join_on_no_key_is_the_product_of_its_sides_and_asks_nothing() {
+    let toy = toy("no_key");
+    let dates = toy.scan("dates", &["dk"]);
+    let tree = unload(cross_join(dates, toy.scan("sales", &["sk"]), None));
+    let found = toy.estimate(tree.as_ref());
+    let (build, probe) = (found.at(2).clone(), found.at(3).clone());
+    found.record_asks();
+    let joined = found.equi_join(&build, &probe, &[], 1.0);
+    assert_eq!(joined.rows, build.rows * probe.rows);
+    assert!(found.asks().is_empty());
+}

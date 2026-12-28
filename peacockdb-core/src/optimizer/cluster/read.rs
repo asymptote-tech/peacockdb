@@ -5,7 +5,8 @@
 
 use datafusion::common::JoinType;
 
-use super::indexed::Indexed;
+use crate::optimizer::indexed::Indexed;
+use crate::optimizer::{RelColumn, Residual};
 use crate::plan::{BatchLayout, BinaryOp, Expr, GpuHashJoin, GpuNode, NodeRef, UnaryOp};
 use crate::plan::{as_node_ref, null_key_droppable};
 
@@ -164,6 +165,21 @@ pub(crate) fn keys_dropping_nulls(join: &GpuHashJoin) -> [Vec<u32>; 2] {
 
 /// The columns an expression names, ascending and once each.
 pub(crate) fn named_columns(expr: &Expr) -> Vec<u32> {
+    let mut found = columns_read(expr);
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+/// The relation columns `residual`'s filter reads, in the order it reads them, each time it
+/// reads one.
+pub(crate) fn read_order(residual: &Residual) -> Vec<RelColumn> {
+    let columns = columns_read(&residual.filter).into_iter();
+    columns.map(|at| residual.columns[at as usize].0).collect()
+}
+
+/// The columns an expression names, in the order it reads them, each time it reads one.
+fn columns_read(expr: &Expr) -> Vec<u32> {
     fn walk(expr: &Expr, found: &mut Vec<u32>) {
         match expr {
             Expr::Column(column) => found.push(column.index),
@@ -195,7 +211,5 @@ pub(crate) fn named_columns(expr: &Expr) -> Vec<u32> {
     }
     let mut found = Vec::new();
     walk(expr, &mut found);
-    found.sort_unstable();
-    found.dedup();
     found
 }

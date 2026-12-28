@@ -1,15 +1,30 @@
 //! The optimizer's own tests: the tree each switch keeps, `order`'s facts, the switches by name,
-//! and the decision log's writer and reader held to each other.
+//! and the decision log's writer and reader held to each other. `Ordered::planted` is the tree a
+//! test's stand-in for `optimize` returns.
 
 pub(crate) mod toy;
 
 use datafusion::common::JoinType;
 
-use crate::optimizer::{DecisionLog, Fact, knobs_named, optimize};
-use crate::plan::PlanError;
+use crate::executor::PlanIndex;
+use crate::optimizer::{DecisionLog, Fact, LoaderOrdinals, Ordered, knobs_named, optimize};
+use crate::plan::{GpuNode, PlanError};
 use crate::planner::{self, OptimizerKnobs};
 use crate::test_support::{MODES, data_dir_for};
 use toy::{Toy, hash_join, ints, unload};
+
+impl Ordered {
+    /// `tree` as the optimizer's: its loads ranked as written, and not dearer.
+    pub(crate) fn planted(tree: Box<dyn GpuNode>) -> Self {
+        let index = PlanIndex::build(tree.as_ref()).expect("a planted tree indexes");
+        let ordinals = LoaderOrdinals::written(&index);
+        Ordered {
+            tree,
+            ordinals,
+            dearer: false,
+        }
+    }
+}
 
 fn all_on() -> OptimizerKnobs {
     OptimizerKnobs {
@@ -46,13 +61,15 @@ async fn without_order_the_written_tree_is_kept() {
     for knobs in [OptimizerKnobs::default(), all_but_order] {
         let mut log = DecisionLog::new(knobs);
         let header = log.text();
-        let tree = optimize(written.as_ref(), knobs, None, &mut log).expect("no error");
+        let tree = optimize(written.as_ref(), knobs, 1, None, &mut log).expect("no error");
         assert!(tree.is_none(), "{knobs:?}: a new tree");
         assert_eq!(log.text(), header, "{knobs:?}");
     }
 }
 
-/// `order` keeps the written tree and records one `cluster` fact for a join of two scans.
+/// `order` keeps the written tree of a join of two scans and records its one cluster kept, the
+/// guard pricing both plans at 163: 10 estimated rows of two 8-byte columns and their validity
+/// bits; and the budget: the written plan's estimator and one `equi_join` call, the whole set's.
 #[test]
 fn order_records_a_cluster_and_keeps_the_tree() {
     let toy = Toy::new(
@@ -79,13 +96,16 @@ fn order_records_a_cluster_and_keeps_the_tree() {
     let tree = optimize(
         written.as_ref(),
         knobs,
+        1,
         Some(toy.statistics(None)),
         &mut log,
     );
     assert!(tree.expect("no error").is_none(), "a new tree");
     assert_eq!(
         log.text(),
-        "rules=order\ncluster id=MJ1 relations=0,1 lacks=-\n"
+        "rules=order\nbudget footers=6 estimates=2\n\
+         cluster id=MJ1 relations=0,1 lacks=- verdict=kept order=(0,1) pairs=1\n\
+         guard verdict=ordered written=163 ordered=163\n"
     );
 }
 
@@ -103,7 +123,7 @@ fn order_without_statistics_is_invalid() {
         ..OptimizerKnobs::default()
     };
     let mut log = DecisionLog::new(knobs);
-    let refused = optimize(written.as_ref(), knobs, None, &mut log);
+    let refused = optimize(written.as_ref(), knobs, 1, None, &mut log);
     assert!(matches!(refused, Err(PlanError::Invalid(_))), "{refused:?}");
 }
 

@@ -13,11 +13,8 @@ use datafusion::arrow::datatypes::DataType;
 use datafusion::execution::context::SessionContext;
 use datafusion::physical_plan::ExecutionPlan;
 
-use crate::executor::{
-    Backend, Batch, CpuBackend, ObserverCounts, OutputHook, PlanIndex, RunObserver, RunReport,
-    run_observed,
-};
-use crate::optimizer::{self, DecisionLog, Fact, InFlight, LoaderOrdinals};
+use crate::executor::{PlanIndex, RunReport};
+use crate::optimizer::{DecisionLog, LoaderOrdinals};
 use crate::plan::{GpuNode, validate};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs, PlanStatistics};
@@ -25,12 +22,13 @@ use crate::stats::FooterCache;
 
 use super::{
     AnswerOrder, CellKind, CostModel, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, FILTERS_ALONE, MODES,
-    Mode, Regeneration, ResultDigest, RowOrder, SwitchedRun, assert_results_match, corpus_golden,
+    Mode, ORDER_ALONE, Regeneration, ResultDigest, RowOrder, assert_results_match, corpus_golden,
     data_dir_for, fingerprint, mode_named, order_hazard, queries_dir_for, registry, result_text,
     tight, total_rows, variant_named,
 };
 
 use super::committed::{committed_catalog, committed_samples};
+use super::corpus_runs::{build_rows_of, in_flight_of, run_planned, run_switched};
 use super::dark::{
     OPT_KNOBS_ENV, bytes_within, dark_record, dark_switches, rules_name_the_switches,
 };
@@ -63,12 +61,14 @@ pub(crate) async fn plan_at(
     query: &str,
     mode: &Mode,
 ) -> (SessionContext, Box<dyn GpuNode>) {
-    let (ctx, tree, _log) =
+    let (ctx, tree, _log, _ordinals) =
         plan_variant_at(dataset, sf, query, mode, OptimizerKnobs::default(), None).await;
     (ctx, tree)
 }
 
-/// [`plan_at`] with the optimizer's `switches` and `statistics`, and the log of what it decided.
+/// [`plan_at`] with the optimizer's `switches` and `statistics`, the log of what it decided, and
+/// the ordinals a run is observed by: the carried ones where the optimizer's tree runs, else the
+/// written ranks of the tree's loads.
 pub(crate) async fn plan_variant_at(
     dataset: &str,
     sf: &str,
@@ -76,17 +76,26 @@ pub(crate) async fn plan_variant_at(
     mode: &Mode,
     switches: OptimizerKnobs,
     statistics: Option<PlanStatistics<'_>>,
-) -> (SessionContext, Box<dyn GpuNode>, DecisionLog) {
+) -> (
+    SessionContext,
+    Box<dyn GpuNode>,
+    DecisionLog,
+    LoaderOrdinals,
+) {
     let what = format!("{dataset}/{query} at {}", mode.name);
     let ctx = session_for(dataset, sf, mode.target_partitions).await;
     let plan = physical_plan(&ctx, dataset, query, &what).await;
     let knobs = mode.knobs_for(dataset);
-    let (tree, _memory, log) = planner::plan_optimized(&plan, knobs, switches, statistics)
+    let (tree, _memory, log, carried) = planner::plan_optimized(&plan, knobs, switches, statistics)
         .unwrap_or_else(|e| panic!("{what}: this mode refuses it: {e}"));
     // The planner's own check, made again: the driver asks only for canonical form, so a
     // tree that met neither would run and answer.
     validate(tree.as_ref()).unwrap_or_else(|e| panic!("{what} is not a plan: {e}"));
-    (ctx, tree, log)
+    let ordinals = carried.unwrap_or_else(|| {
+        let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
+        LoaderOrdinals::written(&index)
+    });
+    (ctx, tree, log, ordinals)
 }
 
 /// DataFusion's physical plan of `query` in `ctx`, panicking naming `what`.
@@ -109,149 +118,6 @@ pub(crate) async fn run_cpu(dataset: &str, sf: &str, query: &str, mode: &Mode) -
     let what = format!("{dataset}/{query} at {}", mode.name);
     let (ctx, tree) = plan_at(dataset, sf, query, mode).await;
     run_planned(&ctx, tree, &what)
-}
-
-/// Run a planned `tree` on the CPU backend in `ctx`, with the two accounting assertions every
-/// run makes.
-pub(crate) fn run_planned(ctx: &SessionContext, tree: Box<dyn GpuNode>, what: &str) -> CpuRun {
-    run_hooked(ctx, tree, what, None, None)
-}
-
-/// `tree` run as [`run_planned`] runs it, with `observe`'s facts on every batch a node emits
-/// recorded into `log`: the log planning returned, so the case writes one text for both.
-pub(crate) fn run_logged(
-    ctx: &SessionContext,
-    tree: Box<dyn GpuNode>,
-    what: &str,
-    log: &mut DecisionLog,
-    observe: impl FnMut(usize, usize, usize) -> Vec<Fact>,
-) -> CpuRun {
-    run_hooked(
-        ctx,
-        tree,
-        what,
-        Some(logging_hook::<CpuBackend>(log, None, observe)),
-        None,
-    )
-}
-
-/// `tree` run as [`run_logged`] runs it with [`optimizer::run_facts`]. Where `switches` turn
-/// `filters` on, the filter in flight observes the run over `footers`, and comes back with it.
-/// Its facts must agree with the run's counts, and go into `log` after the run.
-pub(crate) fn run_switched(
-    ctx: &SessionContext,
-    tree: Box<dyn GpuNode>,
-    what: &str,
-    log: &mut DecisionLog,
-    switches: OptimizerKnobs,
-    footers: &FooterCache,
-) -> (CpuRun, Option<InFlight>) {
-    if !switches.filters {
-        return (run_logged(ctx, tree, what, log, optimizer::run_facts), None);
-    }
-    let mut observer = in_flight_of(tree.as_ref(), footers, what);
-    let hook = logging_hook::<CpuBackend>(log, None, optimizer::run_facts);
-    let run = run_hooked(ctx, tree, what, Some(hook), Some(&mut observer));
-    observer
-        .agrees(&run.report.observed)
-        .unwrap_or_else(|said| panic!("{what}: {said}"));
-    for fact in observer.facts() {
-        log.record(fact);
-    }
-    (run, Some(observer))
-}
-
-/// `query` planned at `mode` with `switches` and run on the CPU by [`run_switched`], over a
-/// `FooterCache` of its own. It is what the device's opt entry gives, for the same knobs.
-#[cfg_attr(feature = "rust-only", allow(dead_code))] // callers: the device cells and tests
-pub(crate) async fn switched_on_the_cpu(
-    dataset: &str,
-    sf: &str,
-    query: &str,
-    mode: &Mode,
-    switches: OptimizerKnobs,
-) -> SwitchedRun {
-    let what = format!("{dataset}/{query} at {} on the cpu", mode.name);
-    let (ctx, tree, mut log) = plan_variant_at(dataset, sf, query, mode, switches, None).await;
-    let (run, observer) = run_switched(&ctx, tree, &what, &mut log, switches, &FooterCache::new());
-    SwitchedRun {
-        tree: run.tree,
-        report: run.report,
-        batches: run.batches,
-        log,
-        observer,
-    }
-}
-
-/// The filter in flight over `tree`, its loads numbered as the written plan numbers them. A
-/// footer that does not read fails the case here, before the run.
-pub(crate) fn in_flight_of(tree: &dyn GpuNode, footers: &FooterCache, what: &str) -> InFlight {
-    let index = PlanIndex::build(tree).unwrap_or_else(|e| panic!("{what}: {e}"));
-    InFlight::new(tree, footers, LoaderOrdinals::written(&index))
-        .unwrap_or_else(|e| panic!("{what}: {e}"))
-}
-
-/// A hook that runs `inner` and then records into `log` the facts `observe` draws from the
-/// emitting node's index, the lane and the batch's rows.
-pub(crate) fn logging_hook<'a, B: Backend<Batch: 'a>>(
-    log: &'a mut DecisionLog,
-    mut inner: Option<OutputHook<'a, B>>,
-    mut observe: impl FnMut(usize, usize, usize) -> Vec<Fact> + 'a,
-) -> OutputHook<'a, B> {
-    Box::new(move |node, lane, batch| {
-        if let Some(inner) = inner.as_mut() {
-            inner(node, lane, batch)?;
-        }
-        for fact in observe(node, lane, batch.num_rows()) {
-            log.record(fact);
-        }
-        Ok(())
-    })
-}
-
-/// The run with `observer` watching it, or with none, whose counts must then be zero.
-fn run_hooked(
-    ctx: &SessionContext,
-    tree: Box<dyn GpuNode>,
-    what: &str,
-    hook: Option<OutputHook<'_, CpuBackend>>,
-    observer: Option<&mut InFlight>,
-) -> CpuRun {
-    let observed = observer.is_some();
-    let observer = observer.map(|o| o as &mut dyn RunObserver<CpuBackend>);
-    let report = run_observed::<CpuBackend>(tree.as_ref(), &ctx.task_ctx(), None, hook, observer)
-        .unwrap_or_else(|e| panic!("{what}: {e}"));
-    let batches = report
-        .batches
-        .iter()
-        .map(|batch| batch.record_batch().clone())
-        .collect();
-    assert_eq!(report.in_flight_bytes, 0, "{what} ended holding batches");
-    assert_eq!(
-        report.holds, report.releases,
-        "{what} held {} batches and released {}",
-        report.holds, report.releases
-    );
-    if !observed {
-        observed_nothing(&report).unwrap_or_else(|said| panic!("{what}: {said}"));
-    }
-    CpuRun {
-        tree,
-        report,
-        batches,
-    }
-}
-
-/// `Err` where `report` counts an event, a prune or a dropped row group. A run with no observer
-/// counts none, so a count that is not zero is one that turned itself on.
-pub(crate) fn observed_nothing(report: &RunReport) -> Result<(), String> {
-    match report.observed == ObserverCounts::default() {
-        true => Ok(()),
-        false => Err(format!(
-            "the run observed its builds: {:?}",
-            report.observed
-        )),
-    }
 }
 
 /// The answer against plain DataFusion at `target_partitions = 1`, asked whichever of the
@@ -623,9 +489,18 @@ pub(crate) async fn cpu_variant_case(
         footers: &footers,
         samples: Some(committed_samples(dataset, sf)),
     };
-    let (ctx, tree, mut log) =
+    let (ctx, tree, mut log, ordinals) =
         plan_variant_at(dataset, sf, query, mode, switches, Some(statistics)).await;
-    let (run, _) = run_switched(&ctx, tree, &what, &mut log, switches, &footers);
+    let estimated = build_rows_of(tree.as_ref(), switches.order.then_some(statistics), &what);
+    let observer = in_flight_of(
+        tree.as_ref(),
+        &footers,
+        switches,
+        ordinals,
+        estimated,
+        &what,
+    );
+    let (run, _) = run_switched(&ctx, tree, &what, &mut log, observer);
 
     let written = written_answer(dataset, sf, query, duckdb_oracle, gpu_oracle).await;
     let order = answer_rule_order(dataset, sf, query).await;
@@ -639,6 +514,10 @@ pub(crate) async fn cpu_variant_case(
     if switches == FILTERS_ALONE {
         super::stage_f::parity(dataset, mode.name, query, &log)
             .unwrap_or_else(|said| panic!("{what}: parity with stage F — {said}"));
+    }
+    if switches == ORDER_ALONE && mode.name == "tp1-single" && dataset != "pbench" {
+        super::stage_o::parity(dataset, query, &log, &cost)
+            .unwrap_or_else(|said| panic!("{what}: parity with stage O — {said}"));
     }
     if dark.is_some() {
         rules_name_the_switches(&log, switches).unwrap_or_else(|said| panic!("{what}: {said}"));
@@ -931,6 +810,12 @@ pub(crate) async fn answer_rule_order(dataset: &str, sf: &str, query: &str) -> A
         .expect("the order cache")
         .insert(key, order.clone());
     order
+}
+
+/// The dark run's check: `Err` naming the `fallback` fact where `log` holds one.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) fn no_fallback(log: &str) -> Result<(), String> {
+    dark::no_fallback(log)
 }
 
 /// `got` against `want` under [`answer_rule_order`], each cell by the class the query's line

@@ -4,8 +4,8 @@
 use datafusion::common::JoinType;
 
 use super::{Join, coalesce, distinct, emit, found, int64, kept, not_null, scan};
-use crate::optimizer::cluster::indexed::Indexed;
 use crate::optimizer::cluster::names::relation_name;
+use crate::optimizer::indexed::Indexed;
 use crate::optimizer::tests::toy::{binary, col, grouped, int};
 use crate::plan::{BinaryOp, GpuNode, GpuUnion};
 

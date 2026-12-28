@@ -158,6 +158,23 @@ impl Toy {
         columns: &[&str],
         groups: Option<Vec<u32>>,
     ) -> Box<dyn GpuNode> {
+        self.scan_mapped(table, columns, |every| vec![vec![groups.unwrap_or(every)]])
+    }
+
+    /// [`Self::scan`] with each row group its own batch: several batches on one lane.
+    pub(crate) fn scan_per_group(&self, table: &str, columns: &[&str]) -> Box<dyn GpuNode> {
+        self.scan_mapped(table, columns, |every| {
+            vec![every.into_iter().map(|group| vec![group]).collect()]
+        })
+    }
+
+    /// A scan whose lanes and batches `mapping` lays out over every row group.
+    fn scan_mapped(
+        &self,
+        table: &str,
+        columns: &[&str],
+        mapping: impl FnOnce(Vec<u32>) -> Vec<Vec<Vec<u32>>>,
+    ) -> Box<dyn GpuNode> {
         let path = self.dir.join(format!("{table}.parquet"));
         let file = std::fs::File::open(&path).expect("the file");
         let file_schema = (ParquetRecordBatchReaderBuilder::try_new(file).expect("a reader"))
@@ -181,7 +198,7 @@ impl Toy {
         Box::new(GpuLoadParquet::new(
             table.to_string(),
             projection.iter().map(|&i| i as u32).collect(),
-            vec![vec![groups.unwrap_or(every)]],
+            mapping(every),
             &scan,
             schema,
             crate::plan::Batching::Off,

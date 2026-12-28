@@ -1,5 +1,6 @@
 //! Every query of a bench planned at one mode with the written knobs and estimated, each node as
 //! stage F of the exec-model prototype prints it: the parity target's renderer, and the sweep's.
+//! `ordered` renders stage O's text the same way, over the plan with the order on.
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -13,6 +14,7 @@ use super::committed::committed_samples;
 use super::corpus::session_for;
 use super::{Counts, EstimatedPlan, EstimatedTree, mode_named, queries_dir_for, testdata_root};
 
+mod ordered;
 #[cfg(test)]
 mod tests;
 
@@ -24,22 +26,7 @@ pub(crate) async fn estimated_plans(
     samples: bool,
 ) -> Vec<(String, EstimatedPlan)> {
     let mode = mode_named(&mode.replace('-', "_"));
-    let data = super::data_dir_for(dataset, sf);
-    let suffix = match counts {
-        Counts::Exact => "json",
-        Counts::Estimated => "hll.json",
-    };
-    let sidecar = testdata_root().join(format!("stats/{dataset}.sf{sf}.{suffix}"));
-    let catalog = StatisticsCatalog::open(&sidecar, &data)
-        .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
-    if let Counts::Estimated = counts {
-        assert!(
-            catalog.listed().is_empty(),
-            "{}: the sidecar lists {:?}",
-            sidecar.display(),
-            catalog.listed()
-        );
-    }
+    let catalog = opened(dataset, sf, counts);
     let footers = FooterCache::new();
     let statistics = PlanStatistics {
         catalog: &catalog,
@@ -83,6 +70,38 @@ pub(crate) async fn estimated_plans(
     found
 }
 
+/// Stage O's text of every query of `dataset` at `mode`, over the `counts` sidecar and the samples
+/// (`ordered.rs`).
+pub(crate) async fn ordered_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+) -> Vec<(String, EstimatedPlan)> {
+    ordered::ordered_plans(dataset, sf, mode, counts).await
+}
+
+/// The `counts` sidecar of `dataset` opened against its data. A HyperLogLog sidecar lists nothing.
+fn opened(dataset: &str, sf: &str, counts: Counts) -> StatisticsCatalog {
+    let data = super::data_dir_for(dataset, sf);
+    let suffix = match counts {
+        Counts::Exact => "json",
+        Counts::Estimated => "hll.json",
+    };
+    let sidecar = testdata_root().join(format!("stats/{dataset}.sf{sf}.{suffix}"));
+    let catalog = StatisticsCatalog::open(&sidecar, &data)
+        .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
+    if let Counts::Estimated = counts {
+        assert!(
+            catalog.listed().is_empty(),
+            "{}: the sidecar lists {:?}",
+            sidecar.display(),
+            catalog.listed()
+        );
+    }
+    catalog
+}
+
 fn queries(dataset: &str) -> Vec<(String, PathBuf)> {
     let dir = queries_dir_for(dataset);
     let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
@@ -115,7 +134,7 @@ fn cluster_text(
     Ok(found.text())
 }
 
-fn rendered(
+pub(crate) fn rendered(
     tree: &dyn GpuNode,
     estimator: &Estimator,
     micros: u128,
@@ -169,6 +188,8 @@ fn rendered(
         problems,
         micros,
         clusters,
+        guard: None,
+        plan: None,
     })
 }
 

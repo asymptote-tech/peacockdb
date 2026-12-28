@@ -341,9 +341,29 @@ fn side_schema<'a>(side: &str, node: &'a dyn GpuNode) -> Result<&'a Schema, Plan
 }
 
 pub(crate) fn wired_join(
+    build: Box<dyn GpuNode>,
+    probe: Box<dyn GpuNode>,
+    wiring: JoinWiring,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wired(build, probe, wiring, None)
+}
+
+/// The written root's names and nullability stand where the derived types agree: a reordered
+/// cluster pads its sides otherwise, and the plan above reads the root's schema.
+pub(crate) fn wired_join_as(
+    build: Box<dyn GpuNode>,
+    probe: Box<dyn GpuNode>,
+    wiring: JoinWiring,
+    schema: Schema,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wired(build, probe, wiring, Some(schema))
+}
+
+fn wired(
     mut build: Box<dyn GpuNode>,
     mut probe: Box<dyn GpuNode>,
     wiring: JoinWiring,
+    given: Option<Schema>,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
     let JoinWiring {
         join_type,
@@ -366,12 +386,32 @@ pub(crate) fn wired_join(
         &build_schema,
         &probe_schema,
     )?;
-    let schema = joined_schema(
+    let derived = joined_schema(
         &build_schema,
         &probe_schema,
         join_type,
         projection.as_deref(),
     )?;
+    let schema = match given {
+        None => derived,
+        Some(given) => {
+            let types = |s: &Schema| -> Vec<DataType> {
+                s.fields
+                    .fields()
+                    .iter()
+                    .map(|f| f.data_type().clone())
+                    .collect()
+            };
+            if types(&given) != types(&derived) {
+                return Err(PlanError::Invalid(format!(
+                    "the join emits {:?}, and the schema it is given holds {:?}",
+                    types(&derived),
+                    types(&given)
+                )));
+            }
+            given
+        }
+    };
 
     if !co_partitioned(build.as_ref(), probe.as_ref(), &keys) {
         // DataFusion broadcasts a small build side rather than hashing both, so the
@@ -478,23 +518,7 @@ pub(crate) fn swapped(
     build_width: usize,
     probe_width: usize,
 ) -> Result<JoinWiring, PlanError> {
-    let join_type = match wiring.join_type {
-        JoinType::Inner => JoinType::Inner,
-        JoinType::Full => JoinType::Full,
-        JoinType::Left => JoinType::Right,
-        JoinType::Right => JoinType::Left,
-        JoinType::LeftSemi => JoinType::RightSemi,
-        JoinType::RightSemi => JoinType::LeftSemi,
-        JoinType::LeftAnti => JoinType::RightAnti,
-        JoinType::RightAnti => JoinType::LeftAnti,
-        JoinType::LeftMark => {
-            return Err(PlanError::Unsupported(
-                "a LeftMark join's sides cannot be swapped: no type emits the probe side and \
-                 a mark"
-                    .to_string(),
-            ));
-        }
-    };
+    let join_type = mirrored(wiring.join_type)?;
     // Only a type that emits both sides moves a column: a one-sided one emits the same
     // relation from the other side.
     let both = emitted_sides(wiring.join_type) == (true, true);
@@ -545,6 +569,26 @@ pub(crate) fn swapped(
         residual,
         null_equals_null: wiring.null_equals_null,
         projection,
+    })
+}
+
+pub(crate) fn mirrored(join_type: JoinType) -> Result<JoinType, PlanError> {
+    Ok(match join_type {
+        JoinType::Inner => JoinType::Inner,
+        JoinType::Full => JoinType::Full,
+        JoinType::Left => JoinType::Right,
+        JoinType::Right => JoinType::Left,
+        JoinType::LeftSemi => JoinType::RightSemi,
+        JoinType::RightSemi => JoinType::LeftSemi,
+        JoinType::LeftAnti => JoinType::RightAnti,
+        JoinType::RightAnti => JoinType::LeftAnti,
+        JoinType::LeftMark => {
+            return Err(PlanError::Unsupported(
+                "a LeftMark join's sides cannot be swapped: no type emits the probe side and \
+                 a mark"
+                    .to_string(),
+            ));
+        }
     })
 }
 

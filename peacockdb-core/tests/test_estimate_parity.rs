@@ -4,7 +4,11 @@
 //! `relation`, `condition` and `order` lines against the cluster text, the queries it skips as
 //! refused against the planner's refusals, and every OF section's `guard … written=` against the
 //! written plan's C_out. The reference is compiled in; the engine plans over the sf1 data, the
-//! committed exact sidecar and the committed samples.
+//! committed exact sidecar and the committed samples. `order` holds the plan with the order on to
+//! stage O's text.
+
+#[path = "test_estimate_parity/order.rs"]
+mod order;
 
 use std::collections::BTreeSet;
 
@@ -468,6 +472,8 @@ fn planted_with(
         problems: Vec::new(),
         micros: 0,
         clusters: clusters.to_string(),
+        guard: None,
+        plan: None,
     };
     vec![
         ("q1".to_string(), EstimatedPlan::Estimated(tree)),

@@ -19,6 +19,7 @@ use crate::stats::FooterCache;
 use crate::wire::join_scratch_bytes;
 
 use super::corpus::{self, plan_variant_at};
+use super::corpus_runs;
 use super::device_answer::{
     GpuResultMode, cudf_version, device_answer_matches, golden_row_order, gpu_recording,
     gpu_result_mode,
@@ -77,10 +78,10 @@ pub(crate) async fn gpu_case(
 }
 
 /// The device's one opt entry: `query` planned with `knobs` and run on the device, its run's
-/// accounting asserted. With `filters` on, the filter in flight watches the run over a
-/// `FooterCache` of its own. Its facts must agree with the run's counts and go into the log
-/// after the run. With `filters` off the run counts nothing. `validated` installs the schema
-/// validator.
+/// accounting asserted. With `order` on it plans over the committed statistics. The observer
+/// `corpus_runs::in_flight_of` gives watches the run over a `FooterCache` of its own. Its facts
+/// must agree with the run's counts and go into the log after the run. With no observer the run
+/// counts nothing. `validated` installs the schema validator.
 pub(crate) async fn run_on_the_device(
     dataset: &str,
     sf: &str,
@@ -90,16 +91,19 @@ pub(crate) async fn run_on_the_device(
     validated: bool,
     what: &str,
 ) -> SwitchedRun {
-    let (_ctx, tree, mut log) = plan_variant_at(dataset, sf, query, mode, knobs, None).await;
+    let footers = FooterCache::new();
+    let statistics = corpus_runs::ordering_statistics(dataset, sf, knobs, &footers);
+    let (_ctx, tree, mut log, ordinals) =
+        plan_variant_at(dataset, sf, query, mode, knobs, statistics).await;
     let index = PlanIndex::build(tree.as_ref()).unwrap_or_else(|e| panic!("{what}: {e}"));
     let join_scratch = join_scratch_bytes(&mode.knobs_for(dataset));
-    let mut observer = knobs
-        .filters
-        .then(|| corpus::in_flight_of(tree.as_ref(), &FooterCache::new(), what));
+    let estimated = corpus_runs::build_rows_of(tree.as_ref(), statistics, what);
+    let mut observer =
+        corpus_runs::in_flight_of(tree.as_ref(), &footers, knobs, ordinals, estimated, what);
     let mut session = Session::open(tree.as_ref(), join_scratch, what);
     let ctx = session.context();
     let validator = validated.then(|| gpu_schema_validator(&index));
-    let hook = corpus::logging_hook::<GpuBackend>(&mut log, validator, optimizer::run_facts);
+    let hook = corpus_runs::logging_hook::<GpuBackend>(&mut log, validator, optimizer::run_facts);
     let watching = observer
         .as_mut()
         .map(|observer| observer as &mut dyn RunObserver<GpuBackend>);
@@ -121,7 +125,9 @@ pub(crate) async fn run_on_the_device(
                 .into_iter()
                 .for_each(|fact| log.record(fact));
         }
-        None => corpus::observed_nothing(&report).unwrap_or_else(|said| panic!("{what}: {said}")),
+        None => {
+            corpus_runs::observed_nothing(&report).unwrap_or_else(|said| panic!("{what}: {said}"))
+        }
     }
     let batches = report
         .batches
@@ -248,7 +254,7 @@ async fn assert_result(
     // another mode's answer is not an authority on this one's — which is the reason this
     // value exists rather than a frozen section serving all five.
     if gpu_result_mode(gpu_oracle) == GpuResultMode::LiveCpu {
-        let run = corpus::switched_on_the_cpu(dataset, sf, query, mode, variant.knobs).await;
+        let run = corpus_runs::switched_on_the_cpu(dataset, sf, query, mode, variant.knobs).await;
         assert_results_match(&run.batches, batches, None, &what);
         return;
     }

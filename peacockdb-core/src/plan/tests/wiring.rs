@@ -15,6 +15,7 @@ use datafusion::parquet::arrow::ArrowWriter;
 use datafusion::prelude::SessionContext;
 
 use crate::executor::{CpuBackend, run};
+use crate::plan::wired_join_as;
 use crate::plan::{BinaryOp, Expr, UnaryOp};
 use crate::plan::{
     GpuCoalesceAllBatches, GpuCrossJoin, GpuEmitPartitions, GpuFilter, GpuHashJoin, GpuLoadParquet,
@@ -333,6 +334,23 @@ fn a_projection_past_the_joined_width_is_refused() {
             },
         ),
         "projected column @4 is past the 4 a Inner join emits",
+    );
+}
+
+/// A given schema names the join's columns where its types are the derived ones, and is refused
+/// where one type differs.
+#[test]
+fn a_given_schema_names_the_columns_and_a_type_that_differs_is_refused() {
+    let named = int64(&["a", "b", "c", "d"]);
+    let join = wired_join_as(build(), probe(), inner_on_the_key(), named.clone()).expect("wired");
+    assert_eq!(join.kind().schema(), Some(&named));
+    let mut fields: Vec<Field> = (named.fields.fields().iter())
+        .map(|f| f.as_ref().clone())
+        .collect();
+    fields[3] = Field::new("d", DataType::Int32, true);
+    refused(
+        wired_join_as(build(), probe(), inner_on_the_key(), schema(fields)),
+        "the schema it is given holds",
     );
 }
 

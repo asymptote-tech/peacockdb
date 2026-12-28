@@ -161,19 +161,20 @@ Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cl
 `condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
 join; the statistics passed to `optimize`. Needs 9 and 10.
 
-### 12. [`join-order.md`](join-order.md) — closes no ticket — state: approved to build
+### 12. [`join-order.md`](join-order.md) — closes no ticket — state: building
 
 `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, the
-budget over the guard, the planning budget, `test_conflicts` ported; dark. From 9: the
-sizing without the budget, the log's estimate lines. From 9 and 11: the `asked` lines, rule R's step
-3 and set walls over exact and HyperLogLog counts. From 11: the verdicts, stage O's text, the fact's
-order, the hash above a cluster, wiring delegates, DPhyp's numbering, shape answers, one-row walls.
+budget over the guard, the planning budget, `test_conflicts` ported; dark. From 9: sizing without
+the budget, the estimate lines. From 9 and 11: `asked` lines, rule R's step 3, set walls. From 11:
+verdicts, stage O's text, the fact's order, the hash above a cluster, wiring delegates, DPhyp's
+numbering, shape answers, one-row walls. Needs 7 and 11.
 
 ### 13. [`order-on.md`](order-on.md) — outline — closes [#20](../tickets/optimizer.md#t20) — state: blocked(new)
 
 `order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. From 9: the sf40
 samples. From 11: the statistics in the device opt cells, and the HyperLogLog pass in CI; one
-null-key test and one loader-ordinal function, each from the two of `filters` and the finder.
+null-key test and one loader-ordinal function, each from the three of `filters`, the finder and
+the order.
 Needs 7 and 12.
 
 ### 14. [`multi-plan-runs.md`](multi-plan-runs.md) — closes no ticket — state: blocked(new)

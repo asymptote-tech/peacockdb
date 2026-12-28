@@ -3,15 +3,16 @@
 use std::fmt::Write as _;
 
 use datafusion::arrow::datatypes::DataType;
+use datafusion::common::JoinType;
 
 use super::dag_walk;
 use super::expr_text::{expr_text, join_filter_text};
-use crate::plan::Schema;
 use crate::plan::{AggCall, PlanAgg};
 use crate::plan::{AggregateBody, NodeRef, as_node_ref};
 use crate::plan::{BatchLayout, ColumnOrder, KeyDistribution, PartitionLayout, SortOrder};
 use crate::plan::{Expr, NamedExpr};
 use crate::plan::{GpuNode, PlanDag, RowInterval};
+use crate::plan::{Schema, joined_schema};
 
 pub(crate) fn render_plans(roots: &[&dyn GpuNode]) -> String {
     let dag = PlanDag::of(roots);
@@ -141,7 +142,7 @@ fn node_fields(node: &dyn GpuNode) -> Vec<String> {
             if join.null_equals_null {
                 fields.push("null_equals_null=true".to_string());
             }
-            projection_field(&mut fields, join.projection.as_ref(), schema_of(node));
+            projection_field(&mut fields, join.projection.as_ref(), node, join.join_type);
         }
         NodeRef::NestedLoopJoin(join) => {
             let (build, probe) = (schema_of(node.children()[0]), schema_of(node.children()[1]));
@@ -150,10 +151,10 @@ fn node_fields(node: &dyn GpuNode) -> Vec<String> {
                 "filter={}",
                 join_filter_text(&join.filter, &join.filter_columns, build, probe)
             ));
-            projection_field(&mut fields, join.projection.as_ref(), schema_of(node));
+            projection_field(&mut fields, join.projection.as_ref(), node, join.join_type);
         }
         NodeRef::CrossJoin(join) => {
-            projection_field(&mut fields, join.projection.as_ref(), schema_of(node))
+            projection_field(&mut fields, join.projection.as_ref(), node, JoinType::Inner)
         }
         NodeRef::EmitPartitions(emit) => {
             let keys: Vec<String> = emit
@@ -174,20 +175,26 @@ fn node_fields(node: &dyn GpuNode) -> Vec<String> {
 }
 
 /// Ordinals into what the join emits before projecting — both sides, one side, or the build
-/// side and a mark, by join type — each named by the output column it becomes, which is the
-/// node's own schema at that position.
+/// side and a mark, by join type — each named by the column it selects there. A join that
+/// renames, as a reordered cluster's root takes the written root's names, keeps its new names
+/// to its schema.
 fn projection_field(
     fields: &mut Vec<String>,
     projection: Option<&Vec<u32>>,
-    output: Option<&Schema>,
+    join: &dyn GpuNode,
+    join_type: JoinType,
 ) {
     let Some(projection) = projection else {
         return;
     };
+    let sides = join.children();
+    let emitted = match (schema_of(sides[0]), schema_of(sides[1])) {
+        (Some(build), Some(probe)) => joined_schema(build, probe, join_type, None).ok(),
+        _ => None,
+    };
     let named: Vec<String> = projection
         .iter()
-        .enumerate()
-        .map(|(position, ordinal)| format!("{}@{ordinal}", name_at(output, position as u32)))
+        .map(|ordinal| format!("{}@{ordinal}", name_at(emitted.as_ref(), *ordinal)))
         .collect();
     fields.push(format!("projection=[{}]", named.join(", ")));
 }

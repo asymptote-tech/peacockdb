@@ -6,8 +6,8 @@
 use datafusion::common::JoinType;
 
 use super::conflicts::logical;
-use super::indexed::Indexed;
 use super::read::{keys_dropping_nulls, read_through};
+use crate::optimizer::indexed::Indexed;
 use crate::plan::NodeRef;
 
 /// A name, and whether it is a join written out: a probe side writes one in parentheses.

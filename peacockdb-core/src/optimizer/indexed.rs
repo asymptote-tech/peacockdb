@@ -1,5 +1,5 @@
-//! A tree as the finder addresses it: each node by its index in a preorder walk, children left to
-//! right, which is the index `Estimator::at` reads.
+//! A tree as the finder and the order address it: each node by its index in a preorder walk,
+//! children left to right, which is the index `Estimator::at` reads.
 
 use crate::plan::{GpuNode, NodeRef, as_node_ref};
 
@@ -9,7 +9,7 @@ pub(crate) struct Indexed<'t> {
     /// One past the last node of each node's subtree.
     pub(crate) ends: Vec<usize>,
     /// Each load's loader ordinal: its place among the tree's loads.
-    loaders: Vec<Option<usize>>,
+    pub(crate) loaders: Vec<Option<usize>>,
 }
 
 impl<'t> Indexed<'t> {

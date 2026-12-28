@@ -79,16 +79,25 @@ rather than a rule.
 ### The optimizer
 
 `optimizer` is a component of its own (`optimizer/mod.rs`; the design is
-`tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches,
-`OptimizerKnobs` — `filters`, `order`, `probe_first`, `replan`, all off by default — and returns
-a decision log beside the tree and its memory model. The pipeline hands it the written tree,
-sized, in every arm. It returns a new tree, none to keep the written one, or a `PlanError`, and
-never panics. In the budgeted arm a tree it returns is sized for itself: priced, and its loaders
-mapped again at its own sizes. An error, or a `PlanError` from sizing or pricing its tree, is
-logged as `fallback error=<variant>` and the written tree, which it never consumed, is priced
-instead. `probe_first` without `order` and `filters` is refused before the pipeline runs, to
-the caller. No switch changes the tree yet. `order` finds the join clusters and records a
-`cluster` fact for each, with rule R's lack. Without statistics it falls back.
+`tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches, `OptimizerKnobs` —
+`filters`, `order`, `probe_first`, `replan`, all off by default. It returns the tree, its memory
+model and a decision log. Where the optimizer's tree runs, it also returns the carried ordinals
+(`Option<LoaderOrdinals>`), which the corpus observes a run by. The pipeline hands it the written
+tree, sized, in every arm. It returns a new tree, none to keep the written one, or a `PlanError`,
+and never panics. The written tree is sized before the order, since orientation reads its batch
+counts. With `order` on it is sized without the budget's refusal (`estimate_unrefused`), since the
+ordered tree may fit where the written tree does not. In the budgeted arm a tree it returns is sized
+for itself: priced, and its loaders mapped again at its own sizes. An error, or a `PlanError` from
+sizing or pricing its tree, is logged as `fallback error=<variant>`. Then the written tree, which it
+never consumed, is priced instead. A tree the guard prices dearer comes back marked so, and the
+written tree runs. Where the budget refuses the written tree and the ordered one fits, the ordered
+tree runs. The log then says `refused plan=written`: the budget wins over the guard. `probe_first`
+without `order` and `filters` is refused before the pipeline runs, to the caller. `order` is the one
+switch that changes the tree. It orders each join cluster by DPhyp over the estimate's C_out,
+orients each join, and rebuilds the chosen tree as GpuNodes. A cluster rule R walls keeps its
+written order. The guard prices the written and the ordered plan by C_out and keeps the written one
+where the ordered is strictly dearer. The facts are `cluster`, with the verdict and the order, one
+`asked` per set asked, `guard` and `budget`. Without statistics it falls back.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=filters`, or `rules=none`), then one fact per line,
@@ -101,8 +110,8 @@ The corpus commits one per `opt` cell (build-test.md, *Opt cells*).
 The rules' rows and bytes: `Estimator` (`optimizer/mod.rs`, built in `optimizer/estimate/`) is the
 exec-model prototype's estimator ported to equal it node for node. It is not the memory model's
 estimate (*Batch sizing*), which prices a budget; this one counts rows, distinct values and NULLs
-for choosing among plans. Nothing plans by it yet: its callers are `order`'s rule R, the parity
-target and the tests, and `join-order` is its next reader.
+for choosing among plans. `order` plans by it: rule R, the costs of DPhyp's sets and the guard
+read it, beside the parity target and the tests.
 
 ```
   tree ──► Lookups::gather          every scan: rows of the row groups its mapping reads,
@@ -1026,8 +1035,10 @@ a prune needs no device call. The driver refuses a prune as `RunError::Protocol`
 - a row group is not in the load's planned mapping.
 
 `RunReport.observed` counts the events, the prunes and the row groups dropped. Production passes
-no observer. A corpus cell passes one only when its knobs turn `filters` on, as every `opt` cell's
-do. Every written cell asserts that the counts are zero.
+no observer. A corpus cell passes one where its knobs turn `filters` or `order` on, as every
+`opt` cell's do. With `order` alone the observer has no candidate: it writes the `build` facts,
+each with the estimate's `estimated=`, and the `scan` facts, and prunes nothing. Every written
+cell asserts that the counts are zero.
 
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents

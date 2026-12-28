@@ -21,21 +21,38 @@ pub(crate) fn observer(
     ordinals: LoaderOrdinals,
 ) -> Result<InFlight, String> {
     let index = PlanIndex::build(tree).map_err(|e| e.to_string())?;
-    for load in loads(&index, 0) {
+    let candidates = candidates::candidates(&index, footers)?;
+    observing(&index, ordinals, candidates)
+}
+
+pub(crate) fn builds_only(
+    tree: &dyn GpuNode,
+    ordinals: LoaderOrdinals,
+) -> Result<InFlight, String> {
+    let index = PlanIndex::build(tree).map_err(|e| e.to_string())?;
+    observing(&index, ordinals, Vec::new())
+}
+
+fn observing(
+    index: &PlanIndex<'_>,
+    ordinals: LoaderOrdinals,
+    candidates: Vec<Candidate>,
+) -> Result<InFlight, String> {
+    for load in loads(index, 0) {
         if ordinals.of(load).is_none() {
             return Err(format!("load {load} has no loader ordinal"));
         }
     }
-    let candidates = candidates::candidates(&index, footers)?;
     let held = candidates
         .iter()
         .map(|candidate| (candidate.load, candidate.planned.clone()))
         .collect();
     let builds = (0..index.len())
-        .filter_map(|join| build_side(&index, &ordinals, join).map(|side| (join, side)))
+        .filter_map(|join| build_side(index, &ordinals, join).map(|side| (join, side)))
         .collect();
     Ok(InFlight {
         candidates,
+        estimated: None,
         builds,
         ordinals,
         held,
@@ -119,7 +136,14 @@ pub(crate) fn answer<B: Backend>(
     let side = &observer.builds[&event.join];
     let rows = event.lanes.iter().map(|lane| lane.rows).sum();
     let elsewhere = event.stop_point.elsewhere;
-    let mut facts = vec![Fact::build(&side.loaders, &side.keys, rows, elsewhere)];
+    let estimated = (observer.estimated.as_ref()).and_then(|rows| rows.0.get(&event.join).copied());
+    let mut facts = vec![Fact::build(
+        &side.loaders,
+        &side.keys,
+        estimated,
+        rows,
+        elsewhere,
+    )];
     for (load, _) in &event.loads {
         let ordinal = observer
             .ordinals

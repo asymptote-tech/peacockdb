@@ -1,7 +1,7 @@
 //! The comparison with stage F on hand-made sections, and the compiled reference read whole.
 
 use super::differences::{self, Field};
-use super::{compare, facts_of_section, parity, reference};
+use super::{BuildEstimates, compare, facts_of_section, parity, reference};
 use crate::test_support::MODES;
 
 const SURVIVORS: &str = "\
@@ -42,14 +42,39 @@ fn a_section_gives_a_build_and_a_scan_fact_per_line() {
     let section = "build 0,1 keys=a estimated=3 rows=0 outside_started=yes\n  \
                    scan 2 unstarted survivors=-\n  scan 3 unstarted untouched\n";
     assert_eq!(
-        facts_of_section(section),
+        facts_of_section(section, BuildEstimates::Dropped),
         Ok(vec![
             "build loaders=0,1 keys=a rows=0 outside_started=yes".to_string(),
             "scan scan=2 build=0,1 started=no reached=yes survivors=-".to_string(),
             "scan scan=3 build=0,1 started=no reached=no".to_string(),
         ])
     );
-    assert_eq!(facts_of_section("no build\n"), Ok(Vec::new()));
+    assert_eq!(
+        facts_of_section("no build\n", BuildEstimates::Dropped),
+        Ok(Vec::new())
+    );
+}
+
+/// A key the prototype names by an expression holds spaces, which the log writes as `_`; stage O
+/// keeps the line's estimate.
+#[test]
+fn a_build_keyed_by_an_expression_names_it_in_one_word() {
+    let section = "build 4,5 keys=s_store_id2,x.d_week_seq2 - Int64(52) estimated=21 rows=20 \
+                   outside_started=no\n";
+    let fact = |estimate: &str| {
+        let keys = "keys=s_store_id2,x.d_week_seq2_-_Int64(52)";
+        vec![format!(
+            "build loaders=4,5 {keys}{estimate} rows=20 outside_started=no"
+        )]
+    };
+    assert_eq!(
+        facts_of_section(section, BuildEstimates::Kept),
+        Ok(fact(" estimated=21"))
+    );
+    assert_eq!(
+        facts_of_section(section, BuildEstimates::Dropped),
+        Ok(fact(""))
+    );
 }
 
 #[test]
@@ -217,7 +242,9 @@ fn the_compiled_reference_holds_stage_f_s_counts() {
             let mut facts = Vec::new();
             for section in survivors.split("\n== ").filter(|s| !s.contains("skipped:")) {
                 let body = section.split_once('\n').map_or("", |(_, body)| body);
-                facts.extend(facts_of_section(body).expect("a section of facts"));
+                facts.extend(
+                    facts_of_section(body, BuildEstimates::Dropped).expect("a section of facts"),
+                );
             }
             let count = |kind: &str| facts.iter().filter(|f| f.starts_with(kind)).count();
             assert_eq!(

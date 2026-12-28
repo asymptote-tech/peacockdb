@@ -3,6 +3,7 @@
 //! R's cases over toy datasets, and one case per shape of design section 8. Trees are built here,
 //! their scans without a file where no statistic is read.
 
+mod asked;
 mod conflicts;
 mod engine;
 mod finder;
@@ -17,8 +18,8 @@ use datafusion::arrow::datatypes::{DataType, Field, Schema as ArrowSchema};
 use datafusion::common::JoinType;
 
 use super::assembly::between;
-use super::indexed::Indexed;
 use super::read::at_most_one_row;
+use crate::optimizer::indexed::Indexed;
 use crate::optimizer::tests::toy::{col, fields_of, fields_schema};
 use crate::optimizer::{Cluster, Edge, RelColumn, clusters};
 use crate::plan::joined_schema;

@@ -6,7 +6,7 @@ use datafusion::common::JoinType;
 use super::{Join, coalesce, computing, counted, cross, distinct, edge, emit, found, inner, int64};
 use super::{kept, kinds, merge, not_null, only, picking, rc, scan, scan_on, tables};
 use crate::optimizer::Cluster;
-use crate::optimizer::cluster::indexed::Indexed;
+use crate::optimizer::indexed::Indexed;
 use crate::optimizer::tests::toy::{binary, col, int, loop_join};
 use crate::plan::{AggregateBody, BinaryOp, Expr, GpuAggregate, GpuNode, JoinFilterColumn};
 use crate::plan::{JoinSide, NodeRef, UnaryOp};

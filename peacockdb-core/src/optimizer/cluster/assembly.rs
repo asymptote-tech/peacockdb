@@ -8,31 +8,40 @@ use std::collections::{BTreeSet, HashMap};
 use datafusion::common::JoinType;
 
 use super::conflicts::{Operator, eligibility, logical};
-use super::indexed::Indexed;
 use super::names::relation_name;
 use super::read::{at_most_one_row, is_admitted, is_null_key_filter, keys_dropping_nulls};
 use super::read::{named_columns, null_key_columns, read_through};
+use crate::optimizer::indexed::Indexed;
 use crate::optimizer::{Cluster, Clusters, Edge, RelColumn, Relation, Residual, Tree};
-use crate::plan::{GpuHashJoin, JoinSide, NodeRef, PlanError, emitted_sides, unwire};
+use crate::plan::unwire;
+use crate::plan::{GpuHashJoin, JoinSide, KeyDistribution, NodeRef, PlanError, emitted_sides};
 
 /// A mask holds one bit per relation.
 const MOST_RELATIONS: usize = u64::BITS as usize;
 
+/// Each stack entry carries whether a node above reads its hash (`multijoin.py`, `clusters`): at
+/// the root, where the root declares one, since what consumes the plan reads it.
 pub(crate) fn found(tree: &dyn crate::plan::GpuNode) -> Result<Clusters, PlanError> {
     let ix = Indexed::of(tree);
     let mut assembled: Vec<Assembled> = Vec::new();
-    let mut stack = vec![0];
-    while let Some(at) = stack.pop() {
+    let mut stack = vec![(0, declared_hash(&ix, 0).is_some())];
+    while let Some((at, hash_read)) = stack.pop() {
         let cluster = match is_admitted(&ix, at) {
             true => assemble(&ix, at)?,
             false => None,
         };
         match cluster {
-            Some(cluster) => {
-                stack.extend(cluster.relations.iter().rev());
+            Some(mut cluster) => {
+                cluster.hash_read_above = hash_read;
+                let relations = (cluster.relations.iter().enumerate().rev())
+                    .map(|(index, &root)| (root, is_hash_joined_on(&ix, &cluster, index)));
+                stack.extend(relations);
                 assembled.push(cluster);
             }
-            None => stack.extend(ix.children[at].iter().rev()),
+            None => {
+                let read = reads_hash(&ix, at, hash_read);
+                stack.extend(ix.children[at].iter().rev().map(|&child| (child, read)));
+            }
         }
     }
     let mut ids = vec![None; ix.nodes.len()];
@@ -57,6 +66,47 @@ struct Assembled {
     nullable_keys: BTreeSet<RelColumn>,
     one_row_relations: u64,
     written: Tree,
+    hash_read_above: bool,
+}
+
+/// The hash the node at `at` declares, `None` where it declares none.
+fn declared_hash(ix: &Indexed, at: usize) -> Option<Vec<u32>> {
+    match &ix.nodes[at].kind().layout()?.key_distribution {
+        KeyDistribution::ByHash { hash_keys } => Some(hash_keys.clone()),
+        KeyDistribution::NotSpecified => None,
+    }
+}
+
+/// Whether a rebuilt join may take relation `index` as hashed on its keys without a shuffle: the
+/// hash it declares is on columns among its keys. Keys covering the hash need not be the keys a
+/// join takes, so this can shuffle more than needed; over the corpus it adds no shuffle beyond
+/// those q10, q35, q56 and q60 get from a join or final aggregate above (`_hash_joined_on`).
+fn is_hash_joined_on(ix: &Indexed, cluster: &Assembled, index: usize) -> bool {
+    let Some(hash) = declared_hash(ix, cluster.relations[index]) else {
+        return false;
+    };
+    let keys: BTreeSet<u32> = (cluster.edges.iter())
+        .flat_map(|edge| edge.keys.iter().flat_map(|(a, b)| [*a, *b]))
+        .filter(|column| column.relation == index)
+        .map(|column| column.ordinal)
+        .collect();
+    hash.iter().all(|column| keys.contains(column))
+}
+
+/// Whether the hash of the children of the node at `at` is read by it or, through it, a node
+/// above: a hash join co-locates its sides and a final aggregate its groups; an exchange reads
+/// none, and any other node passes on what is above it (`_reads_hash`).
+fn reads_hash(ix: &Indexed, at: usize, above: bool) -> bool {
+    match ix.node(at) {
+        NodeRef::EmitPartitions(_)
+        | NodeRef::MergePartitions(_)
+        | NodeRef::MergeSortedPartitions(_)
+        | NodeRef::Unload(_) => false,
+        NodeRef::Join(_) => true,
+        NodeRef::Aggregate(aggregate) if aggregate.body.finalize.is_some() => true,
+        NodeRef::AggregateBatches(aggregate) if aggregate.body.finalize.is_some() => true,
+        _ => above,
+    }
 }
 
 impl Assembled {
@@ -89,6 +139,9 @@ impl Assembled {
             written: self.written,
             lack: None,
             condition: None,
+            hash_read_above: self.hash_read_above,
+            asked: Vec::new(),
+            chosen: None,
             filters,
         }
     }
@@ -378,6 +431,7 @@ impl<'a, 't> Assembly<'a, 't> {
             output,
             nullable_keys: self.nullable,
             one_row_relations: self.one_row,
+            hash_read_above: false,
         }
     }
 

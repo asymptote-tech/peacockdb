@@ -25,7 +25,7 @@ use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::parquet::file::metadata::ParquetMetaData;
 use datafusion::physical_plan::ExecutionPlan;
 
-use crate::optimizer::DecisionLog;
+use crate::optimizer::{DecisionLog, LoaderOrdinals, Ordered};
 use crate::plan::{GpuNode, PlanError, ScanMetadata};
 use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
@@ -131,21 +131,31 @@ pub fn plan(
     knobs: PlanKnobs,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
     plan_optimized(root, knobs, OptimizerKnobs::default(), None)
-        .map(|(tree, model, _log)| (tree, model))
+        .map(|(tree, model, _log, _ordinals)| (tree, model))
 }
 
 /// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
 /// cannot go together are refused here, before anything is planned, and never fall back.
-/// `statistics` is what `order` reads; without them `order` falls back to the written tree.
+/// `statistics` is what `order` reads; without them `order` falls back to the written tree. The
+/// fourth item is the carried ordinals where the optimizer's tree runs, `None` where the written
+/// tree runs.
 pub(crate) fn plan_optimized(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
     statistics: Option<PlanStatistics<'_>>,
-) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
+) -> Result<
+    (
+        Box<dyn GpuNode>,
+        MemoryModel,
+        DecisionLog,
+        Option<LoaderOrdinals>,
+    ),
+    PlanError,
+> {
     crate::optimizer::check_knobs(switches).and_then(|()| {
         plan_with(root, knobs, switches, |written, switches, log| {
-            crate::optimizer::optimize(written, switches, statistics, log)
+            crate::optimizer::optimize(written, switches, knobs.target_partitions, statistics, log)
         })
     })
 }
@@ -157,19 +167,33 @@ pub(crate) fn plan_with<F>(
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
     optimize: F,
-) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError>
+) -> Result<
+    (
+        Box<dyn GpuNode>,
+        MemoryModel,
+        DecisionLog,
+        Option<LoaderOrdinals>,
+    ),
+    PlanError,
+>
 where
-    F: FnOnce(
-        &dyn GpuNode,
-        OptimizerKnobs,
-        &mut DecisionLog,
-    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+    F: FnOnce(&dyn GpuNode, OptimizerKnobs, &mut DecisionLog) -> Result<Option<Ordered>, PlanError>,
 {
     pipeline::plan(root, knobs, switches, optimize)
 }
 
 pub(crate) fn estimate(root: &dyn GpuNode, budget: u64) -> Result<MemoryModel, PlanError> {
     estimate_roots(&[root], budget)
+}
+
+/// [`estimate`] without the budget's refusal: the seed of an order is sized by it, since the
+/// ordered tree may fit where the seed does not. A remainder the certain bytes exhaust is 0, so
+/// each source's target is the least. Where the tree fits, the two give one model.
+pub(crate) fn estimate_unrefused(
+    root: &dyn GpuNode,
+    budget: u64,
+) -> Result<MemoryModel, PlanError> {
+    memory_estimation::estimate_unrefused(root, budget)
 }
 
 /// The memory model over several roots, indexed by `PlanDag`'s post-order: a shared source is

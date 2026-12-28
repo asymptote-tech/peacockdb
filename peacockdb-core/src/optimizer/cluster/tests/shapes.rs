@@ -5,7 +5,7 @@
 use datafusion::common::JoinType;
 
 use super::rc;
-use crate::optimizer::cluster::indexed::Indexed;
+use crate::optimizer::indexed::Indexed;
 use crate::optimizer::{Clusters, RelColumn, clusters};
 use crate::plan::{GpuNode, NodeRef, PlanError};
 use crate::planner;

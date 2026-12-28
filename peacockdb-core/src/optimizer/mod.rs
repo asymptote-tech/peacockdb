@@ -3,19 +3,19 @@
 //! It runs inside planning, on the tree that runs and before `checked` prices it
 //! (`planner::pipeline`); an error from it, or from sizing or checking its tree, plans the written
 //! tree instead and is logged. It never panics. Its switches are `planner::OptimizerKnobs`, off by
-//! default. No switch changes the tree yet: `order` finds the join clusters and records which rule
-//! R pins, and `filters` acts in the run, through the observer [`InFlight`], which the run's
-//! caller makes. Design: `llm-wiki/tasks/optimizer-port-design.md`; the log's text is its
-//! section 3.4.
-//!
-//! [`Estimator`] is the rules' cardinality and cost, `llm-wiki/architecture.md`, *The cardinality
-//! estimate*; nothing plans by it yet.
+//! default. `order` orders each join cluster by DPhyp and rebuilds it over GpuNodes (`order`), and
+//! `filters` acts in the run, through the observer [`InFlight`], which the run's caller makes.
+//! Design: `llm-wiki/tasks/optimizer-port-design.md`; the log's text is its section 3.4.
+//! [`Estimator`] is the rules' cardinality and cost (`llm-wiki/architecture.md`, *The cardinality
+//! estimate*); `order` plans by it.
 
 mod cluster;
 mod estimate;
 mod filters;
+mod indexed;
 mod knobs;
 mod log;
+mod order;
 
 #[cfg(test)]
 mod tests;
@@ -32,22 +32,81 @@ use crate::plan::{Expr, GpuNode, JoinSide, PlanError};
 use crate::planner::{OptimizerKnobs, PlanStatistics};
 use crate::stats::FooterCache;
 
-/// A new tree for `written`, `None` to keep it, or the error that plans `written` instead. No
-/// switch changes the tree yet. With `order` on it records a `cluster` fact per join cluster,
-/// rule R's first lack among them, and needs `statistics`; with `order` off it reads nothing and
-/// writes nothing to `log` past the header the log was opened with.
+/// A new tree for `written`, `None` to keep it, or the error that plans `written` instead. With
+/// `order` on it orders each join cluster at the mode's `lanes`, guards the whole plan, records
+/// its facts, and needs `statistics`; with `order` off it reads nothing and writes nothing to
+/// `log` past the header the log was opened with.
 pub(crate) fn optimize(
     written: &dyn GpuNode,
     knobs: OptimizerKnobs,
+    lanes: usize,
     statistics: Option<PlanStatistics<'_>>,
     log: &mut DecisionLog,
-) -> Result<Option<Box<dyn GpuNode>>, PlanError> {
+) -> Result<Option<Ordered>, PlanError> {
     match (knobs.order, statistics) {
         (false, _) => Ok(None),
         (true, None) => Err(PlanError::Invalid(
             "`order` reads the dataset's statistics, and none were given".to_string(),
         )),
-        (true, Some(statistics)) => cluster::record(written, statistics, log).map(|()| None),
+        (true, Some(statistics)) => order::optimize(written, lanes, statistics, log),
+    }
+}
+
+/// The optimizer's tree, its loads named by the seed loads they copy (its carried ordinals), and
+/// whether the guard prices it over the written plan.
+#[derive(Debug)]
+pub(crate) struct Ordered {
+    pub(crate) tree: Box<dyn GpuNode>,
+    pub(crate) ordinals: LoaderOrdinals,
+    pub(crate) dearer: bool,
+}
+
+/// Per join of a tree, by its index in the plan, the whole rows of its build side's estimate.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the corpus's opt cells
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct BuildRows(BTreeMap<usize, u64>);
+
+/// The estimate of each join's build in `tree`, the tree that runs, for the `build` facts'
+/// `estimated=`. The run's caller calls it, since it holds the statistics.
+#[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the corpus's opt cells
+pub(crate) fn build_rows(
+    tree: &dyn GpuNode,
+    statistics: PlanStatistics<'_>,
+) -> Result<BuildRows, PlanError> {
+    order::build_rows(tree, statistics)
+}
+
+/// What one query's order has asked of the footer cache and the estimator, and the bounds it is
+/// held to (design section 6). `None` bounds hold it to none.
+pub(crate) struct PlanningCounts<'a> {
+    footers: &'a FooterCache,
+    /// The cache's reads, decodes and hits together, when this was made.
+    start: u64,
+    /// `Estimator::new` calls and `equi_join` calls.
+    estimates: u64,
+    bounds: Option<PlanningBounds>,
+}
+
+/// The most footer reads and estimator calls one query's order may make.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PlanningBounds {
+    pub(crate) footers: u64,
+    pub(crate) estimates: u64,
+}
+
+impl<'a> PlanningCounts<'a> {
+    pub(crate) fn new(footers: &'a FooterCache, bounds: Option<PlanningBounds>) -> Self {
+        order::counts(footers, bounds)
+    }
+
+    /// The reads asked of the footer cache since this was made.
+    pub(crate) fn footer_reads(&self) -> u64 {
+        order::footer_reads(self)
+    }
+
+    /// `PlanError::Unsupported` naming the first count over its bound.
+    pub(crate) fn check(&self) -> Result<(), PlanError> {
+        order::check(self)
     }
 }
 
@@ -67,7 +126,6 @@ pub(crate) struct Clusters {
 /// A maximal tree of joins whose order may move, as the plan has it. Each node is named by its
 /// index in a preorder walk of the tree, children left to right, as [`Estimator::at`] reads it.
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)] // `root`, `joins`, `output`, `nullable_keys`, `one_row_relations`: join-order's
 pub(crate) struct Cluster {
     /// The n of `MJ<n>`, from 1 in the order the finder finds the clusters.
     pub(crate) id: usize,
@@ -81,6 +139,7 @@ pub(crate) struct Cluster {
     /// Each output column of the root, lifted.
     pub(crate) output: Vec<RelColumn>,
     /// The columns a null-key filter the finder read through tested.
+    #[allow(dead_code)] // caller: order-on's merge of the null-key tests
     pub(crate) nullable_keys: BTreeSet<RelColumn>,
     /// The mask of the relations a one-row cross join took in.
     pub(crate) one_row_relations: u64,
@@ -90,9 +149,50 @@ pub(crate) struct Cluster {
     pub(crate) lack: Option<Lack>,
     /// With samples: whether the condition fired.
     pub(crate) condition: Option<bool>,
+    /// A node above reads the cluster root's hash.
+    pub(crate) hash_read_above: bool,
+    /// `Lack::Set`s asked and not counted, in ask order.
+    pub(crate) asked: Vec<Lack>,
+    /// Set by the order; `None` until it runs.
+    pub(crate) chosen: Option<Chosen>,
     /// Each `GpuFilter` under the relations, in relation order and then in preorder: its input's
     /// index, and the columns its predicate names in ascending order. Rule R's step 2 reads it.
     filters: Vec<(usize, Vec<u32>)>,
+}
+
+/// The tree the order chose for a cluster, and DPhyp's pairs, `None` at the budget order.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Chosen {
+    /// Oriented, build first; the written order where the cluster is walled.
+    pub(crate) tree: Tree,
+    pub(crate) pairs: Option<u64>,
+}
+
+/// What the order did with a cluster: walled by a lack, its order changed, or kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Verdict {
+    Reordered,
+    Kept,
+    Walled,
+}
+
+impl Cluster {
+    /// Rule R's step 3 over the sets the order asked: those not counted are listed, and where
+    /// steps 1 and 2 found no lack, the first unknown one is the cluster's lack.
+    pub(crate) fn asked_by(&mut self, asks: &[Ask]) {
+        cluster::asked_by(self, asks)
+    }
+
+    /// `None` until the order has run.
+    pub(crate) fn verdict(&self) -> Option<Verdict> {
+        self.chosen
+            .as_ref()
+            .map(|chosen| match (&self.lack, chosen.tree == self.written) {
+                (Some(_), _) => Verdict::Walled,
+                (None, false) => Verdict::Reordered,
+                (None, true) => Verdict::Kept,
+            })
+    }
 }
 
 /// A subtree the cluster does not enter: its root's index, its lowest loader ordinal, `None`
@@ -115,7 +215,6 @@ pub(crate) struct RelColumn {
 /// of inner joins it has keys or a residual; with a non-inner join it is one join's whole
 /// predicate, its masks the join's TES.
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)] // rule R reads the keys; the rest is join-order's
 pub(crate) struct Edge {
     /// The logical left.
     pub(crate) left: u64,
@@ -133,10 +232,17 @@ pub(crate) struct Edge {
 /// A join's residual: its `filter` unchanged, and per entry of its `filter_columns` the relation
 /// column that column lifts to and its plan side.
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)] // join-order's
 pub(crate) struct Residual {
     pub(crate) filter: Expr,
     pub(crate) columns: Vec<(RelColumn, JoinSide)>,
+}
+
+impl Residual {
+    /// The relation columns the filter reads, in the order it reads them, each time it reads one
+    /// (`multijoin.py`, `sided_columns`).
+    pub(crate) fn read_order(&self) -> Vec<RelColumn> {
+        cluster::read_order(self)
+    }
 }
 
 /// A join order over a cluster's relations.
@@ -150,7 +256,6 @@ pub(crate) enum Tree {
 
 /// A statistic a cluster's order needs and the sidecar lacks.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)] // `Set` is rule 3's, which join-order writes
 pub(crate) enum Lack {
     Column { table: String, column: String },
     Set { table: String, columns: Vec<String> },
@@ -176,6 +281,31 @@ impl Clusters {
     pub(crate) fn text(&self) -> String {
         cluster::text(self)
     }
+
+    /// Every cluster, found in `seed`, ordered on `planned` at the mode's `lanes`: DPhyp,
+    /// orientation and rule R's step 3 set each chosen tree. `counts` is checked after each.
+    pub(crate) fn order(
+        &mut self,
+        seed: &dyn GpuNode,
+        planned: &Estimator<'_>,
+        lanes: usize,
+        counts: &mut PlanningCounts<'_>,
+    ) -> Result<(), PlanError> {
+        order::order(self, seed, planned, lanes, counts)
+    }
+
+    /// One block per cluster, in id order, as stage O's `.ordered.txt` prints it: the verdict,
+    /// the `asked` line and the chosen order.
+    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
+    pub(crate) fn ordered_text(&self) -> String {
+        cluster::ordered_text(self)
+    }
+}
+
+/// The edges a join of the sets `left` and `right` applies, those with one side within each, or
+/// `None` where there is none.
+pub(crate) fn joining(edges: &[Edge], left: u64, right: u64) -> Option<Vec<&Edge>> {
+    cluster::joining(edges, left, right)
 }
 
 /// The facts the rules record while the run goes, from each batch a node emits: its index in
@@ -266,13 +396,14 @@ impl Fact {
 
     /// `asked cluster=MJ<cluster> table=<t> columns=<a>,<b>,…`: a set of `table`'s columns, in
     /// schema order, the estimator asked for and the sidecar lacks, under the cluster's id.
-    #[allow(dead_code)] // callers: `join-order`, from the estimator's asks around DPhyp
     pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Self {
         log::asked(cluster, table, columns)
     }
 
     /// `cluster id=MJ<n> relations=<ordinals> lacks=<lack|->`: the relation ordinals in relation
-    /// order, and a pinned cluster's first lack.
+    /// order, and a pinned cluster's first lack. Once ordered, then `verdict=<verdict>
+    /// order=<tree> pairs=<n|over>`: the chosen tree over relation ordinals, and DPhyp's pairs,
+    /// `over` at the budget order.
     pub(crate) fn cluster(cluster: &Cluster) -> Self {
         log::cluster(cluster)
     }
@@ -282,16 +413,35 @@ impl Fact {
         log::with(self, key, value)
     }
 
-    /// `build loaders=<ordinals|-> keys=<names|-> rows=<n> outside_started=<yes|no>`: one
-    /// `BuildDone`. It names its build side's loaders and key columns and its rows over every
-    /// lane. `outside_started` says whether a node outside the builds had made a call.
+    /// `build loaders=<ordinals|-> keys=<names|-> estimated=<n> rows=<n> outside_started=<yes|no>`:
+    /// one `BuildDone`. It names its build side's loaders and key columns, the whole rows of the
+    /// build's estimate where `order` gave one, and its rows over every lane. `outside_started`
+    /// says whether a node outside the builds had made a call.
     pub(crate) fn build(
         loaders: &[usize],
         keys: &[String],
+        estimated: Option<u64>,
         rows: u64,
         outside_started: bool,
     ) -> Self {
-        log::build(loaders, keys, rows, outside_started)
+        log::build(loaders, keys, estimated, rows, outside_started)
+    }
+
+    /// `guard verdict=<ordered|written> written=<n> ordered=<n>`: the two plans' C_out, and
+    /// `written` where the ordered one is dearer.
+    pub(crate) fn guard(dearer: bool, written: u64, ordered: u64) -> Self {
+        log::guard(dearer, written, ordered)
+    }
+
+    /// `budget footers=<n> estimates=<n>`: what the order asked of the footer cache and of the
+    /// estimator.
+    pub(crate) fn budget(footers: u64, estimates: u64) -> Self {
+        log::budget(footers, estimates)
+    }
+
+    /// `refused plan=written`: the budget refuses the written tree, and the ordered one runs.
+    pub(crate) fn refused() -> Self {
+        log::refused()
     }
 
     /// `scan scan=<ordinal> build=<ordinals|-> started=<yes|no> reached=<yes|no>`, and
@@ -317,6 +467,8 @@ impl Fact {
 #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // callers: the corpus's opt cells
 pub(crate) struct InFlight {
     candidates: Vec<filters::Candidate>,
+    /// The `estimated=` of each join's `build` fact, where `order` gave them.
+    estimated: Option<BuildRows>,
     /// Per join of any kind, its build side as its `build` fact names it.
     builds: BTreeMap<usize, filters::BuildSide>,
     ordinals: LoaderOrdinals,
@@ -339,6 +491,23 @@ impl InFlight {
         ordinals: LoaderOrdinals,
     ) -> Result<Self, String> {
         filters::observer(tree, footers, ordinals)
+    }
+
+    /// The observer of `tree` with no candidate: it reads no footer and prunes nothing, and
+    /// writes the `build` and `scan` facts, as stage O's run records them.
+    pub(crate) fn builds_only(
+        tree: &dyn GpuNode,
+        ordinals: LoaderOrdinals,
+    ) -> Result<Self, String> {
+        filters::builds_only(tree, ordinals)
+    }
+
+    /// The observer, its `build` facts carrying `estimated`'s figures.
+    pub(crate) fn with_estimates(self, estimated: BuildRows) -> Self {
+        InFlight {
+            estimated: Some(estimated),
+            ..self
+        }
     }
 
     /// The facts of every `BuildDone` so far, and the run's `fired` fact.
@@ -510,14 +679,13 @@ impl<'a> Estimator<'a> {
     }
 
     /// Every node's estimate, in the order [`Self::at`] reads them.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    #[cfg_attr(not(test), allow(dead_code))] // callers: the estimator's tests
     pub(crate) fn estimates(&self) -> &[Estimate] {
         &self.estimates
     }
 
     /// `build` joined to `probe` on the `(build ordinal, probe ordinal)` key `pairs`, a residual
     /// keeping `residual` of the matches.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
     pub(crate) fn equi_join(
         &self,
         build: &Estimate,
@@ -530,7 +698,6 @@ impl<'a> Estimator<'a> {
 
     /// A join's rows by its type, from its inner rows and the share of each side's rows that find
     /// a match, and the columns of its own output before any projection.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
     pub(crate) fn typed(
         join_type: JoinType,
         build: &Estimate,
@@ -544,14 +711,12 @@ impl<'a> Estimator<'a> {
 
     /// An estimate of `rows` whose columns hold no more values than it has rows; a `None` column is
     /// a new one of `rows` values.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
     pub(crate) fn shaped(rows: f64, columns: Vec<Option<Column>>) -> Estimate {
         estimate::shaped(rows, columns)
     }
 
     /// Bytes per row of an output of `fields` whose columns are `columns`, paired up to the
     /// shorter. A type without a width is `PlanError::Unsupported`.
-    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
     pub(crate) fn row_width(fields: &[FieldRef], columns: &[Column]) -> Result<f64, PlanError> {
         estimate::row_width(fields, columns)
     }
@@ -559,33 +724,30 @@ impl<'a> Estimator<'a> {
     /// C_out of the tree estimated: every hash, nested-loop and cross join's whole rows times its
     /// width, each to whole bytes, summed. A join output of a type without a width is
     /// `PlanError::Unsupported`.
-    #[cfg_attr(not(feature = "test-support"), allow(dead_code))] // caller: the parity renderer
     pub(crate) fn join_bytes(&self) -> Result<u64, PlanError> {
         estimate::join_bytes(self)
     }
 
     /// The NDV of `side`'s columns at `keys` taken together: keys of one class once, a set of one
     /// table's by rule 3, else the product capped by its rows (rules 2 to 4).
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    #[cfg_attr(not(test), allow(dead_code))] // callers: the estimator's tests
     pub(crate) fn key_ndv(&self, side: &Estimate, keys: &[usize]) -> f64 {
         estimate::key_ndv(self, side, keys)
     }
 
     /// Rule 3 on a set of `table`'s columns a scan of the tree reads; not recorded.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
+    #[cfg_attr(not(test), allow(dead_code))] // callers: the estimator's tests
     pub(crate) fn resolution(&self, table: &str, columns: &[&str]) -> Resolution {
         estimate::resolution(self, table, columns)
     }
 
     /// Starts recording the sets rule 3 is asked for.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
     pub(crate) fn record_asks(&self) {
         *self.asks.borrow_mut() = Some(Vec::new())
     }
 
     /// The sets asked since [`Self::record_asks`], each once with its first resolution, in the
     /// order first asked; and stops recording.
-    #[allow(dead_code)] // callers: `join-order`, pricing DPhyp's trees
     pub(crate) fn asks(&self) -> Vec<Ask> {
         self.asks.borrow_mut().take().unwrap_or_default()
     }

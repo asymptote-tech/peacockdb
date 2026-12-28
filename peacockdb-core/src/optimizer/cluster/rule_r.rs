@@ -1,22 +1,25 @@
-//! Rule R's steps 1 and 2 (design section 3.5; `scripts/exec_model/optimizer/rule_r.py`, `_lack`)
-//! and condition 1 (design section 4.3). Step 3, a set of one table's keys, is join-order's.
+//! Rule R (design section 3.5; `scripts/exec_model/optimizer/rule_r.py`, `_lack`): steps 1 and 2
+//! over the written estimate, step 3 over the sets the order asked, and condition 1 (design
+//! section 4.3).
 
-use crate::optimizer::{Clusters, Column, DecisionLog, Estimator, Fact, Inputs, Lack};
-use crate::plan::{GpuNode, PlanError};
-use crate::planner::PlanStatistics;
+use crate::optimizer::{Ask, Cluster, Clusters, Column, Estimator, Lack, Resolution};
 
-pub(crate) fn record(
-    written: &dyn GpuNode,
-    statistics: PlanStatistics<'_>,
-    log: &mut DecisionLog,
-) -> Result<(), PlanError> {
-    let mut found = crate::optimizer::clusters(written)?;
-    let planned = Estimator::new(written, Inputs { statistics })?;
-    found.pin(&planned);
-    for cluster in &found.clusters {
-        log.record(Fact::cluster(cluster));
+/// Step 3: the asks not counted are the asked sets, in ask order, and where steps 1 and 2 found
+/// no lack, the first unknown one is the cluster's lack. A key or a bounded set walls nothing.
+pub(crate) fn asked_by(cluster: &mut Cluster, asks: &[Ask]) {
+    let set = |ask: &Ask| Lack::Set {
+        table: ask.table.clone(),
+        columns: ask.columns.clone(),
+    };
+    cluster.asked = (asks.iter())
+        .filter(|ask| !matches!(ask.resolution, Resolution::Counted(_)))
+        .map(set)
+        .collect();
+    if cluster.lack.is_none() {
+        cluster.lack = (asks.iter())
+            .find(|ask| ask.resolution == Resolution::Unknown)
+            .map(set);
     }
-    Ok(())
 }
 
 /// The first lack, the search stopping there: each key column of each edge in edge order, the

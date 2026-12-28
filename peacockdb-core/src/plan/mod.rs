@@ -1102,7 +1102,7 @@ impl JoinWiring {
     /// The same join with its sides exchanged, for sides `build_width` and `probe_width`
     /// columns wide: it emits the same columns in the same order, and drops NULL keys on the
     /// same relations. `LeftMark` has no mirror and is refused.
-    #[allow(dead_code)] // callers: plan/tests and planner/tests until the optimizer orders joins
+    #[allow(dead_code)] // callers: plan/tests and planner/tests
     pub(crate) fn swapped(
         &self,
         build_width: usize,
@@ -1168,6 +1168,23 @@ pub(crate) fn wired_join(
     wiring: JoinWiring,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
     wiring::wired_join(build, probe, wiring)
+}
+
+/// [`wired_join`] under `schema`: its names and nullability in place of the derived ones. A field
+/// type that differs from the derived one is `PlanError::Invalid`.
+pub(crate) fn wired_join_as(
+    build: Box<dyn GpuNode>,
+    probe: Box<dyn GpuNode>,
+    wiring: JoinWiring,
+    schema: Schema,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    wiring::wired_join_as(build, probe, wiring, schema)
+}
+
+/// The type of a join with its sides exchanged: its mirror. `LeftMark` has none and is
+/// `PlanError::Unsupported`.
+pub(crate) fn mirrored(join_type: JoinType) -> Result<JoinType, PlanError> {
+    wiring::mirrored(join_type)
 }
 
 /// A cross join over two built sides: both on one lane, the build one batch.

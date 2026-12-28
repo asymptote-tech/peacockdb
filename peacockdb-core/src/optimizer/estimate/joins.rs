@@ -132,7 +132,9 @@ impl<'p, 'a> Reader<'p, 'a> {
             side.rows.max(1.0)
         };
         let tables: Option<Vec<&Arc<Lineage>>> = bases.iter().copied().collect();
-        if let Some(bases) = tables.filter(|b| b.iter().all(|l| l.table == b[0].table)) {
+        // No key is no table's set: its NDV is the empty product, 1.
+        let one_table = |b: &Vec<&Arc<Lineage>>| b.iter().all(|l| l.table == b[0].table);
+        if let Some(bases) = tables.filter(|b| !b.is_empty() && one_table(b)) {
             let mut columns: Vec<&str> = bases.iter().map(|l| l.column.as_str()).collect();
             columns.sort_unstable();
             columns.dedup();
@@ -240,10 +242,14 @@ impl<'p, 'a> Reader<'p, 'a> {
             .iter()
             .filter_map(|&at| side.columns[at].lineage.as_ref())
             .collect();
-        if bases.iter().any(|l| l.table != bases[0].table) {
+        // A set joined by no key edge has no key, and no key is no table's key.
+        let Some(first) = bases.first() else {
+            return false;
+        };
+        if bases.iter().any(|l| l.table != first.table) {
             return false;
         }
-        let table = &bases[0].table;
+        let table = &first.table;
         let nulls: u64 = (bases.iter())
             .map(|l| self.lookups.whole(l).and_then(|w| w.nulls()).unwrap_or(0))
             .sum();

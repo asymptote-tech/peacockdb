@@ -27,6 +27,7 @@ mod corpus_benchmark;
 mod corpus_golden;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_gpu;
+mod corpus_runs;
 mod cost_model;
 mod dark;
 // The device corpus tier is its only caller outside its own tests, and a rust-only build
@@ -55,7 +56,9 @@ mod registry;
 mod result_text;
 mod schema_validation;
 mod sirius_results;
+#[macro_use]
 mod stage_f;
+mod stage_o;
 mod testdata;
 #[cfg(test)]
 mod tests;
@@ -250,6 +253,9 @@ pub(crate) const FILTERS_ALONE: OptimizerKnobs = OptimizerKnobs {
     filters: true,
     ..OFF
 };
+
+/// The switches stage O ran: the join order and no other rule.
+pub(crate) const ORDER_ALONE: OptimizerKnobs = OptimizerKnobs { order: true, ..OFF };
 
 /// The written plan's name, which no case name or file name spells.
 pub const WRITTEN: &str = "written";
@@ -1181,8 +1187,14 @@ pub struct EstimatedTree {
     pub problems: Vec<String>,
     /// The time the estimate took.
     pub micros: u128,
-    /// One block per join cluster, as stage F's `.ordered.txt` prints it, less the `asked` line.
+    /// One block per join cluster, as stage F's `.ordered.txt` prints it, less the `asked` line;
+    /// stage O's whole, from [`ordered_plans`].
     pub clusters: String,
+    /// Stage O's `guard <verdict> written=<n> ordered=<n>` line, from [`ordered_plans`] alone.
+    pub guard: Option<String>,
+    /// The plan text of the tree that runs where it is not the written tree, from
+    /// [`ordered_plans`] alone.
+    pub plan: Option<String>,
 }
 
 /// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names, any of the
@@ -1196,6 +1208,19 @@ pub async fn estimated_plans(
     samples: bool,
 ) -> Vec<(String, EstimatedPlan)> {
     estimates::estimated_plans(dataset, sf, mode, counts, samples).await
+}
+
+/// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names with the
+/// order alone over the committed `counts` sidecar, its footers and its samples, and rendered as
+/// stage O prints it: the cluster blocks, the guard, the node lines of the tree that runs and its
+/// plan text where it is not the written tree.
+pub async fn ordered_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+) -> Vec<(String, EstimatedPlan)> {
+    estimates::ordered_plans(dataset, sf, mode, counts).await
 }
 
 // --- what the device holds at a handle ---------------------------------------------
@@ -1448,7 +1473,14 @@ pub(crate) async fn switched_on_the_cpu(
     mode: &Mode,
     switches: OptimizerKnobs,
 ) -> SwitchedRun {
-    corpus::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+    corpus_runs::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+}
+
+/// `Err` naming the `fallback` fact where `log` holds one: the optimizer refused its plan, and
+/// the written tree ran in its place.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) fn no_fallback(log: &str) -> Result<(), String> {
+    corpus::no_fallback(log)
 }
 
 /// `query` planned at `mode` with `switches` and run on the device by the device's opt entry,
