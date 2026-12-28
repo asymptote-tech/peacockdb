@@ -161,10 +161,10 @@ Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cl
 `condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
 join; the statistics passed to `optimize`. Needs 9 and 10.
 
-### 12. [`join-order.md`](join-order.md) — outline — closes no ticket — state: blocked(new)
+### 12. [`join-order.md`](join-order.md) — closes no ticket — state: approved to build
 
-`peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's
-condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark. From 9: the
+`peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, the
+budget over the guard, the planning budget, `test_conflicts` ported; dark. From 9: the
 sizing without the budget, the log's estimate lines. From 9 and 11: the `asked` lines, rule R's step
 3 and set walls over exact and HyperLogLog counts. From 11: the verdicts, stage O's text, the fact's
 order, the hash above a cluster, wiring delegates, DPhyp's numbering, shape answers, one-row walls.
