@@ -1,0 +1,123 @@
+# The fused plans run on a CPU
+
+<!-- scripts/fused_exec/exec_report.py writes this file from report.md.in. Change the template. -->
+
+## The question
+
+Does each fused plan give the answer of every query, and the recorded rows of every node? The
+plans are those of [the fused-plan report](fused-plan.md): one plan per benchmark, for TPC-H and
+TPC-DS at sf40, and ClickBench at sf10. Each plan reads each table once.
+
+The **executor** runs a plan with polars on a CPU. It follows the plan's passes, chunks, held
+rows and masks, and runs each node of the recorded trees. A **recorded tree** is the plan of a
+query that the H100 ran in the mode `tp1_single`, with the rows and bytes of each node. The bar
+has two parts. Each answer meets DuckDB's answer. Each node gives the rows of its recorded tree.
+
+## How the numbers are produced
+
+An answer **meets DuckDB** when the Rust check `bench_verdict` accepts it against DuckDB's answer.
+The same check judges the answers of the H100. The status of each query is in
+`fused-exec-status.tsv`, beside the answers.
+
+The executor counts the output rows and bytes of each node. The bytes follow cuDF's layout, as
+the recorded bytes do. A **partial aggregate** gives the groups of each batch of its input apart,
+and the **final aggregate** above it merges them. A **per-batch node** is a partial aggregate or a
+sort with a limit. It gives the sum of the rows of each device batch alone. For the executor, a
+device batch is a branch of a union, a stored result, or the unmatched rows of a Left or Full
+join. The H100 runs some nodes on several **lanes**, side by side. A union gives each of its
+branches a lane of its own.
+
+The **peak** of a pass is the most resident memory of the executor's process in that pass
+(measured, sampled every 50 ms). The **modelled peak** is the plan's peak of the same pass on
+the H100. It counts bytes in cuDF's layout, and leaves out the scratch memory of the engine.
+
+## Answers
+
+A row is a benchmark. The columns count its queries.
+
+{answers}
+
+{wrong}
+
+## Rows and bytes of the nodes
+
+A row is a benchmark. The columns count the nodes of all its recorded trees. A node **under a
+mask** is a mask filter, or a projection that carries its mask. It reads the rows that the mask
+passes and hides. The plan's **share** of a node is the part of its rows that one line brings. A
+node **differs from the plan** when it reads or hides other rows than the plan's line gives. A
+union whose share from a line is another than the plan's differs too.
+
+{nodes}
+
+{node_causes}
+
+{above_union}
+
+A **mask filter** writes a mask in place of a copy of its rows. It passes a part of the rows that it
+reads, as the GPU test of masks needs.
+
+{masks}
+
+## The plan from the measured sizes
+
+A row is a benchmark. Each pair of columns gives a figure of the plan from the recorded sizes
+(modelled), then from the sizes that the executor measured. **Loaded** is the decoded bytes that
+the passes read. **Processing** is the output bytes of all operators but the scans, with the
+weights of `testdata/cost_model.conf`.
+
+{plans}
+
+## Memory and time
+
+A row is one run of a benchmark (measured). **Cores** and **RAM** are those of the host.
+**Threads** is the polars thread count, and **minutes** is the time of the whole run. The
+minutes of a run that resumed after a stop are the sum of its passes. The **base**
+is the resident memory before the first pass. The **ratio** of a pass is its peak less the base,
+over its modelled peak. A pass of less than 1 GiB modelled has no ratio, since the fixed memory of
+the process decides it.
+
+{runs}
+
+Each cluster of a plan keeps its modelled peak within the device budget, at any scale factor. So
+the host for a cluster is modelled as the largest measured ratio times the budget, plus the base.
+
+{host}
+
+**Repeated groups** are groups that the partial states of several chunks each hold until their
+merge. The fused-plan report leaves them out of the peak, and gives a bound. A row gives the bytes
+that the states keep above their merged bytes, in the pass with the modelled peak (measured), and
+that bound.
+
+{repeated}
+
+[Appendix A](#appendix-a-passes) gives the peak and the ratio of each pass.
+
+## Verdict
+
+{verdict}
+
+## Glossary
+
+- **executor**, **recorded tree**: [The question](#the-question).
+- **meets DuckDB**, **partial aggregate**, **final aggregate**, **per-batch node**, **lanes**,
+  **peak**, **modelled peak**:
+  [How the numbers are produced](#how-the-numbers-are-produced).
+- **under a mask**, **differs from the plan**, **share**, **mask filter**:
+  [Rows and bytes of the nodes](#rows-and-bytes-of-the-nodes).
+- **loaded**, **processing**: [The plan from the measured sizes](#the-plan-from-the-measured-sizes).
+- **cores**, **RAM**, **threads**, **minutes**, **base**, **ratio**, **repeated groups**:
+  [Memory and time](#memory-and-time).
+
+## Appendix A: passes
+
+A row is one pass of a plan (measured). **Peak GiB** is the peak of the pass, **modelled GiB** is
+its modelled peak, and **ratio** is defined in [Memory and time](#memory-and-time).
+
+{passes}
+
+## Appendix B: sources
+
+- The answers: `testdata/goldens/<ds>.sf<N>/fused-exec-result.txt`. The statuses are beside them.
+- Each node beside its recorded rows and bytes: `llm-wiki/artifacts/fused-exec/<ds>.txt`.
+- The measured sizes, the passes and the run: `llm-wiki/artifacts/fused-exec/<ds>.sizes.txt`.
+- The executor: `scripts/fused_exec/`. `scripts/fused_exec/exec_report.py` writes this report.

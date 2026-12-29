@@ -1,0 +1,455 @@
+# Each query of tpch at sf40: its answer against DuckDB's (`ok`, `wrong` or `unverified`).
+# Then each node of its tree: the measured rows and bytes, then the recorded ones.
+# A node under a mask: the rows that it reads (`read`) and hides, then the plan's. A mask filter
+# gives the part of its rows read that it passes (`passed`).
+# `share`: the part of a node's rows that a line of the plan brings, planned and measured.
+# Above a union, the plan's share is modelled, and only a union's own share must match.
+# A `*` marks a node that differs from the recording or from the plan.
+== q1 answer=ok
+  0 GpuUnload rows=4 recorded=4 bytes=538 recorded=538
+  1 GpuAccumulateBatchesAndSort rows=4 recorded=4 bytes=538 recorded=538
+  2 GpuSort rows=4 recorded=4 bytes=538 recorded=538
+  3 GpuProject rows=4 recorded=4 bytes=538 recorded=538
+  4 GpuAggregateBatches rows=4 recorded=4 bytes=538 recorded=538
+  5 GpuAggregate rows=4 recorded=4 bytes=637 recorded=637
+  6 GpuProject rows=236635008 recorded=236635008 bytes=21504206360 recorded=21504206360 read=236666880 plan=236666880
+  7 GpuFilter rows=236635008 recorded=236635008 bytes=17688466856 recorded=17688466856 read=236666880 plan=236666880 hidden=31872 hides=31872 passed=0.9999
+  8 GpuLoadParquet rows=236666880 recorded=236666880 bytes=18667100168 recorded=18667100168
+== q2 answer=ok
+  0 GpuUnload rows=100 recorded=100 bytes=18942 recorded=18942
+  1 GpuAccumulateBatchesAndSort rows=100 recorded=100 bytes=18942 recorded=18942
+  2 GpuSort rows=100 recorded=100 bytes=18942 recorded=18942
+  3 GpuProject rows=18658 recorded=18658 bytes=3574292 recorded=3574292
+  4 GpuHashJoin rows=18658 recorded=18658 bytes=3574292 recorded=3574292
+  5 GpuCoalesceAllBatches rows=25271 recorded=25271 bytes=5249167 recorded=5249167
+  6 GpuHashJoin rows=25271 recorded=25271 bytes=5249167 recorded=5249167
+  7 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  8 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  9 GpuLoadParquet rows=5 recorded=5 bytes=80 recorded=80
+  10 GpuProject rows=127300 recorded=127300 bytes=26831562 recorded=26831562
+  11 GpuHashJoin rows=127300 recorded=127300 bytes=26831562 recorded=26831562
+  12 GpuCoalesceAllBatches rows=25 recorded=25 bytes=493 recorded=493
+  13 GpuLoadParquet rows=25 recorded=25 bytes=493 recorded=493
+  14 GpuProject rows=127300 recorded=127300 bytes=25405421 recorded=25405421
+  15 GpuHashJoin rows=127300 recorded=127300 bytes=25405421 recorded=25405421
+  16 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=66142723 recorded=66142723
+  17 GpuLoadParquet rows=400000 recorded=400000 bytes=66142723 recorded=66142723
+  18 GpuHashJoin rows=127300 recorded=127300 bytes=6428656 recorded=6428656
+  19 GpuCoalesceAllBatches rows=31825 recorded=31825 bytes=835412 recorded=835412
+  20 GpuFilter rows=31825 recorded=31825 bytes=835412 recorded=835412
+  21 GpuLoadParquet rows=8000000 recorded=8000000 bytes=440800366 recorded=440800366
+  22 GpuLoadParquet rows=32000000 recorded=32000000 bytes=1036000000 recorded=1036000000
+  23 GpuProject rows=4732418 recorded=4732418 bytes=114761138 recorded=114761138
+  24 GpuAggregateBatches rows=4732418 recorded=4732418 bytes=114761138 recorded=114761138
+  25 GpuAggregate rows=4732418 recorded=4732418 bytes=114761138 recorded=114761138
+  26 GpuHashJoin rows=6418480 recorded=6418480 bytes=155648140 recorded=155648140
+  27 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  28 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  29 GpuLoadParquet rows=5 recorded=5 bytes=80 recorded=80
+  30 GpuProject rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  31 GpuHashJoin rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  32 GpuCoalesceAllBatches rows=25 recorded=25 bytes=208 recorded=208
+  33 GpuLoadParquet rows=25 recorded=25 bytes=208 recorded=208
+  34 GpuProject rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  35 GpuHashJoin rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  36 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  37 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  38 GpuLoadParquet rows=32000000 recorded=32000000 bytes=1036000000 recorded=1036000000
+== q3 answer=ok
+  0 GpuUnload rows=10 recorded=10 bytes=328 recorded=328
+  1 GpuAccumulateBatchesAndSort rows=10 recorded=10 bytes=328 recorded=328
+  2 GpuSort rows=10 recorded=10 bytes=328 recorded=328
+  3 GpuProject rows=453784 recorded=453784 bytes=14747980 recorded=14747980
+  4 GpuAggregateBatches rows=453784 recorded=453784 bytes=14747980 recorded=14747980
+  5 GpuAggregate rows=453784 recorded=453784 bytes=14747980 recorded=14747980
+  6 GpuHashJoin rows=1198277 recorded=1198277 bytes=58266221 recorded=58266221
+  7 GpuCoalesceAllBatches rows=5835860 recorded=5835860 bytes=95562209 recorded=95562209
+  8 GpuHashJoin rows=5835860 recorded=5835860 bytes=95562209 recorded=95562209
+  9 GpuCoalesceAllBatches rows=1200419 recorded=1200419 bytes=9753405 recorded=9753405
+  10 GpuFilter rows=1200419 recorded=1200419 bytes=9753405 recorded=9753405
+  11 GpuLoadParquet rows=6000000 recorded=6000000 bytes=127501181 recorded=127501181
+  12 GpuFilter rows=29150056 recorded=29150056 bytes=714176372 recorded=714176372 read=29245440 plan=29245440 hidden=95384 hides=95384 passed=0.9967
+  13 GpuLoadParquet rows=29245440 recorded=29245440 bytes=716513280 recorded=716513280
+  14 GpuFilter rows=129398483 recorded=129398483 bytes=5224463753 recorded=5224463753 read=129420290 plan=129420290 hidden=21807 hides=21807 passed=0.9998
+  15 GpuLoadParquet rows=129420290 recorded=129420290 bytes=5759202908 recorded=5759202908
+== q4 answer=ok
+  0 GpuUnload rows=5 recorded=5 bytes=108 recorded=108
+  1 GpuAccumulateBatchesAndSort rows=5 recorded=5 bytes=108 recorded=108
+  2 GpuSort rows=5 recorded=5 bytes=108 recorded=108
+  3 GpuProject rows=5 recorded=5 bytes=108 recorded=108
+  4 GpuAggregateBatches rows=5 recorded=5 bytes=108 recorded=108
+  5 GpuAggregate rows=5 recorded=5 bytes=108 recorded=108
+  6 GpuHashJoin rows=2103483 recorded=2103483 bytes=26343315 recorded=26343315
+  7 GpuCoalesceAllBatches rows=2293729 recorded=2293729 bytes=47363241 recorded=47363241
+  8 GpuFilter rows=2293729 recorded=2293729 bytes=47363241 recorded=47363241
+  9 GpuLoadParquet rows=2334720 recorded=2334720 bytes=57840811 recorded=57840811
+  10 GpuFilter rows=151739259 recorded=151739259 bytes=1232881480 recorded=1232881480 read=240012290 plan=240012290 hidden=88273031 hides=88273031 passed=0.6322
+  11 GpuLoadParquet rows=240012290 recorded=240012290 bytes=3930201251 recorded=3930201251
+== q5 answer=ok
+  0 GpuUnload rows=5 recorded=5 bytes=137 recorded=137
+  1 GpuAccumulateBatchesAndSort rows=5 recorded=5 bytes=137 recorded=137
+  2 GpuSort rows=5 recorded=5 bytes=137 recorded=137
+  3 GpuProject rows=5 recorded=5 bytes=137 recorded=137
+  4 GpuAggregateBatches rows=5 recorded=5 bytes=137 recorded=137
+  5 GpuAggregate rows=5 recorded=5 bytes=137 recorded=137
+  6 GpuHashJoin rows=291059 recorded=291059 bytes=12390868 recorded=12390868
+  7 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  8 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  9 GpuLoadParquet rows=5 recorded=5 bytes=80 recorded=80
+  10 GpuProject rows=1455207 recorded=1455207 bytes=69235821 recorded=69235821
+  11 GpuHashJoin rows=1455207 recorded=1455207 bytes=69235821 recorded=69235821
+  12 GpuCoalesceAllBatches rows=25 recorded=25 bytes=493 recorded=493
+  13 GpuLoadParquet rows=25 recorded=25 bytes=493 recorded=493
+  14 GpuProject rows=1455207 recorded=1455207 bytes=52933155 recorded=52933155
+  15 GpuHashJoin rows=1455207 recorded=1455207 bytes=52933155 recorded=52933155
+  16 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  17 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  18 GpuHashJoin rows=36415107 recorded=36415107 bytes=1620472264 recorded=1620472264
+  19 GpuCoalesceAllBatches rows=9101943 recorded=9101943 bytes=111498802 recorded=111498802
+  20 GpuHashJoin rows=9101943 recorded=9101943 bytes=111498802 recorded=111498802
+  21 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  22 GpuLoadParquet rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  23 GpuFilter rows=9101943 recorded=9101943 bytes=147906574 recorded=147906574 read=9216000 plan=9216000 hidden=114057 hides=114057 passed=0.9876
+  24 GpuLoadParquet rows=9216000 recorded=9216000 bytes=187776000 recorded=187776000
+  25 GpuLoadParquet rows=240012290 recorded=240012290 bytes=11640596068 recorded=11640596068
+== q6 answer=ok
+  0 GpuUnload rows=1 recorded=1 bytes=17 recorded=17
+  1 GpuProject rows=1 recorded=1 bytes=17 recorded=17
+  2 GpuAggregateBatches rows=1 recorded=1 bytes=17 recorded=17
+  3 GpuAggregate rows=1 recorded=1 bytes=17 recorded=17
+  4 GpuFilter rows=4565749 recorded=4565749 bytes=147245406 recorded=147245406 read=36618240 plan=36618240 hidden=32052491 hides=32052491 passed=0.1247
+  5 GpuLoadParquet rows=36618240 recorded=36618240 bytes=1922457600 recorded=1922457600
+== q7 answer=ok
+  0 GpuUnload rows=4 recorded=4 bytes=176 recorded=176
+  1 GpuAccumulateBatchesAndSort rows=4 recorded=4 bytes=176 recorded=176
+  2 GpuSort rows=4 recorded=4 bytes=176 recorded=176
+  3 GpuProject rows=4 recorded=4 bytes=176 recorded=176
+  4 GpuAggregateBatches rows=4 recorded=4 bytes=176 recorded=176
+  5 GpuAggregate rows=4 recorded=4 bytes=176 recorded=176
+  6 GpuProject rows=233456 recorded=233456 bytes=9688432 recorded=9688432
+  7 GpuHashJoin rows=233456 recorded=233456 bytes=13452910 recorded=13452910
+  8 GpuCoalesceAllBatches rows=2 recorded=2 bytes=35 recorded=35
+  9 GpuFilter rows=2 recorded=2 bytes=35 recorded=35
+  10 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  11 GpuProject rows=5842248 recorded=5842248 bytes=298694952 recorded=298694952
+  12 GpuHashJoin rows=5842248 recorded=5842248 bytes=298694952 recorded=298694952
+  13 GpuCoalesceAllBatches rows=2 recorded=2 bytes=35 recorded=35
+  14 GpuFilter rows=2 recorded=2 bytes=35 recorded=35
+  15 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  16 GpuProject rows=72912779 recorded=72912779 bytes=3253732766 recorded=3253732766
+  17 GpuHashJoin rows=72912779 recorded=72912779 bytes=3253732766 recorded=3253732766
+  18 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  19 GpuLoadParquet rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  20 GpuHashJoin rows=72912779 recorded=72912779 bytes=3545383882 recorded=3545383882
+  21 GpuCoalesceAllBatches rows=72912779 recorded=72912779 bytes=3545383882 recorded=3545383882
+  22 GpuHashJoin rows=72912779 recorded=72912779 bytes=3545383882 recorded=3545383882
+  23 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  24 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  25 GpuFilter rows=72912779 recorded=72912779 bytes=3837034998 recorded=3837034998 read=72990720 plan=72990720 hidden=77941 hides=77941 passed=0.9989
+  26 GpuLoadParquet rows=72990720 recorded=72990720 bytes=3841136640 recorded=3841136640
+  27 GpuLoadParquet rows=60000000 recorded=60000000 bytes=975000000 recorded=975000000
+== q8 answer=ok
+  0 GpuUnload rows=2 recorded=2 bytes=42 recorded=42
+  1 GpuAccumulateBatchesAndSort rows=2 recorded=2 bytes=42 recorded=42
+  2 GpuSort rows=2 recorded=2 bytes=42 recorded=42
+  3 GpuProject rows=2 recorded=2 bytes=42 recorded=42
+  4 GpuAggregateBatches rows=2 recorded=2 bytes=75 recorded=75
+  5 GpuAggregate rows=2 recorded=2 bytes=75 recorded=75
+  6 GpuProject rows=98524 recorded=98524 bytes=3099950 recorded=3099950
+  7 GpuHashJoin rows=98524 recorded=98524 bytes=4688650 recorded=4688650
+  8 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  9 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  10 GpuLoadParquet rows=5 recorded=5 bytes=80 recorded=80
+  11 GpuProject rows=491186 recorded=491186 bytes=25402681 recorded=25402681
+  12 GpuHashJoin rows=491186 recorded=491186 bytes=25402681 recorded=25402681
+  13 GpuCoalesceAllBatches rows=25 recorded=25 bytes=389 recorded=389
+  14 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  15 GpuProject rows=491186 recorded=491186 bytes=21919179 recorded=21919179
+  16 GpuHashJoin rows=491186 recorded=491186 bytes=21919179 recorded=21919179
+  17 GpuCoalesceAllBatches rows=25 recorded=25 bytes=208 recorded=208
+  18 GpuLoadParquet rows=25 recorded=25 bytes=208 recorded=208
+  19 GpuProject rows=491186 recorded=491186 bytes=21919179 recorded=21919179
+  20 GpuHashJoin rows=491186 recorded=491186 bytes=21919179 recorded=21919179
+  21 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  22 GpuLoadParquet rows=6000000 recorded=6000000 bytes=73500000 recorded=73500000
+  23 GpuProject rows=491186 recorded=491186 bytes=23883923 recorded=23883923
+  24 GpuHashJoin rows=491186 recorded=491186 bytes=23883923 recorded=23883923
+  25 GpuCoalesceAllBatches rows=18230826 recorded=18230826 bytes=371453082 recorded=371453082
+  26 GpuFilter rows=18230826 recorded=18230826 bytes=371453082 recorded=371453082
+  27 GpuLoadParquet rows=18309120 recorded=18309120 bytes=373048320 recorded=373048320
+  28 GpuProject rows=1618446 recorded=1618446 bytes=72020848 recorded=72020848
+  29 GpuHashJoin rows=1618446 recorded=1618446 bytes=72020848 recorded=72020848
+  30 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  31 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  32 GpuHashJoin rows=1618446 recorded=1618446 bytes=78494632 recorded=78494632
+  33 GpuCoalesceAllBatches rows=53952 recorded=53952 bytes=438360 recorded=438360
+  34 GpuFilter rows=53952 recorded=53952 bytes=438360 recorded=438360
+  35 GpuLoadParquet rows=8000000 recorded=8000000 bytes=262800362 recorded=262800362
+  36 GpuLoadParquet rows=240012290 recorded=240012290 bytes=13590695925 recorded=13590695925
+== q9 answer=ok
+  0 GpuUnload rows=175 recorded=175 bytes=5509 recorded=5509
+  1 GpuAccumulateBatchesAndSort rows=175 recorded=175 bytes=5509 recorded=5509
+  2 GpuSort rows=175 recorded=175 bytes=5509 recorded=5509
+  3 GpuProject rows=175 recorded=175 bytes=5509 recorded=5509
+  4 GpuAggregateBatches rows=175 recorded=175 bytes=5509 recorded=5509
+  5 GpuAggregate rows=175 recorded=175 bytes=5509 recorded=5509
+  6 GpuProject rows=13057981 recorded=13057981 bytes=410650036 recorded=410650036
+  7 GpuHashJoin rows=13057981 recorded=13057981 bytes=1042329868 recorded=1042329868
+  8 GpuCoalesceAllBatches rows=25 recorded=25 bytes=389 recorded=389
+  9 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  10 GpuProject rows=13057981 recorded=13057981 bytes=949968120 recorded=949968120
+  11 GpuHashJoin rows=13057981 recorded=13057981 bytes=949968120 recorded=949968120
+  12 GpuCoalesceAllBatches rows=60000000 recorded=60000000 bytes=735000000 recorded=735000000
+  13 GpuLoadParquet rows=60000000 recorded=60000000 bytes=735000000 recorded=735000000
+  14 GpuProject rows=13057981 recorded=13057981 bytes=1002200044 recorded=1002200044
+  15 GpuHashJoin rows=13057981 recorded=13057981 bytes=1002200044 recorded=1002200044
+  16 GpuCoalesceAllBatches rows=32000000 recorded=32000000 bytes=1036000000 recorded=1036000000
+  17 GpuLoadParquet rows=32000000 recorded=32000000 bytes=1036000000 recorded=1036000000
+  18 GpuProject rows=13057981 recorded=13057981 bytes=1003832292 recorded=1003832292
+  19 GpuHashJoin rows=13057981 recorded=13057981 bytes=1003832292 recorded=1003832292
+  20 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  21 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  22 GpuHashJoin rows=13057981 recorded=13057981 bytes=949968120 recorded=949968120
+  23 GpuCoalesceAllBatches rows=435403 recorded=435403 bytes=3537650 recorded=3537650
+  24 GpuFilter rows=435403 recorded=435403 bytes=3537650 recorded=3537650
+  25 GpuLoadParquet rows=8000000 recorded=8000000 bytes=359987376 recorded=359987376
+  26 GpuLoadParquet rows=240012290 recorded=240012290 bytes=17460894102 recorded=17460894102
+== q10 answer=ok
+  0 GpuUnload rows=20 recorded=20 bytes=4102 recorded=4102
+  1 GpuAccumulateBatchesAndSort rows=20 recorded=20 bytes=4102 recorded=4102
+  2 GpuSort rows=20 recorded=20 bytes=4102 recorded=4102
+  3 GpuProject rows=1535024 recorded=1535024 bytes=304809472 recorded=304809472
+  4 GpuAggregateBatches rows=1535024 recorded=1535024 bytes=304809472 recorded=304809472
+  5 GpuAggregate rows=1535024 recorded=1535024 bytes=304809472 recorded=304809472
+  6 GpuProject rows=4583051 recorded=4583051 bytes=984084868 recorded=984084868
+  7 GpuHashJoin rows=4583051 recorded=4583051 bytes=984084868 recorded=984084868
+  8 GpuCoalesceAllBatches rows=25 recorded=25 bytes=389 recorded=389
+  9 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  10 GpuHashJoin rows=4583051 recorded=4583051 bytes=951643061 recorded=951643061
+  11 GpuCoalesceAllBatches rows=2291403 recorded=2291403 bytes=420452862 recorded=420452862
+  12 GpuHashJoin rows=2291403 recorded=2291403 bytes=420452862 recorded=420452862
+  13 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=1052159819 recorded=1052159819
+  14 GpuLoadParquet rows=6000000 recorded=6000000 bytes=1052159819 recorded=1052159819
+  15 GpuFilter rows=2291403 recorded=2291403 bytes=37235300 recorded=37235300 read=2457600 plan=2457600 hidden=166197 hides=166197 passed=0.9324
+  16 GpuLoadParquet rows=2457600 recorded=2457600 bytes=50073600 recorded=50073600
+  17 GpuFilter rows=59221782 recorded=59221782 bytes=2391079449 recorded=2391079449 read=119930880 plan=119930880 hidden=60709098 hides=60709098 passed=0.4938
+  18 GpuLoadParquet rows=119930880 recorded=119930880 bytes=5456855044 recorded=5456855044
+== q11 answer=ok
+  0 GpuUnload rows=105790 recorded=105790 bytes=2565408 recorded=2565408
+  1 GpuAccumulateBatchesAndSort rows=105790 recorded=105790 bytes=2565408 recorded=2565408
+  2 GpuSort rows=105790 recorded=105790 bytes=2565408 recorded=2565408
+  3 GpuProject rows=105790 recorded=105790 bytes=2565408 recorded=2565408
+  4 GpuNestedLoopJoin rows=105790 recorded=105790 bytes=2565408 recorded=2565408
+  5 GpuProject rows=1 recorded=1 bytes=17 recorded=17
+  6 GpuAggregateBatches rows=1 recorded=1 bytes=17 recorded=17
+  7 GpuAggregate rows=1 recorded=1 bytes=17 recorded=17
+  8 GpuHashJoin rows=1286960 recorded=1286960 bytes=31208780 recorded=31208780
+  9 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  10 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  11 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  12 GpuProject rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  13 GpuHashJoin rows=32000000 recorded=32000000 bytes=908000000 recorded=908000000
+  14 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  15 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  16 GpuLoadParquet rows=32000000 recorded=32000000 bytes=1036000000 recorded=1036000000
+  17 GpuAggregateBatches rows=1211321 recorded=1211321 bytes=29374536 recorded=29374536
+  18 GpuAggregate rows=1211321 recorded=1211321 bytes=29374536 recorded=29374536
+  19 GpuHashJoin rows=1286960 recorded=1286960 bytes=41665330 recorded=41665330
+  20 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  21 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  22 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  23 GpuProject rows=32000000 recorded=32000000 bytes=1168000000 recorded=1168000000
+  24 GpuHashJoin rows=32000000 recorded=32000000 bytes=1168000000 recorded=1168000000
+  25 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  26 GpuLoadParquet rows=400000 recorded=400000 bytes=4900000 recorded=4900000
+  27 GpuLoadParquet rows=32000000 recorded=32000000 bytes=1296000000 recorded=1296000000
+== q12 answer=ok
+  0 GpuUnload rows=2 recorded=2 bytes=55 recorded=55
+  1 GpuAccumulateBatchesAndSort rows=2 recorded=2 bytes=55 recorded=55
+  2 GpuSort rows=2 recorded=2 bytes=55 recorded=55
+  3 GpuProject rows=2 recorded=2 bytes=55 recorded=55
+  4 GpuAggregateBatches rows=2 recorded=2 bytes=55 recorded=55
+  5 GpuAggregate rows=2 recorded=2 bytes=55 recorded=55
+  6 GpuProject rows=1245377 recorded=1245377 bytes=25715127 recorded=25715127
+  7 GpuHashJoin rows=1245377 recorded=1245377 bytes=25715127 recorded=25715127
+  8 GpuCoalesceAllBatches rows=1245377 recorded=1245377 bytes=20237382 recorded=20237382
+  9 GpuFilter rows=1245377 recorded=1245377 bytes=20237382 recorded=20237382
+  10 GpuLoadParquet rows=39444480 recorded=39444480 bytes=1140362701 recorded=1140362701
+  11 GpuLoadParquet rows=60000000 recorded=60000000 bytes=1239025764 recorded=1239025764
+== q13 answer=ok
+  0 GpuUnload rows=45 recorded=45 bytes=732 recorded=732
+  1 GpuAccumulateBatchesAndSort rows=45 recorded=45 bytes=732 recorded=732
+  2 GpuSort rows=45 recorded=45 bytes=732 recorded=732
+  3 GpuProject rows=45 recorded=45 bytes=732 recorded=732
+  4 GpuAggregate rows=45 recorded=45 bytes=732 recorded=732
+  5 GpuProject rows=6000000 recorded=6000000 bytes=48750000 recorded=48750000
+  6 GpuAggregateBatches rows=6000000 recorded=6000000 bytes=97500000 recorded=97500000
+  7 GpuAggregate rows=6000000 recorded=6000000 bytes=97500000 recorded=97500002 *
+  8 GpuHashJoin rows=61379864 recorded=61379864 bytes=997422790 recorded=997422792 *
+  9 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=48750000 recorded=48750000
+  10 GpuLoadParquet rows=6000000 recorded=6000000 bytes=48750000 recorded=48750000
+  11 GpuFilter rows=59379781 recorded=59379781 bytes=964921442 recorded=964921442 read=60000000 plan=60000000 hidden=620219 hides=620219 passed=0.9897
+  12 GpuLoadParquet rows=60000000 recorded=60000000 bytes=4132487307 recorded=4132487307
+== q14 answer=ok
+  0 GpuUnload rows=1 recorded=1 bytes=9 recorded=9
+  1 GpuProject rows=1 recorded=1 bytes=9 recorded=9
+  2 GpuAggregateBatches rows=1 recorded=1 bytes=34 recorded=34
+  3 GpuAggregate rows=1 recorded=1 bytes=34 recorded=34
+  4 GpuProject rows=2993984 recorded=2993984 bytes=122302822 recorded=122302822
+  5 GpuHashJoin rows=2993984 recorded=2993984 bytes=170580814 recorded=170580814
+  6 GpuCoalesceAllBatches rows=8000000 recorded=8000000 bytes=262800362 recorded=262800362
+  7 GpuLoadParquet rows=8000000 recorded=8000000 bytes=262800362 recorded=262800362
+  8 GpuFilter rows=2993984 recorded=2993984 bytes=120882104 recorded=120882104 read=3072000 plan=3072000 hidden=78016 hides=78016 passed=0.9746
+  9 GpuLoadParquet rows=3072000 recorded=3072000 bytes=136704000 recorded=136704000
+== q15 answer=ok
+  0 GpuUnload rows=1 recorded=1 bytes=120 recorded=120
+  1 GpuAccumulateBatchesAndSort rows=1 recorded=1 bytes=120 recorded=120
+  2 GpuSort rows=1 recorded=1 bytes=120 recorded=120
+  3 GpuHashJoin rows=1 recorded=1 bytes=120 recorded=120
+  4 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=37850800 recorded=37850800
+  5 GpuHashJoin rows=400000 recorded=400000 bytes=37850800 recorded=37850800
+  6 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=31400800 recorded=31400800
+  7 GpuLoadParquet rows=400000 recorded=400000 bytes=31400800 recorded=31400800
+  8 GpuProject rows=400000 recorded=400000 bytes=9700000 recorded=9700000
+  9 GpuAggregateBatches rows=400000 recorded=400000 bytes=9700000 recorded=9700000
+  10 GpuAggregate rows=400000 recorded=400000 bytes=9700000 recorded=9700000
+  11 GpuFilter rows=9064168 recorded=9064168 bytes=365965783 recorded=365965783 read=9216000 plan=9216000 hidden=151832 hides=151832 passed=0.9835
+  12 GpuLoadParquet rows=9216000 recorded=9216000 bytes=410112000 recorded=410112000
+  13 GpuAggregate rows=1 recorded=1 bytes=17 recorded=17
+  14 GpuProject rows=400000 recorded=400000 bytes=6450000 recorded=6450000
+  15 GpuAggregateBatches rows=400000 recorded=400000 bytes=9700000 recorded=9700000
+  16 GpuAggregate rows=400000 recorded=400000 bytes=9700000 recorded=9700000
+  17 GpuFilter rows=9064168 recorded=9064168 bytes=365965783 recorded=365965783 read=9216000 plan=9216000 hidden=151832 hides=151832 passed=0.9835
+  18 GpuLoadParquet rows=9216000 recorded=9216000 bytes=410112000 recorded=410112000
+== q16 answer=ok
+  0 GpuUnload rows=27840 recorded=27840 bytes=1366568 recorded=1366568
+  1 GpuAccumulateBatchesAndSort rows=27840 recorded=27840 bytes=1366568 recorded=1366568
+  2 GpuSort rows=27840 recorded=27840 bytes=1366568 recorded=1366568
+  3 GpuProject rows=27840 recorded=27840 bytes=1366568 recorded=1366568
+  4 GpuAggregate rows=27840 recorded=27840 bytes=1366568 recorded=1366568
+  5 GpuAggregateBatches rows=4748971 recorded=4748971 bytes=233101167 recorded=233101167
+  6 GpuAggregate rows=4748971 recorded=4748971 bytes=233101167 recorded=233101167
+  7 GpuHashJoin rows=4749990 recorded=4749990 bytes=233151175 recorded=233151175
+  8 GpuCoalesceAllBatches rows=197 recorded=197 bytes=1601 recorded=1601
+  9 GpuFilter rows=197 recorded=197 bytes=1601 recorded=1601
+  10 GpuLoadParquet rows=400000 recorded=400000 bytes=29891923 recorded=29891923
+  11 GpuProject rows=4752340 recorded=4752340 bytes=233266448 recorded=233266448
+  12 GpuHashJoin rows=4752340 recorded=4752340 bytes=233266448 recorded=233266448
+  13 GpuCoalesceAllBatches rows=1188085 recorded=1188085 bytes=58316619 recorded=58316619
+  14 GpuFilter rows=1188085 recorded=1188085 bytes=58316619 recorded=58316619
+  15 GpuLoadParquet rows=8000000 recorded=8000000 bytes=392800366 recorded=392800366
+  16 GpuLoadParquet rows=32000000 recorded=32000000 bytes=520000000 recorded=520000000
+== q17 answer=ok
+  0 GpuUnload rows=1 recorded=1 bytes=9 recorded=9
+  1 GpuProject rows=1 recorded=1 bytes=9 recorded=9
+  2 GpuAggregateBatches rows=1 recorded=1 bytes=17 recorded=17
+  3 GpuAggregate rows=1 recorded=1 bytes=17 recorded=17
+  4 GpuHashJoin rows=21630 recorded=21630 bytes=348784 recorded=348784
+  5 GpuCoalesceAllBatches rows=242146 recorded=242146 bytes=9776647 recorded=9776647
+  6 GpuProject rows=242146 recorded=242146 bytes=9776647 recorded=9776647
+  7 GpuHashJoin rows=242146 recorded=242146 bytes=9776647 recorded=9776647
+  8 GpuCoalesceAllBatches rows=8081 recorded=8081 bytes=65659 recorded=65659
+  9 GpuFilter rows=8081 recorded=8081 bytes=65659 recorded=65659
+  10 GpuLoadParquet rows=8000000 recorded=8000000 bytes=255601447 recorded=255601447
+  11 GpuLoadParquet rows=240012290 recorded=240012290 bytes=9690496211 recorded=9690496211
+  12 GpuProject rows=8000000 recorded=8000000 bytes=194000000 recorded=194000000
+  13 GpuAggregateBatches rows=8000000 recorded=8000000 bytes=194000000 recorded=194000000
+  14 GpuAggregate rows=8000000 recorded=8000000 bytes=259000000 recorded=259000000
+  15 GpuLoadParquet rows=240012290 recorded=240012290 bytes=5820298034 recorded=5820298034
+== q18 answer=ok
+  0 GpuUnload rows=100 recorded=100 bytes=7482 recorded=7482
+  1 GpuAccumulateBatchesAndSort rows=100 recorded=100 bytes=7482 recorded=7482
+  2 GpuSort rows=100 recorded=100 bytes=7482 recorded=7482
+  3 GpuAggregateBatches rows=2582 recorded=2582 bytes=193010 recorded=193010
+  4 GpuAggregate rows=2582 recorded=2582 bytes=193010 recorded=193010
+  5 GpuHashJoin rows=18074 recorded=18074 bytes=1351040 recorded=1351040
+  6 GpuFilter rows=2582 recorded=2582 bytes=20979 recorded=20979
+  7 GpuAggregateBatches rows=60000000 recorded=60000000 bytes=1455000000 recorded=1455000000
+  8 GpuAggregate rows=60000000 recorded=60000000 bytes=1455000000 recorded=1455000000
+  9 GpuLoadParquet rows=240012290 recorded=240012290 bytes=5820298034 recorded=5820298034
+  10 GpuHashJoin rows=240012290 recorded=240012290 bytes=17940918686 recorded=17940918686
+  11 GpuCoalesceAllBatches rows=60000000 recorded=60000000 bytes=3517500004 recorded=3517500004
+  12 GpuHashJoin rows=60000000 recorded=60000000 bytes=3517500004 recorded=3517500004
+  13 GpuCoalesceAllBatches rows=6000000 recorded=6000000 bytes=181500004 recorded=181500004
+  14 GpuLoadParquet rows=6000000 recorded=6000000 bytes=181500004 recorded=181500004
+  15 GpuLoadParquet rows=60000000 recorded=60000000 bytes=2190000000 recorded=2190000000
+  16 GpuLoadParquet rows=240012290 recorded=240012290 bytes=5820298034 recorded=5820298034
+== q19 answer=ok
+  0 GpuUnload rows=1 recorded=1 bytes=17 recorded=17
+  1 GpuProject rows=1 recorded=1 bytes=17 recorded=17
+  2 GpuAggregateBatches rows=1 recorded=1 bytes=17 recorded=17
+  3 GpuAggregate rows=1 recorded=1 bytes=17 recorded=17
+  4 GpuHashJoin rows=4526 recorded=4526 bytes=145964 recorded=145964
+  5 GpuCoalesceAllBatches rows=19343 recorded=19343 bytes=682010 recorded=682010
+  6 GpuFilter rows=19343 recorded=19343 bytes=682010 recorded=682010
+  7 GpuLoadParquet rows=8000000 recorded=8000000 bytes=288601447 recorded=288601447
+  8 GpuFilter rows=5143062 recorded=5143062 bytes=290583004 recorded=290583004 read=240012290 plan=240012290 hidden=234869228 hides=234869228 passed=0.0214
+  9 GpuLoadParquet rows=240012290 recorded=240012290 bytes=19449460578 recorded=19449460578
+== q20 answer=ok
+  0 GpuUnload rows=7176 recorded=7176 bytes=367463 recorded=367463
+  1 GpuAccumulateBatchesAndSort rows=7176 recorded=7176 bytes=367463 recorded=367463
+  2 GpuSort rows=7176 recorded=7176 bytes=367463 recorded=367463
+  3 GpuHashJoin rows=7176 recorded=7176 bytes=367463 recorded=367463
+  4 GpuCoalesceAllBatches rows=16027 recorded=16027 bytes=950604 recorded=950604
+  5 GpuHashJoin rows=16027 recorded=16027 bytes=950604 recorded=950604
+  6 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  7 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  8 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  9 GpuLoadParquet rows=400000 recorded=400000 bytes=25400796 recorded=25400796
+  10 GpuHashJoin rows=237473 recorded=237473 bytes=1929469 recorded=1929469
+  11 GpuCoalesceAllBatches rows=348940 recorded=348940 bytes=8505414 recorded=8505414
+  12 GpuHashJoin rows=348940 recorded=348940 bytes=8505414 recorded=8505414
+  13 GpuCoalesceAllBatches rows=87235 recorded=87235 bytes=708785 recorded=708785
+  14 GpuFilter rows=87235 recorded=87235 bytes=708785 recorded=708785
+  15 GpuLoadParquet rows=8000000 recorded=8000000 bytes=359987376 recorded=359987376
+  16 GpuLoadParquet rows=32000000 recorded=32000000 bytes=780000000 recorded=780000000
+  17 GpuProject rows=21830809 recorded=21830809 bytes=532125972 recorded=532125972
+  18 GpuAggregateBatches rows=21830809 recorded=21830809 bytes=706772444 recorded=706772444
+  19 GpuAggregate rows=21830809 recorded=21830809 bytes=706772444 recorded=706772444
+  20 GpuFilter rows=36407336 recorded=36407336 bytes=1178687503 recorded=1178687503 read=36618240 plan=36618240 hidden=210904 hides=210904 passed=0.9942
+  21 GpuLoadParquet rows=36618240 recorded=36618240 bytes=1336565760 recorded=1336565760
+== q21 answer=ok
+  0 GpuUnload rows=100 recorded=100 bytes=3030 recorded=3030
+  1 GpuAccumulateBatchesAndSort rows=100 recorded=100 bytes=3030 recorded=3030
+  2 GpuSort rows=100 recorded=100 bytes=3030 recorded=3030
+  3 GpuProject rows=15891 recorded=15891 bytes=480708 recorded=480708
+  4 GpuAggregateBatches rows=15891 recorded=15891 bytes=480708 recorded=480708
+  5 GpuAggregate rows=15891 recorded=15891 bytes=480708 recorded=480708
+  6 GpuHashJoin rows=157537 recorded=157537 bytes=3485511 recorded=3485511
+  7 GpuCoalesceAllBatches rows=2804584 recorded=2804584 bytes=107625915 recorded=107625915
+  8 GpuHashJoin rows=2804584 recorded=2804584 bytes=107625915 recorded=107625915
+  9 GpuCoalesceAllBatches rows=2910818 recorded=2910818 bytes=111702647 recorded=111702647
+  10 GpuHashJoin rows=2910818 recorded=2910818 bytes=111702647 recorded=111702647
+  11 GpuCoalesceAllBatches rows=1 recorded=1 bytes=5 recorded=5
+  12 GpuFilter rows=1 recorded=1 bytes=5 recorded=5
+  13 GpuLoadParquet rows=25 recorded=25 bytes=389 recorded=389
+  14 GpuHashJoin rows=73271351 recorded=73271351 bytes=3114032422 recorded=3114032422
+  15 GpuCoalesceAllBatches rows=29229464 recorded=29229464 bytes=237489395 recorded=237489395
+  16 GpuFilter rows=29229464 recorded=29229464 bytes=237489395 recorded=237489395
+  17 GpuLoadParquet rows=31580160 recorded=31580160 bytes=418437124 recorded=418437124
+  18 GpuHashJoin rows=151739259 recorded=151739259 bytes=6448918514 recorded=6448918514
+  19 GpuCoalesceAllBatches rows=400000 recorded=400000 bytes=13750004 recorded=13750004
+  20 GpuLoadParquet rows=400000 recorded=400000 bytes=13750004 recorded=13750004
+  21 GpuFilter rows=151739259 recorded=151739259 bytes=2465762960 recorded=2465762960 read=240012290 plan=240012290 hidden=88273031 hides=88273031 passed=0.6322
+  22 GpuLoadParquet rows=240012290 recorded=240012290 bytes=5880301108 recorded=5880301108
+  23 GpuLoadParquet rows=240012290 recorded=240012290 bytes=3900199714 recorded=3900199714
+  24 GpuFilter rows=151739259 recorded=151739259 bytes=2465762960 recorded=2465762960
+  25 GpuLoadParquet rows=240012290 recorded=240012290 bytes=5880301108 recorded=5880301108
+== q22 answer=ok
+  0 GpuUnload rows=7 recorded=7 bytes=217 recorded=217
+  1 GpuAccumulateBatchesAndSort rows=7 recorded=7 bytes=217 recorded=217
+  2 GpuSort rows=7 recorded=7 bytes=217 recorded=217
+  3 GpuProject rows=7 recorded=7 bytes=217 recorded=217
+  4 GpuAggregateBatches rows=7 recorded=7 bytes=217 recorded=217
+  5 GpuAggregate rows=7 recorded=7 bytes=217 recorded=217
+  6 GpuProject rows=254803 recorded=254803 bytes=5669372 recorded=5669372
+  7 GpuNestedLoopJoin rows=254803 recorded=254803 bytes=8981811 recorded=8981811
+  8 GpuAggregateBatches rows=1 recorded=1 bytes=17 recorded=17
+  9 GpuAggregate rows=1 recorded=1 bytes=26 recorded=26
+  10 GpuFilter rows=1527567 recorded=1527567 bytes=24632018 recorded=24632018 read=6000000 plan=6000000 hidden=4472433 hides=4472433 passed=0.2546
+  11 GpuLoadParquet rows=6000000 recorded=6000000 bytes=211500004 recorded=211500004
+  12 GpuHashJoin rows=560760 recorded=560760 bytes=19766794 recorded=19766794
+  13 GpuCoalesceAllBatches rows=1679936 recorded=1679936 bytes=72867228 recorded=72867228
+  14 GpuFilter rows=1679936 recorded=1679936 bytes=72867228 recorded=72867228
+  15 GpuLoadParquet rows=6000000 recorded=6000000 bytes=260250004 recorded=260250004
+  16 GpuLoadParquet rows=60000000 recorded=60000000 bytes=487500000 recorded=487500000

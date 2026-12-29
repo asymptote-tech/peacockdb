@@ -123,6 +123,7 @@ ARG PYARROW_VERSION=25.0.1
 ARG NUMPY_VERSION=2.5.4
 ARG MATPLOTLIB_VERSION=3.11.2
 ARG PY_DUCKDB_VERSION=1.5.4
+ARG POLARS_VERSION=2.2.0
 ARG RUST_VERSION=1.99.0
 ARG GH_VERSION=2.102.1
 ARG GH_SHA256=77b9e297e94c50336823d0f84de7ef1be60cba704601fa0d98f129f47a94987b
@@ -154,9 +155,10 @@ RUN curl -fsSL -o /tmp/python.tar.gz \
  && /opt/venv/bin/pip freeze > /opt/venv/freeze.txt \
  && diff /opt/venv/freeze.txt <(sed -n 's/ --hash=.*//p' /tmp/venv.lock) \
  && rm /tmp/venv.lock \
- && [ "$(/opt/venv/bin/python -c 'import numpy, pandas, pyarrow, matplotlib, duckdb as d; \
-      print(numpy.__version__, pandas.__version__, pyarrow.__version__, matplotlib.__version__, d.__version__)')" \
-      = "${NUMPY_VERSION} ${PANDAS_VERSION} ${PYARROW_VERSION} ${MATPLOTLIB_VERSION} ${PY_DUCKDB_VERSION}" ] \
+ && [ "$(/opt/venv/bin/python -c 'import numpy, pandas, pyarrow, matplotlib, duckdb as d, polars; \
+      print(numpy.__version__, pandas.__version__, pyarrow.__version__, matplotlib.__version__, d.__version__, \
+            polars.__version__)')" \
+      = "${NUMPY_VERSION} ${PANDAS_VERSION} ${PYARROW_VERSION} ${MATPLOTLIB_VERSION} ${PY_DUCKDB_VERSION} ${POLARS_VERSION}" ] \
  && [ "$(/opt/venv/bin/python --version)" = "Python ${PYTHON_VERSION}" ]
 
 # The toolchain is read-only to its users. Any uid may write CARGO_HOME itself (cargo's package

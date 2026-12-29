@@ -9,7 +9,7 @@ use datafusion::arrow::compute::cast;
 use datafusion::arrow::datatypes::{DataType, TimeUnit};
 use datafusion::arrow::util::display::array_value_to_string;
 
-use super::{compare_device_section, compare_scaled_section, tight};
+use super::{compare_device_section, compare_scaled_section, in_any_order, tight};
 use crate::test_support::{
     CellKind, DUCKDB_FLOAT_TOLERANCE, DuckdbOracle, RowOrder, Values, compare_sections,
 };
@@ -78,6 +78,18 @@ fn the_grammar_parses_each_order_and_value() {
         DuckdbOracle::Fingerprint
     );
     assert_eq!(DuckdbOracle::parse("duckdb_none"), DuckdbOracle::None);
+}
+
+/// The order alone changes: the cells keep their rule, and an oracle in any order already stays.
+#[test]
+fn an_oracle_in_any_order_sorts_and_keeps_its_values() {
+    let sorted = in_any_order("duckdb(no_sort, rel(1e-5, \"a b\"), date(\"d\"))");
+    assert_eq!(
+        DuckdbOracle::parse(&sorted).facets(),
+        ["sort", "rel", "date"],
+        "{sorted}"
+    );
+    assert_eq!(in_any_order("duckdb(sort, exact)"), "duckdb(sort,exact)");
 }
 
 /// q61's header: spaces, dots and parentheses inside the quotes, none of which may split the

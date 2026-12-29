@@ -49,6 +49,12 @@ pub(crate) fn sirius_result_golden(dataset: &str, sf: &str) -> PathBuf {
     golden_dir_for(dataset, sf).join("sirius-result.txt")
 }
 
+/// `fused-exec-result.txt` — the answers of the executor of the fused plan
+/// (`scripts/fused_exec/execute.py`), in `duckdb-result.txt`'s format.
+pub(crate) fn fused_exec_result_golden(dataset: &str, sf: &str) -> PathBuf {
+    golden_dir_for(dataset, sf).join("fused-exec-result.txt")
+}
+
 /// `gpu-result.txt` — the device's own answers, one section per (query, mode), written only
 /// under `PCK_WRITE_GPU_RESULT` and brought home from whichever host held the card. A record,
 /// never an authority. `version` names a cuDF other than the committed 25.02, whose file is

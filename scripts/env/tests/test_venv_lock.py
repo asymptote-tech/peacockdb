@@ -13,7 +13,7 @@ LINE = re.compile(r"(?P<name>[a-z0-9][a-z0-9._-]*)==(?P<version>[^\s=]+) --hash=
 
 # pins.env key -> the package it pins in the venv.
 PINNED = {"NUMPY_VERSION": "numpy", "PANDAS_VERSION": "pandas", "PYARROW_VERSION": "pyarrow",
-          "MATPLOTLIB_VERSION": "matplotlib", "PY_DUCKDB_VERSION": "duckdb"}
+          "MATPLOTLIB_VERSION": "matplotlib", "PY_DUCKDB_VERSION": "duckdb", "POLARS_VERSION": "polars"}
 
 
 def lock():
@@ -39,6 +39,12 @@ def test_the_lock_agrees_with_pins_env():
     locked, pinned = lock(), pins()
     wrong = {pkg: (pinned[key], locked.get(pkg)) for key, pkg in PINNED.items() if locked.get(pkg) != pinned[key]}
     assert not wrong, f"pins.env vs venv.lock: {wrong}"
+
+
+def test_polars_has_the_runtime_of_its_own_version():
+    # polars' wheel requires `polars-runtime-32==<its version>`, and pip installs it with --no-deps.
+    locked = lock()
+    assert locked.get("polars-runtime-32") == locked["polars"], locked
 
 
 def test_the_image_installs_the_lock_and_resolves_nothing():

@@ -36,6 +36,7 @@ mod device_schema;
 mod duckdb_oracle;
 mod duckdb_results;
 mod fingerprint;
+mod fused_exec_status;
 mod golden_text;
 #[cfg(not(feature = "rust-only"))]
 mod gpu_session;
@@ -827,6 +828,24 @@ pub async fn sf40_sirius_verdict(dataset: &str, query: &str) -> AnswerVerdict {
     duckdb_oracle::bench_verdict(dataset, "40", query, duckdb_oracle::BenchAnswer::Sirius).await
 }
 
+/// The answer of the executor of the fused plan to `query` at the benchmark sf `sf`, recorded in
+/// `goldens/<dataset>.sf<sf>/fused-exec-result.txt`, against DuckDB's answer beside it, under the
+/// same oracle and comparison as [`sf40_sirius_verdict`].
+pub async fn fused_exec_verdict(dataset: &str, sf: &str, query: &str) -> AnswerVerdict {
+    duckdb_oracle::bench_verdict(dataset, sf, query, duckdb_oracle::BenchAnswer::FusedExec).await
+}
+
+/// [`fused_exec_verdict`] with the rows of both answers in any order. A `wrong` row whose rows
+/// only tie on the sort keys in another order meets it (#306).
+pub async fn fused_exec_verdict_in_any_order(
+    dataset: &str,
+    sf: &str,
+    query: &str,
+) -> AnswerVerdict {
+    let answer = duckdb_oracle::BenchAnswer::FusedExecInAnyOrder;
+    duckdb_oracle::bench_verdict(dataset, sf, query, answer).await
+}
+
 /// Whether `query`'s plan, at one partition, ends in a sort — under any limit or projection —
 /// or why it has no plan. Such a line says `no_sort`.
 pub async fn ends_in_sort(dataset: &str, sf: &str, query: &str) -> Result<bool, String> {
@@ -926,6 +945,12 @@ pub fn duckdb_golden(dataset: &str, sf: &str) -> PathBuf {
 /// `sirius-result.txt` — Sirius's answer to each query it ran, in `duckdb-result.txt`'s format.
 pub fn sirius_result_golden(dataset: &str, sf: &str) -> PathBuf {
     corpus_golden::sirius_result_golden(dataset, sf)
+}
+
+/// `fused-exec-result.txt` — the answers of the executor of the fused plan, in
+/// `duckdb-result.txt`'s format.
+pub fn fused_exec_result_golden(dataset: &str, sf: &str) -> PathBuf {
+    corpus_golden::fused_exec_result_golden(dataset, sf)
 }
 
 /// `gpu-result.txt` — the device's own answers, one section per (query, mode). `version`
@@ -1497,6 +1522,57 @@ pub fn sirius_status_for(
     verdict: Option<AnswerVerdict>,
 ) -> Result<SiriusStatus, String> {
     sirius_results::status_for(recorded, verdict)
+}
+
+// --- the statuses of the executor of the fused plan -------------------------------
+
+/// What the executor's answer to a query sets against DuckDB's: `ok`, `wrong`, or `unverified`
+/// where DuckDB has no answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FusedExecStatus {
+    Ok,
+    Wrong,
+    Unverified,
+}
+
+/// One row of a `fused-exec-status.tsv`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FusedExecRow {
+    pub query: String,
+    pub status: FusedExecStatus,
+    /// A ticket or a cause, free text; empty when there is nothing to say (`-`).
+    pub note: String,
+}
+
+/// The rows of a status file. Panics naming the line on a wrong column line, a row not of three
+/// fields, an unknown status, and a query listed twice.
+pub fn parse_fused_exec_statuses(text: &str) -> Vec<FusedExecRow> {
+    fused_exec_status::parse(text)
+}
+
+/// The text `parse_fused_exec_statuses` reads back to `rows`.
+pub fn write_fused_exec_statuses(rows: &[FusedExecRow]) -> String {
+    fused_exec_status::write(rows)
+}
+
+/// `testdata/goldens/<dataset>.sf<sf>/fused-exec-status.tsv`.
+pub fn fused_exec_status_path(dataset: &str, sf: &str) -> PathBuf {
+    fused_exec_status::path(dataset, sf)
+}
+
+/// Replaces a status file with `text`, staged and renamed, for an `UPDATE_CANONICAL` rewrite.
+pub fn replace_fused_exec_statuses(dataset: &str, sf: &str, text: &str) {
+    testdata::rewrite(&fused_exec_status::path(dataset, sf), text)
+}
+
+/// The status an answer's verdict sets, or why none can be set.
+pub fn fused_exec_status_for(verdict: AnswerVerdict) -> Result<FusedExecStatus, String> {
+    fused_exec_status::status_for(verdict)
+}
+
+/// A status as the file spells it.
+pub fn fused_exec_status_name(status: FusedExecStatus) -> &'static str {
+    fused_exec_status::status_name(status)
 }
 
 // --- the benchmark report page ---------------------------------------------------

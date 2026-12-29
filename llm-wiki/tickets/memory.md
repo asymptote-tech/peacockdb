@@ -7,6 +7,7 @@
 - [#229 (limit slice string bytes) a mid-plan limit's sliced device batch is priced without its string bytes](#t229)
 - [#265 (shared scatter memory) the driver's memory model under-reports a shared scatter's partitions](#t265)
 - [#296 (probe batch priced twice) a device probe call's pre-check counts the probe batch twice](#t296)
+- [#331 (output_bytes per batch) a node's `output_bytes` depends on how its rows are split into batches](#t331)
 
 <a id="t182"></a>
 ### #182 (accounting unreachable) two accounting properties are out of reach, and no budgeted run survives
@@ -173,3 +174,18 @@ scratch (`operators/joins.py`) no longer counts the batch, so the two disagree o
 
 Fix: drop `n_bytes` from `call_bytes`, and its doc's "the probe batch". Test: a budget of the
 resident total plus the output and pairs admits the probe call.
+
+<a id="t331"></a>
+### #331 (output_bytes per batch) a node's `output_bytes` depends on how its rows are split into batches
+
+The run text gives a node's `output_bytes` as the sum of the bytes of its batches
+(`plan_text/run_text.rs`). Each batch rounds the validity bitmap of each column up to a whole byte,
+and a string column adds one offset per batch. So the same rows give other bytes on another split.
+
+The doc of `type_structural_size` (`common.rs`) says the opposite: the structural bytes are taken
+once from the node's total rows, and this keeps `output_bytes` the same at `target_partitions > 1`.
+The H100 recordings at sf40 sum per batch. TPC-H q13 nodes 7 and 8 differ by this from the bytes of
+their total rows (measured, `llm-wiki/reports/fused-exec.md`).
+
+Fix: price the structural bytes once from the node's total rows, as the doc says, and regenerate
+the byte goldens. Or keep the per-batch sum, and correct the doc.

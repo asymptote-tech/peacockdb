@@ -71,3 +71,6 @@ cpp/build26/
 testdata/calibration/fused/
 
 graphify-out/
+
+# What a stopped run of the fused-plan executor has written so far, for `execute.py --resume`.
+llm-wiki/artifacts/fused-exec/*.partial/
