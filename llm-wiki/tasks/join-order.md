@@ -1197,3 +1197,13 @@ The gpu block becomes 3565, `gpu_tests::` 820 of them. Rust becomes 9230, and th
 - **carried ordinals**: see "The rebuilt tree".
 - **estimator calls**, **footer reads**, **pairs**: see "The planning budget".
 - **verdict**: see "Verdicts".
+
+Solved under its constraints. Every golden stays the same. At `tp1-single` the ordered plans equal
+stage O on tpch and tpcds. The pipeline is green with `gpu-tests` and the 36 device cases.
+Departures, each in `join-order-detail.md`, none of them a shortcut or bandaid:
+- `plan_text/node_text.rs` names a join's projection by its joined schema, so the O text equals
+  stage O's.
+- A residual reads its columns in the order of its expression, as the prototype does.
+- `estimate/joins.rs` estimates a join on no key, which a one-row edge alone makes.
+- The finder and the order read one preorder index, `optimizer::indexed`.
+- `--lib` gains 98 cases, not 85. The toy's C_out is 163, not 160.

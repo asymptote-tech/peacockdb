@@ -2228,10 +2228,9 @@ state included.
   `PCK_UPDATE_SECTIONS`. `build-test.sh` forwards it:
   `PCK_OPT_KNOBS=filters PCK_TEST_FILTER=cpu_opt_ scripts/build-test.sh --rust-only --run`.
 - **Time.** The opt cells double both corpus tiers. In the pipeline, `test_cpu_corpus` takes about
-  430 s per leg for its 3574 cases. On the L40S, `test_gpu_corpus` takes 1518 s for 2077 cases.
-  The `gpu_tests::` cases other than the 36 `order_cases` take 1234 s for 784, and the 16
-  `key_stats_cases` take about 1180 s of these. The
-  `gpu-tests` job takes about 50 of its 150 minutes.
+  430 s per leg for its 3574 cases. On the L40S, `test_gpu_corpus` takes 1531 s for 2077 cases.
+  `gpu_tests::` takes 1321 s for 820. Of these, the 16 `key_stats_cases` take about 1180 s, and
+  the 36 `order_cases` about 85 s. The `gpu-tests` job takes about 56 of its 150 minutes.
 
 ### Benchmark data flow
 

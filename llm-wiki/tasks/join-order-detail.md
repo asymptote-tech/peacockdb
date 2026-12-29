@@ -2,8 +2,7 @@
 
 ## State
 
-The CPU phase is built: every CPU check of "Done when" is green. The 36 device cases compile under
-`--features gpu` and have not run. Their run is pending; see "The device".
+Done. Every check of "Done when" is green, the 36 device cases included; see "The device".
 
 ## Departures
 
@@ -131,8 +130,10 @@ script skips cmake for that check, since `cargo check` does not link. A planted 
 `order_cases.rs` fails the same check. Each case holds that the CPU's log reorders a cluster and
 holds no fallback.
 
-The cases have not run on a device. Their result and their time beside the `gpu-tests` job's
-belong here.
+The pipeline, run 52367618377 on `88bb84c1`, is green with `gpu-tests` on the L40S:
+- `gpu_tests::`: 820 passed in 1321 s. The 36 `order_cases` take about 85 s of these.
+- `test_gpu_corpus`: 2077 passed in 1531 s.
+- The `gpu-tests` job takes 56 of its 150 minutes.
 
 ## Times
 

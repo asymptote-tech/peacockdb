@@ -161,7 +161,7 @@ Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cl
 `condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
 join; the statistics passed to `optimize`. Needs 9 and 10.
 
-### 12. [`join-order.md`](join-order.md) — closes no ticket — state: building
+### 12. [`join-order.md`](join-order.md) — closes no ticket — state: done
 
 `peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, the
 budget over the guard, the planning budget, `test_conflicts` ported; dark. From 9: sizing without
