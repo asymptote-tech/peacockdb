@@ -45,7 +45,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Count every table of a dataset directory into its statistics sidecar.
+    /// Count every table of a dataset directory into its statistics sidecar, and sample its
+    /// string columns into `<dir name>.samples` beside it.
     Analyze {
         /// The dataset directory, `<bench>.sf<N>`.
         dir: PathBuf,

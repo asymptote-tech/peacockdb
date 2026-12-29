@@ -32,7 +32,7 @@ number in none of them, failing the report rather than emitting one that goes no
 Star-schema fact scans read 100% of rows while the joined dimension is filtered to ~30%. Build
 an IN-set / min-max (later Bloom) at build completion and feed the probe-side GpuScan.
 
-Applies to 76/99 TPC-DS queries; validate on q3/q19/q33. Best after #19. **Design it as the
+Applies to 76/99 TPC-DS queries; validate on q3/q19/q33. Best after #20. **Design it as the
 groundwork for CTEs, not a join-to-scan special case.** A dynamic filter is the first thing here
 whose producer has two consumers: the build side feeds the join, and it also feeds a replanning
 consumer that turns those keys into a predicate on a scan below. That is a diamond, and every

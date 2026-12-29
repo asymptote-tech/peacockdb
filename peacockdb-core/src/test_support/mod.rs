@@ -20,12 +20,14 @@ mod benchmark_tree;
 // does not compile; its test runs in every shape.
 #[cfg_attr(feature = "rust-only", allow(dead_code))]
 mod benchmark_trailer;
+mod committed;
 mod corpus;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_benchmark;
 mod corpus_golden;
 #[cfg(not(feature = "rust-only"))]
 mod corpus_gpu;
+mod corpus_runs;
 mod cost_model;
 mod dark;
 // The device corpus tier is its only caller outside its own tests, and a rust-only build
@@ -37,6 +39,7 @@ mod device_cases;
 mod device_schema;
 mod duckdb_oracle;
 mod duckdb_results;
+mod estimates;
 mod fingerprint;
 mod golden_text;
 #[cfg(not(feature = "rust-only"))]
@@ -53,7 +56,9 @@ mod registry;
 mod result_text;
 mod schema_validation;
 mod sirius_results;
+#[macro_use]
 mod stage_f;
+mod stage_o;
 mod testdata;
 #[cfg(test)]
 mod tests;
@@ -248,6 +253,9 @@ pub(crate) const FILTERS_ALONE: OptimizerKnobs = OptimizerKnobs {
     filters: true,
     ..OFF
 };
+
+/// The switches stage O ran: the join order and no other rule.
+pub(crate) const ORDER_ALONE: OptimizerKnobs = OptimizerKnobs { order: true, ..OFF };
 
 /// The written plan's name, which no case name or file name spells.
 pub const WRITTEN: &str = "written";
@@ -1144,6 +1152,77 @@ impl CostModel {
     }
 }
 
+// --- the cardinality estimate ---------------------------------------------------
+
+/// Which of a dataset's committed sidecars an estimate reads: `<dataset>.json`, counted exactly,
+/// or `<dataset>.hll.json`, counted by HyperLogLog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counts {
+    Exact,
+    Estimated,
+}
+
+/// One query of a bench at one mode, estimated.
+pub enum EstimatedPlan {
+    /// DataFusion or the planner refused it; the reason.
+    Refused(String),
+    /// It planned, and the estimate failed; the reason.
+    Unestimated(String),
+    Estimated(EstimatedTree),
+}
+
+/// A planned tree's estimate as stage F prints it.
+pub struct EstimatedTree {
+    /// One per node in preorder: `node <i> <Kind> rows=<n> width=<n> ndv=<n,…|-> null_ppm=<n,…|->`.
+    pub lines: Vec<String>,
+    /// Each node's number of default marks, in the same order.
+    pub marks: Vec<usize>,
+    /// Each node's place in a post-order walk, children left to right, in the same order: what
+    /// `Kind@<n>` in a reference's `differences.txt` names.
+    pub posts: Vec<usize>,
+    /// C_out: every join's whole rows times its width, to whole bytes, summed.
+    pub join_bytes: u64,
+    /// Every figure, the width among them, that is not finite or is negative; an NDV over its
+    /// node's rows; a NULL share outside [0, 1].
+    pub problems: Vec<String>,
+    /// The time the estimate took.
+    pub micros: u128,
+    /// One block per join cluster, as stage F's `.ordered.txt` prints it, less the `asked` line;
+    /// stage O's whole, from [`ordered_plans`].
+    pub clusters: String,
+    /// Stage O's `guard <verdict> written=<n> ordered=<n>` line, from [`ordered_plans`] alone.
+    pub guard: Option<String>,
+    /// The plan text of the tree that runs where it is not the written tree, from
+    /// [`ordered_plans`] alone.
+    pub plan: Option<String>,
+}
+
+/// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names, any of the
+/// five (`tp1-single` to `tp4-sized`), with every optimizer switch off, and estimated over the
+/// committed `counts` sidecar, its footers and, with `samples`, its committed samples.
+pub async fn estimated_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+    samples: bool,
+) -> Vec<(String, EstimatedPlan)> {
+    estimates::estimated_plans(dataset, sf, mode, counts, samples).await
+}
+
+/// Every query of `dataset` at `sf`, in name order, planned at the mode `mode` names with the
+/// order alone over the committed `counts` sidecar, its footers and its samples, and rendered as
+/// stage O prints it: the cluster blocks, the guard, the node lines of the tree that runs and its
+/// plan text where it is not the written tree.
+pub async fn ordered_plans(
+    dataset: &str,
+    sf: &str,
+    mode: &str,
+    counts: Counts,
+) -> Vec<(String, EstimatedPlan)> {
+    estimates::ordered_plans(dataset, sf, mode, counts).await
+}
+
 // --- what the device holds at a handle ---------------------------------------------
 // A cuDF column is a `type_id` and, for a decimal, a scale: no precision, no timezone, no
 // nullability. Reading a handle through this projection is what lets a case hold the device
@@ -1394,7 +1473,14 @@ pub(crate) async fn switched_on_the_cpu(
     mode: &Mode,
     switches: OptimizerKnobs,
 ) -> SwitchedRun {
-    corpus::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+    corpus_runs::switched_on_the_cpu(dataset, sf, query, mode, switches).await
+}
+
+/// `Err` naming the `fallback` fact where `log` holds one: the optimizer refused its plan, and
+/// the written tree ran in its place.
+#[cfg_attr(not(all(test, feature = "gpu")), allow(dead_code))] // callers: the device tests
+pub(crate) fn no_fallback(log: &str) -> Result<(), String> {
+    corpus::no_fallback(log)
 }
 
 /// `query` planned at `mode` with `switches` and run on the device by the device's opt entry,

@@ -195,7 +195,7 @@ name the harness's types.
   appear in. It scans `prototypes/mod.rs` the same way, where the harness counts as the
   prototypes' own.
 - **Nesting may go three deep** where the innermost earns it — `planner/translator/scan_mapping/`
-  is 361 lines behind three entry points — under the same `mod` rule at each level. A directory
+  is 360 lines behind three entry points — under the same `mod` rule at each level. A directory
   with a one-item facade and a hundred lines behind it is an implementation module wearing one.
 - A re-export is not allowed, at any visibility: a restriction changes who can name the item,
   not where it is declared. Inline the declaration into `mod.rs`, or into `common.rs` for what the
@@ -222,7 +222,7 @@ name the harness's types.
   cache are the same case item by item: the CLI calls only `analyze`, and until a planner rule
   reads them their callers are the opt cells and the tests, so each carries
   `cfg_attr(not(test), allow(dead_code))`; `planner::PlanStatistics`, which carries them to the
-  rules, has a plain `allow(dead_code)` with its reason.
+  rules, needs neither, because `order` reads it.
 - **Why the backend types were not hoisted into `executor/mod.rs`.** Task 2 of the layout chain
   could not put them behind a `mod` wall while `test_gpu_executors` was a separate crate, and
   listed three answers to how a separate crate reaches them. Task 4 answered it a fourth way by

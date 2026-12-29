@@ -21,6 +21,31 @@ pub(crate) fn estimate_roots(
     roots: &[&dyn GpuNode],
     budget: u64,
 ) -> Result<MemoryModel, PlanError> {
+    modelled(roots, budget, Refusal::Refuses)
+}
+
+/// [`estimate_roots`] over one root that never refuses: a remainder the certain bytes exhaust is
+/// 0, so each source's target is the least the grid holds, at most its bytes.
+pub(crate) fn estimate_unrefused(
+    root: &dyn GpuNode,
+    budget: u64,
+) -> Result<MemoryModel, PlanError> {
+    modelled(&[root], budget, Refusal::Sizes)
+}
+
+/// Whether a model whose certain bytes reach the budget is refused, or sizes its sources at the
+/// least: the seed of an order is sized so, since the ordered tree may fit where it does not.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Refusal {
+    Refuses,
+    Sizes,
+}
+
+fn modelled(
+    roots: &[&dyn GpuNode],
+    budget: u64,
+    refusal: Refusal,
+) -> Result<MemoryModel, PlanError> {
     let tree = Tree::of(roots);
     let accumulator_bytes: u64 = (0..tree.nodes.len())
         .filter_map(|seq| tree.held_by_accumulator(seq))
@@ -35,7 +60,7 @@ pub(crate) fn estimate_roots(
     // A build side over a scan is its input's rows; an aggregate's state rests on the
     // cardinality estimate, which today says one row per input row, so refusing on it
     // would turn "we do not know" into "you cannot run this".
-    if certain_accumulator_bytes >= budget {
+    if refusal == Refusal::Refuses && certain_accumulator_bytes >= budget {
         return Err(PlanError::Invalid(format!(
             "what the accumulators hold and cannot be holding less of \
              ({certain_accumulator_bytes} bytes) is already the whole budget ({budget}), so \
@@ -47,7 +72,7 @@ pub(crate) fn estimate_roots(
     let remainder = budget
         .checked_sub(accumulator_bytes)
         .filter(|left| *left > 0)
-        .unwrap_or(budget - certain_accumulator_bytes);
+        .unwrap_or(budget.saturating_sub(certain_accumulator_bytes));
 
     // Equal shares rather than proportional ones: a proportional split hands the most
     // budget to the source already producing the most bytes.
@@ -133,8 +158,8 @@ impl<'a> Tree<'a> {
         }
     }
 
-    /// The scans, which are what the budget sizes. A `GpuEmpty` reads nothing, and the
-    /// translator's second pass counts scans alone, so it is not one.
+    /// The scans, which are what the budget sizes. A `GpuEmpty` reads nothing, and the remap
+    /// of the loaders counts loaders alone, so it is not one.
     fn sources(&self) -> Vec<usize> {
         (0..self.nodes.len())
             .filter(|seq| matches!(as_node_ref(self.nodes[*seq]), NodeRef::LoadParquet(_)))

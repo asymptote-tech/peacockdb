@@ -1,119 +1,167 @@
 //! Planning a query in the engine: DataFusion's physical plan in, a node tree and its
 //! memory model out.
 //!
-//! Two passes, because the two halves define each other — a batch size needs the tree it
-//! flows through, and the tree's mapping needs a batch size. The first pass assumes one
-//! number for every source and is used only to derive the real ones; the second is the
-//! plan. The tree's shape does not move between them: lane counts come from row counts
-//! and pushed-down limits, never from the batch size.
+//! One translation, then the sizes, because the two halves define each other — a batch size
+//! needs the tree it flows through, and the tree's mapping needs a batch size. The budgeted
+//! arm translates at one number for every source, prices that tree, and maps its loaders
+//! again at the sizes the estimator solved for. The tree's shape does not move: lane counts
+//! come from row counts and pushed-down limits, never from the batch size.
 
 use std::sync::Arc;
 
 use datafusion::physical_plan::ExecutionPlan;
 
 use super::translator::Translator;
-use super::{BatchSizing, MemoryModel, OptimizerKnobs, PlanKnobs, estimate};
-use crate::optimizer::DecisionLog;
+use super::{BatchSizing, MemoryModel, OptimizerKnobs, PlanKnobs, estimate, estimate_unrefused};
+use crate::optimizer::{DecisionLog, Fact, LoaderOrdinals, Ordered};
 use crate::plan::Batching;
 use crate::plan::GpuNode;
 use crate::plan::PlanError;
-use crate::plan::{check_output_schema, validate};
+use crate::plan::{check_output_schema, remap_loaders, validate};
+
+/// The tree that runs, its model and log, and the carried ordinals where the optimizer's tree runs.
+type Planned = (
+    Box<dyn GpuNode>,
+    MemoryModel,
+    DecisionLog,
+    Option<LoaderOrdinals>,
+);
+
+/// A model of one tree at a budget: `estimate`, or `estimate_unrefused`.
+type Model = fn(&dyn GpuNode, u64) -> Result<MemoryModel, PlanError>;
 
 pub(crate) fn plan<F>(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
     optimize: F,
-) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError>
+) -> Result<Planned, PlanError>
 where
-    F: FnOnce(
-        &dyn GpuNode,
-        OptimizerKnobs,
-        &mut DecisionLog,
-    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+    F: FnOnce(&dyn GpuNode, OptimizerKnobs, &mut DecisionLog) -> Result<Option<Ordered>, PlanError>,
 {
     let mut log = DecisionLog::new(switches);
-    let (tree, model) = sized(root, knobs, |written| {
-        optimized(written, root, knobs.budget, switches, optimize, &mut log)
-    })?;
-    Ok((tree, model, log))
-}
-
-/// The two passes, with `last` given the tree that runs. The budgeted arm's first tree only
-/// sizes, so it never reaches `last`.
-fn sized(
-    root: &Arc<dyn ExecutionPlan>,
-    knobs: PlanKnobs,
-    last: impl FnOnce(Box<dyn GpuNode>) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError>,
-) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
-    let translator = |targets: Vec<u64>| {
-        Translator::new(knobs.target_partitions, seed_batching(knobs))
-            .with_small_table_bytes(knobs.small_table_bytes)
-            .with_source_targets(targets)
-    };
-
-    let first = translator(Vec::new()).translate(root)?;
-    if knobs.sizing != BatchSizing::Budgeted {
-        last(first)
+    let translated = Translator::new(knobs.target_partitions, seed_batching(knobs))
+        .with_small_table_bytes(knobs.small_table_bytes)
+        .translate(root)?;
+    let (tree, model, ordinals) = if switches.order {
+        let seed = sized(translated, knobs, estimate_unrefused)?;
+        ordered(seed, root, knobs, switches, optimize, &mut log)?
     } else {
-        // Post-order sequence rises left to right across the sources, which is the order
-        // translation reaches them, so sorting by it is the mapping between the two passes.
-        let derived = {
-            validate(first.as_ref())?;
-            estimate(first.as_ref(), knobs.budget)?
-        };
-        let targets: Vec<u64> = derived
-            .sources
-            .iter()
-            .map(|source| source.target_batch_bytes)
-            .collect();
-        let expected = targets.len();
-        let second = translator(targets);
-        let tree = second.translate(root)?;
-        // The two passes map to each other by that order alone, so a second pass reaching
-        // a source the first did not would plan its tail at the seed size — a different
-        // plan from the one the estimator priced, arrived at silently.
-        if second.sources_reached() != expected {
-            return Err(PlanError::Invalid(format!(
-                "the sizing pass reached {} sources and the planning pass {} — the two \
-                 passes address sources by the order they are reached, so they no longer \
-                 describe the same plan",
-                expected,
-                second.sources_reached()
-            )));
-        }
-        last(tree)
-    }
+        let written = sized(translated, knobs, estimate)?;
+        optimized(written, root, knobs, switches, optimize, &mut log)?
+    };
+    Ok((tree, model, log, ordinals))
 }
 
-/// The optimizer's tree where it makes one and `checked` takes it, else `written`: an error from
-/// either is logged as a fallback and plans the written tree, which the optimizer only read
-/// (design section 3.2).
+/// In the budgeted arm, `tree` priced by `model` and its loaders mapped again at the sizes it
+/// solved for; the other two arms' trees are sized already.
+fn sized(
+    tree: Box<dyn GpuNode>,
+    knobs: PlanKnobs,
+    model: Model,
+) -> Result<Box<dyn GpuNode>, PlanError> {
+    if knobs.sizing != BatchSizing::Budgeted {
+        return Ok(tree);
+    }
+    validate(tree.as_ref())?;
+    let targets: Vec<u64> = model(tree.as_ref(), knobs.budget)?
+        .sources
+        .iter()
+        .map(|source| source.target_batch_bytes)
+        .collect();
+    remap_loaders(tree.as_ref(), &targets)
+}
+
+/// With `order` off: the optimizer's tree where it makes one and it is sized for itself and
+/// `checked` takes it, else `written`. An error from any of them is logged as a fallback and plans
+/// the written tree, which the optimizer only read (design section 3.2).
 fn optimized<F>(
     written: Box<dyn GpuNode>,
     root: &Arc<dyn ExecutionPlan>,
-    budget: u64,
+    knobs: PlanKnobs,
     switches: OptimizerKnobs,
     optimize: F,
     log: &mut DecisionLog,
-) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError>
+) -> Result<(Box<dyn GpuNode>, MemoryModel, Option<LoaderOrdinals>), PlanError>
 where
-    F: FnOnce(
-        &dyn GpuNode,
-        OptimizerKnobs,
-        &mut DecisionLog,
-    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+    F: FnOnce(&dyn GpuNode, OptimizerKnobs, &mut DecisionLog) -> Result<Option<Ordered>, PlanError>,
 {
     let refused = match optimize(written.as_ref(), switches, log) {
-        Ok(None) => return checked(written, root, budget),
-        Ok(Some(tree)) => match checked(tree, root, budget) {
+        Ok(None) => return unordered(checked(written, root, knobs.budget)),
+        Ok(Some(ordered)) => match placed(ordered, root, knobs, estimate) {
             Ok(planned) => return Ok(planned),
             Err(error) => error,
         },
         Err(error) => error,
     };
     log.record_fallback(&refused);
-    checked(written, root, budget)
+    unordered(checked(written, root, knobs.budget))
+}
+
+/// With `order` on, over the seed sized without the refusal: the ordered tree where the guard
+/// does not price it dearer and it is sized and checked, or where the budget refuses the seed and
+/// the ordered tree fits; else the seed. An ordered tree running where the budget refuses the
+/// seed records `refused plan=written`.
+fn ordered<F>(
+    seed: Box<dyn GpuNode>,
+    root: &Arc<dyn ExecutionPlan>,
+    knobs: PlanKnobs,
+    switches: OptimizerKnobs,
+    optimize: F,
+    log: &mut DecisionLog,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, Option<LoaderOrdinals>), PlanError>
+where
+    F: FnOnce(&dyn GpuNode, OptimizerKnobs, &mut DecisionLog) -> Result<Option<Ordered>, PlanError>,
+{
+    let ordered = match optimize(seed.as_ref(), switches, log) {
+        Ok(None) => return unordered(checked(seed, root, knobs.budget)),
+        Ok(Some(ordered)) => ordered,
+        Err(error) => {
+            log.record_fallback(&error);
+            return unordered(checked(seed, root, knobs.budget));
+        }
+    };
+    let refuses = refuses(seed.as_ref(), knobs.budget)?;
+    if ordered.dearer && !refuses {
+        return unordered(checked(seed, root, knobs.budget));
+    }
+    match placed(ordered, root, knobs, estimate_unrefused) {
+        Ok(planned) => {
+            if refuses {
+                log.record(Fact::refused());
+            }
+            Ok(planned)
+        }
+        Err(error) => {
+            if !refuses {
+                log.record_fallback(&error);
+            }
+            unordered(checked(seed, root, knobs.budget))
+        }
+    }
+}
+
+/// `ordered`'s tree sized by `model` and checked, with its carried ordinals.
+fn placed(
+    ordered: Ordered,
+    root: &Arc<dyn ExecutionPlan>,
+    knobs: PlanKnobs,
+    model: Model,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, Option<LoaderOrdinals>), PlanError> {
+    let (tree, model) = checked(sized(ordered.tree, knobs, model)?, root, knobs.budget)?;
+    Ok((tree, model, Some(ordered.ordinals)))
+}
+
+/// Whether the budget refuses `tree`: its certain bytes reach the budget.
+fn refuses(tree: &dyn GpuNode, budget: u64) -> Result<bool, PlanError> {
+    validate(tree)?;
+    Ok(estimate_unrefused(tree, budget)?.certain_accumulator_bytes >= budget)
+}
+
+fn unordered(
+    planned: Result<(Box<dyn GpuNode>, MemoryModel), PlanError>,
+) -> Result<(Box<dyn GpuNode>, MemoryModel, Option<LoaderOrdinals>), PlanError> {
+    planned.map(|(tree, model)| (tree, model, None))
 }
 
 /// Validation before the model: the estimator walks the same tree and reads a node's
@@ -130,7 +178,7 @@ fn checked(
     Ok((tree, model))
 }
 
-/// What the first pass assumes. Two of the three forms are the plan already; only the
+/// What the translation assumes. Two of the three forms are the plan already; only the
 /// budgeted one needs a number to start from, and the smallest the mapping can express is
 /// the one that assumes least.
 fn seed_batching(knobs: PlanKnobs) -> Batching {

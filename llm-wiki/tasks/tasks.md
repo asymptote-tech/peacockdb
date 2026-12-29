@@ -144,29 +144,38 @@ The candidate, lift and NULL rules in flight on the written plan; dark. Needs 2c
 `analyze` and `analyze --exact`, the catalog, the sidecars (sf1 exact and HyperLogLog, sf40,
 pbench), the composite lists, the footer range reader and cache, `stats.py` on format 3.
 
-### 9. [`estimator.md`](estimator.md) — outline — closes no ticket — state: blocked(new)
+### 9. [`estimator.md`](estimator.md) — closes no ticket — state: done
 
-Cardinality and cost in Rust, equal to the reference's per-node estimates; the per-statistic
-lookup; the non-refusing sizing; q20's condition 1 if chosen. Nothing reads them. Needs 2b and 8.
+Cardinality and C_out in Rust, equal to stage F's node lines and mark counts at five modes and to
+OF's guard; the per-statistic lookup and the ask recorder; q20's sample from `analyze`. Nothing
+reads them. Needs 2b, 2c and 8.
 
-### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: blocked(new)
+### 10. [`wiring-split.md`](wiring-split.md) — closes no ticket — state: done
 
 The wiring module in `plan`, the split of `keyed_join`, `JoinWiring::swapped`, `wired_cross`,
 `plan::partition`, the remap of the loaders and of the optimizer's tree; no plan changes.
 
-### 11. [`clusters.md`](clusters.md) — outline — closes no ticket — state: blocked(new)
+### 11. [`clusters.md`](clusters.md) — closes no ticket — state: done
 
-Clusters, walls, conflicts and rule R, `unwire` and the re-wire check of every hash join, with the
-cluster text equal to the reference's. Needs 9 and 10.
+Clusters, walls, conflicts and rule R's steps 1 and 2 over GpuNodes, with the cluster text and the
+`condition` line equal to stage F's at five modes; `unwire` and the re-wire check of every hash
+join; the statistics passed to `optimize`. Needs 9 and 10.
 
-### 12. [`join-order.md`](join-order.md) — outline — closes no ticket — state: blocked(new)
+### 12. [`join-order.md`](join-order.md) — closes no ticket — state: done
 
-`peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, q20's
-condition 3 unless 1 is chosen, the planning budget, `test_conflicts` ported; dark.
+`peacockdb_dphyp` over GpuNodes, orientation, disassembly, sizes, the fallback, the guard, the
+budget over the guard, the planning budget, `test_conflicts` ported; dark. From 9: sizing without
+the budget, the estimate lines. From 9 and 11: `asked` lines, rule R's step 3, set walls. From 11:
+verdicts, stage O's text, the fact's order, the hash above a cluster, wiring delegates, DPhyp's
+numbering, shape answers, one-row walls. Needs 7 and 11.
 
 ### 13. [`order-on.md`](order-on.md) — outline — closes [#20](../tickets/optimizer.md#t20) — state: blocked(new)
 
-`order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. Needs 7 and 12.
+`order` on with filters in flight, held to stages O and OF; the HyperLogLog pass. From 9: the sf40
+samples. From 11: the statistics in the device opt cells, and the HyperLogLog pass in CI; one
+null-key test and one loader-ordinal function, each from the three of `filters`, the finder and
+the order.
+Needs 7 and 12.
 
 ### 14. [`multi-plan-runs.md`](multi-plan-runs.md) — closes no ticket — state: blocked(new)
 
@@ -176,12 +185,15 @@ with `plans=[…]` and the paired statistic.
 ### 15. [`gpu-session.md`](gpu-session.md) — closes no ticket — state: blocked(new)
 
 The production device session and its CPU twin, `plan_and_run` with no pre-run yet, the CLI on it
-with its switches. Needs 4, 8 and 14.
+with its switches. From 9: the door passes the dataset's samples into `PlanStatistics`; `None`
+silently drops q20's condition 1. Needs 4, 8 and 14.
 
 ### 16. [`probe-first.md`](probe-first.md) — outline — closes no ticket — state: blocked(new)
 
 The lost test, the pre-runs with their pruning, bound and failure rule, inside `plan_and_run`; the
-opt cells and the opt arm moved to it; dark. Needs 2c, 13 and 15.
+opt cells and the opt arm moved to it; dark. From 9: the conf weight and the overlay of measured
+builds; the CLI passes the dataset's samples into `PlanStatistics`, `None` silently dropping q20's
+condition 1. Needs 2c, 13 and 15.
 
 ### 17. [`probe-first-on.md`](probe-first-on.md) — outline — closes no ticket — state: blocked(new)
 

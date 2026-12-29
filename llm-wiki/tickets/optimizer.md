@@ -12,7 +12,7 @@
 - [#147 (PlanEstimates tree) PlanEstimates: a tree the planner emits and the runtime refines](#t147)
 - [#20 (join enumeration) Join enumeration: DPccp/DPhyp cost-based tree reshaping](#t20)
 - [#71 (GPU scan pushdown) GPU scan: no predicate pushdown into the cuDF read](#t71)
-- [#19 (cardinality estimates) the planner has no cardinality estimate, and the memory model pays for it](#t19)
+- [#19 (cardinality estimates) the memory model does not read the cardinality estimate, and pays for it](#t19)
 - [#75 (duckdb_cost refactor) Refactor duckdb_cost.py: separate cost formula from extraction](#t75)
 - [#146 (aggregate shaping) aggregate shaping beyond the fixed sequence](#t146)
 - [#158 (stats-answered aggregate) an aggregate DataFusion answers from statistics reaches no executor](#t158)
@@ -32,8 +32,9 @@
 <a id="t73"></a>
 ### #73 (CBO umbrella) Cost-based optimizer (CBO) umbrella
 Move physical planning from static heuristics to cost-based, validated against the DuckDB
-cost oracle and goldens. In scope: adaptive filter placement, join enumeration (#20),
-stats (#19, the load-bearing prereq). Runtime filters are done ([#16](../archive/archived-tickets.md#t16)).
+cost oracle and goldens. In scope: adaptive filter placement, join enumeration (#20), the
+memory model reading the cardinality estimate (#19). Runtime filters are done
+([#16](../archive/archived-tickets.md#t16)).
 
 <a id="t101"></a>
 ### #101 (CSE/CTE reuse) No CSE / CTE materialization: identical subexpressions recomputed N times
@@ -172,7 +173,7 @@ this ticket removes.
 The loader declares `MultipleBatches` unconditionally
 ([architecture.md](architecture.md#modes-and-knobs)), so no downstream node may assume one
 batch per partition. That was incremental simplicity rather than a missing fact: `plan/partition.rs`
-computes the row-group → (partition, batch) mapping once at plan time and everything downstream
+computes the row-group → (partition, batch) mapping at plan time and everything downstream
 consumes it verbatim, so the batch count per lane is `partition_groups[lane].len()` — known in all
 three batching forms, `Sized` included, since the planner cuts by bytes and the loader only
 executes what it was handed. A prune at a join's `BuildDone` recomputes the mapping through
@@ -184,7 +185,7 @@ node rather than of a lane: a source with lanes of one and two batches stays `Mu
 
 Saying it fires shortcuts the aggregate sequence already specifies: a 1-partition single-batch
 input needs one `GpuAggregate` carrying both `aggs` and `final`, and a single-batch-per-partition
-input skips the first `GpuAggregateBatches`. Join build sides need nothing new — `translator/nodes.rs`
+input skips the first `GpuAggregateBatches`. Join build sides need nothing new — `plan/wiring.rs`
 already elides their coalesce when the input is `SingleBatch`. So the change is one declaration
 and the plans get smaller by themselves. Every plan golden moves, which is its real cost.
 
@@ -193,8 +194,9 @@ and the plans get smaller by themselves. Every plan golden moves, which is its r
 v1 skips `GpuMergePartitions` + `GpuEmitPartitions` around an aggregate only when the
 input is already one partition or the aggregate is keyless. Skipping when the key set is
 merely small (collapse to one partition, run `GpuAggregateBatches[final]` once, avoid the
-shuffle) needs a cardinality estimate that does not exist — the estimators are constants
-(#19). When stats land, add the rule and regenerate the affected plan goldens.
+shuffle) needs an aggregate's group count at planning: `optimizer::estimate` counts it, and no
+planner rule reads it yet. Add an optimizer rule that skips the shuffle on the aggregate's estimated
+rows (`Estimator::at`), and regenerate the affected plan goldens.
 
 <a id="t139"></a>
 ### #139 (post-filter coalesce) GpuCoalesceBatches(target): compact post-filter fragments
@@ -231,7 +233,8 @@ why the driver owns no state a caller must survive it.
 DataFusion 45 has no join enumerator — trees come out in FROM-clause order, and ~70/99
 TPC-DS queries have 4+ joins (q64 ≈ 18 tables). Implement DPccp (extend to DPhyp, IKKBZ
 fallback beyond 14 tables) as a logical rule after PushDownFilter, cost = Σ intermediate
-cardinality. Blocked by #19. Landing rewrites all plan goldens.
+cardinality, which is `optimizer::estimate`'s (architecture.md, *The cardinality estimate*).
+Landing rewrites all plan goldens.
 
 <a id="t71"></a>
 ### #71 (GPU scan pushdown) GPU scan: no predicate pushdown into the cuDF read
@@ -244,25 +247,19 @@ multi-file scans, and a join's dynamic ranges in that filter. Runtime filters
 Cause of red widget ratios on selective queries.
 
 <a id="t19"></a>
-### #19 (cardinality estimates) the planner has no cardinality estimate, and the memory model pays for it
-Widths are facts and source rows are facts — the schema, and the `rows`/`bytes` a scan reads
-off its surviving row groups at plan time (`planner/translator/scan_mapping/parquet_meta.rs`).
-What a query
-does to them is guessed: `estimator.rs::rows` has a filter pass every row, an aggregate emit
-one group per input row, and a join emit its larger side.
+### #19 (cardinality estimates) the memory model does not read the cardinality estimate, and pays for it
+`memory_estimation.rs`' `Tree::rows` has a filter pass every row, an aggregate emit one group per
+input row and a join emit its larger side, where `optimizer::estimate` counts all three.
 
-It shows twice, both in `estimate`. An accumulator is charged what it holds whatever the batch
-size, so an aggregate's state is priced at its whole input — tpch q1 groups six million rows
-into four and is billed six million — and that total comes off the budget before anything is
-divided, so `share_per_source` and every batch size derived from it come out smaller than the
-plan needs. `rows_are_certain` is what keeps the error one-directional: only the part of the
-accumulator total that rests on facts can refuse a plan, so a guess shrinks batches and never
-rejects a query.
-
-Not part of this any more: build/probe order is DataFusion's own JoinSelection over its own
-nodes, which nothing of ours now sits between — the 55-of-103 measurement this ticket opened
-with was of a wrapper tree that is deleted. #147 is the mechanism a real estimate would arrive
-through; #73 and #20 are what it unlocks.
+Widths and source rows are facts: the schema, and the `rows`/`bytes` a scan reads off its surviving
+row groups (`planner/translator/scan_mapping/parquet_meta.rs`). What a query does to them is the
+estimate's (architecture.md, *The cardinality estimate*). The cost is in the memory model's
+`estimate`: an accumulator is charged what it holds whatever the batch size, so an aggregate's
+state is priced at its whole input — tpch q1 groups six million rows into four and is billed six
+million — and that total comes off the budget before anything is divided, so `share_per_source`
+and every batch size derived from it come out smaller than the plan needs. `rows_are_certain`
+keeps the error one-directional: only the part resting on facts can refuse a plan, so a guess
+shrinks batches and never rejects a query. #147 is the tree the estimate would reach it through.
 
 <a id="t75"></a>
 ### #75 (duckdb_cost refactor) Refactor duckdb_cost.py: separate cost formula from extraction
@@ -288,8 +285,8 @@ and a non-reducing aggregate pays an init that shrinks nothing. A raw-accepting 
 rows where a state merge holds groups, so it fits only the non-reducing case. **(b) A loader
 emitting one batch per partition**, where its consumer materializes the whole partition anyway
 — decide it from the subtree beneath the loader. **(c) The cardinality estimate all three
-want** — does this aggregate reduce? — which the constant estimators (#19) cannot answer and
-which gates [#141](#t141). Land after #19.
+want** — does this aggregate reduce? — which `optimizer::estimate` answers and no planner rule
+reads yet; it gates [#141](#t141) too.
 
 <a id="t158"></a>
 ### #158 (stats-answered aggregate) an aggregate DataFusion answers from statistics reaches no executor

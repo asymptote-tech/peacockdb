@@ -1,11 +1,12 @@
 //! Planning a query: DataFusion's physical plan in, a node tree and its memory model out.
 //!
-//! Two passes, because the halves define each other — a batch size needs the tree it flows
-//! through, and the tree's mapping needs a batch size. The first assumes one number per
-//! source and exists only to derive the real ones. The shape does not move between them.
+//! One translation, then the sizes, because the halves define each other — a batch size needs
+//! the tree it flows through, and the tree's mapping needs a batch size. The translation
+//! assumes one number per source and is priced; its loaders are then mapped again at the real
+//! ones. The shape does not move.
 //!
-//! `translator` and `memory_estimation` are subcomponents, so only this file may reach them;
-//! the entry points below are what a test, or a prototype, drives instead.
+//! `translator` and `memory_estimation` are subcomponents, so only this component may reach
+//! them; the entry points below are what a test elsewhere, or a prototype, drives instead.
 mod join_sort_barrier;
 mod memory_estimation;
 mod not_in;
@@ -24,13 +25,13 @@ use datafusion::datasource::file_format::parquet::ParquetFormat;
 use datafusion::parquet::file::metadata::ParquetMetaData;
 use datafusion::physical_plan::ExecutionPlan;
 
-use crate::optimizer::DecisionLog;
+use crate::optimizer::{DecisionLog, LoaderOrdinals, Ordered};
 use crate::plan::{GpuNode, PlanError, ScanMetadata};
-use crate::stats::{FooterCache, StatisticsCatalog};
+use crate::stats::{FooterCache, Samples, StatisticsCatalog};
 
 // Only the two `#[cfg(test)]` entry points below name these.
 #[cfg(test)]
-use crate::plan::Expr;
+use crate::plan::{Batching, Expr};
 #[cfg(test)]
 use datafusion::arrow::datatypes::Schema as ArrowSchema;
 #[cfg(test)]
@@ -70,14 +71,15 @@ pub(crate) struct OptimizerKnobs {
     pub(crate) replan: bool,
 }
 
-/// What the optimizer reads beside the plan: a dataset's statistics, and the footers its scans
-/// read, decoded once for the owner's lifetime. No rule reads it yet. The filter in flight reads
+/// What the optimizer reads beside the plan: a dataset's statistics, the footers its scans read,
+/// decoded once for the owner's lifetime, and its string columns' samples, without which a `LIKE`
+/// is a default. `order` reads them through `optimizer::Estimator`. The filter in flight reads
 /// the cache itself when it is made.
-#[allow(dead_code)] // read by the rules, which later tasks write
 #[derive(Clone, Copy)]
 pub(crate) struct PlanStatistics<'a> {
     pub(crate) catalog: &'a StatisticsCatalog,
     pub(crate) footers: &'a FooterCache,
+    pub(crate) samples: Option<&'a Samples>,
 }
 
 /// What a mode asks of the partitioner. The planner's half of [`Batching`]: `Budgeted` has
@@ -105,7 +107,7 @@ pub struct MemoryModel {
     /// `estimated_max_resident_size` per node, indexed by post-order sequence.
     pub(crate) resident: Vec<u64>,
     /// One per source, in post-order sequence — which is the order translation reaches
-    /// them, so the second pass consumes them in this order.
+    /// them, and the order the remap of the loaders takes them in.
     pub(crate) sources: Vec<SourceEstimate>,
 }
 
@@ -129,20 +131,33 @@ pub fn plan(
     knobs: PlanKnobs,
 ) -> Result<(Box<dyn GpuNode>, MemoryModel), PlanError> {
     plan_optimized(root, knobs, OptimizerKnobs::default(), None)
-        .map(|(tree, model, _log)| (tree, model))
+        .map(|(tree, model, _log, _ordinals)| (tree, model))
 }
 
 /// The plan with the optimizer's `switches`, and the log of what it decided. Switches that
 /// cannot go together are refused here, before anything is planned, and never fall back.
-/// `_statistics` is what the rules will read; none reads it yet.
+/// `statistics` is what `order` reads; without them `order` falls back to the written tree. The
+/// fourth item is the carried ordinals where the optimizer's tree runs, `None` where the written
+/// tree runs.
 pub(crate) fn plan_optimized(
     root: &Arc<dyn ExecutionPlan>,
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
-    _statistics: Option<PlanStatistics<'_>>,
-) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError> {
-    crate::optimizer::check_knobs(switches)
-        .and_then(|()| plan_with(root, knobs, switches, crate::optimizer::optimize))
+    statistics: Option<PlanStatistics<'_>>,
+) -> Result<
+    (
+        Box<dyn GpuNode>,
+        MemoryModel,
+        DecisionLog,
+        Option<LoaderOrdinals>,
+    ),
+    PlanError,
+> {
+    crate::optimizer::check_knobs(switches).and_then(|()| {
+        plan_with(root, knobs, switches, |written, switches, log| {
+            crate::optimizer::optimize(written, switches, knobs.target_partitions, statistics, log)
+        })
+    })
 }
 
 /// [`plan_optimized`] through `optimize` in the optimizer's place, unchecked: the seam a test
@@ -152,19 +167,33 @@ pub(crate) fn plan_with<F>(
     knobs: PlanKnobs,
     switches: OptimizerKnobs,
     optimize: F,
-) -> Result<(Box<dyn GpuNode>, MemoryModel, DecisionLog), PlanError>
+) -> Result<
+    (
+        Box<dyn GpuNode>,
+        MemoryModel,
+        DecisionLog,
+        Option<LoaderOrdinals>,
+    ),
+    PlanError,
+>
 where
-    F: FnOnce(
-        &dyn GpuNode,
-        OptimizerKnobs,
-        &mut DecisionLog,
-    ) -> Result<Option<Box<dyn GpuNode>>, PlanError>,
+    F: FnOnce(&dyn GpuNode, OptimizerKnobs, &mut DecisionLog) -> Result<Option<Ordered>, PlanError>,
 {
     pipeline::plan(root, knobs, switches, optimize)
 }
 
 pub(crate) fn estimate(root: &dyn GpuNode, budget: u64) -> Result<MemoryModel, PlanError> {
     estimate_roots(&[root], budget)
+}
+
+/// [`estimate`] without the budget's refusal: the seed of an order is sized by it, since the
+/// ordered tree may fit where the seed does not. A remainder the certain bytes exhaust is 0, so
+/// each source's target is the least. Where the tree fits, the two give one model.
+pub(crate) fn estimate_unrefused(
+    root: &dyn GpuNode,
+    budget: u64,
+) -> Result<MemoryModel, PlanError> {
+    memory_estimation::estimate_unrefused(root, budget)
 }
 
 /// The memory model over several roots, indexed by `PlanDag`'s post-order: a shared source is
@@ -230,7 +259,7 @@ pub(crate) struct NullCountParquet(pub(crate) ParquetFormat);
 #[cfg(test)]
 pub(crate) fn translate(
     target_partitions: usize,
-    batching: crate::plan::Batching,
+    batching: Batching,
     plan: &Arc<dyn ExecutionPlan>,
 ) -> Result<Box<dyn GpuNode>, PlanError> {
     translator::Translator::new(target_partitions, batching).translate(plan)

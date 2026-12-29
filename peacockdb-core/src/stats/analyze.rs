@@ -1,5 +1,6 @@
 //! `peacockdb analyze`: a dataset directory's tables counted into its sidecar, with the sets its
-//! composite list names and, from a decision log, the sets the estimator asked for.
+//! composite list names and, from a decision log, the sets the estimator asked for; and its string
+//! columns sampled beside it.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,7 @@ use std::path::{Path, PathBuf};
 use super::Method;
 use super::composites::CompositeList;
 use super::count::{TableCount, count_table};
+use super::samples::sampled_text;
 use super::sidecar::{Sidecar, sidecar_of, text};
 use crate::optimizer::DecisionLog;
 
@@ -71,9 +73,11 @@ pub(crate) fn analyze(
         }
     }
 
-    // The list is written only once its sets have counted: a logged set the data lacks fails
-    // here and leaves the file as it was.
+    // Nothing is written until the sets have counted and the strings are sampled: a logged set
+    // the data lacks, or a table the sampler cannot read, fails here and leaves every file as it
+    // was.
     let sidecar = count_dataset(dir, method, &list)?;
+    let sampled = sampled_text(dir)?;
     let suffix = match method {
         Method::Exact => "json",
         Method::Estimated => "hll.json",
@@ -83,15 +87,18 @@ pub(crate) fn analyze(
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
     std::fs::write(&out, text(&sidecar)).map_err(|e| format!("{}: {e}", out.display()))?;
+    let samples = out.with_file_name(format!("{name}.samples"));
+    std::fs::write(&samples, sampled).map_err(|e| format!("{}: {e}", samples.display()))?;
     if let Some(path) = list_path.as_ref().filter(|_| inserted > 0) {
         std::fs::write(path, list.text()).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     let columns: usize = sidecar.tables.iter().map(|(_, t)| t.columns.len()).sum();
     let sets: usize = sidecar.tables.iter().map(|(_, t)| t.sets.len()).sum();
     Ok(format!(
-        "{}: {} tables, {columns} columns, {sets} sets ({inserted} inserted from the log)",
+        "{}: {} tables, {columns} columns, {sets} sets ({inserted} inserted from the log); {}",
         out.display(),
-        sidecar.tables.len()
+        sidecar.tables.len(),
+        samples.display()
     ))
 }
 

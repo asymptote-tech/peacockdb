@@ -53,6 +53,14 @@ pub(crate) fn observer(
     in_flight::observer(tree, footers, ordinals)
 }
 
+/// The observer of `tree` with no candidate: every load named, no footer read.
+pub(crate) fn builds_only(
+    tree: &dyn GpuNode,
+    ordinals: LoaderOrdinals,
+) -> Result<InFlight, String> {
+    in_flight::builds_only(tree, ordinals)
+}
+
 /// Each load's rank among the loads of `index`, in its order.
 pub(crate) fn written_ordinals(index: &PlanIndex<'_>) -> LoaderOrdinals {
     in_flight::written_ordinals(index)

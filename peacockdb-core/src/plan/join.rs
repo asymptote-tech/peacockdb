@@ -136,7 +136,7 @@ fn joined_key_distribution(
 }
 
 /// The sides whose rows this join type emits unpadded. Empty for Full, which pads both.
-fn unpadded_sides(join_type: JoinType) -> &'static [JoinSide] {
+pub(crate) fn unpadded_sides(join_type: JoinType) -> &'static [JoinSide] {
     match join_type {
         JoinType::Inner => &[JoinSide::Build, JoinSide::Probe],
         JoinType::Left | JoinType::LeftSemi | JoinType::LeftAnti | JoinType::LeftMark => {
@@ -211,7 +211,11 @@ pub(crate) fn joined_layout() -> PartitionLayout {
 /// A key pair is one ordinal into each side. An out-of-range one does not merely read the
 /// wrong column: `joined_key_distribution` cannot name it, so the node quietly declares no
 /// distribution at all and a co-partitioned join above it loses the claim it earned.
-fn check_keys(keys: &[(u32, u32)], build: &Schema, probe: &Schema) -> Result<(), PlanError> {
+pub(crate) fn check_keys(
+    keys: &[(u32, u32)],
+    build: &Schema,
+    probe: &Schema,
+) -> Result<(), PlanError> {
     if keys.is_empty() {
         return Err(PlanError::Invalid(
             "GpuHashJoin: an equi-join with no keys is a cross join — the planner emits \
@@ -247,7 +251,7 @@ fn check_keys(keys: &[(u32, u32)], build: &Schema, probe: &Schema) -> Result<(),
 /// sides for the four that pair rows, one side for a semi or anti join, and that side plus
 /// the mark for a mark join. Bounding it by both sides instead would leave the five
 /// one-sided types checked against a table wider than the one they have.
-fn check_projection(
+pub(crate) fn check_projection(
     node: &str,
     join_type: JoinType,
     projection: Option<&Vec<u32>>,
@@ -296,7 +300,7 @@ fn check_join_inputs(
 /// one has to name a mapped column AND find its own name on the side that column comes
 /// from — a mapping that points at the wrong side otherwise reads a valid column of the
 /// wrong table, which nothing downstream can detect.
-fn check_filter_columns(
+pub(crate) fn check_filter_columns(
     node: &str,
     filter: &Expr,
     columns: &[JoinFilterColumn],

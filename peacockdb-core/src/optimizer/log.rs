@@ -1,7 +1,7 @@
 //! The decision log's text and its reader (design section 3.4): what the corpus commits per mode
 //! as `<mode>-mini.<variant>.decisions.txt`, and what parity and `analyze --asked` read back.
 
-use super::{DecisionLog, Fact, knobs};
+use super::{Cluster, DecisionLog, Fact, Lack, Tree, knobs};
 use crate::plan::PlanError;
 use crate::planner::OptimizerKnobs;
 
@@ -40,19 +40,96 @@ pub(crate) fn with(mut fact: Fact, key: &str, value: &str) -> Fact {
 }
 
 pub(crate) fn asked(cluster: usize, table: &str, columns: &[&str]) -> Fact {
-    let fact = with(fact(ASKED), "cluster", &cluster.to_string());
-    with(with(fact, "table", table), "columns", &columns.join(","))
+    let fact = with(fact(ASKED), "cluster", &format!("MJ{cluster}"));
+    let columns: Vec<String> = columns.iter().map(|c| word(c)).collect();
+    with(
+        with(fact, "table", &word(table)),
+        "columns",
+        &columns.join(","),
+    )
 }
 
-pub(crate) fn build(loaders: &[usize], keys: &[String], rows: u64, outside_started: bool) -> Fact {
-    let named: Vec<String> = keys
-        .iter()
-        .map(|key| key.replace([' ', '='], "_"))
+pub(crate) fn cluster(cluster: &Cluster) -> Fact {
+    let ordinals: Vec<String> = (cluster.relations.iter())
+        .map(|relation| relation.ordinal.map_or("-".to_string(), |o| o.to_string()))
         .collect();
+    let lacks = match &cluster.lack {
+        None => "-".to_string(),
+        Some(Lack::Column { table, column }) => format!("{}.{}", word(table), word(column)),
+        Some(Lack::Set { table, columns }) => {
+            let columns: Vec<String> = columns.iter().map(|c| word(c)).collect();
+            format!("{}({})", word(table), columns.join(","))
+        }
+    };
+    let fact = with(fact("cluster"), "id", &format!("MJ{}", cluster.id));
+    let fact = with(
+        with(fact, "relations", &ordinals.join(",")),
+        "lacks",
+        &lacks,
+    );
+    let (Some(chosen), Some(verdict)) = (&cluster.chosen, cluster.verdict()) else {
+        return fact;
+    };
+    let verdict = match verdict {
+        super::Verdict::Reordered => "reordered",
+        super::Verdict::Kept => "kept",
+        super::Verdict::Walled => "walled",
+    };
+    let pairs = chosen.pairs.map_or("over".to_string(), |p| p.to_string());
+    let fact = with(fact, "verdict", verdict);
+    let fact = with(fact, "order", &order(&chosen.tree, cluster));
+    with(fact, "pairs", &pairs)
+}
+
+/// A tree over relation ordinals: an ordinal, `-` for none, or `(<build>,<probe>)`.
+fn order(tree: &Tree, cluster: &Cluster) -> String {
+    match tree {
+        Tree::Relation(at) => {
+            (cluster.relations[*at].ordinal).map_or("-".to_string(), |o| o.to_string())
+        }
+        Tree::Join(build, probe) => {
+            format!("({},{})", order(build, cluster), order(probe, cluster))
+        }
+    }
+}
+
+pub(crate) fn build(
+    loaders: &[usize],
+    keys: &[String],
+    estimated: Option<u64>,
+    rows: u64,
+    outside_started: bool,
+) -> Fact {
+    let named: Vec<String> = keys.iter().map(|key| word(key)).collect();
     let fact = with(fact("build"), "loaders", &listed(loaders));
-    let fact = with(fact, "keys", &listed(&named));
+    let mut fact = with(fact, "keys", &listed(&named));
+    if let Some(estimated) = estimated {
+        fact = with(fact, "estimated", &estimated.to_string());
+    }
     let fact = with(fact, "rows", &rows.to_string());
     with(fact, "outside_started", yes_no(outside_started))
+}
+
+pub(crate) fn guard(dearer: bool, written: u64, ordered: u64) -> Fact {
+    let verdict = match dearer {
+        true => "written",
+        false => "ordered",
+    };
+    let fact = with(fact("guard"), "verdict", verdict);
+    with(
+        with(fact, "written", &written.to_string()),
+        "ordered",
+        &ordered.to_string(),
+    )
+}
+
+pub(crate) fn budget(footers: u64, estimates: u64) -> Fact {
+    let fact = with(fact("budget"), "footers", &footers.to_string());
+    with(fact, "estimates", &estimates.to_string())
+}
+
+pub(crate) fn refused() -> Fact {
+    with(fact("refused"), "plan", "written")
 }
 
 pub(crate) fn scan(scan: usize, build: &[usize], started: bool, survivors: Option<&[u32]>) -> Fact {
@@ -69,6 +146,11 @@ pub(crate) fn scan(scan: usize, build: &[usize], started: bool, survivors: Optio
 pub(crate) fn fired(filters: usize, pruned: usize) -> Fact {
     let fact = with(fact("fired"), "filters", &filters.to_string());
     with(fact, "pruned", &pruned.to_string())
+}
+
+/// A name as a value can hold it: a space, `=` or newline as `_`.
+fn word(name: &str) -> String {
+    name.replace([' ', '=', '\n'], "_")
 }
 
 /// A list as a log value: its items joined by `,`, or `-` for none.

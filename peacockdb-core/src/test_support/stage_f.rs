@@ -13,19 +13,23 @@ mod differences;
 #[cfg(test)]
 mod tests;
 
+/// A stage's texts for `dataset` at `mode`, from the stage's directory `stage`: stage F's here,
+/// stage O's in `stage_o.rs`.
 macro_rules! stage_f {
-    ($dataset:literal, $mode:literal) => {
+    ($stage:literal, $dataset:literal, $mode:literal) => {
         StageF {
-            survivors: stage_f!(@file $dataset, $mode, ".survivors.txt"),
-            costs: stage_f!(@file $dataset, $mode, ".costs.txt"),
-            differences: stage_f!(@file $dataset, "differences", ".txt"),
+            survivors: stage_f!(@file $stage, $dataset, $mode, ".survivors.txt"),
+            costs: stage_f!(@file $stage, $dataset, $mode, ".costs.txt"),
+            differences: stage_f!(@file $stage, $dataset, "differences", ".txt"),
         }
     };
-    (@file $dataset:literal, $name:literal, $suffix:literal) => {
+    (@file $stage:literal, $dataset:literal, $name:literal, $suffix:literal) => {
         include_str!(concat!(
             "../../../scripts/exec_model/testdata/reference/",
             $dataset,
-            "/F/",
+            "/",
+            $stage,
+            "/",
             $name,
             $suffix
         ))
@@ -37,16 +41,16 @@ macro_rules! stage_f {
 pub(crate) fn reference(dataset: &str, mode: &str) -> Option<StageF<'static>> {
     Some(match (dataset, mode) {
         ("pbench", _) => return None,
-        ("tpch", "tp1-single") => stage_f!("tpch", "tp1-single"),
-        ("tpch", "tp1-rowgroup") => stage_f!("tpch", "tp1-rowgroup"),
-        ("tpch", "tp4-single") => stage_f!("tpch", "tp4-single"),
-        ("tpch", "tp4-rowgroup") => stage_f!("tpch", "tp4-rowgroup"),
-        ("tpch", "tp4-sized") => stage_f!("tpch", "tp4-sized"),
-        ("tpcds", "tp1-single") => stage_f!("tpcds", "tp1-single"),
-        ("tpcds", "tp1-rowgroup") => stage_f!("tpcds", "tp1-rowgroup"),
-        ("tpcds", "tp4-single") => stage_f!("tpcds", "tp4-single"),
-        ("tpcds", "tp4-rowgroup") => stage_f!("tpcds", "tp4-rowgroup"),
-        ("tpcds", "tp4-sized") => stage_f!("tpcds", "tp4-sized"),
+        ("tpch", "tp1-single") => stage_f!("F", "tpch", "tp1-single"),
+        ("tpch", "tp1-rowgroup") => stage_f!("F", "tpch", "tp1-rowgroup"),
+        ("tpch", "tp4-single") => stage_f!("F", "tpch", "tp4-single"),
+        ("tpch", "tp4-rowgroup") => stage_f!("F", "tpch", "tp4-rowgroup"),
+        ("tpch", "tp4-sized") => stage_f!("F", "tpch", "tp4-sized"),
+        ("tpcds", "tp1-single") => stage_f!("F", "tpcds", "tp1-single"),
+        ("tpcds", "tp1-rowgroup") => stage_f!("F", "tpcds", "tp1-rowgroup"),
+        ("tpcds", "tp4-single") => stage_f!("F", "tpcds", "tp4-single"),
+        ("tpcds", "tp4-rowgroup") => stage_f!("F", "tpcds", "tp4-rowgroup"),
+        ("tpcds", "tp4-sized") => stage_f!("F", "tpcds", "tp4-sized"),
         _ => panic!(
             "stage F has no reference for {dataset} at {mode}: it ran tpch and tpcds at the five \
              modes, and pbench has none"
@@ -115,7 +119,7 @@ fn compare(
     }
     let fired = fired_of(section_of(costs, query)?)?;
     let first_two: Vec<&str> = fired.split(' ').take(3).collect();
-    let mut expected = facts_of_section(section)?;
+    let mut expected = facts_of_section(section, BuildEstimates::Dropped)?;
     expected.push(first_two.join(" "));
     let mut found: Vec<String> = engine_log
         .lines()
@@ -151,7 +155,7 @@ fn compare(
 
 /// The body of `query`'s section, `== <query>` to the next header. Every header is read, so a
 /// query written twice is an `Err` rather than its first section.
-fn section_of<'t>(text: &'t str, query: &str) -> Result<&'t str, String> {
+pub(crate) fn section_of<'t>(text: &'t str, query: &str) -> Result<&'t str, String> {
     let header = format!("== {query}\n");
     let starts: Vec<usize> = text
         .match_indices(&header)
@@ -168,18 +172,43 @@ fn section_of<'t>(text: &'t str, query: &str) -> Result<&'t str, String> {
     Ok(body.find("\n== ").map_or(body, |end| &body[..=end]))
 }
 
-/// A section's lines as the engine's facts. A build line is a `build` fact less `estimated=`. A
-/// scan line is a `scan` fact naming the build above it, and `no build` is no fact.
-fn facts_of_section(section: &str) -> Result<Vec<String>, String> {
+/// What a section's `build` lines keep of the prototype's `estimated=`.
+#[derive(Clone, Copy)]
+pub(crate) enum BuildEstimates {
+    /// Stage O's: the engine's `build` facts carry their estimates.
+    Kept,
+    /// Stage F's: the engine's `build` facts carry none.
+    Dropped,
+}
+
+/// A section's lines as the engine's facts. A build line is a `build` fact, its `estimated=` as
+/// `estimates` says. A scan line is a `scan` fact naming the build above it, and `no build` is no
+/// fact.
+pub(crate) fn facts_of_section(
+    section: &str,
+    estimates: BuildEstimates,
+) -> Result<Vec<String>, String> {
     let mut facts = Vec::new();
     let mut build: Option<&str> = None;
     for line in section.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words[..] {
             ["no", "build"] => {}
-            ["build", loaders, keys, _estimated, rows, outside] => {
+            ["build", loaders, ref keys @ .., estimate, rows, outside]
+                if keys.first().is_some_and(|first| first.starts_with("keys=")) =>
+            {
+                // A key the prototype names by its expression holds spaces; the log's
+                // `word` writes each as `_`.
+                let keys = keys.join(" ");
+                let keys = format!("keys={}", keys["keys=".len()..].replace([' ', '='], "_"));
                 build = Some(loaders);
-                facts.push(format!("build loaders={loaders} {keys} {rows} {outside}"));
+                let estimate = match estimates {
+                    BuildEstimates::Kept => format!(" {estimate}"),
+                    BuildEstimates::Dropped => String::new(),
+                };
+                facts.push(format!(
+                    "build loaders={loaders} {keys}{estimate} {rows} {outside}"
+                ));
             }
             ["scan", ordinal, started, fate] => {
                 let loaders = build.ok_or_else(|| format!("`{line}` comes before any build"))?;
@@ -206,7 +235,7 @@ fn facts_of_section(section: &str) -> Result<Vec<String>, String> {
 }
 
 /// `facts` without the `skipped` fields, as the decision log orders them.
-fn in_log_order(facts: &[String], skipped: &[Field]) -> Result<String, String> {
+pub(crate) fn in_log_order(facts: &[String], skipped: &[Field]) -> Result<String, String> {
     let kept = facts.iter().map(|fact| without(fact, skipped) + "\n");
     let text: String = std::iter::once("rules=filters\n".to_string())
         .chain(kept)
@@ -230,7 +259,7 @@ fn without(fact: &str, skipped: &[Field]) -> String {
 }
 
 /// The one `fired` line of a decision log or a costs section.
-fn fired_of(text: &str) -> Result<String, String> {
+pub(crate) fn fired_of(text: &str) -> Result<String, String> {
     let fired: Vec<&str> = text
         .lines()
         .filter(|line| line.starts_with("fired "))

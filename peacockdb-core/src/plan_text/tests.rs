@@ -233,6 +233,37 @@ async fn a_mark_join_names_its_mark_in_its_projection() {
     );
 }
 
+#[test]
+fn a_join_whose_schema_renames_names_its_projection_by_the_columns_it_selects() {
+    // A reordered cluster's root join takes the written root's names, so its output names are
+    // not the names of the columns its ordinals select.
+    use std::sync::Arc;
+
+    use datafusion::arrow::datatypes::{DataType, Field, Schema as ArrowSchema};
+    use datafusion::common::JoinType;
+
+    use crate::plan::{GpuEmpty, GpuHashJoin, Schema};
+
+    let int64 = |names: &[&str]| {
+        let fields = names.iter().map(|n| Field::new(*n, DataType::Int64, false));
+        Schema::new(Arc::new(ArrowSchema::new(fields.collect::<Vec<_>>())))
+    };
+    let join = GpuHashJoin::new(
+        Box::new(GpuEmpty::new(int64(&["a"]))),
+        Box::new(GpuEmpty::new(int64(&["b", "c"]))),
+        JoinType::Inner,
+        vec![(0, 0)],
+        None,
+        Vec::new(),
+        false,
+        Some(vec![2, 0]),
+        int64(&["last", "first"]),
+    );
+    let text = render_plan(&join);
+    assert!(text.contains("projection=[c@2, a@0]"), "{text}");
+    assert!(text.contains("schema=[last:Int64, first:Int64]"), "{text}");
+}
+
 #[tokio::test]
 async fn a_null_decimal_literal_prints_as_null() {
     // #236: `Display` spells a null decimal as its `None,p,s` triple.

@@ -21,7 +21,7 @@ pub(crate) fn expr_text(expr: &Expr) -> String {
 
 /// The same rendering with the column form supplied, because a join filter's ordinals
 /// index a table of the filter's own that appears on no line.
-fn expr_text_resolved(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> String {
+pub(crate) fn expr_text_resolved(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> String {
     let nested = |expr: &Expr| nested_expr_resolved(expr, column);
     let plain = |expr: &Expr| expr_text_resolved(expr, column);
     match expr {
@@ -78,7 +78,7 @@ fn expr_text_resolved(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> Str
 
 /// A sub-expression that is itself an operator is parenthesized, so precedence is read off
 /// the line rather than assumed.
-fn nested_expr_resolved(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> String {
+pub(crate) fn nested_expr_resolved(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> String {
     match expr {
         Expr::Binary { .. } | Expr::Case { .. } => {
             format!("({})", expr_text_resolved(expr, column))

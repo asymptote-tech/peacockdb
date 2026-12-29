@@ -322,7 +322,7 @@ stop no replan (`run_adaptive` at `threshold=math.inf`).
   `DEFAULT` (`estimator.marked`), carried up by `Estimator.node`; a measured estimate holds none.
 - **q20's condition** (`rule_r.Condition`, the stages' `CONDITION`). `SAMPLED`: a `LIKE` on a base
   column is its share of the column's sample (`optimizer/samples.py`, written by
-  `testdata/gen_samples.py`), at least `FLOOR`, times one less the NULL share; `NOT LIKE` one less
+  `peacockdb analyze`), at least `FLOOR`, times one less the NULL share; `NOT LIKE` one less
   the share; no default. `WALL`: a cluster keeps its plan's order where its oriented tree moves when
   the defaults of one marked relation, together, are scaled by each of `FACTORS`, capped at 1.
   The stages apply `SAMPLED`, in every stage's estimates: it brings tpch q20 to its written cost
@@ -400,4 +400,4 @@ its priced bytes are what a resume would price; the prototype keeps no run mid-f
 | `FREE` | `GpuMemorySource` | `plans/cost_model.py` | `CostModel.price` |
 | `SLACK` | 0.98 | `optimizer/rule_r.py` | `RuledStatistics.resolved` |
 | `FACTORS` | 0.1, 10 | `optimizer/rule_r.py` | `_rests_on_default` |
-| `SIZE`, `FLOOR` | 1,024 values; 1/2,048 | `optimizer/samples.py` | `testdata/gen_samples.py`, `Samples.share` |
+| `SIZE`, `FLOOR` | 1,024 values; 1/2,048 | `optimizer/samples.py` | `stats::samples` (`peacockdb analyze`), `Samples.share` |

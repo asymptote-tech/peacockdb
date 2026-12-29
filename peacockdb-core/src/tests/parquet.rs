@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use datafusion::arrow::array::{ArrayRef, RecordBatch};
 use datafusion::arrow::datatypes::{Field, Schema};
@@ -12,9 +13,13 @@ use datafusion::parquet::format::FileMetaData;
 use datafusion::parquet::thrift::{TCompactOutputProtocol, TSerializable};
 use thrift::protocol::TCompactInputProtocol;
 
-/// A fresh directory under the temp dir, named for the test and the process.
+/// A fresh directory under the temp dir, named for the test and the process, and numbered so that
+/// two calls of one name, which parallel tests may make, never share it.
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("peacock_{name}_{}", std::process::id()));
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let process = std::process::id();
+    let dir = std::env::temp_dir().join(format!("peacock_{name}_{process}_{call}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("the scratch directory");
     dir

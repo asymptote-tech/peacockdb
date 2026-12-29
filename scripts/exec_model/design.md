@@ -209,8 +209,8 @@ is why each step has its shape.
   join over the same relations as one the plan had keeps that join's lanes — DataFusion's choice to
   collect a small build. A one-row relation changes no join's lanes, so a hash join's are looked up
   by its relations less the one-row ones. A join that only one-row edges cross is a `GpuCrossJoin`,
-  wired as the translator wires one, with no key to co-locate its sides on
-  (`planner/translator/nodes.rs`): both sides merged onto one lane, the build one batch, the output
+  wired as `plan::wired_cross` wires one, with no key to co-locate its sides on
+  (`plan/wiring.rs`): both sides merged onto one lane, the build one batch, the output
   on one lane and hashed on nothing, which a hash join above shuffles onto its keys. A cross join of
   two sides of more than one row raises. The cost never chooses one: `assemble` walls a cross join
   whose one-row relation a key reads, so each hash join's keys join larger relations on both sides,

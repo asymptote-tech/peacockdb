@@ -1,5 +1,5 @@
-//! What the translation arms share: the ordinals a DataFusion node names, and the two
-//! questions asked of a node this engine has already built.
+//! What the translation arms share: the ordinals a DataFusion node names, and a keyless
+//! join's projection past the row markers.
 
 use super::expr::translate_expr;
 use std::sync::Arc;
@@ -13,11 +13,11 @@ use datafusion::physical_plan::limit::{GlobalLimitExec, LocalLimitExec};
 
 use datafusion::common::JoinType;
 
+use crate::plan::ColumnOrder;
 use crate::plan::Expr;
 use crate::plan::PlanError;
+use crate::plan::RowInterval;
 use crate::plan::Schema;
-use crate::plan::{BatchLayout, ColumnOrder, KeyDistribution};
-use crate::plan::{GpuNode, RowInterval};
 use crate::plan::{JoinFilterColumn, JoinSide};
 use crate::plan::{emitted_columns, emitted_sides};
 
@@ -77,23 +77,6 @@ pub(crate) fn past_rowmarkers(
         return (Some(vec![marker as u32]), Schema::rowmarker());
     }
     (Some(kept), Schema::new(join.schema()))
-}
-
-/// Lane p of one side holds what can match lane p of the other only if both were scattered
-/// on their own join keys, in key order — equal lane counts are not the same fact, and two
-/// four-lane scans agree on nothing.
-pub(crate) fn co_partitioned(
-    build: &dyn GpuNode,
-    probe: &dyn GpuNode,
-    keys: &[(u32, u32)],
-) -> bool {
-    let scattered_on = |node: &dyn GpuNode, on: Vec<u32>| {
-        let layout = node.kind().layout().expect("a sink cannot be an input");
-        layout.n == 1 || layout.key_distribution == KeyDistribution::ByHash { hash_keys: on }
-    };
-    lanes(build) == lanes(probe)
-        && scattered_on(build, keys.iter().map(|(b, _)| *b).collect())
-        && scattered_on(probe, keys.iter().map(|(_, p)| *p).collect())
 }
 
 /// Hash keys are ordinals into the node's input, so anything else is a shape the engine
@@ -201,15 +184,4 @@ pub(crate) fn limit_interval(
         });
     }
     None
-}
-
-pub(crate) fn lanes(node: &dyn GpuNode) -> usize {
-    node.kind().layout().expect("a sink cannot be an input").n
-}
-
-pub(crate) fn batches(node: &dyn GpuNode) -> BatchLayout {
-    node.kind()
-        .layout()
-        .expect("a sink cannot be an input")
-        .batch_layout
 }

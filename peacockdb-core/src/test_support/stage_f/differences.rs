@@ -93,7 +93,7 @@ pub(crate) fn fact_fields(text: &str, query: &str, mode: &str) -> Result<Vec<Fie
 /// Every field of the three fact kinds that `filters` writes, read off one fact of each kind.
 fn log_fields() -> Vec<Field> {
     let mut log = DecisionLog::new(OptimizerKnobs::default());
-    log.record(Fact::build(&[], &[], 0, false));
+    log.record(Fact::build(&[], &[], None, 0, false));
     log.record(Fact::scan(0, &[], false, Some(&[])));
     log.record(Fact::fired(0, 0));
     let text = log.text();

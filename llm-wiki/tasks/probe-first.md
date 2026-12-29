@@ -12,6 +12,14 @@ The lost test, the pre-runs with their pruning, bound and failure rule, inside `
 door; the CLI's statistics and its failure rule. `probe_first` stays off in the opt cells: the rule
 is dark, run on in tests only.
 
+From `estimator` (9): the conf weight (`estimated_cost`, `cost.py:70-83`), read only by the
+pre-run bound, with how production reads `cost_model.conf` (parsed today only in `test_support`),
+its oracle OPF's `pre-run … written=` lines; the overlay of measured builds
+(`probe_first.py:193-224`), whose only writer this is, keyed to nodes across a rebuild by loader
+ordinals, and in `optimizer::estimate` what reads it: an overlaid node's figures in place of its
+estimate before its parent reads them, no mark at a measured node, a join's key NDV read from a
+measured key set; the mark-count parity of stage OPF.
+
 ## Needs
 
 `prototype-probe` (2c), `order-on` (13), `gpu-session` (15); through them `build-gate`'s observer,
@@ -32,7 +40,9 @@ is dark, run on in tests only.
 - `Failures::{Fail, FallBack}`: an error in a corpus or benchmark run, a logged fallback in
   production; a failed pre-run runs the order made with nothing measured (3.2).
 - The CLI's statistics: `--stats`, the default sidecar lookup only with a rule on, one owner of the
-  `.hll.json`/`.json` order, a stale table logged and, under `Fail`, an error (3.2, 3.5).
+  `.hll.json`/`.json` order, a stale table logged and, under `Fail`, an error (3.2, 3.5). From
+  `estimator` (9): the dataset's samples passed into `PlanStatistics` beside the catalog; `None`
+  silently drops q20's condition 1, a `LIKE` then keeping the default.
 - `probe_first` is refused without `order` and `filters` (7). The dark-rule check of 5.1.
 
 ## Waits for the figures

@@ -10,3 +10,4 @@ mod fingerprint;
 mod footer;
 mod format;
 mod recount;
+mod samples;

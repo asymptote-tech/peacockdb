@@ -28,6 +28,7 @@ mod key_stats_cases;
 pub(crate) mod measuring;
 mod nested_cases;
 mod nested_schema_cases;
+mod order_cases;
 mod prune_cases;
 mod script;
 mod source_cases;

@@ -1,11 +1,11 @@
-//! The scan mapping: which row groups a scan reads, and what each measures.
+//! The scan mapping: which row groups a scan reads, and what each holds.
 //!
-//! Called from `Translator::source`: pruning reads the parquet statistics, and the metadata
-//! pass turns what survives into row counts and bytes. `plan::partition` then cuts that into a
-//! lane-major list of batches. Nothing else in the engine asks either of them, which is what
-//! makes this a subcomponent rather than a peer: as a sibling of `translator` it would be the
-//! design's only subcomponent-to-subcomponent edge. The metadata pass is also relayed out
-//! through `planner/mod.rs` for the query-fuser prototype, which re-reads a fused scan.
+//! Called from `Translator::source` — pruning reads the parquet statistics, and the metadata
+//! pass turns what survives into row counts and bytes; `plan::partition` then cuts that into
+//! lanes and batches. Nothing else in the engine asks either, which is what makes this a
+//! subcomponent rather than a peer: as a sibling of `translator` it would be the design's only
+//! subcomponent-to-subcomponent edge. The metadata pass is also relayed out through
+//! `planner/mod.rs` for the query-fuser prototype, which re-reads a fused scan.
 
 mod parquet_meta;
 mod rowgroup_prune;

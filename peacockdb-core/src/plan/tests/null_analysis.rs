@@ -4,7 +4,7 @@
 //! both sides, so a rule that answers "cannot be NULL" too readily permits a join we decided
 //! is wrong, silently and with no plan to look at. The refusal itself, the leaf that reads
 //! parquet statistics and the outer join's padding are covered against real files in
-//! `join_capability.rs`; what is here is every other rule, asserted on
+//! `planner/tests/join_capability.rs`; what is here is every other rule, asserted on
 //! `can_be_null` directly, because a hand-built input can say "this column is not nullable"
 //! and a corpus fixture cannot — every column in both benchmarks is declared nullable.
 
@@ -16,13 +16,13 @@ use datafusion::common::ScalarValue;
 use crate::plan::RowGroupMeta;
 use crate::plan::ScanMetadata;
 use crate::plan::Schema;
+use crate::plan::wiring::can_be_null;
 use crate::plan::{
     AggregateBody, GpuAggregate, GpuCrossJoin, GpuEmpty, GpuFilter, GpuLimit, GpuLoadParquet,
     GpuMergePartitions, GpuNestedLoopJoin, GpuProject, GpuSort, GpuUnion,
 };
 use crate::plan::{BinaryOp, Expr, NamedExpr};
 use crate::plan::{GpuNode, RowInterval};
-use crate::planner::nullability::can_be_null;
 
 /// A source declaring exactly the nullability asked for. The leaf reads this off parquet
 /// statistics; here it is stated, which is the only way to get a NOT-nullable column at all.

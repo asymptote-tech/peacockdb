@@ -25,7 +25,7 @@ mod run_text;
 mod tests;
 
 use crate::executor::{Measurements, RunReport};
-use crate::plan::GpuNode;
+use crate::plan::{ColumnRef, Expr, GpuNode};
 use crate::planner::MemoryModel;
 
 /// The node the device loads a table with: its `total_us` is a benchmark run's load, as the
@@ -36,6 +36,20 @@ pub(crate) const LOAD_NODE: &str = "GpuLoadParquet";
 /// Its caller is the query-fuser prototype, which keys identical subtrees by it.
 pub(crate) fn node_line_of(node: &dyn GpuNode) -> String {
     node_text::node_line(node)
+}
+
+/// One expression as a plan line prints it, every column reference named by `column`: the
+/// estimate's default mark names a column as the node's input does.
+pub(crate) fn expr_text_naming(expr: &Expr, column: &dyn Fn(&ColumnRef) -> String) -> String {
+    expr_text::expr_text_resolved(expr, column)
+}
+
+/// [`expr_text_naming`], parenthesized where `expr` is itself an operator.
+pub(crate) fn nested_expr_text_naming(
+    expr: &Expr,
+    column: &dyn Fn(&ColumnRef) -> String,
+) -> String {
+    expr_text::nested_expr_resolved(expr, column)
 }
 
 /// The plan under `root`, one line per node. The plan golden carries the declared schema

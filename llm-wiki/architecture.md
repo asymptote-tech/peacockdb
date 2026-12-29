@@ -34,14 +34,16 @@ Translation, not annotation: a 1:1 wrapper carries
 DataFusion's execution semantics along with it, and this model's semantics are different at
 every node.
 
-**It translates twice**, because the two halves define each other: a batch size needs the
-tree it flows through, and the mapping needs a batch size. The first pass seeds every source
-with the smallest batch the mapping can express and exists only to be priced; the second
-plans at the sizes the estimator solved for. The tree's shape does not move between them —
-lane counts come from row counts and pushed-down limits, never from the batch size — and the
-two passes address sources by the order translation reaches them, so a second pass reaching a
-different number of sources is a plan-time error rather than a tail planned at the seed size.
-Only the budgeted mode pays for the second pass; the other two are the plan already.
+**It translates once, then sizes**, because the two halves define each other: a batch size
+needs the tree it flows through, and the mapping needs a batch size. In the budgeted mode the
+translation seeds every source with the smallest batch the mapping can express and is priced;
+then `plan::remap_loaders` maps each loader again at the size the estimator solved for it. A
+loader takes the target at its post-order position, which is the estimator's own order, and a
+count of targets other than of loaders is a plan-time error. A target reaches a loader's mapping
+and nothing else: lane counts come from row counts and pushed-down limits, never from the batch
+size, so the tree's shape does not move. `planner/tests/remap.rs` holds the remap equal to a
+second translation at the same sizes over every corpus query at `tp4-sized`. The other two
+modes are the plan already.
 
 What DataFusion is reused for is its planning, never its execution:
 
@@ -77,15 +79,25 @@ rather than a rule.
 ### The optimizer
 
 `optimizer` is a component of its own (`optimizer/mod.rs`; the design is
-`tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches,
-`OptimizerKnobs` — `filters`, `order`, `probe_first`, `replan`, all off by default — and returns
-a decision log beside the tree and its memory model. The pipeline hands it the tree that runs, at
-the entry of the pricing step, in both arms; the budgeted arm's first tree, which only sizes,
-never reaches it. It returns a new tree, none to keep the written one, or a `PlanError`, and never
-panics. An error, or a `PlanError` from pricing its tree, is logged as `fallback error=<variant>`
-and the written tree, which it never consumed, is priced instead. `probe_first` without `order`
-and `filters` is refused before the pipeline runs, to the caller. No rule changes the tree yet,
-so every switch keeps the written tree.
+`tasks/optimizer-port-design.md`). `planner::plan_optimized` takes its switches, `OptimizerKnobs` —
+`filters`, `order`, `probe_first`, `replan`, all off by default. It returns the tree, its memory
+model and a decision log. Where the optimizer's tree runs, it also returns the carried ordinals
+(`Option<LoaderOrdinals>`), which the corpus observes a run by. The pipeline hands it the written
+tree, sized, in every arm. It returns a new tree, none to keep the written one, or a `PlanError`,
+and never panics. The written tree is sized before the order, since orientation reads its batch
+counts. With `order` on it is sized without the budget's refusal (`estimate_unrefused`), since the
+ordered tree may fit where the written tree does not. In the budgeted arm a tree it returns is sized
+for itself: priced, and its loaders mapped again at its own sizes. An error, or a `PlanError` from
+sizing or pricing its tree, is logged as `fallback error=<variant>`. Then the written tree, which it
+never consumed, is priced instead. A tree the guard prices dearer comes back marked so, and the
+written tree runs. Where the budget refuses the written tree and the ordered one fits, the ordered
+tree runs. The log then says `refused plan=written`: the budget wins over the guard. `probe_first`
+without `order` and `filters` is refused before the pipeline runs, to the caller. `order` is the one
+switch that changes the tree. It orders each join cluster by DPhyp over the estimate's C_out,
+orients each join, and rebuilds the chosen tree as GpuNodes. A cluster rule R walls keeps its
+written order. The guard prices the written and the ordered plan by C_out and keeps the written one
+where the ordered is strictly dearer. The facts are `cluster`, with the verdict and the order, one
+`asked` per set asked, `guard` and `budget`. Without statistics it falls back.
 
 **The decision log** is one text per optimized run, the same on every backend: a `rules=` header
 naming the switches on (`rules=filters`, or `rules=none`), then one fact per line,
@@ -93,11 +105,55 @@ naming the switches on (`rules=filters`, or `rules=none`), then one fact per lin
 when it was made. Its reader parses a text back, and a round-trip test holds the two to each other.
 The corpus commits one per `opt` cell (build-test.md, *Opt cells*).
 
+### The cardinality estimate (`optimizer::estimate`)
+
+The rules' rows and bytes: `Estimator` (`optimizer/mod.rs`, built in `optimizer/estimate/`) is the
+exec-model prototype's estimator ported to equal it node for node. It is not the memory model's
+estimate (*Batch sizing*), which prices a budget; this one counts rows, distinct values and NULLs
+for choosing among plans. `order` plans by it: rule R, the costs of DPhyp's sets and the guard
+read it, beside the parity target and the tests.
+
+```
+  tree ──► Lookups::gather          every scan: rows of the row groups its mapping reads,
+     │       (footer cache, catalog)  each column's NDV (capped by the rows), NULLs, least and
+     │                               greatest over those groups, its table's mean length
+     ▼
+  pass 1 ──► equi-join edges between base columns ──► classes (union-find)
+  pass 2 ──► one Estimate per node, preorder: rows, a Column per output column, the marks
+     │
+     ▼
+  at(i), join_bytes() (C_out), key_ndv / resolution / asks (rule 3, for DPhyp)
+```
+
+- **A scan's figures** are its row groups' footers: NULLs summed where every group counts them,
+  bounds where every group records statistics, a group of no rows included, and every group
+  holding a non-NULL row records bounds. Its NDV is the sidecar's, capped by the rows.
+- **Two passes.** The first estimates every node with no class and keeps the equi-join edges
+  whose keys are both base columns; the second joins those into classes, so keys of one class
+  count once in a multi-key join's NDV and its domain.
+- **A filter** keeps the share DuckDB's rules give it: an equality one value of NDV and nothing
+  outside the bounds, a range the evenly spaced values it covers, bounds on one column merged
+  before anything multiplies, an OR of equalities on one column its distinct values. What the
+  statistics cannot speak to keeps 0.2 (0.8 negated), and its text joins the node's **default
+  mark**, carried up through every node above without repeats. A `LIKE` with a literal
+  pattern on a base column reads the column's sample instead, when the statistics carry samples
+  (*Table statistics*), and marks nothing. A filter's columns thin by Cardenas' formula.
+- **A join** spreads both sides over the larger of their key NDVs and the domain the two keys'
+  ranges share; a key set of one table is rule 3's (counted, a key within 0.98 of the rows, bounded
+  by the product, or unknown), keys of several tables the product capped by the side's rows. The
+  type then picks the rows: inner, semi, anti, outer with the unmatched rows padded with NULLs.
+- **Width and C_out.** A row is as wide as Arrow lays it out, a validity bit per column and a
+  string's mean length; C_out is every hash, nested-loop and cross join's whole rows times its
+  width, to whole bytes, summed. Every figure compares by `whole` (a half away from zero).
+- **What it refuses**: `new` a node only a fused plan holds and a footer it cannot read;
+  `join_bytes` and `row_width` a column type without a width. A table or column the catalog lacks
+  or refuses is no error; its column is `lacking`, its NDV its rows, which rule R reads.
+
 ### Table statistics
 
-`stats` is the component that counts a dataset's distinct values once, ahead of any plan, and
-serves them back with the footers' ranges (`stats/mod.rs`; the design is
-`tasks/optimizer-port-design.md`, section 3.5). Three parts:
+`stats` is the component that counts a dataset's distinct values and samples its string columns
+once, ahead of any plan, and serves them back with the footers' ranges (`stats/mod.rs`; the design
+is `tasks/optimizer-port-design.md`, section 3.5). Four parts:
 
 ```
   peacockdb analyze <dir> [--exact] [--composites L] [--asked LOG]
@@ -105,13 +161,16 @@ serves them back with the footers' ranges (`stats/mod.rs`; the design is
         ▼
   testdata/stats/<dataset>.json        exact         (sf1)
   testdata/stats/<dataset>.hll.json    estimated     (sf1, sf40)
+  testdata/stats/<dataset>.samples     string columns' samples (sf1)
         │
         ▼
   StatisticsCatalog::open(sidecar, dir) ── fingerprint per table, checks per entry
-  FooterCache::ranges(file, column)     ── rows, NULLs, min/max per row group
+  FooterCache::ranges(file, column)     ── rows, NULLs, min/max per row group;
+                                           a file's group rows and flat columns
+  Samples::open_beside(dir)             ── a LIKE's share of a column
         │
         ▼
-  planner::PlanStatistics { catalog, footers } → plan_optimized
+  planner::PlanStatistics { catalog, footers, samples } → Estimator, plan_optimized
 ```
 
 **`analyze`** reads each flat column of each table — a path without a dot, so list and struct
@@ -144,10 +203,27 @@ assert nothing listed.
 
 **The footer cache** decodes a file's footer once, keyed by path, through the same decoder as
 the planner's NULL counts (`planner/parquet_nulls.rs`), so an absent count stays unknown, and
-reads a flat column's range per row group by path, never by leaf name. A bound the footer does
-not mark exact is no bound. `PlanStatistics` carries the catalog and the cache to
-`plan_optimized`, where no rule reads them yet. The filter in flight reads the cache when it is
-made.
+reads a flat column's range per row group by path, never by leaf name, a file's rows per row
+group, and its flat columns in schema order, which name the sets rule 3 is asked for. A range says
+whether its chunk records statistics at all: one that does not bounds nothing, even with no rows.
+A bound the footer does not mark exact is no bound.
+
+**The samples** are `analyze`'s second file, `<dataset>.samples` beside the sidecar: per top-level
+string column of every table, tables by file and columns in footer order, a heading
+`== <table>.<column> null_ppm=<n>` and 1,024 values at row `floor(i × rows / 1024)` in file order
+(every row of a table under 1,024), `\`, newline, return and tab escaped, NULL as `\N`. A sample
+is positional, so the file is the same on every run over the same data, and a test recounts the
+committed sf1 files byte for byte. `analyze` counts and samples before it writes either file, so a
+table it cannot sample leaves the sidecar, the samples and the composite list as they were.
+`Samples` opens one beside the data or at a path; a missing or malformed file fails the opening. Its
+share of a `LIKE` is the sampled non-NULL values the pattern matches (`%` any run, `_` one
+character, case-sensitive), at least 1/2,048, `1 − s` for `NOT LIKE`, times one less the whole
+column's NULL share.
+
+`PlanStatistics` carries the three to the estimate (*The cardinality estimate*), which reads all
+of them; `plan_optimized` hands them to the optimizer, where `order` reads them. The filter in
+flight reads the cache when it is made. A CPU opt cell passes its dataset's committed sidecar and
+samples, each opened once per test binary, and a footer cache of its own.
 
 ### Modes and knobs
 
@@ -200,11 +276,13 @@ to look for the difference.
 
 ### The row-group mapping
 
-The row-group → (lane, batch) mapping is computed once, at plan time, by a pure policy function
-(`plan/partition.rs`, `plan::partition`), and everything else consumes its output: the loader
-stores it verbatim, the plan golden renders it verbatim as `partition_groups=[…]`, validation
-checks the declared lane count against it. One fact, one owner. The one mapping the policy
-never sees is a scan with no surviving row group: the loader writes `[[]]` itself.
+The row-group → (lane, batch) mapping is computed at plan time by a pure policy function,
+`plan::partition` (`plan/partition.rs`), over the survivors `planner/translator/scan_mapping/`
+reads off the footers, and everything else consumes its output: the loader stores it verbatim,
+the plan golden renders it verbatim as `partition_groups=[…]`, validation checks the declared
+lane count against it. One fact, one owner; the translator and the remap of the loaders both
+call it. The one mapping the policy never sees is a scan with no surviving row group: the
+translator writes `[[]]` itself, and the remap keeps it.
 
 Survivors split into `n` contiguous chunks balanced by row count — a chunk ends where taking
 the next group would land further from its share than stopping does, rather than where the
@@ -373,7 +451,8 @@ Shortcuts: a one-lane single-batch input needs one `GpuAggregate` carrying both 
 one-lane input skips the merge and emit; a single-batch-per-lane input skips the first
 `GpuAggregateBatches`. The shuffle is skipped for one-lane inputs, for keyless aggregates, and
 for a stage already co-located on its keys, which is what the DISTINCT lowering's outer stage is —
-skipping on small key cardinality needs estimators that do not exist ([#141](tickets/optimizer.md#t141)).
+skipping on small key cardinality needs a rule that reads the aggregate's estimated rows, which
+the cardinality estimate counts and no rule reads yet ([#141](tickets/optimizer.md#t141)).
 
 **DataFusion's partial-aggregation probe must be off**, and structurally so: an `AggregateExec`
 in Partial mode stops grouping where the groups are nearly as numerous as the rows, which is
@@ -690,6 +769,19 @@ session refuses 0.
 
 ### Where the sides run
 
+**The wiring is `plan`'s** (`plan/wiring.rs`), over sides already built, so the translator and
+the optimizer wire a join by the same functions. The translator translates a hash join's two
+sides and gathers its `JoinWiring` — the type, the key pairs, the residual and its columns,
+`null_equals_null`, the projection — and `plan::wired_join` does the rest. It checks the keys,
+the residual's columns and the projection against the sides, so a wiring that does not fit is a
+`PlanError` rather than a panic. Then it puts the sides on lanes, drops NULL keys and makes the
+build one batch per lane, in that order. It derives the output schema as DataFusion's
+`build_join_schema` does (`plan::joined_schema`), and the translator refuses a join whose derived
+schema is not DataFusion's. `plan::wired_cross` puts both sides of a cross join on one lane and
+the build in one batch. `JoinWiring::swapped` is the same join with its sides exchanged: the type
+mirrored, the keys and the residual's columns moved, the projection renumbered so it emits the
+same columns in the same order. A `LeftMark` has no mirror and is refused.
+
 **A merge is not something a join asks for; it is what a shuffle needs.** `GpuEmitPartitions`
 takes a one-lane input, so any plan that hash-partitions a side puts a `GpuMergePartitions`
 under the emitter. A side already co-located on the join keys needs neither node. Cross and
@@ -699,7 +791,7 @@ on, both inputs must be one lane.
 **Equal lane counts are not co-partitioning.** DataFusion picks `CollectLeft` for two small
 tables and emits no repartition, while both loaders still produce N lanes — so lane p of one
 side holds nothing that must match lane p of the other, and joining lane-wise would silently
-drop matches. Translation therefore checks the hash and not the count: unless both sides are
+drop matches. The wiring therefore checks the hash and not the count: unless both sides are
 scattered on their own join keys, in key order, both merge to one lane. That is the broadcast
 shape [#140](tickets/optimizer.md#t140) removes. A session is not tied to a lane, which is the
 foundation a broadcast would stand on.
@@ -716,8 +808,9 @@ unmatched rows are never emitted gets `GpuFilter(<key> IS NOT NULL)` below its
 `GpuEmitPartitions`, wherever the data can hold a NULL. Otherwise every NULL hashes to one lane
 and matches nothing there. The sides: Inner both, Left the probe, Right the build, Full neither,
 LeftSemi and RightSemi both, LeftAnti and LeftMark the probe, RightAnti the build. It is decided
-on the translated side, a side whose top node is an emit, because DataFusion wraps every
-`RepartitionExec` in a `CoalesceBatchesExec` that translation drops.
+on the built side, a side whose top node is an emit, because DataFusion wraps every
+`RepartitionExec` in a `CoalesceBatchesExec` that translation drops. Whether the data can hold a
+NULL is `can_be_null` (`plan/wiring.rs`), read off the loaders' footer statistics up the tree.
 
 ### What the planner rewrites
 
@@ -942,8 +1035,10 @@ a prune needs no device call. The driver refuses a prune as `RunError::Protocol`
 - a row group is not in the load's planned mapping.
 
 `RunReport.observed` counts the events, the prunes and the row groups dropped. Production passes
-no observer. A corpus cell passes one only when its knobs turn `filters` on, as every `opt` cell's
-do. Every written cell asserts that the counts are zero.
+no observer. A corpus cell passes one where its knobs turn `filters` or `order` on, as every
+`opt` cell's do. With `order` alone the observer has no candidate: it writes the `build` facts,
+each with the estimate's `estimated=`, and the `scan` facts, and prunes nothing. Every written
+cell asserts that the counts are zero.
 
 Every node carries a **height**, its longest path to a root, and an **order**, its index in the
 plan's pre-order: `PlanDag`'s first visit, the roots walked in order, so a node several parents

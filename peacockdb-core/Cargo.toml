@@ -23,6 +23,8 @@ flatbuffers = "25"
 futures = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 peacockdb-ffi = { path = "../peacockdb-ffi" }
+# DPhyp over each join cluster's relations, `optimizer::order`'s enumeration.
+peacockdb-dphyp = { path = "../peacockdb-dphyp" }
 # The CPU half of the shuffle hash: Spark-compatible murmur3 (create_murmur3_hashes), so
 # lane assignment matches the GPU kernel by construction rather than by agreement. 0.6.0 is
 # the DataFusion-45-compatible release (df ^45 / arrow ^54.1); 0.10 would force a df49 bump.

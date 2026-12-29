@@ -6,19 +6,24 @@ use datafusion::arrow::array::{Float64Array, Int32Array, RecordBatch};
 use datafusion::arrow::datatypes::{DataType, Field, Schema};
 
 use super::{
-    CpuOracle, answers_meet, cpu_oracle_mode, line_row_order, observed_nothing, physical_plan,
-    result_matches, result_section_body, run_cpu, run_logged, run_planned, session_for,
-    variant_answer_matches,
+    CpuOracle, answers_meet, cpu_oracle_mode, line_row_order, physical_plan, plan_variant_at,
+    result_matches, result_section_body, run_cpu, session_for, variant_answer_matches,
 };
 use crate::executor::ObserverCounts;
-use crate::optimizer::{DecisionLog, Fact};
+use crate::optimizer::{DecisionLog, Fact, Ordered};
 use crate::plan_text::render_run;
 use crate::planner::{self, OptimizerKnobs};
+use crate::stats::FooterCache;
+use crate::test_support::corpus_runs::{
+    build_rows_of, in_flight_of, observed_nothing, ordering_statistics, run_logged, run_planned,
+    run_switched,
+};
 use crate::test_support::dark::{bytes_within, dark_switches, rules_name_the_switches};
 use crate::test_support::device_answer::{GpuResultMode, gpu_result_mode};
+use crate::test_support::stage_o;
 use crate::test_support::{
-    AnswerOrder, CostModel, MODES, Regeneration, RowOrder, corpus_golden, fingerprint, mode_named,
-    registry,
+    AnswerOrder, CostModel, MODES, ORDER_ALONE, Regeneration, RowOrder, corpus_golden, fingerprint,
+    mode_named, registry,
 };
 
 fn answer() -> Vec<RecordBatch> {
@@ -218,6 +223,123 @@ fn a_log_that_does_not_name_the_given_switches_is_red() {
     assert!(said.contains("rules=none"), "{said}");
 }
 
+/// A dark run whose optimizer fell back ran the written tree, so its log is red; a log of
+/// `cluster` facts alone passes.
+#[test]
+fn a_dark_log_with_a_fallback_is_red() {
+    let order = OptimizerKnobs {
+        order: true,
+        ..OptimizerKnobs::default()
+    };
+    let mut log = DecisionLog::new(order);
+    log.record(
+        Fact::new("cluster")
+            .with("id", "MJ1")
+            .with("relations", "0,1")
+            .with("lacks", "-"),
+    );
+    assert_eq!(super::dark::no_fallback(&log.text()), Ok(()));
+    log.record_fallback(&crate::plan::PlanError::Invalid("x".to_string()));
+    let said = super::dark::no_fallback(&log.text()).expect_err("a fallback");
+    assert!(said.contains("fallback error=Invalid"), "{said}");
+}
+
+/// A pinned cluster is found by its `lacks` field read by its key, past which the fact has fields;
+/// a cluster with `lacks=-` and more fields is not pinned. The line carries the guard and budget.
+#[test]
+fn the_dark_line_names_a_pinned_cluster_by_its_lacks_field() {
+    let log = "rules=order\n\
+               cluster id=MJ1 relations=0,1 lacks=- verdict=reordered order=(1,0) pairs=1\n\
+               cluster id=MJ2 relations=2,3 lacks=t(a,b) verdict=walled order=(2,3) pairs=1\n\
+               guard verdict=ordered written=2 ordered=1\nbudget footers=1 estimates=3\n";
+    let line = super::dark::line("tpch", "tp1-single", "q9", log);
+    assert!(
+        line.starts_with("dark tpch tp1-single q9 clusters=2 pinned=MJ2 "),
+        "{line}"
+    );
+    assert!(
+        line.ends_with(
+            " [guard verdict=ordered written=2 ordered=1] \
+                            [budget footers=1 estimates=3]"
+        ),
+        "{line}"
+    );
+}
+
+/// A run with the order alone is observed by the builds alone: its log holds `build` facts with
+/// their estimates, `scan` facts and `fired filters=0 pruned=0`. tpch q2's two clusters are
+/// reordered, so the observer names the loads by their carried ordinals, and stage O's `build`,
+/// `scan` and `fired` facts and cost hold the run.
+#[tokio::test]
+async fn a_run_with_the_order_alone_logs_its_builds_and_scans() {
+    let mode = mode_named("tp1_single");
+    let (dataset, sf, query) = ("tpch", "1", "q2");
+    let what = format!("{dataset}/{query} with the order alone");
+    let footers = FooterCache::new();
+    let statistics = ordering_statistics(dataset, sf, ORDER_ALONE, &footers);
+    let (ctx, tree, mut log, ordinals) =
+        plan_variant_at(dataset, sf, query, mode, ORDER_ALONE, statistics).await;
+    let estimated = build_rows_of(tree.as_ref(), statistics, &what);
+    let observer = in_flight_of(
+        tree.as_ref(),
+        &footers,
+        ORDER_ALONE,
+        ordinals,
+        estimated,
+        &what,
+    );
+    let (run, observer) = run_switched(&ctx, tree, &what, &mut log, observer);
+    assert!(observer.is_some(), "the order alone observes its run");
+    let text = log.text();
+    assert!(text.contains(" verdict=reordered "), "{text}");
+    assert!(text.contains("\nfired filters=0 pruned=0\n"), "{text}");
+    let cpu_text = render_run(run.tree.as_ref(), &run.report);
+    let cost = CostModel::load().cost_text_from_cpu(&cpu_text, &what);
+    stage_o::parity(dataset, query, &text, &cost)
+        .unwrap_or_else(|said| panic!("{what}: parity with stage O — {said}"));
+}
+
+/// With `filters` and `order` both on, the filter in flight watches the ordered tree. Its eight
+/// `build` facts on tpch q2 carry their estimates, and its one filter fires and leaves survivors.
+#[tokio::test]
+async fn a_run_with_filters_and_the_order_logs_estimated_builds() {
+    let mode = mode_named("tp1_single");
+    let (dataset, sf, query) = ("tpch", "1", "q2");
+    let what = format!("{dataset}/{query} with filters and the order");
+    let switches = OptimizerKnobs {
+        filters: true,
+        ..ORDER_ALONE
+    };
+    let footers = FooterCache::new();
+    let statistics = ordering_statistics(dataset, sf, switches, &footers);
+    let (ctx, tree, mut log, ordinals) =
+        plan_variant_at(dataset, sf, query, mode, switches, statistics).await;
+    let estimated = build_rows_of(tree.as_ref(), statistics, &what);
+    let observer = in_flight_of(
+        tree.as_ref(),
+        &footers,
+        switches,
+        ordinals,
+        estimated,
+        &what,
+    );
+    let (_, observer) = run_switched(&ctx, tree, &what, &mut log, observer);
+    assert!(
+        observer.is_some(),
+        "{what}: the filter in flight observes the run"
+    );
+    let text = log.text();
+    assert!(text.starts_with("rules=filters,order\n"), "{text}");
+    assert!(text.contains(" verdict=reordered "), "{text}");
+    let builds: Vec<&str> = (text.lines())
+        .filter(|line| line.starts_with("build "))
+        .collect();
+    assert_eq!(builds.len(), 8, "{text}");
+    assert!(builds.iter().all(|b| b.contains(" estimated=")), "{text}");
+    assert!(text.contains("\nfired filters=1 pruned=0\n"), "{text}");
+    assert!(text.contains(" survivors="), "{text}");
+}
+
 fn cost(total: u64) -> String {
     format!("storage_read_bytes={total} # GpuLoadParquet, GpuEmpty\npeacockdb_cost={total}\n")
 }
@@ -306,11 +428,11 @@ async fn a_planted_dearer_tree_is_red_under_the_bytes_rule() {
         let run = run_planned(&ctx, tree, &what);
         CostModel::load().cost_text_from_cpu(&render_run(run.tree.as_ref(), &run.report), &what)
     };
-    let (planted, _, log) = planner::plan_with(
+    let (planted, _, log, _) = planner::plan_with(
         &root,
         single.knobs_for(dataset),
         OptimizerKnobs::default(),
-        move |_, _, _| Ok(Some(dearer)),
+        move |_, _, _| Ok(Some(Ordered::planted(dearer))),
     )
     .expect("the planted tree is a plan");
     assert_eq!(log.text(), "rules=none\n");
@@ -331,7 +453,7 @@ async fn a_run_time_fact_lands_in_the_log_at_its_place() {
     let what = format!("{dataset}/{query} under a planted observer");
     let ctx = session_for(dataset, sf, mode.target_partitions).await;
     let root = physical_plan(&ctx, dataset, query, &what).await;
-    let (tree, _, mut log) = planner::plan_with(
+    let (tree, _, mut log, _) = planner::plan_with(
         &root,
         mode.knobs_for(dataset),
         OptimizerKnobs::default(),

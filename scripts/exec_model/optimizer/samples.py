@@ -1,5 +1,5 @@
 """A sample of every string column of a dataset, `testdata/stats/<dataset>.samples`, written by
-`testdata/gen_samples.py`: a `LIKE` on a base column is estimated as the share of the sample's
+`peacockdb analyze`: a `LIKE` on a base column is estimated as the share of the sample's
 values it matches, in place of DuckDB's default 0.2 (q20's first condition, `optimizer.md`,
 "Which selectivities enter it").
 

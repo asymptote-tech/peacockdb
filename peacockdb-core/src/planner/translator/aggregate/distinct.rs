@@ -210,8 +210,8 @@ fn inner_stage(
 }
 
 /// The two stages. Called before `aggregate_sequence` translates anything, so the input is
-/// translated here exactly once: a second translation reaches its sources twice, and
-/// tp4-sized's two-pass planner refuses a plan whose passes reach different source counts.
+/// translated here exactly once: each source takes one slot in the order translation reaches it,
+/// which a translation at targets (`with_source_targets`) reads.
 pub(crate) fn lower(
     t: &Translator,
     partial: &AggregateExec,
