@@ -78,4 +78,9 @@ The terms are those of the spec, [`mask-join.md`](mask-join.md), and of the repo
 - **`llm-wiki/build-test.md`** has a rule that the mask-join report follows its run, the fused
   plans and the executor's outputs. A change of the fused-plan or fused-exec outputs now needs
   `mask_report.py` again, or the cost-report job is red.
-- **`llm-wiki/tasks/tasks.md`** is not changed: chain R already has the task.
+- **`llm-wiki/tasks/tasks.md`** changes in the task's state only: chain R already has the task.
+
+## The pipeline
+
+Run 52375938888 on `b355c545` is green with `gpu-tests`. On the L40S, `gpu_tests::` passes 748 in
+16 s and `test_gpu_corpus` passes 1178 in 1097 s. The `gpu-tests` job takes 22 minutes.
