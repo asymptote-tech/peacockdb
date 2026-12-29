@@ -229,3 +229,8 @@ The spec's scope leaves out these files. A run on a paid host needs each.
 - **`polars-runtime-32` holds at most 2^32 rows in a frame.** At sf1000, `lineitem` has about 6.0
   billion rows. A chunked pass stays far below the limit. A frame of a whole table, or a large join
   output, can pass it. The 64-bit runtime, `polars[rt64]`, has no such limit.
+
+## The pipeline
+
+Run 52368610224 on `7791062e` is green with `gpu-tests`. On the L40S, `gpu_tests::` passes 748 in
+16 s and `test_gpu_corpus` passes 1178 in 1095 s. The `gpu-tests` job takes 30 minutes.
